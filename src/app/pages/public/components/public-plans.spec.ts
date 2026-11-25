@@ -14,6 +14,7 @@ import {
     priceMinorToTry,
     pricingFeatureRowsWithCatalog,
     PRICING_AI_CREDITS_ROW,
+    PRICING_CUSTOM_SOLUTIONS,
     PRICING_FEATURE_ROWS,
     PRICING_ON_REQUEST_TEXT,
     PRICING_PLAN_DEFS,
@@ -233,7 +234,7 @@ describe('PublicPlanCardsComponent', () => {
     it('katalog yüklenirken: başlık, açıklama, deneme bağlantısı ve yer tutucu; tutar, sınır ve anahtar yok', () => {
         const el = render({ status: 'loading' }, true).nativeElement as HTMLElement;
 
-        expect(Array.from(el.querySelectorAll('[data-plan] h3')).map((h) => h.textContent?.trim())).toEqual(PRICING_PLAN_DEFS.map((p) => p.title));
+        expect(Array.from(el.querySelectorAll('[data-plan] h3')).map((h) => h.textContent?.trim())).toEqual([...PRICING_PLAN_DEFS.map((p) => p.title), PRICING_CUSTOM_SOLUTIONS.title]);
         expect(el.querySelectorAll('[data-price-loading]').length).toBe(3);
         expect(el.textContent).not.toContain('₺');
         expect(el.textContent).not.toMatch(/\d+ kullanıcı/);
@@ -249,7 +250,7 @@ describe('PublicPlanCardsComponent', () => {
         expect(links[0].getAttribute('href')).toBe('/iletisim');
         expect(el.textContent).not.toContain('₺');
         expect(el.textContent).not.toMatch(/\d+ kullanıcı/);
-        expect(el.querySelectorAll('a.public-btn').length).toBe(3);
+        expect(el.querySelectorAll('[data-plan]:not([data-plan="custom"]) a.public-btn').length).toBe(3);
     });
 
     it('katalog gelince: fiyat ve yanında "+ KDV", kullanıcı sınırı (klinik sınırı yok), öne çıkanlar ve "Önerilen" etiketi', () => {
@@ -289,6 +290,26 @@ describe('PublicPlanCardsComponent', () => {
 
         expect(basic.querySelector('[data-plan-price]')?.textContent?.replace(/\s+/g, '')).toBe('₺3.000+KDV/yıl');
         expect(basic.textContent?.replace(/\s+/g, ' ')).toContain('Yıllık ödemede yarı fiyat · aylık ortalama ₺250');
+    });
+
+    it('dördüncü kart "Size özel çözümler": fiyat ve ödeme yok; Teklif alın WhatsApp destek hattına, ikinci bağlantı e-postaya', () => {
+        const el = render(READY, true).nativeElement as HTMLElement;
+        const custom = el.querySelector('[data-plan="custom"]')!;
+        const text = custom.textContent?.replace(/\s+/g, ' ') ?? '';
+
+        expect(custom.querySelector('h3')?.textContent?.trim()).toBe('Size özel çözümler');
+        expect(text).toContain("Kimin için: 15'ten fazla kullanıcı ya da çok şube: zincir klinik, hastane");
+        expect(text).toContain("Kurumsal'daki her şey, artı:");
+        for (const item of PRICING_CUSTOM_SOLUTIONS.items) {
+            expect(text).toContain(item);
+        }
+        expect(text).not.toContain('₺');
+        expect(custom.querySelector('a[href^="/auth/signup"]')).toBeNull();
+        const quote = custom.querySelector<HTMLAnchorElement>('[data-custom-quote]')!;
+
+        expect(quote.textContent?.trim()).toBe('Teklif alın');
+        expect(quote.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
+        expect(custom.querySelector('[data-custom-mail]')?.getAttribute('href')).toMatch(/^mailto:/);
     });
 });
 

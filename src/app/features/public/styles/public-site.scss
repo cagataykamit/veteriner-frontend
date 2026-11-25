@@ -337,6 +337,20 @@ $ps: '.public-page.public-site';
     box-shadow: var(--ps-shadow-soft);
 }
 
+/* Paketlerde dördüncü kart "Size özel çözümler": güneş tonunda zemin, çerçevesiz; çizgi ve işaret tonun mürekkebiyle */
+#{$ps} .public-plan-card--custom {
+    border-color: transparent;
+    background: var(--tone);
+}
+
+#{$ps} .public-plan-card-custom-rule {
+    border-color: color-mix(in srgb, var(--tone-ink) 30%, transparent);
+}
+
+#{$ps} .public-plan-card-custom-tick {
+    color: var(--tone-ink);
+}
+
 #{$ps} .ps-card {
     display: flex;
     flex-direction: column;

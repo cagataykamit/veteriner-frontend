@@ -59,6 +59,20 @@ export const PRICING_PLAN_DEFS: readonly PricingPlanDef[] = [
     }
 ];
 
+/**
+ * Dördüncü kart "Size özel çözümler" (2026-11-25 kullanıcı kararı): abonelik paketi değildir; fiyatı ve ödemesi yok, "Teklif alın"
+ * Vetinity'nin WhatsApp destek hattına, ikinci bağlantı e-postaya gider. Kurumsal'daki "Size özel geliştirmeler" satırı ayrıdır.
+ */
+export const PRICING_CUSTOM_SOLUTIONS = {
+    title: 'Size özel çözümler',
+    audience: "15'ten fazla kullanıcı ya da çok şube: zincir klinik, hastane",
+    lead: "Kurumsal'daki her şey, artı:",
+    items: ['Özel entegrasyonlar (cihaz, laboratuvar)', 'Yerinde kurulum ve ekip eğitimi', 'Özel sözleşme ve ödeme koşulları'],
+    /** WhatsApp sohbetinin hazır ilk mesajı. */
+    whatsAppText: 'Merhaba, Vetinity için size özel çözüm teklifi almak istiyorum.',
+    emailSubject: 'Size özel çözümler teklifi'
+} as const;
+
 /** Backend paket kataloğundan bir paketin sayıları (TL; fiyat yapılandırılmamışsa `null`). */
 export interface PricingPlanOffer {
     readonly apiCode: string;

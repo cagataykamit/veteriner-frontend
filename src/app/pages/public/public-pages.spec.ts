@@ -308,10 +308,10 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         expect(body).not.toContain('KVKK uyumlu');
     });
 
-    it('paketler: üç paket kartı; aylık fiyat "+ KDV" ve kullanıcı sınırı backend kataloğundan (WEB-007), klinik sınırı yok; her paket kayda gider', async () => {
+    it('paketler: üç paket kartı ve Size özel çözümler; aylık fiyat "+ KDV" ve kullanıcı sınırı backend kataloğundan (WEB-007), klinik sınırı yok; her paket kayda gider', async () => {
         await openPackages();
 
-        expect(texts('[data-plan] h3')).toEqual(PRICING_PLAN_DEFS.map((p) => p.title));
+        expect(texts('[data-plan] h3')).toEqual([...PRICING_PLAN_DEFS.map((p) => p.title), 'Size özel çözümler']);
         expect(root().textContent).not.toContain('KDV hariç');
         const expected: Record<string, readonly [string, string]> = { basic: ['₺890', '3 kullanıcı'], pro: ['₺1.790', '5 kullanıcı'], premium: ['₺3.790', '15 kullanıcı'] };
 
@@ -332,7 +332,7 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
     it('paketler: katalog alınamazsa sabit sayı yerine "Fiyat için bize yazın" (iletişim); anahtar yok, tablo başlığında fiyat ve kullanıcı yok', async () => {
         await openPackages('error');
 
-        const cards = root().querySelectorAll('[data-plan]');
+        const cards = root().querySelectorAll('[data-plan]:not([data-plan="custom"])');
 
         expect(cards.length).toBe(3);
         cards.forEach((card) => {
@@ -347,7 +347,7 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
     it('paketler: Aylık/Yıllık anahtarı (BILL-001) aylıkla açılır, yıllıkta katalogdaki yıllık tutar; karşılaştırma tablosu tüm özellik satırlarını gösterir', async () => {
         await openPackages();
 
-        const cardPrices = () => texts('[data-plan]').join(' ');
+        const cardPrices = () => texts('[data-plan]:not([data-plan="custom"])').join(' ');
         const toggle = root().querySelector('[aria-label="Ödeme dönemi"]');
 
         expect(toggle).not.toBeNull();
@@ -510,9 +510,14 @@ describe('Ana sayfa (PublicHomePage)', () => {
         expect(hero.querySelector('[data-hero-phone]')).toBeNull();
     });
 
-    it('kime göre: üç kart, hastane yok', () => {
+    it('kime göre: üç kart, hastane yok; hastane yalnız Size özel çözümler kartında (ADR-034, 2026-11-25)', () => {
         expect(texts('section[aria-labelledby="public-home-audience-title"] h3')).toEqual(PUBLIC_HOME_AUDIENCE.map((a) => a.title));
-        expect(root().textContent).not.toMatch(/hastane/i);
+        expect(root().querySelector('section[aria-labelledby="public-home-audience-title"]')?.textContent).not.toMatch(/hastane/i);
+        const withoutCustom = root().cloneNode(true) as HTMLElement;
+
+        withoutCustom.querySelectorAll('[data-plan="custom"]').forEach((n) => n.remove());
+        expect(root().querySelector('[data-plan="custom"]')?.textContent).toMatch(/hastane/i);
+        expect(withoutCustom.textContent).not.toMatch(/hastane/i);
     });
 
     it('günün akışı: dört sekme; sekme değişince ekran görüntüsü değişir', () => {
@@ -531,7 +536,7 @@ describe('Ana sayfa (PublicHomePage)', () => {
     });
 
     it('paketler bölümü: kartlar paket verisinden; "yakında" ya da yol haritası reklamı yok', () => {
-        expect(texts('section[aria-labelledby="public-home-packages-title"] [data-plan] h3')).toEqual(PRICING_PLAN_DEFS.map((p) => p.title));
+        expect(texts('section[aria-labelledby="public-home-packages-title"] [data-plan] h3')).toEqual([...PRICING_PLAN_DEFS.map((p) => p.title), 'Size özel çözümler']);
         const body = root().textContent ?? '';
 
         expect(body).not.toMatch(/yakında|yol haritası/i);
@@ -662,7 +667,7 @@ describe('Ana sayfa telefon düzeni (T-03 B)', () => {
     it('kime göre çizgiden sonra; geçiş yalnız aktarılanları sayar, paket kartları ortak bileşenden', () => {
         expect(texts('section[aria-labelledby="public-home-audience-title"] h3')).toEqual(PUBLIC_HOME_AUDIENCE.map((a) => a.title));
         expect(texts('[data-migration-included] li')).toEqual(PUBLIC_MIGRATION_INCLUDED);
-        expect(texts('section[aria-labelledby="public-home-packages-title"] [data-plan] h3')).toEqual(PRICING_PLAN_DEFS.map((p) => p.title));
+        expect(texts('section[aria-labelledby="public-home-packages-title"] [data-plan] h3')).toEqual([...PRICING_PLAN_DEFS.map((p) => p.title), 'Size özel çözümler']);
     });
 });
 

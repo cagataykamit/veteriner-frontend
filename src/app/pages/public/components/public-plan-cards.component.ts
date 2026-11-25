@@ -1,5 +1,6 @@
 import { Component, computed, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { VETINITY_CONTACT_EMAIL, VETINITY_SUPPORT_WHATSAPP_URL } from '@/app/core/support/vetinity-support.constants';
 import { PUBLIC_PATHS } from '@/app/features/public/utils/public-navigation.utils';
 import {
     formatUserLimit,
@@ -7,6 +8,7 @@ import {
     planOffer,
     planPriceView,
     pricingVatSuffix,
+    PRICING_CUSTOM_SOLUTIONS,
     PRICING_FEATURE_ROWS,
     PRICING_ON_REQUEST_TEXT,
     PRICING_PLAN_DEFS,
@@ -31,7 +33,8 @@ interface PlanCardVm {
  * Metin `pricing-plan.utils.ts`'ten; kart "kimin için" satırını ve yalnız bir önceki paketten farkını sayar ("Temel'deki her şey,
  * artı:"), maddeler özellik tablosundan türer (TIER-023). Fiyat ve kullanıcı sınırı backend kataloğundan (WEB-007). Katalog
  * yüklenirken yer tutucu, alınamazsa ya da paketin fiyatı yoksa "Fiyat için bize yazın" (iletişim) yazar; sabit sayı yok.
- * Fiyatın yanında "+ KDV" (2026-11-25).
+ * Fiyatın yanında "+ KDV" (2026-11-25). Dördüncü kart "Size özel çözümler": fiyat yerine "Teklif alın" (WhatsApp destek hattı)
+ * ve e-posta; ödeme yok.
  */
 @Component({
     selector: 'app-public-plan-cards',
@@ -53,7 +56,7 @@ interface PlanCardVm {
                 }
             </div>
         }
-        <ul class="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-3 md:gap-6" [attr.aria-busy]="pricing().status === 'loading'">
+        <ul class="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 md:gap-6 xl:grid-cols-4" [attr.aria-busy]="pricing().status === 'loading'">
             @for (card of cards(); track card.def.slug) {
                 <li class="public-card public-plan-card flex flex-col p-6 md:p-7" [class.public-plan-card--recommended]="card.def.recommended" [attr.data-plan]="card.def.slug">
                     <div class="flex items-center justify-between gap-3">
@@ -124,6 +127,22 @@ interface PlanCardVm {
                     </div>
                 </li>
             }
+            <li class="public-card public-plan-card public-plan-card--custom ps-tone-sun flex flex-col p-6 md:p-7" data-plan="custom">
+                <h3 class="m-0 text-xl font-semibold text-surface-900 dark:text-surface-0">{{ custom.title }}</h3>
+                <p class="m-0 mt-2 text-sm leading-relaxed text-surface-700 md:min-h-[2.75rem] dark:text-surface-200" data-plan-audience>
+                    <span class="font-semibold text-surface-900 dark:text-surface-0">Kimin için:</span> {{ custom.audience }}
+                </p>
+                <p class="m-0 mt-5 public-plan-price public-plan-price--text text-surface-900 dark:text-surface-0">Teklif üzerine</p>
+                <p class="m-0 mt-1 min-h-5 text-sm text-surface-700 dark:text-surface-200">İhtiyacınıza göre fiyatlandırılır</p>
+
+                <div class="public-plan-card-custom-rule mt-5 border-t pt-5">
+                    <p class="m-0 text-sm font-semibold text-surface-900 dark:text-surface-0" data-plan-lead>{{ custom.lead }}</p>
+                    <ul class="m-0 mt-2.5 list-none space-y-2.5 p-0">
+                        @for (item of custom.items; track item) {
+                            <li class="flex items-start gap-2.5 text-sm text-surface-800 dark:text-surface-100">
+                                <i class="pi pi-check mt-0.5 shrink-0 public-plan-card-custom-tick" aria-hidden="true"></i>
+                                <span>{{ item }}</span>
+                            </li>
                         }
                     </ul>
                 </div>
@@ -167,6 +186,11 @@ export class PublicPlanCardsComponent {
 
         return catalog ? pricingVatSuffix(catalog) : '';
     });
+
+    readonly custom = PRICING_CUSTOM_SOLUTIONS;
+    readonly contactEmail = VETINITY_CONTACT_EMAIL;
+    readonly quoteWhatsAppUrl = `${VETINITY_SUPPORT_WHATSAPP_URL}?text=${encodeURIComponent(PRICING_CUSTOM_SOLUTIONS.whatsAppText)}`;
+    readonly quoteMailUrl = `mailto:${VETINITY_CONTACT_EMAIL}?subject=${encodeURIComponent(PRICING_CUSTOM_SOLUTIONS.emailSubject)}`;
 
     /** Yıllık anahtarı yalnız katalogda yıllık tutar varken çizilir. */
     readonly hasYearly = computed(() => this.catalog()?.plans.some((p) => p.yearlyPriceTry != null) ?? false);
