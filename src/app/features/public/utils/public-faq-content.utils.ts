@@ -147,7 +147,7 @@ export const PUBLIC_FAQ_CATEGORIES: readonly PublicFaqCategoryDef[] = [
             },
             {
                 question: 'Geçişte yardım alabilir miyim?',
-                answer: `Evet. Panelden geçiş desteği talebi açarsınız; 1 saatlik kurulum görüşmesinde aktarıma birlikte bakarız. ${planAvailabilityText('freeMigrationSupport')} ücretsizdir, diğer paketlerde ücretlidir.`
+                answer: `Evet. Panelden geçiş desteği talebi açarsınız; 1 saatlik kurulum görüşmesinde aktarıma birlikte bakarız. ${planAvailabilityText('freeMigrationSupport')} ücretsizdir.`
             }
         ]
     },

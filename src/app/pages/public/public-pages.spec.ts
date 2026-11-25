@@ -248,7 +248,7 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         expect(root().textContent).not.toMatch(/en iyi|bir numara|yalnızca bizde/i);
     });
 
-    it('geçiş: kaynak program adımı ve geçiş desteği kutusu (Kurumsal ücretsiz, diğerleri ücretli)', async () => {
+    it('geçiş: kaynak program adımı ve geçiş desteği kutusu (tüm paketlerde ücretsiz, ADR-035 2026-11-25)', async () => {
         await harness.navigateByUrl(PUBLIC_PATHS.migration);
         harness.detectChanges();
 
@@ -257,7 +257,9 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         const support = root().querySelector('[data-testid="migration-support"]')?.textContent ?? '';
 
         expect(support).toContain('1 saatlik kurulum görüşmesi');
-        expect(support).toContain('Kurumsal paketinde ücretsiz');
+        expect(support).toContain('Aktarılan her kayıtta yardım ederiz');
+        expect(support).toContain('Tüm paketlerde ücretsizdir.');
+        expect(support).not.toMatch(/ücretli/i);
         expect(support).toContain('e-postayla göndermezsiniz');
     });
 

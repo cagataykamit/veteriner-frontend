@@ -47,7 +47,8 @@ const TIME_OPTIONS = (Object.keys(MIGRATION_MEETING_TIME_LABELS) as MigrationMee
 
 /**
  * Geçiş desteği ve kurulum görüşmesi talebi (TIER-021; backend `CUSTOM_DEVELOPMENT_REQUESTS_API_CONTRACT.md` §11). Her pakette açılır;
- * ücret bilgisi ve görüşme süresi sunucudan gelir (Kurumsal'da ücretsiz, diğer paketlerde ücretli; tutar yok). Talep dosya almaz: klinik
+ * ücret bilgisi ve görüşme süresi sunucudan gelir (ADR-035 2026-11-25: üç pakette ücretsiz; tutar yok). Kapsam içe aktarmanın aktardığı her
+ * şeydir (`IMPORT_API_CONTRACT.md` §12). Talep dosya almaz: klinik
  * dosyasını kendisi içe aktarma sihirbazına yükler, e-postayla göndermez. Talep platform yöneticisinin talepler listesine düşer.
  */
 @Component({
@@ -71,7 +72,10 @@ const TIME_OPTIONS = (Object.keys(MIGRATION_MEETING_TIME_LABELS) as MigrationMee
                             Ücret: <strong data-testid="ms-fee">{{ feeLabel(d.fee) }}</strong>
                         </li>
                         <li data-testid="ms-duration">Kurulum görüşmesi {{ durationText(d.meetingDurationMinutes) }} sürer.</li>
-                        <li>Geçiş desteğinin kapsamı müşteri, hasta ve aşı geçmişidir. Muayene ve ödeme geçmişi bu kapsamda yoktur.</li>
+                        <li data-testid="ms-coverage">
+                            İçe aktarmanın aktardığı her kayıtta yardım ederiz: müşteriler ve hastalar, aşı geçmişi, muayene ve klinik notlar, açık bakiye ve hesap hareketleri, gelecek randevular, ürün ve
+                            hizmet kartları.
+                        </li>
                     </ul>
                     <p-message severity="info" class="w-full mt-4" data-testid="ms-kvkk">
                         Eski programınızın dosyasını Vetinity çalışanlarına e-postayla göndermeyin. Dosyayı kendiniz

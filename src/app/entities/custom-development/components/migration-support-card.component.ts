@@ -21,7 +21,7 @@ import { IMPORTS_ROUTE, MIGRATION_SUPPORT_ROUTE } from '@/app/core/routing/panel
             <div class="card mb-0" data-testid="migration-support-card">
                 <h5 class="mt-0 mb-3">Eski programdan geçiş</h5>
                 <p class="text-sm text-muted-color mt-0 mb-3">
-                    Müşteri, hasta ve aşı geçmişinizi Excel veya CSV dosyasıyla kendiniz aktarabilirsiniz. Yardım isterseniz geçiş desteği ve kurulum görüşmesi talep edin. Dosyanızı e-postayla göndermeyin; panele kendiniz yükleyin.
+                    Müşteri, hasta, aşı ve muayene geçmişinizi, açık bakiyeleri, gelecek randevuları ve ürün kartlarını Excel veya CSV dosyasıyla kendiniz aktarabilirsiniz. Yardım isterseniz geçiş desteği ve kurulum görüşmesi talep edin. Dosyanızı e-postayla göndermeyin; panele kendiniz yükleyin.
                 </p>
                 <div class="flex flex-wrap gap-2">
                     <a pButton [routerLink]="migrationSupportRoute" data-testid="migration-support-card-link"><i class="p-button-icon pi pi-headphones"></i>Geçiş desteği iste</a>

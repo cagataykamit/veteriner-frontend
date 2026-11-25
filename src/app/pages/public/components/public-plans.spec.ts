@@ -81,7 +81,6 @@ describe('Paket verisi (pricing-plan.utils)', () => {
             'Çok klinik yönetimi ve klinikler arası yetki',
             'API erişimi',
             'Destek: Özel iletişim, kurulum desteği',
-            'Ücretsiz geçiş desteği',
             'Size özel geliştirmeler'
         ]);
     });
@@ -113,20 +112,18 @@ describe('Paket verisi (pricing-plan.utils)', () => {
             'Klinikler özeti',
             'Çok klinik yönetimi ve klinikler arası yetki',
             'API erişimi',
-            'Ücretsiz geçiş desteği',
             'Size özel geliştirmeler'
         ]);
         expect(PRICING_FEATURE_ROWS.filter((r) => r.plans.pro === false).map((r) => r.label)).toEqual([
             'Klinikler özeti',
             'Çok klinik yönetimi ve klinikler arası yetki',
             'API erişimi',
-            'Ücretsiz geçiş desteği',
             'Size özel geliştirmeler'
         ]);
         expect(PRICING_FEATURE_ROWS.filter((r) => r.plans.premium === false)).toEqual([]);
 
-        // Kamerayla barkod 2026-11-23 kullanıcı kararıyla tüm paketlerde (ADR-035).
-        for (const key of ['clinicSite', 'vetFinder', 'onlineBooking', 'reminderReplies', 'dataExport', 'mobileBarcode']) {
+        // Kamerayla barkod 2026-11-23, ücretsiz geçiş desteği 2026-11-25 kullanıcı kararıyla tüm paketlerde (ADR-035).
+        for (const key of ['clinicSite', 'vetFinder', 'onlineBooking', 'reminderReplies', 'dataExport', 'mobileBarcode', 'freeMigrationSupport']) {
             expect(plansOf(key), key).toEqual({ basic: true, pro: true, premium: true });
         }
     });
@@ -135,7 +132,8 @@ describe('Paket verisi (pricing-plan.utils)', () => {
         expect(planAvailabilityText('clinicSite')).toBe('Tüm paketlerde');
         expect(planAvailabilityText('cashManagement')).toBe('Profesyonel ve Kurumsal paketlerinde');
         expect(planAvailabilityText('clinicsOverview')).toBe('Kurumsal paketinde');
-        expect(planTitlesWithFeature('freeMigrationSupport')).toBe('Kurumsal');
+        expect(planTitlesWithFeature('freeMigrationSupport')).toBe('Temel, Profesyonel, Kurumsal');
+        expect(planAvailabilityText('freeMigrationSupport')).toBe('Tüm paketlerde');
         expect(planAvailabilityText('clinicSite', SAMPLE_ROWS)).toBe('');
     });
 

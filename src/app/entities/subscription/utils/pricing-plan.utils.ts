@@ -196,7 +196,7 @@ export const PRICING_FEATURE_ROWS: readonly PricingFeatureRowDef[] = [
     { group: 'Yönetim', label: 'Raporlar', detail: 'Randevu, muayene, aşı, ödeme, borç ve işletme performansı', plans: ALL },
     { group: 'Yönetim', label: 'Gelişmiş raporlar', detail: 'Hekim, hizmet ve tür kırılımları; önceki dönemle', key: 'advancedReports', plans: PRO_AND_UP },
     { group: 'Yönetim', label: 'Klinikler özeti', detail: 'Tüm kliniklerin ciro, tahsilat ve iş yükü tek tabloda', key: 'clinicsOverview', plans: PREMIUM_ONLY },
-    { group: 'Yönetim', label: 'Eski sistemden veri aktarımı', detail: 'Excel veya CSV ile müşteri, hasta ve aşı kayıtları', plans: ALL },
+    { group: 'Yönetim', label: 'Eski sistemden veri aktarımı', detail: 'Excel veya CSV ile müşteri, hasta, aşı ve muayene geçmişi, açık bakiye, randevu ve ürün kartları', plans: ALL },
     { group: 'Yönetim', label: 'Rol bazlı yetki', plans: ALL },
     { group: 'Yönetim', label: 'Denetim kaydı', detail: 'Kayıt geçmişi: kim, ne zaman', plans: ALL },
     { group: 'Yönetim', label: 'Çok klinik yönetimi ve klinikler arası yetki', key: 'multiClinic', plans: PREMIUM_ONLY },
@@ -205,9 +205,9 @@ export const PRICING_FEATURE_ROWS: readonly PricingFeatureRowDef[] = [
     {
         group: 'Destek',
         label: 'Ücretsiz geçiş desteği',
-        detail: 'Veri aktarımında yardım ve 1 saatlik kurulum görüşmesi; diğer paketlerde ücretli',
+        detail: 'Veri aktarımında yardım ve 1 saatlik kurulum görüşmesi',
         key: 'freeMigrationSupport',
-        plans: PREMIUM_ONLY
+        plans: ALL
     },
     { group: 'Destek', label: 'Size özel geliştirmeler', detail: 'İş akışınıza göre ekran, rapor ve çıktı düzenlemeleri; Vetinity içinde', plans: PREMIUM_ONLY }
 ];
