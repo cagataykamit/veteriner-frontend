@@ -17,7 +17,6 @@ import {
     PUBLIC_REGISTERS
 } from '@/app/features/public/utils/public-registers-content.utils';
 import { PUBLIC_HOME_PAGE_META, publicFaqPageJsonLd, publicOrganizationJsonLd, removePublicJsonLd, setPublicJsonLd, setPublicPageMeta } from '@/app/features/public/utils/public-seo.utils';
-import { pricingTermsText } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { PublicPlanCatalogService } from '@/app/features/public/services/public-plan-catalog.service';
 import { PublicCtaComponent } from './components/public-cta.component';
 import { PublicPlanCardsComponent } from './components/public-plan-cards.component';
@@ -298,7 +297,7 @@ const HOME_ORGANIZATION_JSON_LD_ID = 'home-organization';
             <div class="ps-wrap">
                 <header class="ps-head ps-head--center">
                     <h2 id="public-home-packages-title" class="public-h2">Paketler</h2>
-                    <p class="public-lead">Kayıt defterleri ve KVKK araçları her pakette. {{ pricingTerms }}.</p>
+                    <p class="public-lead">Kayıt defterleri ve KVKK araçları her pakette.</p>
                 </header>
                 <app-public-plan-cards [pricing]="pricing()" />
                 <p class="ps-more ps-center">
@@ -353,7 +352,6 @@ export class PublicHomePageComponent implements OnInit {
     readonly safetyItems = PUBLIC_RECORD_SAFETY_ITEMS;
     readonly migrationSteps = PUBLIC_MIGRATION_HOME_STEPS;
     readonly migrationIncluded = PUBLIC_MIGRATION_INCLUDED;
-    readonly pricingTerms = pricingTermsText();
     readonly faqs = PUBLIC_HOME_FAQS;
     readonly pricing = this.planCatalog.state;
 

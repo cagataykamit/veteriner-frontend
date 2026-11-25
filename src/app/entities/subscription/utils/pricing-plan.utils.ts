@@ -22,8 +22,11 @@ export interface PricingPlanDef {
     readonly trialDays: number;
 }
 
-/** Fiyatların vergi notu (ADR-035: KDV hariç; backend `vatIncluded: false`). */
+/** Fiyatların vergi durumu cümle içinde (ADR-035: KDV hariç; backend `vatIncluded: false`); SSS cevabı. */
 export const PRICING_VAT_NOTE = 'KDV hariç';
+
+/** Fiyatın yanındaki vergi eki: "₺890 + KDV / ay" (2026-11-25 kullanıcı kararı: ayrı "KDV hariç" cümlesi yok). */
+export const PRICING_VAT_SUFFIX = '+ KDV';
 
 /** Ücretsiz deneme süresi (gün); backend `SubscriptionTrialDefaults.TrialDays` ile aynı. Paket kartları ve kullanım şartları buradan okur. */
 export const PRICING_TRIAL_DAYS = 14;
@@ -69,7 +72,7 @@ export interface PricingPlanOffer {
 /** Backend paket kataloğu (`PublicSubscriptionPlanCatalogDto`). */
 export interface PricingCatalog {
     readonly vatIncluded: boolean;
-    /** Yıllık ödemede ücretlendirilen ay (12 − bu = hediye ay). */
+    /** Yıllık ödemede ücretlendirilen ay (bugün 6: yarı fiyat; ADR-037 2026-11-25). */
     readonly yearlyBilledMonths: number;
     readonly plans: readonly PricingPlanOffer[];
 }
@@ -301,14 +304,23 @@ export function formatUserLimit(maxUsers: number | null): string | null {
 /** Ödeme dönemi (BILL-001). */
 export type PricingBillingPeriod = 'monthly' | 'yearly';
 
-/** Yıllıkta hediye ay sayısı (12 − ücretlendirilen ay); katalogdan. */
-export function yearlyGiftMonths(catalog: PricingCatalog): number {
-    return Math.max(0, 12 - catalog.yearlyBilledMonths);
+/**
+ * Yıllık ödemenin kazancı, ücretlendirilen ay sayısından (backend `yearlyBilledMonths`; tanıtım ve panel aynı metni yazar):
+ * 6 ay → "Yıllık ödemede yarı fiyat" (2026-11-25 kullanıcı kararı), başka değerde "Yıllıkta N ay hediye"; indirim yoksa `null`.
+ */
+export function yearlyOfferText(yearlyBilledMonths: number): string | null {
+    const gift = Math.max(0, 12 - yearlyBilledMonths);
+
+    if (gift === 0) {
+        return null;
+    }
+
+    return yearlyBilledMonths * 2 === 12 ? 'Yıllık ödemede yarı fiyat' : `Yıllıkta ${gift} ay hediye`;
 }
 
-/** Vergi notu katalogdan ("KDV hariç" / "KDV dahil"). */
-export function pricingVatNote(catalog: PricingCatalog): string {
-    return catalog.vatIncluded ? 'KDV dahil' : PRICING_VAT_NOTE;
+/** Fiyatın yanındaki vergi eki katalogdan ("+ KDV" / "KDV dahil"). */
+export function pricingVatSuffix(catalog: PricingCatalog): string {
+    return catalog.vatIncluded ? 'KDV dahil' : PRICING_VAT_SUFFIX;
 }
 
 export interface PricingPriceView {
@@ -316,7 +328,7 @@ export interface PricingPriceView {
     readonly amount: string;
     /** "/ ay" ya da "/ yıl". */
     readonly unit: string;
-    /** Yıllıkta "2 ay hediye · aylık ortalama ₺742"; aylıkta `null`. */
+    /** Yıllıkta "Yıllık ödemede yarı fiyat · aylık ortalama ₺445"; aylıkta `null`. */
     readonly note: string | null;
 }
 
@@ -334,15 +346,10 @@ export function planPriceView(offer: PricingPlanOffer | null, catalog: PricingCa
         return null;
     }
 
-    const gift = yearlyGiftMonths(catalog);
+    const offerText = yearlyOfferText(catalog.yearlyBilledMonths);
     const average = `aylık ortalama ${formatTry(Math.round(offer.yearlyPriceTry / 12))}`;
 
-    return { amount: formatTry(offer.yearlyPriceTry), unit: '/ yıl', note: gift > 0 ? `${gift} ay hediye · ${average}` : average };
-}
-
-/** "Fiyatlar KDV hariç" — fiyat koşulu notu (ADR-035). */
-export function pricingTermsText(): string {
-    return `Fiyatlar ${PRICING_VAT_NOTE}`;
+    return { amount: formatTry(offer.yearlyPriceTry), unit: '/ yıl', note: offerText ? `${offerText} · ${average}` : average };
 }
 
 /** Paket adları ("Temel, Profesyonel ve Kurumsal") — SEO ve SSS metni için; sayı içermez. */

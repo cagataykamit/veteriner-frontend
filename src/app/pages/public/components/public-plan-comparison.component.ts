@@ -8,7 +8,7 @@ import {
     isPlanDifferenceRow,
     planOffer,
     pricingFeatureRowsWithCatalog,
-    pricingVatNote,
+    pricingVatSuffix,
     PRICING_FEATURE_ROWS,
     PRICING_ON_REQUEST_TEXT,
     PRICING_PLAN_DEFS,
@@ -146,7 +146,7 @@ interface ComparisonGroupVm {
                     @if (heads()[phonePlan()]; as head) {
                         <p class="m-0 mt-2 text-center text-sm" data-phone-price>
                             @if (head.monthly; as monthly) {
-                                <b class="text-base">{{ monthly }}</b><span class="text-muted-color">&nbsp;/ ay, {{ vatNote() }}</span>
+                                <b class="text-base">{{ monthly }}</b><span class="text-muted-color">&nbsp;{{ vatSuffix() }} / ay</span>
                             } @else if (head.priceOnRequest) {
                                 <a [routerLink]="paths.contact" class="public-brand-link font-medium">{{ onRequestText }}</a>
                             }
@@ -220,7 +220,7 @@ interface ComparisonGroupVm {
                                     <span class="block text-[12px] font-bold tracking-tight sm:text-base sm:tracking-normal">{{ head.def.title }}</span>
                                     @if (head.monthly; as monthly) {
                                         <span class="mt-1 block text-sm font-bold sm:text-xl">{{ monthly }}</span>
-                                        <span class="block text-[11px] opacity-80 sm:text-xs">/ ay, {{ vatNote() }}</span>
+                                        <span class="block text-[11px] opacity-80 sm:text-xs">{{ vatSuffix() }} / ay</span>
                                     } @else if (head.priceOnRequest) {
                                         <a [routerLink]="paths.contact" class="public-plan-compare-link mt-1 block text-xs font-medium">{{ onRequestText }}</a>
                                     }
@@ -288,10 +288,10 @@ export class PublicPlanComparisonComponent {
 
     readonly hasRows = computed(() => decidedFeatureRows(this.rows()).length > 0);
 
-    readonly vatNote = computed(() => {
+    readonly vatSuffix = computed(() => {
         const state = this.pricing();
 
-        return state.status === 'ready' ? pricingVatNote(state.catalog) : '';
+        return state.status === 'ready' ? pricingVatSuffix(state.catalog) : '';
     });
 
     readonly heads = computed<readonly ComparisonHeadVm[]>(() => {

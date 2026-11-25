@@ -6,11 +6,11 @@ import {
     planCardFeatures,
     planOffer,
     planPriceView,
-    pricingVatNote,
+    pricingVatSuffix,
     PRICING_FEATURE_ROWS,
     PRICING_ON_REQUEST_TEXT,
     PRICING_PLAN_DEFS,
-    yearlyGiftMonths,
+    yearlyOfferText,
     type PricingBillingPeriod,
     type PricingCatalogState,
     type PlanCardFeatures,
@@ -31,6 +31,7 @@ interface PlanCardVm {
  * Metin `pricing-plan.utils.ts`'ten; kart "kimin için" satırını ve yalnız bir önceki paketten farkını sayar ("Temel'deki her şey,
  * artı:"), maddeler özellik tablosundan türer (TIER-023). Fiyat ve kullanıcı sınırı backend kataloğundan (WEB-007). Katalog
  * yüklenirken yer tutucu, alınamazsa ya da paketin fiyatı yoksa "Fiyat için bize yazın" (iletişim) yazar; sabit sayı yok.
+ * Fiyatın yanında "+ KDV" (2026-11-25).
  */
 @Component({
     selector: 'app-public-plan-cards',
@@ -47,8 +48,8 @@ interface PlanCardVm {
                         </button>
                     }
                 </div>
-                @if (yearlyGiftLabel(); as gift) {
-                    <span class="public-plan-badge">{{ gift }}</span>
+                @if (yearlyOfferLabel(); as offer) {
+                    <span class="public-plan-badge" data-yearly-offer>{{ offer }}</span>
                 }
             </div>
         }
@@ -72,16 +73,13 @@ interface PlanCardVm {
                         </p>
                         <p class="m-0 mt-1 min-h-5"></p>
                     } @else if (card.price) {
-                        <p class="m-0 mt-5 flex items-baseline gap-1.5">
+                        <p class="m-0 mt-5 flex flex-wrap items-baseline gap-x-1.5" data-plan-price>
                             <span class="public-plan-price text-surface-900 dark:text-surface-0">{{ card.price.amount }}</span>
-                            <span class="text-base text-surface-600 dark:text-surface-300">{{ card.price.unit }}</span>
+                            <span class="whitespace-nowrap text-base text-surface-600 dark:text-surface-300">
+                                <small class="text-sm font-medium" data-plan-vat>{{ vatSuffix() }}</small> {{ card.price.unit }}
+                            </span>
                         </p>
-                        <p class="m-0 mt-1 min-h-5 text-sm text-muted-color">
-                            @if (card.price.note) {
-                                {{ card.price.note }} ·
-                            }
-                            {{ vatNote() }}
-                        </p>
+                        <p class="m-0 mt-1 min-h-5 text-sm text-muted-color">{{ card.price.note }}</p>
                     } @else {
                         <p class="m-0 mt-5">
                             <a [routerLink]="paths.contact" class="public-plan-price public-plan-price--text public-brand-link" data-price-on-request>{{ onRequestText }}</a>
@@ -126,6 +124,19 @@ interface PlanCardVm {
                     </div>
                 </li>
             }
+                        }
+                    </ul>
+                </div>
+
+                <div class="mt-auto pt-6">
+                    <a [href]="quoteWhatsAppUrl" target="_blank" rel="noopener" class="public-btn public-btn-primary w-full" data-custom-quote>
+                        <i class="pi pi-whatsapp" aria-hidden="true"></i>Teklif alın
+                    </a>
+                    <p class="m-0 mt-3 text-center text-sm text-surface-700 dark:text-surface-200">
+                        ya da <a [href]="quoteMailUrl" class="font-semibold underline underline-offset-2" data-custom-mail>{{ contactEmail }}</a>
+                    </p>
+                </div>
+            </li>
         </ul>
     `
 })
@@ -151,20 +162,19 @@ export class PublicPlanCardsComponent {
         return state.status === 'ready' ? state.catalog : null;
     });
 
-    readonly vatNote = computed(() => {
+    readonly vatSuffix = computed(() => {
         const catalog = this.catalog();
 
-        return catalog ? pricingVatNote(catalog) : '';
+        return catalog ? pricingVatSuffix(catalog) : '';
     });
 
     /** Yıllık anahtarı yalnız katalogda yıllık tutar varken çizilir. */
     readonly hasYearly = computed(() => this.catalog()?.plans.some((p) => p.yearlyPriceTry != null) ?? false);
 
-    readonly yearlyGiftLabel = computed(() => {
+    readonly yearlyOfferLabel = computed(() => {
         const catalog = this.catalog();
-        const gift = catalog ? yearlyGiftMonths(catalog) : 0;
 
-        return gift > 0 ? `Yıllıkta ${gift} ay hediye` : null;
+        return catalog ? yearlyOfferText(catalog.yearlyBilledMonths) : null;
     });
 
     readonly cards = computed<readonly PlanCardVm[]>(() => {

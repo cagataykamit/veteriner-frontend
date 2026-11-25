@@ -38,11 +38,11 @@ import { PUBLIC_ABOUT_PAGE_META, PUBLIC_CONTACT_PAGE_META, PUBLIC_FAQ_PAGE_META,
 const PLAN_CATALOG: PublicSubscriptionPlanCatalogDto = {
     currency: 'TRY',
     vatIncluded: false,
-    yearlyBilledMonths: 10,
+    yearlyBilledMonths: 6,
     plans: [
-        { planCode: 'Basic', name: 'Basic', maxUsers: 3, monthlyPriceMinor: 89000, yearlyPriceMinor: 890000, monthlyAiCredits: 0 },
-        { planCode: 'Pro', name: 'Pro', maxUsers: 5, monthlyPriceMinor: 179000, yearlyPriceMinor: 1790000, monthlyAiCredits: 500 },
-        { planCode: 'Premium', name: 'Premium', maxUsers: 15, monthlyPriceMinor: 379000, yearlyPriceMinor: 3790000, monthlyAiCredits: 2000 }
+        { planCode: 'Basic', name: 'Basic', maxUsers: 3, monthlyPriceMinor: 89000, yearlyPriceMinor: 534000, monthlyAiCredits: 0 },
+        { planCode: 'Pro', name: 'Pro', maxUsers: 5, monthlyPriceMinor: 179000, yearlyPriceMinor: 1074000, monthlyAiCredits: 500 },
+        { planCode: 'Premium', name: 'Premium', maxUsers: 15, monthlyPriceMinor: 379000, yearlyPriceMinor: 2274000, monthlyAiCredits: 2000 }
     ]
 };
 
@@ -308,10 +308,11 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         expect(body).not.toContain('KVKK uyumlu');
     });
 
-    it('paketler: üç paket kartı; aylık fiyat ve kullanıcı sınırı backend kataloğundan (WEB-007), klinik sınırı yok; her paket kayda gider', async () => {
+    it('paketler: üç paket kartı; aylık fiyat "+ KDV" ve kullanıcı sınırı backend kataloğundan (WEB-007), klinik sınırı yok; her paket kayda gider', async () => {
         await openPackages();
 
         expect(texts('[data-plan] h3')).toEqual(PRICING_PLAN_DEFS.map((p) => p.title));
+        expect(root().textContent).not.toContain('KDV hariç');
         const expected: Record<string, readonly [string, string]> = { basic: ['₺890', '3 kullanıcı'], pro: ['₺1.790', '5 kullanıcı'], premium: ['₺3.790', '15 kullanıcı'] };
 
         for (const p of PRICING_PLAN_DEFS) {
@@ -319,7 +320,7 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
 
             expect(card.textContent).toContain(expected[p.slug][0]);
             expect(card.textContent).toContain(expected[p.slug][1]);
-            expect(card.textContent).toContain('KDV hariç');
+            expect(card.querySelector('[data-plan-price]')?.textContent?.replace(/\s+/g, '')).toBe(`${expected[p.slug][0]}+KDV/ay`);
             expect(card.textContent).not.toMatch(/\d+ klinik|Sınırsız/);
             expect(card.querySelector(`a[href="/auth/signup?plan=${p.slug}"]`)).not.toBeNull();
         }
@@ -360,15 +361,18 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         harness.detectChanges();
 
         expect(yearly.getAttribute('aria-pressed')).toBe('true');
-        expect(cardPrices()).toContain('₺8.900');
-        expect(cardPrices()).toContain('₺37.900');
+        expect(cardPrices()).toContain('₺5.340');
+        expect(cardPrices()).toContain('₺10.740');
+        expect(cardPrices()).toContain('₺22.740');
         expect(cardPrices()).toContain('/ yıl');
-        expect(cardPrices()).toContain('2 ay hediye');
+        expect(cardPrices()).toContain('Yıllık ödemede yarı fiyat');
+        expect(cardPrices()).not.toContain('hediye');
         const table = root().querySelector('table.public-plan-compare')!;
         const rowHeaders = texts('table.public-plan-compare tbody th[scope="row"]');
 
         expect(texts('table.public-plan-compare thead th')[2]).toContain('₺1.790');
-        expect(table.textContent).not.toMatch(/Yıllık|\/ yıl|₺17\.900/);
+        expect(texts('table.public-plan-compare thead th')[2]).toContain('+ KDV / ay');
+        expect(table.textContent).not.toMatch(/Yıllık|\/ yıl|₺10\.740|KDV hariç/);
         // Özellik tablosu + katalogdan gelen yapay zekâ kredisi satırı (değerler backend'den, sitede sayı yok).
         expect(rowHeaders.length).toBe(PRICING_FEATURE_ROWS.length + 1);
         const aiRow = Array.from(table.querySelectorAll('tbody tr')).find((tr) => tr.querySelector('th')?.textContent?.includes(PRICING_AI_CREDITS_ROW.label))!;
@@ -545,7 +549,7 @@ describe('Ana sayfa (PublicHomePage)', () => {
 
         expect(questions).toEqual(PUBLIC_HOME_FAQS.map((f) => f.question));
         expect(answer).toContain('Paketler sayfasında');
-        expect(answer).toContain('KDV hariç');
+        expect(answer).toContain('fiyatlara KDV eklenir');
         expect(answer).not.toMatch(/₺|\d{3,}/);
         expect(answer).not.toMatch(/pilot/i);
     });

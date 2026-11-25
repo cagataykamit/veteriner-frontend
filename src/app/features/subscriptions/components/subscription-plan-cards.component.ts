@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import type { SubscriptionBillingPeriod, SubscriptionCheckoutSessionVm, SubscriptionPlanVm, SubscriptionSummaryVm } from '@/app/entities/subscription/models/subscription-vm.model';
-import { defByPlanKey, formatPlanPrice, formatUserLimit, planCardFeatures, type PlanCardFeatures } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { defByPlanKey, formatPlanPrice, formatUserLimit, planCardFeatures, yearlyOfferText, type PlanCardFeatures } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { SUBSCRIPTION_BILLING_PERIOD_LABELS, subscriptionPlanLabel } from '@/app/entities/subscription/utils/subscription-plan.utils';
 import { isActiveTrialingSubscription, isExpiredReadOnlySubscription } from '@/app/features/subscriptions/utils/subscription-access.utils';
 import { canChooseBillingPeriod, isSwitchToYearly } from '@/app/features/subscriptions/utils/subscription-billing-period.utils';
@@ -32,7 +32,7 @@ import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-st
                             [allowEmpty]="false"
                             ariaLabel="Ödeme dönemi"
                         />
-                        <span class="text-sm text-muted-color">Yıllık ödemede 12 ay için 10 ay ücreti alınır (2 ay hediye). Aylıktan geçişte kalan günleriniz ücretten düşülür.</span>
+                        <span class="text-sm text-muted-color" data-testid="yearly-terms">{{ yearlyTermsText() }}</span>
                     </div>
                 } @else if (s.billingPeriod === 'Yearly' && !isTrialingSubscription(s)) {
                     <p class="mt-0 mb-4 text-sm text-muted-color">Yıllık ödeme dönemindesiniz. Aylık ödemeye dönem bitince, yenilemede geçebilirsiniz.</p>
@@ -114,8 +114,20 @@ export class SubscriptionPlanCardsComponent {
 
     readonly billingPeriodOptions: { readonly label: string; readonly value: SubscriptionBillingPeriod }[] = [
         { label: SUBSCRIPTION_BILLING_PERIOD_LABELS.Monthly, value: 'Monthly' },
-        { label: `${SUBSCRIPTION_BILLING_PERIOD_LABELS.Yearly} · 2 ay hediye`, value: 'Yearly' }
+        { label: SUBSCRIPTION_BILLING_PERIOD_LABELS.Yearly, value: 'Yearly' }
     ];
+    /**
+     * Yıllık ödeme açıklaması. Ücretlendirilen ay backend fiyatlarından (yıllık ÷ aylık; kural `SubscriptionPricing.YearlyBilledMonths`,
+     * 2026-11-25: 6 ay, "yarı fiyat"); fiyat yoksa yalnız geçiş cümlesi.
+     */
+    readonly yearlyTermsText = computed(() => {
+        const plan = this.summary().availablePlans.find((p) => p.monthlyPriceTry && p.yearlyPriceTry);
+        const months = plan ? Math.round(plan.yearlyPriceTry! / plan.monthlyPriceTry!) : null;
+        const offer = months != null ? yearlyOfferText(months) : null;
+        const switchNote = 'Aylıktan geçişte kalan günleriniz ücretten düşülür.';
+
+        return offer ? `${offer}: 12 ay için ${months} ay ücreti alınır. ${switchNote}` : switchNote;
+    });
     readonly canChooseBillingPeriod = canChooseBillingPeriod;
     readonly isTrialingSubscription = isActiveTrialingSubscription;
     readonly isCurrentPlan = isCurrentPlan;

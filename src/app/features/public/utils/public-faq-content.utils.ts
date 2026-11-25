@@ -6,7 +6,7 @@
  */
 
 import { VETINITY_SUPPORT_PHONE_DISPLAY } from '@/app/core/support/vetinity-support.constants';
-import { planAvailabilityText, planTitlesText, planTitlesWithFeature, PRICING_VAT_NOTE, pricingTermsText } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { planAvailabilityText, planTitlesText, planTitlesWithFeature, PRICING_VAT_NOTE } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { PUBLIC_MIGRATION_PROGRAMS_TEXT } from './public-migration-content.utils';
 import { PUBLIC_SITE_SHOWCASE } from './public-site-showcase-content.utils';
 
@@ -70,7 +70,7 @@ export const PUBLIC_FAQ_CATEGORIES: readonly PublicFaqCategoryDef[] = [
         items: [
             {
                 question: 'Fiyat ne kadar?',
-                answer: `${planTitlesText()} paketlerinin aylık ve yıllık fiyatı Paketler sayfasında yazılıdır. ${pricingTermsText()}. Her paketi 14 gün ücretsiz, kart bilgisi vermeden deneyebilirsiniz.`,
+                answer: `${planTitlesText()} paketlerinin aylık ve yıllık fiyatı Paketler sayfasında yazılıdır; fiyatlara KDV eklenir. Her paketi 14 gün ücretsiz, kart bilgisi vermeden deneyebilirsiniz.`,
                 homepage: true
             },
             {
@@ -79,7 +79,7 @@ export const PUBLIC_FAQ_CATEGORIES: readonly PublicFaqCategoryDef[] = [
             },
             {
                 question: 'Yıllık ödeme var mı?',
-                answer: 'Evet. Yıllık ödeme aylık ödemeye göre daha uygundur; tutarı ve hediye ay sayısını Paketler sayfasında Yıllık seçeneğinde görürsünüz. Aylık ödemeden yıllığa panelden istediğiniz an geçebilirsiniz; içinde bulunduğunuz ayın kalan günleri ücretten düşülür.'
+                answer: 'Evet. Yıllık ödemede yarı fiyat ödersiniz; tutarı Paketler sayfasında Yıllık seçeneğinde görürsünüz. Aylık ödemeden yıllığa panelden istediğiniz an geçebilirsiniz; içinde bulunduğunuz ayın kalan günleri ücretten düşülür.'
             },
             {
                 question: 'Deneme nasıl işliyor?',

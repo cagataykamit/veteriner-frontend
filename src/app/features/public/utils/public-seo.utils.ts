@@ -3,7 +3,7 @@ import { environment } from '@/environments/environment';
 import { PUBLIC_CONTACT_EMAIL, PUBLIC_CONTACT_PHONE } from './public-contact-content.utils';
 import type { PublicFaqDef } from './public-faq-content.utils';
 import { PUBLIC_PATHS } from './public-navigation.utils';
-import { catalogOffer, planTitlesText, PRICING_PLAN_DEFS, PRICING_VAT_NOTE, type PricingCatalog, type PricingPlanDef } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { catalogOffer, planTitlesText, PRICING_PLAN_DEFS, type PricingCatalog, type PricingPlanDef } from '@/app/entities/subscription/utils/pricing-plan.utils';
 
 /** Canlı tanıtım sitesi kökü; canonical ve OG adresleri buradan türetilir (origin'den değil: staging kendini asıl saymaz). */
 export const PUBLIC_SITE_ORIGIN = 'https://www.vetinity.com';
@@ -52,7 +52,7 @@ export const PUBLIC_MIGRATION_PAGE_META: PublicPageMetaOptions = {
 
 export const PUBLIC_PACKAGES_PAGE_META: PublicPageMetaOptions = {
     title: 'Paketler ve fiyat — Vetinity',
-    description: `Vetinity paketleri: ${planTitlesText()}; aylık ya da yıllık ödeme, fiyatlar ${PRICING_VAT_NOTE}. Her paketi 14 gün ücretsiz deneyin.`,
+    description: `Vetinity paketleri: ${planTitlesText()}; aylık ya da yıllık ödeme, yıllıkta yarı fiyat; fiyatlara KDV eklenir. Her paketi 14 gün ücretsiz deneyin.`,
     canonicalPath: PUBLIC_PATHS.packages
 };
 

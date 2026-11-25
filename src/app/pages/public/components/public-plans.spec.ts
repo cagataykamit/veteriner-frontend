@@ -13,11 +13,11 @@ import {
     planTitlesWithFeature,
     priceMinorToTry,
     pricingFeatureRowsWithCatalog,
-    pricingTermsText,
     PRICING_AI_CREDITS_ROW,
     PRICING_FEATURE_ROWS,
     PRICING_ON_REQUEST_TEXT,
     PRICING_PLAN_DEFS,
+    yearlyOfferText,
     type PricingCatalog,
     type PricingCatalogState,
     type PricingFeatureRowDef,
@@ -30,10 +30,10 @@ import { PublicPlanComparisonComponent } from './public-plan-comparison.componen
 /** Örnek katalog: bileşenlerin backend verisiyle çizildiğini sınar; ürün fiyatı değildir (fiyat backend'de, WEB-007). */
 const SAMPLE_CATALOG: PricingCatalog = {
     vatIncluded: false,
-    yearlyBilledMonths: 10,
+    yearlyBilledMonths: 6,
     plans: [
-        { apiCode: 'Basic', maxUsers: 2, monthlyPriceTry: 500, yearlyPriceTry: 5000, monthlyAiCredits: null },
-        { apiCode: 'Pro', maxUsers: 8, monthlyPriceTry: 1000, yearlyPriceTry: 10000, monthlyAiCredits: null },
+        { apiCode: 'Basic', maxUsers: 2, monthlyPriceTry: 500, yearlyPriceTry: 3000, monthlyAiCredits: null },
+        { apiCode: 'Pro', maxUsers: 8, monthlyPriceTry: 1000, yearlyPriceTry: 6000, monthlyAiCredits: null },
         { apiCode: 'Premium', maxUsers: 40, monthlyPriceTry: null, yearlyPriceTry: null, monthlyAiCredits: null }
     ]
 };
@@ -51,7 +51,10 @@ describe('Paket verisi (pricing-plan.utils)', () => {
     it('paket metni ADR-035; sayı yok (fiyat, yıllık kural ve sınır backend kataloğundan, WEB-007)', () => {
         expect(PRICING_PLAN_DEFS.map((p) => p.title)).toEqual(['Temel', 'Profesyonel', 'Kurumsal']);
         PRICING_PLAN_DEFS.forEach((p) => expect(Object.keys(p).filter((k) => /price|max/i.test(k))).toEqual([]));
-        expect(pricingTermsText()).toBe('Fiyatlar KDV hariç');
+        // Yıllık kazanç ücretlendirilen aydan (ADR-037 2026-11-25: 6 ay → yarı fiyat).
+        expect(yearlyOfferText(6)).toBe('Yıllık ödemede yarı fiyat');
+        expect(yearlyOfferText(10)).toBe('Yıllıkta 2 ay hediye');
+        expect(yearlyOfferText(12)).toBeNull();
         expect(planTitlesText()).toBe('Temel, Profesyonel ve Kurumsal');
         expect(planTitlesWithFeature('multiClinic')).toBe('Kurumsal');
     });
@@ -171,12 +174,12 @@ describe('Paket verisi (pricing-plan.utils)', () => {
         expect(planOffer({ status: 'error' }, PRICING_PLAN_DEFS[0])).toBeNull();
     });
 
-    it('fiyat görünümü: aylık birim; yıllıkta katalogdaki yıllık tutar, hediye ay ve aylık ortalama; fiyat yoksa null', () => {
+    it('fiyat görünümü: aylık birim; yıllıkta katalogdaki yıllık tutar, yıllık kazanç ve aylık ortalama; fiyat yoksa null', () => {
         const [basic, , premium] = SAMPLE_CATALOG.plans;
 
         expect(planPriceView(basic, SAMPLE_CATALOG)).toEqual({ amount: '₺500', unit: '/ ay', note: null });
-        expect(planPriceView(basic, SAMPLE_CATALOG, 'yearly')).toEqual({ amount: '₺5.000', unit: '/ yıl', note: '2 ay hediye · aylık ortalama ₺417' });
-        expect(planPriceView(basic, { ...SAMPLE_CATALOG, yearlyBilledMonths: 12 }, 'yearly')?.note).toBe('aylık ortalama ₺417');
+        expect(planPriceView(basic, SAMPLE_CATALOG, 'yearly')).toEqual({ amount: '₺3.000', unit: '/ yıl', note: 'Yıllık ödemede yarı fiyat · aylık ortalama ₺250' });
+        expect(planPriceView(basic, { ...SAMPLE_CATALOG, yearlyBilledMonths: 12 }, 'yearly')?.note).toBe('aylık ortalama ₺250');
         expect(planPriceView(premium, SAMPLE_CATALOG)).toBeNull();
         expect(planPriceView(null, SAMPLE_CATALOG)).toBeNull();
         expect(planPriceView(basic, null)).toBeNull();
@@ -249,13 +252,13 @@ describe('PublicPlanCardsComponent', () => {
         expect(el.querySelectorAll('a.public-btn').length).toBe(3);
     });
 
-    it('katalog gelince: fiyat, KDV notu, kullanıcı sınırı (klinik sınırı yok), öne çıkanlar ve "Önerilen" etiketi', () => {
+    it('katalog gelince: fiyat ve yanında "+ KDV", kullanıcı sınırı (klinik sınırı yok), öne çıkanlar ve "Önerilen" etiketi', () => {
         const el = render(READY).nativeElement as HTMLElement;
         const pro = el.querySelector('[data-plan="pro"]')!;
 
-        expect(pro.textContent).toContain('₺1.000');
-        expect(pro.textContent).toContain('/ ay');
-        expect(pro.textContent).toContain('KDV hariç');
+        // Tutar, vergi eki ve birim ayrı öğeler (aralık CSS'ten): "₺1.000 + KDV / ay".
+        expect(pro.querySelector('[data-plan-price]')?.textContent?.replace(/\s+/g, '')).toBe('₺1.000+KDV/ay');
+        expect(pro.textContent).not.toContain('KDV hariç');
         expect(pro.textContent).toContain('8 kullanıcı');
         expect(pro.textContent).not.toMatch(/\d+ klinik/i);
         expect(pro.textContent).toContain('Yatış takibi');
@@ -263,19 +266,20 @@ describe('PublicPlanCardsComponent', () => {
         expect(pro.querySelector('[data-plan-audience]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(`Kimin için: ${PRICING_PLAN_DEFS[1].description}`);
         expect(pro.querySelector('.public-plan-badge')?.textContent?.trim()).toBe('Önerilen');
         expect(pro.querySelector('a.public-btn-primary')).not.toBeNull();
-        expect(pro.textContent).not.toMatch(/\/ yıl|hediye/);
+        expect(pro.textContent).not.toMatch(/\/ yıl|yarı fiyat|hediye/);
         const premium = el.querySelector('[data-plan="premium"]')!;
 
         expect(premium.querySelector('[data-price-on-request]')?.textContent?.trim()).toBe(PRICING_ON_REQUEST_TEXT);
         expect(premium.textContent).toContain('40 kullanıcı');
     });
 
-    it('Aylık/Yıllık anahtarı: hediye ay katalogdan, yıllıkta katalogdaki yıllık tutar', () => {
+    it('Aylık/Yıllık anahtarı: yıllık kazanç katalogdan ("Yıllık ödemede yarı fiyat"), yıllıkta katalogdaki yıllık tutar', () => {
         const fixture = render(READY, true);
         const el = fixture.nativeElement as HTMLElement;
         const toggle = el.querySelector('[aria-label="Ödeme dönemi"]')!;
 
-        expect(el.textContent).toContain('Yıllıkta 2 ay hediye');
+        expect(el.querySelector('[data-yearly-offer]')?.textContent?.trim()).toBe('Yıllık ödemede yarı fiyat');
+        expect(el.textContent).not.toContain('hediye');
         Array.from(toggle.querySelectorAll('button'))
             .find((b) => b.textContent?.trim() === 'Yıllık')!
             .click();
@@ -283,9 +287,8 @@ describe('PublicPlanCardsComponent', () => {
 
         const basic = el.querySelector('[data-plan="basic"]')!;
 
-        expect(basic.textContent).toContain('₺5.000');
-        expect(basic.textContent).toContain('/ yıl');
-        expect(basic.textContent?.replace(/\s+/g, ' ')).toContain('2 ay hediye · aylık ortalama ₺417 · KDV hariç');
+        expect(basic.querySelector('[data-plan-price]')?.textContent?.replace(/\s+/g, '')).toBe('₺3.000+KDV/yıl');
+        expect(basic.textContent?.replace(/\s+/g, ' ')).toContain('Yıllık ödemede yarı fiyat · aylık ortalama ₺250');
     });
 });
 
@@ -333,13 +336,14 @@ describe('PublicPlanComparisonComponent', () => {
         });
     }
 
-    it('katalog gelince başlıkta aylık fiyat, KDV notu ve kullanıcı sınırı; yıllık fiyat ve klinik sınırı tabloda yok', () => {
+    it('katalog gelince başlıkta aylık fiyat, "+ KDV" ve kullanıcı sınırı; yıllık fiyat ve klinik sınırı tabloda yok', () => {
         const el = render(READY);
         const [basic, pro] = planHeads(el);
 
         expect(basic.textContent).toContain('Temel');
         expect(basic.textContent).toContain('₺500');
-        expect(basic.textContent).toContain('/ ay, KDV hariç');
+        expect(basic.textContent).toContain('+ KDV / ay');
+        expect(basic.textContent).not.toContain('KDV hariç');
         expect(basic.textContent).toContain('2 kullanıcı');
         expect(pro.textContent).toContain('₺1.000');
         expect(pro.textContent).toContain('8 kullanıcı');
@@ -349,8 +353,8 @@ describe('PublicPlanComparisonComponent', () => {
         expect(texts(el, '[data-group-title]')).toEqual(['Günlük iş', 'Yönetim']);
     });
 
-    it('KDV notu katalogdan', () => {
-        expect(planHeads(render({ status: 'ready', catalog: { ...SAMPLE_CATALOG, vatIncluded: true } }))[0].textContent).toContain('/ ay, KDV dahil');
+    it('vergi eki katalogdan', () => {
+        expect(planHeads(render({ status: 'ready', catalog: { ...SAMPLE_CATALOG, vatIncluded: true } }))[0].textContent).toContain('KDV dahil / ay');
     });
 
     it('fiyatı olmayan paket: "Fiyat için bize yazın" iletişime gider, tutar ve "/ ay" yok; kullanıcı sınırı kalır', () => {
@@ -464,7 +468,7 @@ describe('PublicPlanComparisonComponent', () => {
             ['Kurumsal', 'false']
         ]);
         expect(phone.querySelector('[data-phone-price]')?.textContent).toContain('₺1.000');
-        expect(phone.querySelector('[data-phone-price]')?.textContent).toContain('/ ay, KDV hariç');
+        expect(phone.querySelector('[data-phone-price]')?.textContent).toContain('+ KDV / ay');
         expect(phone.querySelector<HTMLInputElement>('[data-phone-only-differences]')!.checked).toBe(true);
         expect(phone.querySelector('[data-phone-count]')?.textContent?.trim()).toBe('1 fark gösteriliyor; 2 özellik her pakette aynı.');
         expect(phone.querySelectorAll('[data-phone-row]')).toHaveLength(1);
