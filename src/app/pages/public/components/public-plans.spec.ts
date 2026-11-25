@@ -64,6 +64,9 @@ describe('Paket verisi (pricing-plan.utils)', () => {
         expect(labels('basic')).toContain(`Klinik: ${basicIn('Klinik')} özellik`);
         expect(labels('basic')).toContain(`Kayıt ve KVKK: ${basicIn('Kayıt ve KVKK')} özellik`);
         expect(labels('basic')).toContain('Destek: E-posta ve WhatsApp');
+        // Tek özellikli grup sayı yerine özelliğin adıyla yazılır.
+        expect(labels('basic')).toContain('Ücretsiz geçiş desteği');
+        expect(labels('basic')).not.toContain('Destek: 1 özellik');
 
         expect(planCardFeatures('pro').lead).toBe("Temel'deki her şey, artı:");
         expect(labels('pro')).toContain('Bekleme listesi');
@@ -80,7 +83,7 @@ describe('Paket verisi (pricing-plan.utils)', () => {
             'Klinikler özeti',
             'Çok klinik yönetimi ve klinikler arası yetki',
             'API erişimi',
-            'Destek: Özel iletişim, kurulum desteği',
+            'Destek: E-posta, WhatsApp ve telefon, öncelikli',
             'Size özel geliştirmeler'
         ]);
     });
@@ -189,8 +192,8 @@ describe('Paket verisi (pricing-plan.utils)', () => {
         expect(formatUserLimit(null)).toBeNull();
     });
 
-    it('kart maddeleri: ilk paket alan sayısı ve metin hücresi; sonraki paket yalnız farkı; karar verilmemiş satır yok sayılır', () => {
-        expect(planCardFeatures('basic', SAMPLE_ROWS)).toEqual({ lead: 'Kapsam:', items: [{ label: 'Yönetim: 1 özellik' }, { label: 'Hatırlatma: E-posta', badge: undefined }] });
+    it('kart maddeleri: ilk paket alan sayısı (tek özellikli grupta özelliğin adı) ve metin hücresi; sonraki paket yalnız farkı; karar verilmemiş satır yok sayılır', () => {
+        expect(planCardFeatures('basic', SAMPLE_ROWS)).toEqual({ lead: 'Kapsam:', items: [{ label: 'Roller, izinler ve denetim izi', badge: undefined }, { label: 'Hatırlatma: E-posta', badge: undefined }] });
         expect(planCardFeatures('pro', SAMPLE_ROWS)).toEqual({ lead: "Temel'deki her şey, artı:", items: [{ label: 'Yatış takibi', badge: undefined }] });
         expect(planCardFeatures('premium', SAMPLE_ROWS)).toEqual({ lead: "Profesyonel'deki her şey, artı:", items: [] });
         expect(decidedFeatureRows(SAMPLE_ROWS).map((r) => r.label)).not.toContain('Karar verilmemiş satır');

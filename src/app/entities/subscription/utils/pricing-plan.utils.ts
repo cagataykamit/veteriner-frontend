@@ -201,7 +201,7 @@ export const PRICING_FEATURE_ROWS: readonly PricingFeatureRowDef[] = [
     { group: 'Yönetim', label: 'Denetim kaydı', detail: 'Kayıt geçmişi: kim, ne zaman', plans: ALL },
     { group: 'Yönetim', label: 'Çok klinik yönetimi ve klinikler arası yetki', key: 'multiClinic', plans: PREMIUM_ONLY },
     { group: 'Yönetim', label: 'API erişimi', detail: 'Müşteri, hasta, randevu ve aşı listeleri salt okunur', key: 'externalApi', plans: PREMIUM_ONLY },
-    { group: 'Destek', label: 'Destek', plans: { basic: 'E-posta ve WhatsApp', pro: 'E-posta ve WhatsApp, öncelikli', premium: 'Özel iletişim, kurulum desteği' } },
+    { group: 'Destek', label: 'Destek', plans: { basic: 'E-posta ve WhatsApp', pro: 'E-posta ve WhatsApp, öncelikli', premium: 'E-posta, WhatsApp ve telefon, öncelikli' } },
     {
         group: 'Destek',
         label: 'Ücretsiz geçiş desteği',
@@ -401,10 +401,13 @@ export function planCardFeatures(
 
     for (const group of new Set(decided.map((row) => row.group))) {
         const groupRows = decided.filter((row) => row.group === group);
-        const count = groupRows.filter((row) => row.plans[slug] === true).length;
+        const included = groupRows.filter((row) => row.plans[slug] === true);
 
-        if (count > 0) {
-            items.push({ label: `${group}: ${count} özellik` });
+        // Tek özellikli grupta sayı yerine özelliğin adı ("Destek: 1 özellik" yerine "Ücretsiz geçiş desteği").
+        if (included.length === 1) {
+            items.push({ label: included[0].label, badge: included[0].badge });
+        } else if (included.length > 1) {
+            items.push({ label: `${group}: ${included.length} özellik` });
         }
 
         groupRows.filter((row) => typeof row.plans[slug] === 'string').forEach((row) => items.push({ label: cellLabel(row, row.plans[slug]), badge: row.badge }));
