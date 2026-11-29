@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { VETINITY_CONTACT_EMAIL, VETINITY_SUPPORT_WHATSAPP_URL } from '@/app/core/support/vetinity-support.constants';
 import { PUBLIC_PATHS } from '@/app/features/public/utils/public-navigation.utils';
 import {
+    customSolutionsAudience,
     formatUserLimit,
     planCardFeatures,
     planOffer,
@@ -52,7 +53,7 @@ interface PlanCardVm {
                     }
                 </div>
                 @if (yearlyOfferLabel(); as offer) {
-                    <span class="public-plan-badge" data-yearly-offer>{{ offer }}</span>
+                    <span class="text-sm font-semibold text-[var(--public-accent-text)]" data-yearly-offer>{{ offer }}</span>
                 }
             </div>
         }
@@ -76,9 +77,10 @@ interface PlanCardVm {
                         </p>
                         <p class="m-0 mt-1 min-h-5"></p>
                     } @else if (card.price) {
-                        <p class="m-0 mt-5 flex flex-wrap items-baseline gap-x-1.5" data-plan-price>
+                        <!-- Tutar, "+ KDV" ve dönem tek satır; kırılmaz (2026-11-29). -->
+                        <p class="public-plan-price-line m-0 mt-5 flex items-baseline gap-x-1.5 whitespace-nowrap" data-plan-price>
                             <span class="public-plan-price text-surface-900 dark:text-surface-0">{{ card.price.amount }}</span>
-                            <span class="whitespace-nowrap text-base text-surface-600 dark:text-surface-300">
+                            <span class="text-base text-surface-600 dark:text-surface-300">
                                 <small class="text-sm font-medium" data-plan-vat>{{ vatSuffix() }}</small> {{ card.price.unit }}
                             </span>
                         </p>
@@ -130,7 +132,7 @@ interface PlanCardVm {
             <li class="public-card public-plan-card public-plan-card--custom ps-tone-sun flex flex-col p-6 md:p-7" data-plan="custom">
                 <h3 class="m-0 text-xl font-semibold text-surface-900 dark:text-surface-0">{{ custom.title }}</h3>
                 <p class="m-0 mt-2 text-sm leading-relaxed text-surface-700 md:min-h-[2.75rem] dark:text-surface-200" data-plan-audience>
-                    <span class="font-semibold text-surface-900 dark:text-surface-0">Kimin için:</span> {{ custom.audience }}
+                    <span class="font-semibold text-surface-900 dark:text-surface-0">Kimin için:</span> {{ customAudience() }}
                 </p>
                 <p class="m-0 mt-5 public-plan-price public-plan-price--text text-surface-900 dark:text-surface-0">Teklif üzerine</p>
                 <p class="m-0 mt-1 min-h-5 text-sm text-surface-700 dark:text-surface-200">İhtiyacınıza göre fiyatlandırılır</p>
@@ -188,6 +190,8 @@ export class PublicPlanCardsComponent {
     });
 
     readonly custom = PRICING_CUSTOM_SOLUTIONS;
+    /** Kullanıcı sayısı en büyük paketin katalogdaki sınırından ("16 ve üzeri kullanıcı"). */
+    readonly customAudience = computed(() => customSolutionsAudience(this.pricing(), this.plans()));
     readonly contactEmail = VETINITY_CONTACT_EMAIL;
     readonly quoteWhatsAppUrl = `${VETINITY_SUPPORT_WHATSAPP_URL}?text=${encodeURIComponent(PRICING_CUSTOM_SOLUTIONS.whatsAppText)}`;
     readonly quoteMailUrl = `mailto:${VETINITY_CONTACT_EMAIL}?subject=${encodeURIComponent(PRICING_CUSTOM_SOLUTIONS.emailSubject)}`;

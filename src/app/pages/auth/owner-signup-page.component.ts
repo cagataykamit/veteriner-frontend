@@ -22,7 +22,7 @@ import { SignupEmailVerificationComponent } from '@/app/features/public/componen
 import type { SignupEmailVerification } from '@/app/features/public/models/trial-signup.model';
 import { TrialSignupService } from '@/app/features/public/services/trial-signup.service';
 import { isTaxIdentityFormat, TAX_IDENTITY_INVALID_MESSAGE, TRIAL_SIGNUP_CODE_MESSAGES, trialSignupErrorCode } from '@/app/features/public/utils/trial-signup.utils';
-import { defByApiCode, formatUserLimit, parsePlanQueryParam, planOffer, planPriceView, PRICING_PLAN_DEFS, type PricingPlanDef } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { defByApiCode, formatUserLimit, parsePlanQueryParam, planOffer, planPriceView, pricingVatSuffix, PRICING_PLAN_DEFS, type PricingPlanDef } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { PublicPlanCatalogService } from '@/app/features/public/services/public-plan-catalog.service';
 import { AUTH_SIGNUP_PAGE_META, setPublicPageMeta } from '@/app/features/public/utils/public-seo.utils';
 import { PublicAuthShellComponent } from '@/app/pages/public/components/public-auth-shell.component';
@@ -142,7 +142,7 @@ const TAX_IDENTITY_CODES = new Set(['SignupIdentity.DuplicateTaxIdentity', 'Sign
                             <span class="public-auth-option-title">{{ option.def.title }}</span>
                             <span class="public-auth-option-text">{{ option.def.description }}</span>
                             @if (option.price; as price) {
-                                <span class="public-auth-option-strong">{{ price.amount }} <small>{{ price.unit }}</small></span>
+                                <span class="public-auth-option-strong public-auth-option-price" data-plan-price>{{ price.amount }} <small>{{ option.vat }} {{ price.unit }}</small></span>
                             }
                             @if (option.userLimit; as userLimit) {
                                 <span class="public-auth-option-text">{{ userLimit }}</span>
@@ -314,6 +314,8 @@ export class OwnerSignupPageComponent implements OnInit {
         const state = this.planCatalog.state();
         const selected = this.selectedPlan();
 
+        const catalog = state.status === 'ready' ? state.catalog : null;
+
         return PRICING_PLAN_DEFS.map((def) => {
             const offer = planOffer(state, def);
 
@@ -321,7 +323,9 @@ export class OwnerSignupPageComponent implements OnInit {
                 def,
                 selected: selected?.slug === def.slug,
                 userLimit: formatUserLimit(offer?.maxUsers ?? null),
-                price: planPriceView(offer, state.status === 'ready' ? state.catalog : null)
+                price: planPriceView(offer, catalog),
+                /** Fiyatın yanında "+ KDV" (2026-11-29, paketler sayfasıyla aynı kural). */
+                vat: catalog ? pricingVatSuffix(catalog) : ''
             };
         });
     });

@@ -38,11 +38,11 @@ import { PUBLIC_ABOUT_PAGE_META, PUBLIC_CONTACT_PAGE_META, PUBLIC_FAQ_PAGE_META,
 const PLAN_CATALOG: PublicSubscriptionPlanCatalogDto = {
     currency: 'TRY',
     vatIncluded: false,
-    yearlyBilledMonths: 6,
+    yearlyBilledMonths: 10,
     plans: [
-        { planCode: 'Basic', name: 'Basic', maxUsers: 3, monthlyPriceMinor: 89000, yearlyPriceMinor: 534000, monthlyAiCredits: 0 },
-        { planCode: 'Pro', name: 'Pro', maxUsers: 5, monthlyPriceMinor: 179000, yearlyPriceMinor: 1074000, monthlyAiCredits: 500 },
-        { planCode: 'Premium', name: 'Premium', maxUsers: 15, monthlyPriceMinor: 379000, yearlyPriceMinor: 2274000, monthlyAiCredits: 2000 }
+        { planCode: 'Basic', name: 'Basic', maxUsers: 3, monthlyPriceMinor: 89000, yearlyPriceMinor: 890000, monthlyAiCredits: 0 },
+        { planCode: 'Pro', name: 'Pro', maxUsers: 5, monthlyPriceMinor: 179000, yearlyPriceMinor: 1790000, monthlyAiCredits: 500 },
+        { planCode: 'Premium', name: 'Premium', maxUsers: 15, monthlyPriceMinor: 379000, yearlyPriceMinor: 3790000, monthlyAiCredits: 2000 }
     ]
 };
 
@@ -361,12 +361,13 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         harness.detectChanges();
 
         expect(yearly.getAttribute('aria-pressed')).toBe('true');
-        expect(cardPrices()).toContain('₺5.340');
-        expect(cardPrices()).toContain('₺10.740');
-        expect(cardPrices()).toContain('₺22.740');
+        expect(cardPrices()).toContain('₺8.900');
+        expect(cardPrices()).toContain('₺17.900');
+        expect(cardPrices()).toContain('₺37.900');
         expect(cardPrices()).toContain('/ yıl');
-        expect(cardPrices()).toContain('Yıllık ödemede yarı fiyat');
-        expect(cardPrices()).not.toContain('hediye');
+        // Kazanç metni sayfada tek yerde, dönem anahtarının yanında; kartlarda tekrar etmez.
+        expect(texts('[data-yearly-offer]')).toEqual(['Yıllık ödemede 2 ay hediye']);
+        expect(cardPrices()).not.toMatch(/hediye|yarı fiyat/);
         const table = root().querySelector('table.public-plan-compare')!;
         const rowHeaders = texts('table.public-plan-compare tbody th[scope="row"]');
 
@@ -510,14 +511,9 @@ describe('Ana sayfa (PublicHomePage)', () => {
         expect(hero.querySelector('[data-hero-phone]')).toBeNull();
     });
 
-    it('kime göre: üç kart, hastane yok; hastane yalnız Size özel çözümler kartında (ADR-034, 2026-11-25)', () => {
+    it('kime göre: üç kart, hastane yok (ADR-034)', () => {
         expect(texts('section[aria-labelledby="public-home-audience-title"] h3')).toEqual(PUBLIC_HOME_AUDIENCE.map((a) => a.title));
-        expect(root().querySelector('section[aria-labelledby="public-home-audience-title"]')?.textContent).not.toMatch(/hastane/i);
-        const withoutCustom = root().cloneNode(true) as HTMLElement;
-
-        withoutCustom.querySelectorAll('[data-plan="custom"]').forEach((n) => n.remove());
-        expect(root().querySelector('[data-plan="custom"]')?.textContent).toMatch(/hastane/i);
-        expect(withoutCustom.textContent).not.toMatch(/hastane/i);
+        expect(root().textContent).not.toMatch(/hastane/i);
     });
 
     it('günün akışı: dört sekme; sekme değişince ekran görüntüsü değişir', () => {

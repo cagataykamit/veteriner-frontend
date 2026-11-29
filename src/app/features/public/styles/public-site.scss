@@ -351,6 +351,13 @@ $ps: '.public-page.public-site';
     color: var(--tone-ink);
 }
 
+/* Paket kartı fiyat satırı (tutar, "+ KDV", dönem) kırılmaz; dört sütunda (xl) kart daraldığı için tutar biraz küçülür */
+@media (min-width: 1280px) {
+    #{$ps} .public-plan-price-line .public-plan-price {
+        font-size: 1.875rem;
+    }
+}
+
 #{$ps} .ps-card {
     display: flex;
     flex-direction: column;

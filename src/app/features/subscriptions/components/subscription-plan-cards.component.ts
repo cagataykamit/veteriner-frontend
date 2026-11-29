@@ -118,7 +118,7 @@ export class SubscriptionPlanCardsComponent {
     ];
     /**
      * Yıllık ödeme açıklaması. Ücretlendirilen ay backend fiyatlarından (yıllık ÷ aylık; kural `SubscriptionPricing.YearlyBilledMonths`,
-     * 2026-11-25: 6 ay, "yarı fiyat"); fiyat yoksa yalnız geçiş cümlesi.
+     * bugün 10 ay, "2 ay hediye"); fiyat yoksa yalnız geçiş cümlesi.
      */
     readonly yearlyTermsText = computed(() => {
         const plan = this.summary().availablePlans.find((p) => p.monthlyPriceTry && p.yearlyPriceTry);

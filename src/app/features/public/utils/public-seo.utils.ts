@@ -52,7 +52,7 @@ export const PUBLIC_MIGRATION_PAGE_META: PublicPageMetaOptions = {
 
 export const PUBLIC_PACKAGES_PAGE_META: PublicPageMetaOptions = {
     title: 'Paketler ve fiyat — Vetinity',
-    description: `Vetinity paketleri: ${planTitlesText()}; aylık ya da yıllık ödeme, yıllıkta yarı fiyat; fiyatlara KDV eklenir. Her paketi 14 gün ücretsiz deneyin.`,
+    description: `Vetinity paketleri: ${planTitlesText()}; aylık ya da yıllık ödeme, fiyatlara KDV eklenir. Her paketi 14 gün ücretsiz deneyin.`,
     canonicalPath: PUBLIC_PATHS.packages
 };
 

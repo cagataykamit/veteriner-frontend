@@ -65,13 +65,24 @@ export const PRICING_PLAN_DEFS: readonly PricingPlanDef[] = [
  */
 export const PRICING_CUSTOM_SOLUTIONS = {
     title: 'Size özel çözümler',
-    audience: "15'ten fazla kullanıcı ya da çok şube: zincir klinik, hastane",
     lead: "Kurumsal'daki her şey, artı:",
     items: ['Özel entegrasyonlar (cihaz, laboratuvar)', 'Yerinde kurulum ve ekip eğitimi', 'Özel sözleşme ve ödeme koşulları'],
     /** WhatsApp sohbetinin hazır ilk mesajı. */
     whatsAppText: 'Merhaba, Vetinity için size özel çözüm teklifi almak istiyorum.',
     emailSubject: 'Size özel çözümler teklifi'
 } as const;
+
+/**
+ * "Size özel çözümler" kimin için: en büyük paketin kullanıcı sınırını aşan ekip ya da çok şube. Sınır backend kataloğundan
+ * (Kurumsal `maxUsers` 15 → "16 ve üzeri kullanıcı"); katalog yoksa sayı yazılmaz.
+ */
+export function customSolutionsAudience(state: PricingCatalogState, plans: readonly PricingPlanDef[] = PRICING_PLAN_DEFS): string {
+    const largest = plans[plans.length - 1];
+    const maxUsers = largest ? planOffer(state, largest)?.maxUsers : null;
+    const users = maxUsers != null ? `${maxUsers + 1} ve üzeri kullanıcı` : `${largest?.title ?? 'En büyük paket'}'ın kullanıcı sınırını aşan ekip`;
+
+    return `${users} ya da çok şube: zincir klinik`;
+}
 
 /** Backend paket kataloğundan bir paketin sayıları (TL; fiyat yapılandırılmamışsa `null`). */
 export interface PricingPlanOffer {
@@ -86,7 +97,7 @@ export interface PricingPlanOffer {
 /** Backend paket kataloğu (`PublicSubscriptionPlanCatalogDto`). */
 export interface PricingCatalog {
     readonly vatIncluded: boolean;
-    /** Yıllık ödemede ücretlendirilen ay (bugün 6: yarı fiyat; ADR-037 2026-11-25). */
+    /** Yıllık ödemede ücretlendirilen ay (bugün 10: "2 ay hediye"; ADR-037). */
     readonly yearlyBilledMonths: number;
     readonly plans: readonly PricingPlanOffer[];
 }
@@ -320,16 +331,12 @@ export type PricingBillingPeriod = 'monthly' | 'yearly';
 
 /**
  * Yıllık ödemenin kazancı, ücretlendirilen ay sayısından (backend `yearlyBilledMonths`; tanıtım ve panel aynı metni yazar):
- * 6 ay → "Yıllık ödemede yarı fiyat" (2026-11-25 kullanıcı kararı), başka değerde "Yıllıkta N ay hediye"; indirim yoksa `null`.
+ * 10 ay → "Yıllık ödemede 2 ay hediye" (ADR-037; 2026-11-29 kullanıcı kararı); indirim yoksa `null`. Sayfada tek yerde yazılır.
  */
 export function yearlyOfferText(yearlyBilledMonths: number): string | null {
     const gift = Math.max(0, 12 - yearlyBilledMonths);
 
-    if (gift === 0) {
-        return null;
-    }
-
-    return yearlyBilledMonths * 2 === 12 ? 'Yıllık ödemede yarı fiyat' : `Yıllıkta ${gift} ay hediye`;
+    return gift > 0 ? `Yıllık ödemede ${gift} ay hediye` : null;
 }
 
 /** Fiyatın yanındaki vergi eki katalogdan ("+ KDV" / "KDV dahil"). */
@@ -342,7 +349,7 @@ export interface PricingPriceView {
     readonly amount: string;
     /** "/ ay" ya da "/ yıl". */
     readonly unit: string;
-    /** Yıllıkta "Yıllık ödemede yarı fiyat · aylık ortalama ₺445"; aylıkta `null`. */
+    /** Yıllıkta "aylık ortalama ₺742" (kazanç metni sayfada bir kez, dönem anahtarının yanında); aylıkta `null`. */
     readonly note: string | null;
 }
 
@@ -360,10 +367,7 @@ export function planPriceView(offer: PricingPlanOffer | null, catalog: PricingCa
         return null;
     }
 
-    const offerText = yearlyOfferText(catalog.yearlyBilledMonths);
-    const average = `aylık ortalama ${formatTry(Math.round(offer.yearlyPriceTry / 12))}`;
-
-    return { amount: formatTry(offer.yearlyPriceTry), unit: '/ yıl', note: offerText ? `${offerText} · ${average}` : average };
+    return { amount: formatTry(offer.yearlyPriceTry), unit: '/ yıl', note: `aylık ortalama ${formatTry(Math.round(offer.yearlyPriceTry / 12))}` };
 }
 
 /** Paket adları ("Temel, Profesyonel ve Kurumsal") — SEO ve SSS metni için; sayı içermez. */
