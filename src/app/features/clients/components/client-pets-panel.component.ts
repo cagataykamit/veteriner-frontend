@@ -24,7 +24,7 @@ import { AppDetailSeeAllLinkComponent } from '@/app/shared/ui/detail-see-all-lin
                 @if (rows()?.state === 'ok' && !ownerDeleted()) {
                     <span class="text-sm font-medium text-muted-color" data-testid="pets-count">({{ visibleRows().length }})</span>
                     @if (deceasedCount() > 0) {
-                        <div class="flex gap-1 text-sm" role="group" aria-label="Hasta durumu süzgeci">
+                        <div class="flex gap-1 text-sm" role="group" aria-label="Hasta durumu filtresi">
                             <button
                                 type="button"
                                 class="px-2 py-0.5 rounded-border border cursor-pointer"
