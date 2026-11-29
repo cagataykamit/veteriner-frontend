@@ -1,5 +1,5 @@
 import { FormControl, FormGroup } from '@angular/forms';
-import { labResultResultFieldsValidator } from '@/app/entities/lab-result/utils/lab-result-form.utils';
+import { labResultIncompleteField, labResultResultFieldsValidator, suggestLabResultDate } from '@/app/entities/lab-result/utils/lab-result-form.utils';
 
 const group = (
     v: {
@@ -32,5 +32,33 @@ describe('labResultResultFieldsValidator', () => {
     });
     it('sonuçlanmış kayıtta sonuç zorunlu', () => {
         expect(group({}, true).hasError('labResultResultIncomplete')).toBe(true);
+    });
+});
+
+describe('eksik sonuç alanı ve tarih önerisi (süreç denetimi 23)', () => {
+    it('hata eksik olan alana gider: sonuç var tarih yoksa tarih, aksi halde sonuç metni', () => {
+        expect(labResultIncompleteField(group({ t: 'Normal' }))).toBe('resultDateLocal');
+        expect(labResultIncompleteField(group({ d: '2026-10-12T10:00' }))).toBe('resultText');
+        expect(labResultIncompleteField(group({}, true))).toBe('resultText');
+        expect(labResultIncompleteField(group({ d: '2026-10-12T10:00', t: 'Normal' }))).toBeNull();
+    });
+
+    it('sonuç yazılınca boş ve dokunulmamış tarihe şimdi önerilir; dokunulmuş ya da dolu tarihe yazılmaz', () => {
+        const now = () => '2026-11-29T20:29';
+        const fresh = group({ t: 'Normal' });
+
+        suggestLabResultDate(fresh, now);
+        expect(fresh.controls.resultDateLocal.value).toBe('2026-11-29T20:29');
+
+        const touched = group({ t: 'Normal' });
+
+        touched.controls.resultDateLocal.markAsTouched();
+        suggestLabResultDate(touched, now);
+        expect(touched.controls.resultDateLocal.value).toBe('');
+
+        const empty = group({});
+
+        suggestLabResultDate(empty, now);
+        expect(empty.controls.resultDateLocal.value).toBe('');
     });
 });

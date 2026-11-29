@@ -3,7 +3,9 @@ import type { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/fo
 export const LAB_RESULT_INCOMPLETE_ERROR_KEY = 'labResultResultIncomplete';
 export const LAB_RESULT_INTERPRETATION_WITHOUT_RESULT_ERROR_KEY = 'labResultInterpretationWithoutResult';
 
-export const LAB_RESULT_INCOMPLETE_MESSAGE = 'Sonuç tarihi ile sonuç metni ya da değer satırı birlikte girilmelidir.';
+/** Eksik olan alanın altında gösterilir (süreç denetimi 23): sonuç var tarih yoksa tarihte, aksi halde sonuç metninde. */
+export const LAB_RESULT_DATE_MISSING_MESSAGE = 'Sonuç tarihini girin.';
+export const LAB_RESULT_RESULT_MISSING_MESSAGE = 'Sonuç metnini ya da en az bir değer satırını girin.';
 export const LAB_RESULT_INTERPRETATION_WITHOUT_RESULT_MESSAGE = 'Sonuç girilmeden yorum yazılamaz.';
 
 function filled(c: AbstractControl | null): boolean {
@@ -36,4 +38,28 @@ export function labResultResultFieldsValidator(resultRequired: () => boolean = (
 
         return null;
     };
+}
+
+/** Eksik sonuç kuralında hangi alanın eksik olduğu: hata yoksa `null`. */
+export function labResultIncompleteField(group: AbstractControl): 'resultDateLocal' | 'resultText' | null {
+    if (!group.hasError(LAB_RESULT_INCOMPLETE_ERROR_KEY)) {
+        return null;
+    }
+
+    const hasResult = filled(group.get('resultText')) || hasLines(group);
+
+    return hasResult && !filled(group.get('resultDateLocal')) ? 'resultDateLocal' : 'resultText';
+}
+
+/**
+ * Sonuç girilmeye başlanınca (metin ya da değer satırı) boş ve kullanıcının dokunmadığı sonuç tarihine "şimdi" önerilir
+ * (süreç denetimi 23). Formun `valueChanges` aboneliğinde çağrılır.
+ */
+export function suggestLabResultDate(group: AbstractControl, nowLocal: () => string): void {
+    const date = group.get('resultDateLocal');
+    const hasResult = filled(group.get('resultText')) || hasLines(group);
+
+    if (date && hasResult && !filled(date) && !date.touched && !date.dirty) {
+        date.setValue(nowLocal());
+    }
 }

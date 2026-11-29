@@ -329,7 +329,8 @@ export class HospitalizationDetailPageComponent implements OnInit {
             return;
         }
 
-        this.dischargeForm.reset({ dischargedAtLocal: '', dischargeNote: '' });
+        // Taburcu çoğunlukla şimdi yapılır: alan şimdiyle dolu gelir, değiştirilebilir (süreç denetimi 39).
+        this.dischargeForm.reset({ dischargedAtLocal: toIstanbulDateTimeLocalInputValue(new Date().toISOString()), dischargeNote: '' });
         this.dischargeSubmitError.set(null);
         this.dischargeFieldErrors.set({});
         this.dischargeConflict.set(false);

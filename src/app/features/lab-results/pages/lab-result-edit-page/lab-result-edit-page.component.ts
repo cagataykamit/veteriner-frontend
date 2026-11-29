@@ -31,7 +31,7 @@ import { messageFromHttpError, panelHttpFailureMessage } from '@/app/shared/util
 import { fromIstanbulDateTimeLocalInputToUtcIso, toIstanbulDateTimeLocalInputValue } from '@/app/shared/utils/date.utils';
 import { dateTimeYearRangeValidator, effectiveDateTimeLocalInputMin } from '@/app/shared/utils/date-input-validation.utils';
 import { LAB_RESULT_DATE_TOO_FAR_PAST_MESSAGE, labResultDateNotTooFarPastValidator, labResultDateTimeLocalMinAllowed } from '@/app/entities/lab-result/utils/lab-result-date-validation.utils';
-import { LAB_RESULT_INCOMPLETE_MESSAGE, LAB_RESULT_INTERPRETATION_WITHOUT_RESULT_MESSAGE, labResultResultFieldsValidator } from '@/app/entities/lab-result/utils/lab-result-form.utils';
+import { LAB_RESULT_DATE_MISSING_MESSAGE, LAB_RESULT_INTERPRETATION_WITHOUT_RESULT_MESSAGE, LAB_RESULT_RESULT_MISSING_MESSAGE, labResultIncompleteField, labResultResultFieldsValidator, suggestLabResultDate } from '@/app/entities/lab-result/utils/lab-result-form.utils';
 import { createLabResultLineGroup, createLabResultLinesArray, labResultLinesFromForm } from '@/app/entities/lab-result/utils/lab-result-lines-form.utils';
 import { LabResultLinesEditorComponent } from '@/app/entities/lab-result/components/lab-result-lines-editor.component';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
@@ -118,6 +118,8 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                                 <small class="text-danger block">Yıl 4 haneli olmalıdır.</small>
                             } @else if (form.controls.resultDateLocal.hasError('labResultDateTooFarPast') && form.controls.resultDateLocal.touched) {
                                 <small class="text-danger block">{{ labResultDateTooFarPastMessage }}</small>
+                            } @else if (incompleteField() === 'resultDateLocal' && (form.controls.resultText.touched || form.controls.resultDateLocal.touched)) {
+                                <small class="text-danger block" data-testid="lab-result-date-missing">{{ dateMissingMessage }}</small>
                             } @else if (apiFieldErrors().resultDateLocal) {
                                 <small class="text-danger block">{{ apiFieldErrors().resultDateLocal }}</small>
                             }
@@ -158,8 +160,8 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                         <div class="col-span-12">
                             <label for="resultText" class="block text-sm font-medium text-muted-color mb-2">Sonuç metni</label>
                             <textarea id="resultText" rows="4" class="w-full p-inputtext p-component" formControlName="resultText"></textarea>
-                            @if (form.hasError('labResultResultIncomplete') && (form.controls.resultText.touched || form.controls.resultDateLocal.touched)) {
-                                <small class="text-danger">{{ resultIncompleteMessage }}</small>
+                            @if (incompleteField() === 'resultText' && (form.controls.resultText.touched || form.controls.resultDateLocal.touched)) {
+                                <small class="text-danger">{{ resultMissingMessage }}</small>
                             } @else if (apiFieldErrors().resultText) {
                                 <small class="text-danger">{{ apiFieldErrors().resultText }}</small>
                             }
@@ -205,7 +207,12 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
 export class LabResultEditPageComponent implements OnInit, HasUnsavedChanges {
     readonly copy = PANEL_COPY;
     protected readonly labResultDateTooFarPastMessage = LAB_RESULT_DATE_TOO_FAR_PAST_MESSAGE;
-    protected readonly resultIncompleteMessage = LAB_RESULT_INCOMPLETE_MESSAGE;
+    protected readonly dateMissingMessage = LAB_RESULT_DATE_MISSING_MESSAGE;
+    protected readonly resultMissingMessage = LAB_RESULT_RESULT_MISSING_MESSAGE;
+
+    incompleteField(): 'resultDateLocal' | 'resultText' | null {
+        return labResultIncompleteField(this.form);
+    }
     protected readonly interpretationWithoutResultMessage = LAB_RESULT_INTERPRETATION_WITHOUT_RESULT_MESSAGE;
 
     private readonly fb = inject(FormBuilder);
@@ -258,6 +265,8 @@ export class LabResultEditPageComponent implements OnInit, HasUnsavedChanges {
     );
 
     constructor() {
+        this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => suggestLabResultDate(this.form, () => toIstanbulDateTimeLocalInputValue(new Date().toISOString())));
+
         const fields: LabResultUpsertFormFieldKey[] = ['clientId', 'petId', 'resultDateLocal', 'examinationId', 'testName', 'resultText', 'interpretation', 'notes'];
 
         for (const f of fields) {
