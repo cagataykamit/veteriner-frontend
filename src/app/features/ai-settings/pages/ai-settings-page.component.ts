@@ -93,7 +93,7 @@ const NUMBER = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
                         <div class="flex flex-wrap items-center gap-x-7 gap-y-3">
                             <div class="flex items-center gap-3">
                                 <p-toggleswitch inputId="aiEnabled" [ngModel]="toggle()" (ngModelChange)="onToggle($event)" [disabled]="!canWrite() || saving()" data-testid="ai-enabled" />
-                                <label for="aiEnabled">Yapay zekâ bu klinikte açık</label>
+                                <label for="aiEnabled">Bu klinikte yapay zekâ</label>
                             </div>
                             <app-status-tag [label]="stateLabel()" [severity]="stateSeverity()" />
                         </div>
