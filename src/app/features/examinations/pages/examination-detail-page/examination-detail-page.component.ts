@@ -34,6 +34,7 @@ import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-hea
 import { AppDetailActionBarComponent } from '@/app/shared/ui/detail-action-bar/app-detail-action-bar.component';
 import { AppDetailIdentityCardComponent } from '@/app/shared/ui/detail-identity-card/app-detail-identity-card.component';
 import { formatMoney } from '@/app/shared/utils/money.utils';
+import { ClientOpenBalanceNoticeComponent } from '@/app/entities/client/components/client-open-balance-notice.component';
 import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { AuthService } from '@/app/core/auth/auth.service';
@@ -84,7 +85,7 @@ const RECORD_TEXT_SECTIONS: readonly {
     selector: 'app-examination-detail-page',
     standalone: true,
     imports: [
-        AppDetailRowLinkComponent, AppDetailSeeAllLinkComponent, CommonModule,
+        AppDetailRowLinkComponent, AppDetailSeeAllLinkComponent, ClientOpenBalanceNoticeComponent, CommonModule,
         RouterLink,
         ButtonModule,
         AppPageHeaderComponent,
@@ -226,6 +227,9 @@ const RECORD_TEXT_SECTIONS: readonly {
                         }
                     }
                 </app-detail-action-bar>
+                @if (visitOpen?.inProgress && canUpdateVisit) {
+                    <app-client-open-balance-notice class="block mb-4" [clientId]="e.clientId" hint="Gelişi tamamlamadan önce ödemeyi alabilirsiniz." />
+                }
             }
 
             @if (canCheckout) {
