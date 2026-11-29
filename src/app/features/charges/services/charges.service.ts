@@ -9,16 +9,18 @@ import {
     mapChargeDtoToVm,
     mapCorrectChargeToApiBody,
     mapCreateChargeToApiBody,
+    mapCreateChargesToApiBody,
     mapPagedChargesToVm
 } from '@/app/entities/charge/data/charge.mapper';
-import type { ChargeCreateResultDto, ChargeDto, ChargePagedResultDto } from '@/app/entities/charge/models/charge-api.model';
+import type { ChargeCreateResultDto, ChargeDto, ChargePagedResultDto, ChargesBatchCreateResultDto } from '@/app/entities/charge/models/charge-api.model';
 import type {
     ChargeCreateResultVm,
     ChargesListQuery,
     ChargesPagedVm,
     ChargeVm,
     CorrectChargeRequest,
-    CreateChargeRequest
+    CreateChargeRequest,
+    CreateChargesRequest
 } from '@/app/entities/charge/models/charge-vm.model';
 import { toUserError } from '@/app/shared/utils/api-error.utils';
 
@@ -47,6 +49,23 @@ export class ChargesService {
         return this.api
             .post<ChargeCreateResultDto>(ApiEndpoints.charges.list(), mapCreateChargeToApiBody(clinicId, req))
             .pipe(map(mapChargeCreateResultDtoToVm), toUserError('Ücret kaydedilemedi.'));
+    }
+
+    /**
+     * Çok kalemli ücret (ADR-055 K2): satırlar tek istekte, atomik; biri geçersizse hiçbiri kaydedilmez (mesaj satır numarasıyla). Aynı
+     * `requestId` ile tekrar aynı ücretleri döndürür.
+     */
+    createCharges(req: CreateChargesRequest): Observable<{ created: boolean; charges: ChargeVm[]; totalAmount: number }> {
+        const clinicId = this.auth.getClinicId()?.trim() ?? '';
+
+        if (!clinicId) {
+            return throwError(() => new Error('Aktif klinik bulunamadı. Lütfen yeniden giriş yapın.'));
+        }
+
+        return this.api.post<ChargesBatchCreateResultDto>(ApiEndpoints.charges.batch(), mapCreateChargesToApiBody(clinicId, req)).pipe(
+            map((r) => ({ created: r.created, charges: (r.charges ?? []).map(mapChargeDtoToVm), totalAmount: r.totalAmount })),
+            toUserError('Ücret kaydedilemedi.')
+        );
     }
 
     /** `Charges.Correct`; yeni tutar tahsis edilen tutarın altına inemez (409 `Charges.CorrectionBelowAllocated`). Güncel ücreti döner. */

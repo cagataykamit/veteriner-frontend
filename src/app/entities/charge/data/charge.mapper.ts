@@ -5,6 +5,7 @@ import type {
     ChargeCreateResultDto,
     ChargeDto,
     ChargePagedResultDto,
+    ChargesBatchCreateRequestDto,
     ChargeTaxDto
 } from '@/app/entities/charge/models/charge-api.model';
 import type {
@@ -13,7 +14,8 @@ import type {
     ChargesPagedVm,
     ChargeVm,
     CorrectChargeRequest,
-    CreateChargeRequest
+    CreateChargeRequest,
+    CreateChargesRequest
 } from '@/app/entities/charge/models/charge-vm.model';
 import { parseChargeLineKind } from '@/app/entities/charge/utils/charge-tax.utils';
 
@@ -89,6 +91,18 @@ export function mapCreateChargeToApiBody(clinicId: string, req: CreateChargeRequ
         unitPrice: req.unitPrice,
         requestId: trimmedOrNull(req.requestId),
         ...chargeTaxBody(req)
+    };
+}
+
+export function mapCreateChargesToApiBody(clinicId: string, req: CreateChargesRequest): ChargesBatchCreateRequestDto {
+    return {
+        clinicId: clinicId.trim(),
+        clientId: req.clientId.trim(),
+        petId: trimmedOrNull(req.petId),
+        visitId: trimmedOrNull(req.visitId),
+        examinationId: trimmedOrNull(req.examinationId),
+        requestId: req.requestId,
+        lines: req.lines.map((l) => ({ description: l.description.trim(), quantity: l.quantity, unitPrice: l.unitPrice, ...chargeTaxBody(l) }))
     };
 }
 

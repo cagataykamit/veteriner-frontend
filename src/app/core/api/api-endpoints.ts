@@ -84,7 +84,9 @@ export const ApiEndpoints = {
         /** GET; PUT = düzeltme (`Charges.Correct`, gerekçe zorunlu). */
         byId: (id: string) => `/api/v1/charges/${encodeURIComponent(id)}`,
         /** POST `{ reason }`; 204. */
-        void: (id: string) => `/api/v1/charges/${encodeURIComponent(id)}/void`
+        void: (id: string) => `/api/v1/charges/${encodeURIComponent(id)}/void`,
+        /** POST (`Charges.Create`) çok kalemli ücret `{ clientId, …, requestId, lines[] }`; 200 `{ created, charges, totalAmount }` (ADR-055 K2). */
+        batch: () => `/api/v1/charges/batch`
     },
     /** Günlük kasa kontrolü (TIER-008, `CASH_COUNT_API_CONTRACT.md`): tek klinik zorunlu. */
     cashCounts: {
