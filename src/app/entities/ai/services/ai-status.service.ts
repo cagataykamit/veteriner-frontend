@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { AI_USE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { AI_USE_CLAIM, CLINICS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import type { AiEntryState, AiStatusVm } from '@/app/entities/ai/models/ai-vm.model';
 import { AiService } from '@/app/entities/ai/services/ai.service';
 import { aiClinicUsage, aiEntryState, aiUsageWarning } from '@/app/entities/ai/utils/ai-error.utils';
@@ -19,7 +19,7 @@ export class AiStatusService {
     /** Durumu sorulan (ya da sorulmakta olan) klinik; `undefined` → hiç sorulmadı. */
     private loadedClinicId: string | null | undefined = undefined;
 
-    readonly entry = computed<AiEntryState>(() => aiEntryState(this.status(), this.canUse()));
+    readonly entry = computed<AiEntryState>(() => aiEntryState(this.status(), this.canUse(), this.auth.hasOperationClaim(CLINICS_UPDATE_CLAIM)));
     /** %80 ve üstünde sonucun altındaki amber not (kalan kredi ve yenilenme günüyle); yoksa `null`. */
     readonly usageWarning = computed(() => aiUsageWarning(this.status()));
     /** Klinik ayarlarındaki kullanım satırı (yalnız oran ve yenilenme); AI klinikte açık değilse `null`. */
