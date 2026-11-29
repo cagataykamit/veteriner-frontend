@@ -111,7 +111,7 @@ describe('SubscriptionPageComponent', () => {
     };
 
     const chooseYearly = () => {
-        const yearly = Array.from(el().querySelectorAll('p-selectbutton p-togglebutton')).find((x) => x.textContent?.includes('Yıllık · 2 ay hediye')) as HTMLElement;
+        const yearly = Array.from(el().querySelectorAll('p-selectbutton p-togglebutton')).find((x) => x.textContent?.trim() === 'Yıllık') as HTMLElement;
 
         yearly.click();
         fixture.detectChanges();
@@ -244,7 +244,7 @@ describe('SubscriptionPageComponent', () => {
             expect(t).toContain('Kimin için: Tek şubeli, küçük ekipli klinik');
             expect(t).toContain("Temel'deki her şey, artı:");
             expect(t).not.toContain('Küçük klinikler için');
-            expect(t).toContain('Yıllık ödemede 12 ay için 10 ay ücreti alınır');
+            expect(t).toContain('Yıllık ödemede 2 ay hediye: 12 ay için 10 ay ücreti alınır.');
             expect(t).toContain('Bilgi');
             expect(t).toContain('Ödemeler iyzico altyapısı üzerinden güvenli şekilde tamamlanır.');
             expect(t).toContain('Paket düşürme işlemleri mevcut fatura dönemi sonunda uygulanır.');
@@ -276,7 +276,7 @@ describe('SubscriptionPageComponent', () => {
             expect(t).toContain('Kalan deneme süresi');
             expect(t).toContain('Deneme süreniz boyunca plan değişiklikleri ödeme gerektirmez.');
             expect(t).not.toContain('Ödeme dönemi');
-            expect(t).not.toContain('Yıllık ödemede 12 ay için 10 ay ücreti alınır');
+            expect(t).not.toContain('Yıllık ödemede 2 ay hediye');
             expect(buttonLabels()).toContain('Deneme bitiminde bu pakete geç');
             // Denemede üst pakete geçiş ödemesizdir: "Hemen yükselt" yerine "Bu pakete geç".
             expect(buttonLabels()).toContain('Bu pakete geç');

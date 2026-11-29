@@ -923,6 +923,11 @@ html.public-site-root {
     }
 }
 
+/* Paket seçimindeki fiyat: tutar, "+ KDV" ve dönem tek satır, kırılmaz (2026-11-29) */
+.public-auth-option-price {
+    white-space: nowrap;
+}
+
 /* Başlangıç biçimi: solda radyo, sağda metin */
 .public-auth-option--radio {
     display: grid;

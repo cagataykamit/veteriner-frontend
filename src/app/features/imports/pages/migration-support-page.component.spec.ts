@@ -31,7 +31,7 @@ const request = (over: Partial<CustomDevelopmentRequestDto> = {}): CustomDevelop
     statusChangedAtUtc: null,
     decisionReason: null,
     responseNote: 'Görüşme Salı 10.00',
-    migration: { sourceProgram: 'Kolayvet', recordVolume: 'UpTo1000', meetingDays: 'Tuesday', meetingTimes: 'Morning', fee: 'Quoted', meetingDurationMinutes: 60 },
+    migration: { sourceProgram: 'Kolayvet', recordVolume: 'UpTo1000', meetingDays: 'Tuesday', meetingTimes: 'Morning', fee: 'Free', meetingDurationMinutes: 60 },
     ...over
 });
 
@@ -39,7 +39,7 @@ const overview = (over: Partial<MigrationSupportOverviewDto> = {}): MigrationSup
     items: [],
     openCount: 0,
     maxOpen: 1,
-    fee: 'Quoted',
+    fee: 'Free',
     meetingDurationMinutes: 60,
     ...over
 });
@@ -77,12 +77,16 @@ describe('MigrationSupportPageComponent', () => {
     it('ücret, 1 saatlik görüşme, kapsam ve KVKK metni ekranda yazar', async () => {
         await create();
 
-        expect(el.querySelector('[data-testid="ms-fee"]')?.textContent).toContain('Ücretli; fiyat size bildirilecek');
+        expect(el.querySelector('[data-testid="ms-fee"]')?.textContent).toContain('Ücretsiz');
         expect(el.querySelector('[data-testid="ms-duration"]')?.textContent).toContain('1 saat');
         const scope = el.querySelector('[data-testid="ms-scope"]')?.textContent ?? '';
+        const coverage = el.querySelector('[data-testid="ms-coverage"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
 
-        expect(scope).toContain('müşteri, hasta ve aşı geçmişidir');
-        expect(scope).toContain('Muayene ve ödeme geçmişi bu kapsamda yoktur');
+        // Kapsam içe aktarmanın aktardığı her şeydir; olumlu dille sayılır (ADR-035 2026-11-23 eki, 2026-11-25).
+        for (const item of ['müşteriler ve hastalar', 'aşı geçmişi', 'muayene ve klinik notlar', 'açık bakiye ve hesap hareketleri', 'gelecek randevular', 'ürün ve hizmet kartları']) {
+            expect(coverage, item).toContain(item);
+        }
+        expect(scope).not.toMatch(/kapsamda yok|ücretli/i);
         const kvkk = el.querySelector('[data-testid="ms-kvkk"]')?.textContent ?? '';
 
         expect(kvkk).toContain('e-postayla göndermeyin');
@@ -90,11 +94,11 @@ describe('MigrationSupportPageComponent', () => {
         expect(kvkk).toContain('geri alma süresi dolunca silinir');
     });
 
-    it('Kurumsal pakette ücretsiz yazar', async () => {
-        service.getMigrationSupport.mockReturnValue(of(overview({ fee: 'Free' })));
+    it('ücret bilgisi sunucudan gelir: ücretli dönerse fiyatın bildirileceğini yazar', async () => {
+        service.getMigrationSupport.mockReturnValue(of(overview({ fee: 'Quoted' })));
         await create();
 
-        expect(el.querySelector('[data-testid="ms-fee"]')?.textContent).toContain('Ücretsiz');
+        expect(el.querySelector('[data-testid="ms-fee"]')?.textContent).toContain('Ücretli; fiyat size bildirilecek');
     });
 
     it('program listesi sunucudan gelir, genel seçenek sonda; gün ve saat seçilmeden gönderilmez, gövde bayrak listesiyle gider', async () => {

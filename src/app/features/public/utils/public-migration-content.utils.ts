@@ -66,8 +66,9 @@ export const PUBLIC_MIGRATION_INCLUDED: readonly string[] = [
 export const PUBLIC_MIGRATION_SUPPORT_POINTS: readonly string[] = [
     'Panelden geçiş desteği talebi açarsınız: hangi programdan geldiğiniz, yaklaşık kayıt sayısı, uygun gün ve saatler.',
     '1 saatlik kurulum görüşmesinde aktarıma ekran paylaşımıyla birlikte bakarız.',
+    'Aktarılan her kayıtta yardım ederiz: müşteri ve hastalardan muayene geçmişine, açık bakiyeden ürün kartlarına.',
     'Dosyanızı e-postayla göndermezsiniz; panele kendiniz yüklersiniz.'
 ];
 
-/** "Kurumsal paketinde ücretsiz; …" */
-export const PUBLIC_MIGRATION_SUPPORT_PRICE = `${planAvailabilityText('freeMigrationSupport')} ücretsiz; diğer paketlerde ücretlidir, fiyat talebinizden sonra bildirilir.`;
+/** "Tüm paketlerde ücretsizdir." (ADR-035 2026-11-25) */
+export const PUBLIC_MIGRATION_SUPPORT_PRICE = `${planAvailabilityText('freeMigrationSupport')} ücretsizdir.`;
