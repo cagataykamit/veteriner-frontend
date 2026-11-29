@@ -1,3 +1,4 @@
+import { appointmentOverrideSummary } from '@/app/entities/appointment/utils/appointment-override.utils';
 import { HttpParams } from '@angular/common/http';
 import type {
     AppointmentCreateRequestDto,
@@ -358,6 +359,8 @@ export function mapAppointmentDetailDtoToVm(dto: AppointmentDetailDto): Appointm
         veterinarianUserId: dto.veterinarianUserId?.trim() || null,
         roomResourceId: dto.roomResourceId?.trim() || null,
         equipmentResourceId: dto.equipmentResourceId?.trim() || null,
+        overrideSummary: appointmentOverrideSummary(dto.overriddenRules),
+        overrideReason: dto.overrideReason?.trim() || null,
         ownerConfirmedAtUtc: dto.ownerConfirmedAtUtc?.trim() || null
     };
 }
@@ -401,6 +404,8 @@ export interface AppointmentUpsertFormAdapterInput {
     /** Oda ve cihaz (ADR-053; APPOINTMENT_RESOURCES_API_CONTRACT.md §2). */
     roomResourceId?: string | null;
     equipmentResourceId?: string | null;
+    /** Gerekçeli "yine de kaydet" (bulgu 5/52). */
+    overrideReason?: string | null;
 }
 
 export function mapAppointmentUpsertFormToCreateRequest(input: AppointmentUpsertFormAdapterInput): CreateAppointmentRequest {
@@ -415,7 +420,8 @@ export function mapAppointmentUpsertFormToCreateRequest(input: AppointmentUpsert
         reasonId: input.reasonId?.trim() || null,
         veterinarianUserId: input.veterinarianUserId?.trim() || null,
         roomResourceId: input.roomResourceId?.trim() || null,
-        equipmentResourceId: input.equipmentResourceId?.trim() || null
+        equipmentResourceId: input.equipmentResourceId?.trim() || null,
+        overrideReason: input.overrideReason?.trim() || null
     };
 }
 
@@ -433,7 +439,8 @@ export function mapCreateAppointmentToApiBody(req: CreateAppointmentRequest): Ap
         reasonId: req.reasonId?.trim() || null,
         veterinarianUserId: req.veterinarianUserId?.trim() || null,
         roomResourceId: req.roomResourceId?.trim() || null,
-        equipmentResourceId: req.equipmentResourceId?.trim() || null
+        equipmentResourceId: req.equipmentResourceId?.trim() || null,
+        ...(req.overrideReason?.trim() ? { overrideReason: req.overrideReason.trim() } : {})
     };
 
     return clinicId ? { ...base, clinicId } : base;
@@ -458,7 +465,8 @@ export function mapAppointmentUpsertFormToUpdateRequest(id: string, input: Appoi
         reasonId: input.reasonId?.trim() || null,
         veterinarianUserId: input.veterinarianUserId?.trim() || null,
         roomResourceId: input.roomResourceId?.trim() || null,
-        equipmentResourceId: input.equipmentResourceId?.trim() || null
+        equipmentResourceId: input.equipmentResourceId?.trim() || null,
+        overrideReason: input.overrideReason?.trim() || null
     };
 }
 
@@ -481,7 +489,8 @@ export function mapUpdateAppointmentToApiBody(req: UpdateAppointmentRequest): Ap
         reasonId: req.reasonId?.trim() || null,
         veterinarianUserId: req.veterinarianUserId?.trim() || null,
         roomResourceId: req.roomResourceId?.trim() || null,
-        equipmentResourceId: req.equipmentResourceId?.trim() || null
+        equipmentResourceId: req.equipmentResourceId?.trim() || null,
+        ...(req.overrideReason?.trim() ? { overrideReason: req.overrideReason.trim() } : {})
     };
 
     return clinicId ? { ...base, clinicId } : base;

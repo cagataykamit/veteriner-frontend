@@ -24,6 +24,9 @@ export interface AppointmentCalendarItemDto {
     roomResourceName?: string | null;
     equipmentResourceId?: string | null;
     equipmentResourceName?: string | null;
+    /** Gerekçeyle aşılan planlama kuralları (süreç denetimi bulgu 5/52); boş = kurallara uyar. */
+    overriddenRules?: string[] | null;
+    overrideReason?: string | null;
 }
 
 export interface AppointmentCalendarQuery {

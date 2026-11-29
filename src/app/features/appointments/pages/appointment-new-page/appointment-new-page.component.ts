@@ -16,7 +16,6 @@ import { SelectModule } from 'primeng/select';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
 import { mapAppointmentUpsertFormToCreateRequest } from '@/app/entities/appointment/data/appointment.mapper';
-import { panelBookingHours } from '@/app/entities/clinic/data/clinic-working-hours.mapper';
 import type { ClinicWorkingHourVm } from '@/app/entities/clinic/models/clinic-working-hours-vm.model';
 import { AppointmentsService } from '@/app/entities/appointment/services/appointments.service';
 import { type AppointmentUpsertFieldErrors, type AppointmentUpsertFormFieldKey, parseAppointmentUpsertHttpError } from '@/app/features/appointments/utils/appointment-upsert-validation-parse.utils';
@@ -53,6 +52,10 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
 import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
 import type { StaffAvailabilityDayVm } from '@/app/entities/online-booking/models/online-booking.model';
 import { AppointmentSlotPickerComponent, toSlotPickerDays, type SlotPick } from '@/app/features/appointments/components/appointment-slot-picker.component';
+import { AppointmentOverridePromptComponent } from '@/app/features/appointments/components/appointment-override-prompt.component';
+import { isOverridableAppointmentError } from '@/app/features/appointments/utils/appointment-upsert-error.utils';
+import { bookingDayForUser, markOutOfHoursOptions } from '@/app/features/appointments/utils/appointment-override-hours.utils';
+import { APPOINTMENTS_OVERRIDE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 
 /** İlk uygun randevu günü en fazla bu kadar gün ileride aranır; boş saat şeridi de bu kadar günü gösterir (sunucu üst sınırı). */
 const APPOINTMENT_PREFILL_LOOKAHEAD_DAYS = 14;
@@ -66,7 +69,7 @@ interface AppointmentSlot {
 @Component({
     selector: 'app-appointment-new-page',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, AppPageHeaderComponent, ClientSearchComponent, PetSearchComponent, DateInputComponent, AppointmentReasonVetFieldsComponent, AppointmentResourceFieldsComponent, FocusFirstFieldDirective, FormFieldComponent, FormSubmitDirective, FormErrorSummaryComponent, ReadOnlyReasonDirective, AppointmentSlotPickerComponent],
+    imports: [CommonModule, ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, AppPageHeaderComponent, ClientSearchComponent, PetSearchComponent, DateInputComponent, AppointmentReasonVetFieldsComponent, AppointmentResourceFieldsComponent, FocusFirstFieldDirective, FormFieldComponent, FormSubmitDirective, FormErrorSummaryComponent, ReadOnlyReasonDirective, AppointmentSlotPickerComponent, AppointmentOverridePromptComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <app-page-header categoryLink="/panel/appointments" categoryLinkLabel="Randevu listesine dön" title="Yeni randevu" description="Randevu kaydı oluşturun." />
@@ -154,7 +157,9 @@ interface AppointmentSlot {
                     </div>
                 </div>
 
-                @if (submitError()) {
+                @if (overridePrompt(); as overrideMessage) {
+                    <app-appointment-override-prompt [message]="overrideMessage" [busy]="submitting()" (confirmed)="onSubmit($event)" (dismissed)="overridePrompt.set(null)" />
+                } @else if (submitError()) {
                     <p #submitErrorEl class="text-danger mt-4 mb-0" role="alert" data-testid="appointment-submit-error">{{ submitError() }}</p>
                 }
 
@@ -186,6 +191,9 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
 
     readonly submitting = signal(false);
     readonly submitError = signal<string | null>(null);
+    /** Aşılabilir kural hatası (çakışma, mesai dışı, kapalı gün) ve `Appointments.Override` izni: "Yine de kaydet" metni (bulgu 5/52). */
+    readonly overridePrompt = signal<string | null>(null);
+    private readonly canOverride = this.auth.hasOperationClaim(APPOINTMENTS_OVERRIDE_CLAIM);
     /** Kayıt hatası Kaydet'in hemen üstünde; uzun formda ekran dışında kalıp Kaydet tepkisiz görünmesin diye görünür alana getirilir (süreç denetimi 51). */
     private readonly submitErrorEl = viewChild<ElementRef<HTMLElement>>('submitErrorEl');
     readonly selectionError = signal<string | null>(null);
@@ -334,7 +342,9 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
         return appointmentEarliestDateYmd();
     }
 
-    onSubmit(): void {
+    /** `overrideReason`: aşılabilir kural hatasından sonra kullanıcının "Yine de kaydet" gerekçesi (bulgu 5/52). */
+    onSubmit(overrideReason?: string): void {
+        this.overridePrompt.set(null);
         this.submitError.set(null);
         this.apiFieldErrors.set({});
 
@@ -403,7 +413,8 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
             reasonId: v.reasonId,
             veterinarianUserId: v.veterinarianUserId,
             roomResourceId: v.roomResourceId,
-            equipmentResourceId: v.equipmentResourceId
+            equipmentResourceId: v.equipmentResourceId,
+            overrideReason
         });
 
         this.submitting.set(true);
@@ -428,6 +439,13 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
                     const parsed = parseAppointmentUpsertHttpError(e);
 
                     this.apiFieldErrors.set(parsed.fieldErrors);
+
+                    if (this.canOverride && isOverridableAppointmentError(e)) {
+                        this.overridePrompt.set(parsed.summaryMessage ?? 'Randevu planlama kuralına takıldı.');
+
+                        return;
+                    }
+
                     this.submitError.set(parsed.summaryMessage);
 
                     return;
@@ -671,7 +689,8 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
 
         for (let offset = 0; offset < APPOINTMENT_PREFILL_LOOKAHEAD_DAYS; offset++) {
             const ymd = addGregorianDaysToYmd(fromYmd, offset);
-            const hours = ymd ? this.resolveWorkingDay(ymd) : null;
+            // Öneri her zaman kliniğin tanımlı saatlerinden (yetkili kullanıcıda da mesai dışı önerilmez).
+            const hours = ymd ? this.resolveWorkingDay(ymd, false) : null;
 
             if (!ymd || !hours || hours.isClosed) {
                 continue;
@@ -724,7 +743,9 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
             return;
         }
 
-        const options = filterAllowedIstanbulTimeOptions(date, this.buildTimeOptions(day, duration, interval));
+        // Yetkili kullanıcıda liste tüm gündür; tanımlı günün dışındaki saatler etiketlenir (bulgu 5/52).
+        const definedDay = this.resolveWorkingDay(date, false);
+        const options = markOutOfHoursOptions(filterAllowedIstanbulTimeOptions(date, this.buildTimeOptions(day, duration, interval)), definedDay, duration, this.enforceWorkingHours);
 
         this.timeOptions.set(options);
         this.nextAvailableSlot.set(options.length === 0 ? this.findFirstAvailableSlot(date < istanbulTodayYmd() ? istanbulTodayYmd() : date) : null);
@@ -735,7 +756,8 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
         }
     }
 
-    private resolveWorkingDay(dateYmd: string): ClinicWorkingHourVm | null {
+    /** `forUser`: yetkili kullanıcıda kısıtsız gün (seçim listesi); `false`: kliniğin tanımlı günü (öneri). */
+    private resolveWorkingDay(dateYmd: string, forUser = true): ClinicWorkingHourVm | null {
         const date = new Date(`${dateYmd}T00:00:00`);
 
         if (Number.isNaN(date.getTime())) {
@@ -744,7 +766,7 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
 
         const dow = date.getDay();
 
-        return panelBookingHours(this.workingHours, this.enforceWorkingHours).find((x) => x.dayOfWeek === dow) ?? null;
+        return bookingDayForUser(this.workingHours, this.enforceWorkingHours, forUser && this.canOverride, dow);
     }
 
     private buildTimeOptions(day: ClinicWorkingHourVm, durationMinutes: number, intervalMinutes: number): SelectOption[] {

@@ -48,7 +48,7 @@ describe('AppointmentNewPageComponent — varsayılanlar (H1)', () => {
                 provideHttpClientTesting(),
                 { provide: API_BASE_URL, useValue: 'http://api.test' },
                 { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
-                { provide: AuthService, useValue: { getClinicId: () => 'c1', getClinicName: () => 'Merkez', getUserId: () => 'u1', hasOperationClaim: () => true } },
+                { provide: AuthService, useValue: { getClinicId: () => 'c1', getClinicName: () => 'Merkez', getUserId: () => 'u1', hasOperationClaim: (c: string) => c !== 'Appointments.Override' } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } },
                 { provide: ClinicsService, useValue: { getWorkingHours: () => (isObservable(hours) ? hours : of(hours)), getAppointmentSettings: () => settings } },
                 { provide: OnlineBookingService, useValue: { availability: (_clinicId: string, reasonId: string | null) => availability(reasonId) } }
