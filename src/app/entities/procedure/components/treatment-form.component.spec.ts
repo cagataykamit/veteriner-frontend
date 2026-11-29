@@ -12,6 +12,7 @@ import { PetsService } from '@/app/entities/pet/services/pets.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import type { TreatmentEditVm } from '@/app/entities/treatment/models/treatment-vm.model';
 import { TreatmentsService } from '@/app/entities/treatment/services/treatments.service';
+import { ProductService } from '@/app/entities/inventory/services/product.service';
 import { toIstanbulDateTimeLocalInputValue } from '@/app/shared/utils/date.utils';
 import { TreatmentFormComponent } from './treatment-form.component';
 
@@ -132,6 +133,10 @@ describe('TreatmentFormComponent — kopya', () => {
                 { provide: API_BASE_URL, useValue: 'http://api.test' },
                 { provide: ExaminationsService, useValue: { getExaminations: () => of({ items: examinations }) } },
                 { provide: TreatmentsService, useValue: { getTreatmentForEditById: () => of(source), createTreatment } },
+                {
+                    provide: ProductService,
+                    useValue: { getProducts: () => of({ items: [{ id: 's1', name: 'Pansuman hizmeti', unitPriceText: '₺250,00' }], page: 1, pageSize: 200, totalItems: 1, totalPages: 1 }) }
+                },
                 { provide: ClientSearchService, useValue: { search: () => of([]), getById: () => of({ id: 'client-1', fullName: 'Ali Veli' }) } },
                 { provide: PetsService, useValue: { getPets: () => of({ items: [] }), getPetById: () => of({ id: 'pet-1', name: 'Pamuk' }) } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true, getClinicName: () => 'K', getClinicId: () => 'c' } },
@@ -156,6 +161,21 @@ describe('TreatmentFormComponent — kopya', () => {
         expect(c.form.controls.examinationId.enabled).toBe(true);
         fixture.detectChanges();
         expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="treatment-copy-notice"]')?.textContent).toContain('Pansuman');
+    });
+
+    it('hizmet seçilince boş başlık hizmetin adıyla dolar; hizmet ve miktar isteğe yazılır (ADR-055 K3)', () => {
+        const { c, createTreatment } = setup([{ id: 'e-old', status: 'Finalized' }]);
+
+        expect(c.serviceOptions()).toEqual([{ value: 's1', name: 'Pansuman hizmeti', label: 'Pansuman hizmeti · ₺250,00' }]);
+        c.form.controls.title.setValue('');
+        c.form.controls.description.setValue('');
+        c.form.controls.serviceProductId.setValue('s1');
+        c.form.controls.serviceQuantity.setValue(2);
+        expect(c.form.controls.title.value).toBe('Pansuman hizmeti');
+
+        c.onSubmit();
+
+        expect(createTreatment).toHaveBeenCalledWith(expect.objectContaining({ title: 'Pansuman hizmeti', description: '', serviceProductId: 's1', serviceQuantity: 2 }));
     });
 
     it('hastanın tek açık muayenesi hedef olarak seçili gelir', () => {

@@ -273,5 +273,9 @@ export function productsQueryToHttpParams(query: ProductsListQuery, opts?: { omi
         p = p.set('Barcode', query.barcode.trim());
     }
 
+    if (query.kind) {
+        p = p.set('Kind', query.kind);
+    }
+
     return p;
 }

@@ -8,6 +8,7 @@ export interface CreateTreatmentRequest {
     examinationId?: string | null;
     treatmentDateUtc: string;
     title: string;
+    /** İsteğe bağlı (ADR-055 K3); boşsa boş metin gider. */
     description: string;
     notes?: string | null;
     followUpDateUtc?: string | null;
@@ -15,4 +16,8 @@ export interface CreateTreatmentRequest {
     rowVersion?: string;
     /** Bağlı muayene kesinleşmişse zorunlu gerekçe (sonradan ekleme, ADR-043 AK-6); yalnız oluşturmada. */
     lateEntryReason?: string | null;
+    /** Yalnız oluşturmada: hizmet kataloğundan seçilen hizmet; fiyatlıysa "ücret bekliyor" kalemi doğar (ADR-055 K3). */
+    serviceProductId?: string | null;
+    /** Hizmet miktarı (varsayılan 1). */
+    serviceQuantity?: number | null;
 }

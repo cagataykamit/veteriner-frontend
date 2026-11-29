@@ -16,6 +16,8 @@ import { ExaminationsService } from '@/app/entities/examination/services/examina
 import { examinationListItemFromDetail, prescriptionExaminationSelectOption } from '@/app/entities/prescription/utils/prescription-relation-select.utils';
 import { followUpBeforeTreatmentMessage, mapTreatmentUpsertFormToCreateRequest } from '@/app/entities/treatment/data/treatment.mapper';
 import { TreatmentsService } from '@/app/entities/treatment/services/treatments.service';
+import { ProductService } from '@/app/entities/inventory/services/product.service';
+import { loadServiceProductOptions, type ServiceProductOption } from '@/app/entities/inventory/utils/service-product-options';
 import { treatmentCopyDraft, type TreatmentCopyDraft } from '@/app/entities/treatment/utils/treatment-copy.utils';
 import { type TreatmentUpsertFieldErrors, parseTreatmentUpsertHttpError } from '@/app/entities/treatment/utils/treatment-upsert-validation-parse.utils';
 import { PetsService } from '@/app/entities/pet/services/pets.service';
@@ -111,6 +113,34 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                             <small class="text-danger">{{ apiFieldErrors().examinationId }}</small>
                         }
                     </div>
+                    <div class="col-span-12 sm:col-span-8">
+                        <label for="serviceProductId" class="block text-sm font-medium text-muted-color mb-2">Hizmet</label>
+                        <p-select
+                            inputId="serviceProductId"
+                            formControlName="serviceProductId"
+                            [options]="serviceOptions()"
+                            optionLabel="label"
+                            optionValue="value"
+                            placeholder="Hizmet seçin (isteğe bağlı)"
+                            [filter]="true"
+                            filterPlaceholder="Ara…"
+                            filterBy="label"
+                            [showClear]="true"
+                            appendTo="body"
+                            class="w-full"
+                            data-testid="treatment-service"
+                        />
+                        <small class="text-muted-color">Fiyatlı hizmet seçilirse tedaviyle birlikte "ücret bekliyor" kalemi oluşur; resepsiyon ücrete çevirir.</small>
+                    </div>
+                    @if (form.controls.serviceProductId.value) {
+                        <div class="col-span-12 sm:col-span-4">
+                            <label for="serviceQuantity" class="block text-sm font-medium text-muted-color mb-2">Miktar</label>
+                            <input id="serviceQuantity" type="number" step="any" min="0" class="w-full p-inputtext p-component" formControlName="serviceQuantity" />
+                            @if (form.controls.serviceQuantity.invalid && form.controls.serviceQuantity.touched) {
+                                <small class="text-danger">Miktar sıfırdan büyük olmalıdır.</small>
+                            }
+                        </div>
+                    }
                     <div class="col-span-12">
                         <label for="title" class="block text-sm font-medium text-muted-color mb-2">Başlık *</label>
                         <input id="title" type="text" class="w-full p-inputtext p-component" formControlName="title" />
@@ -121,11 +151,9 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                         }
                     </div>
                     <div class="col-span-12">
-                        <label for="description" class="block text-sm font-medium text-muted-color mb-2">Açıklama *</label>
+                        <label for="description" class="block text-sm font-medium text-muted-color mb-2">Açıklama</label>
                         <textarea id="description" rows="4" class="w-full p-inputtext p-component" formControlName="description"></textarea>
-                        @if (form.controls.description.invalid && form.controls.description.touched) {
-                            <small class="text-danger">Açıklama zorunludur.</small>
-                        } @else if (apiFieldErrors().description) {
+                        @if (apiFieldErrors().description) {
                             <small class="text-danger">{{ apiFieldErrors().description }}</small>
                         }
                     </div>
@@ -212,16 +240,33 @@ export class TreatmentFormComponent implements OnInit, HasUnsavedChanges {
         treatmentDateLocal: [toIstanbulDateTimeLocalInputValue(new Date().toISOString()), [Validators.required, dateTimeYearRangeValidator(), treatmentDateNotTooFarPastValidator()]],
         examinationId: [''],
         followUpDate: ['', dateYearRangeValidator()],
+        serviceProductId: [''],
+        serviceQuantity: [1 as number | null, [Validators.required, Validators.min(0.001)]],
         title: ['', Validators.required],
-        description: ['', Validators.required],
+        description: [''],
         notes: [''],
         lateEntryReason: ['']
     });
+
+    /** Hizmet kataloğu (ADR-055 K3); yüklenemezse alan boş kalır, tedavi hizmetsiz yazılır. */
+    readonly serviceOptions = signal<ServiceProductOption[]>([]);
+    private readonly productService = inject(ProductService);
 
     readonly activeClinicLabel = signal<string>('Belirlenmedi');
 
     ngOnInit(): void {
         this.activeClinicLabel.set(this.auth.getClinicName() ?? this.auth.getClinicId() ?? 'Belirlenmedi');
+        loadServiceProductOptions(this.productService)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({ next: (options) => this.serviceOptions.set(options), error: () => this.serviceOptions.set([]) });
+        // Başlık boşsa seçilen hizmetin adı yazılır (sunucu da aynı kuralı uygular).
+        this.form.controls.serviceProductId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((id) => {
+            const service = this.serviceOptions().find((o) => o.value === id);
+
+            if (service && !this.form.controls.title.value.trim()) {
+                this.form.controls.title.setValue(service.name);
+            }
+        });
         this.form.controls.examinationId.disable({ emitEvent: false });
         this.form.controls.clientId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((clientId) => {
             if (this.contextFromExamination()) {
@@ -371,7 +416,9 @@ export class TreatmentFormComponent implements OnInit, HasUnsavedChanges {
                 followUpDateUtc,
                 examinationId: v.examinationId
             }),
-            lateEntryReason: this.isLateEntry() ? v.lateEntryReason : null
+            lateEntryReason: this.isLateEntry() ? v.lateEntryReason : null,
+            serviceProductId: v.serviceProductId || null,
+            serviceQuantity: v.serviceProductId ? v.serviceQuantity : null
         };
 
         this.submitting.set(true);
