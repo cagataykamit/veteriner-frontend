@@ -135,8 +135,9 @@ export const ROLLBACK_REASON_MAX_LENGTH = 500;
                             <button pButton type="button" size="small" severity="secondary" class="ml-2" (click)="startPolling(b.id)"><i class="p-button-icon pi pi-refresh"></i>Tekrar dene</button>
                         </p-message>
                     }
-                } @else if (!screenAvailable()) {
-                    <p-message severity="info" class="w-full">Bu içe aktarma bu durumda geri alınamaz.</p-message>
+                } @else if (!screenAvailable() && b.status !== 'RolledBack' && !finalized()) {
+                    <!-- Geri alınmış ya da kesinleşmiş partinin kendi mesajı aşağıda; ikisi birlikte çelişkili okunuyordu (süreç denetimi 62). -->
+                    <p-message severity="info" class="w-full" data-testid="import-rollback-unavailable">Bu içe aktarma bu durumda geri alınamaz.</p-message>
                 }
 
                 @if (error()) {
