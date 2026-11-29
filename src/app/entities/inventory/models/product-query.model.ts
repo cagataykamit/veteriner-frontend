@@ -21,6 +21,6 @@ export interface ProductsListQuery {
     barcode?: string;
     /** İstemcide uygulanır (sunucuda `kind` süzgeci yok): hizmetler (`Service`) sonuçtan çıkarılır. Stok, uygulama, reçete ve satış seçicileri için. */
     stockTrackedOnly?: boolean;
-    /** Sunucuda türe göre süzer (ör. `Service`: hizmet seçicileri, ADR-055). */
+    /** Sunucuda türe göre süzer (ör. `Service`: hizmet seçicileri, ADR-056). */
     kind?: ProductKindApi;
 }

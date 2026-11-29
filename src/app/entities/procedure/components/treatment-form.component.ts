@@ -248,7 +248,7 @@ export class TreatmentFormComponent implements OnInit, HasUnsavedChanges {
         lateEntryReason: ['']
     });
 
-    /** Hizmet kataloğu (ADR-055 K3); yüklenemezse alan boş kalır, tedavi hizmetsiz yazılır. */
+    /** Hizmet kataloğu (ADR-056 K3); yüklenemezse alan boş kalır, tedavi hizmetsiz yazılır. */
     readonly serviceOptions = signal<ServiceProductOption[]>([]);
     private readonly productService = inject(ProductService);
 

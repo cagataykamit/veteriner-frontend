@@ -5,7 +5,7 @@ import { DEFINITION_ENTRIES, LAB_TESTS_ROUTE } from '@/app/core/routing/panel-na
 import { PANEL_FORBIDDEN_URL } from '@/app/core/auth/panel-forbidden';
 import { LabTestsPageComponent } from '@/app/features/lab-tests/pages/lab-tests-page.component';
 
-/** İzinler gezinti kaydındaki kartla tek yerde (ADR-055 K5). */
+/** İzinler gezinti kaydındaki kartla tek yerde (ADR-056 K5). */
 const READ_CLAIMS = DEFINITION_ENTRIES.find((e) => e.route === LAB_TESTS_ROUTE)?.claims ?? [];
 
 export default [

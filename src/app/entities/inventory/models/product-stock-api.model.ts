@@ -18,7 +18,7 @@ export interface ProductStockDto {
     expiredQuantity?: number | string | null;
     minimumStockLevel?: number | string | null;
     isBelowMinimum?: boolean | null;
-    /** Onaylı stoktan fazla uygulamadan sonra sayım bekliyor (ADR-055 K6); `quantityOnHand` eksi olabilir. */
+    /** Onaylı stoktan fazla uygulamadan sonra sayım bekliyor (ADR-056 K6); `quantityOnHand` eksi olabilir. */
     countRequired?: boolean | null;
     countRequiredSinceUtc?: string | null;
     updatedAtUtc?: string | null;
@@ -37,7 +37,7 @@ export interface ProductStocksListQuery {
     productId?: string;
     productCategoryId?: string;
     isBelowMinimum?: boolean;
-    /** Yalnız "sayım gerekli" satırlar (ADR-055 K6). */
+    /** Yalnız "sayım gerekli" satırlar (ADR-056 K6). */
     countRequired?: boolean;
 }
 

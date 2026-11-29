@@ -17,7 +17,7 @@ type CountScope = 'all' | 'category' | 'countRequired' | 'product';
 const NOTE_MAX = 500;
 
 /**
- * Yeni stok sayımı (ADR-055 K7): kapsam seçilir, sunucu o anki parti ve partisiz bakiyeleri beklenen miktar olarak saklar.
+ * Yeni stok sayımı (ADR-056 K7): kapsam seçilir, sunucu o anki parti ve partisiz bakiyeleri beklenen miktar olarak saklar.
  * Stok durumundaki "Say" bağlantısı `?productId=` ile tek ürünlük sayım açar.
  */
 @Component({

@@ -210,7 +210,7 @@ export class ExaminationWorkspacePageComponent implements OnInit, HasUnsavedChan
     readonly appointmentContextId = signal<string | null>(null);
     /** Bugün'den açıldıysa doğrulanmış geliş kimliği; doluyken hasta seçimi gösterilmez. */
     readonly visitContextId = signal<string | null>(null);
-    /** Yeni muayenenin ücret seçimi; dokunulmazsa sunucu kliniğin kuralını uygular (ADR-055 K4). */
+    /** Yeni muayenenin ücret seçimi; dokunulmazsa sunucu kliniğin kuralını uygular (ADR-056 K4). */
     readonly feeChoice = signal<ExaminationFeeChoice>(undefined);
     readonly activeClinicId = signal<string | null>(null);
     readonly cancelledAppointmentBlocked = signal(false);

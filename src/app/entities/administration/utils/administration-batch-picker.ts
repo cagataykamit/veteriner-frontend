@@ -25,7 +25,7 @@ export interface AdministrationBatchGuide {
  * Uygulama/aşı formlarının ortak parti seçimi: ürün seçilince aktif kliniğin parti bakiyesini yükler,
  * seçenekleri (süresi geçmiş parti devre dışı) ve "otomatik"/seçili parti rehber metnini üretir.
  * Enjeksiyon bağlamında (bileşen alanı/constructor) çağrılır; ürün değişince parti seçimi "otomatik"e döner.
- * `requiresLotAndExpiry`: seçili ürün seri/lot takipli mi (aşı, kontrollü); takipli üründe eksik stokla kayıt yoktur (ADR-055 K6).
+ * `requiresLotAndExpiry`: seçili ürün seri/lot takipli mi (aşı, kontrollü); takipli üründe eksik stokla kayıt yoktur (ADR-056 K6).
  */
 export function createAdministrationBatchPicker(controls: AdministrationBatchPickerControls, requiresLotAndExpiry: () => boolean = () => false) {
     const stockBatchService = inject(StockBatchService);

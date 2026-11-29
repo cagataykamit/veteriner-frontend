@@ -17,7 +17,7 @@ const dto = (over: Partial<StockCountDto['summary']> = {}, rowVersion = 'v1'): S
     ]
 });
 
-describe('StockCountPageComponent (ADR-055 K7)', () => {
+describe('StockCountPageComponent (ADR-056 K7)', () => {
     let fixture: ComponentFixture<StockCountPageComponent>;
     let cmp: StockCountPageComponent;
     let service: { get: ReturnType<typeof vi.fn>; record: ReturnType<typeof vi.fn>; complete: ReturnType<typeof vi.fn>; addFoundBatch: ReturnType<typeof vi.fn>; removeFoundBatch: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn> };

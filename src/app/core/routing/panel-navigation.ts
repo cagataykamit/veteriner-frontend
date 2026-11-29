@@ -138,9 +138,9 @@ export const EXAMINATION_TEMPLATES_ROUTE = `${DEFINITIONS_ROUTE}/examination-tem
 export const HOSPITALIZATION_WARDS_ROUTE = `${DEFINITIONS_ROUTE}/hospitalization-wards`;
 export const APPOINTMENT_REASONS_ROUTE = `${DEFINITIONS_ROUTE}/appointment-reasons`;
 export const APPOINTMENT_RESOURCES_ROUTE = `${DEFINITIONS_ROUTE}/appointment-resources`;
-/** Muayene ücreti kuralı (ADR-055 K4). */
+/** Muayene ücreti kuralı (ADR-056 K4). */
 export const EXAMINATION_FEES_ROUTE = `${DEFINITIONS_ROUTE}/examination-fees`;
-/** Lab test kataloğu (ADR-055 K5). */
+/** Lab test kataloğu (ADR-056 K5). */
 export const LAB_TESTS_ROUTE = `${DEFINITIONS_ROUTE}/lab-tests`;
 export const VACCINATION_SCHEDULE_ROUTE = `${DEFINITIONS_ROUTE}/vaccination-schedule`;
 /** Kasa ve gelir/gider türü tanımları (S-05): Raporlar › Kasa sayfasından Tanımlar'a taşındı. */
@@ -433,7 +433,7 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
                 { label: 'Stok durumu', route: '/panel/stocks', claims: [PRODUCTS_READ_CLAIM] },
                 { label: 'Stok hareketleri', route: '/panel/stock-movements', claims: [STOCK_MOVEMENTS_READ_CLAIM] },
                 { label: 'Mal kabul', route: '/panel/goods-receipts', claims: [STOCK_MOVEMENTS_CREATE_CLAIM] },
-                // Sayım farkı düzeltme hareketi olarak yazılır (ADR-055 K7): Mal kabul gibi stok işlemi izniyle görünür.
+                // Sayım farkı düzeltme hareketi olarak yazılır (ADR-056 K7): Mal kabul gibi stok işlemi izniyle görünür.
                 { label: 'Stok sayımı', route: '/panel/stock-counts', claims: [STOCK_MOVEMENTS_CREATE_CLAIM] },
                 // İlaç rehberi Stok grubunda (ADR-049 açık karar 6 A); her rol okur.
                 { label: 'İlaç rehberi', route: '/panel/drug-guide', claims: [DRUG_GUIDE_READ_CLAIM] }

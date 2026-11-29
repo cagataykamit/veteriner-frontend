@@ -20,7 +20,7 @@ import type { HasUnsavedChanges } from '@/app/shared/ui/unsaved-changes/unsaved-
 const NONE = '';
 
 /**
- * Muayene ücretleri (ADR-055 K4, süreç denetimi 29): kliniğin varsayılan muayene ücreti ve randevu nedenine göre ücret.
+ * Muayene ücretleri (ADR-056 K4, süreç denetimi 29): kliniğin varsayılan muayene ücreti ve randevu nedenine göre ücret.
  * Yeni muayenede ücret buradan önerilir ve "ücret bekliyor" kalemi olur. Değişiklik mevcut kalemlere dokunmaz.
  */
 @Component({

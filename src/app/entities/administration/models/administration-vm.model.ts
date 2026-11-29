@@ -92,7 +92,7 @@ export interface CreateAdministrationRequest {
     batchId?: string | null;
     route?: AdministrationRouteApi | null;
     site?: string | null;
-    /** Kullanıcı eksik stok uyarısını onayladı (ADR-055 K6). */
+    /** Kullanıcı eksik stok uyarısını onayladı (ADR-056 K6). */
     acceptStockShortage?: boolean;
 }
 

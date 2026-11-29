@@ -6,7 +6,7 @@ import { PANEL_FORBIDDEN_URL } from '@/app/core/auth/panel-forbidden';
 import { ExaminationFeesPageComponent } from '@/app/features/examination-fees/pages/examination-fees-page.component';
 import { unsavedChangesGuard } from '@/app/shared/ui/unsaved-changes/unsaved-changes.guard';
 
-/** İzinler gezinti kaydındaki kartla tek yerde (ADR-055 K4). */
+/** İzinler gezinti kaydındaki kartla tek yerde (ADR-056 K4). */
 const READ_CLAIMS = DEFINITION_ENTRIES.find((e) => e.route === EXAMINATION_FEES_ROUTE)?.claims ?? [];
 
 export default [

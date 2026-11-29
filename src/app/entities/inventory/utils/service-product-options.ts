@@ -1,7 +1,7 @@
 import { map, type Observable } from 'rxjs';
 import type { ProductService } from '@/app/entities/inventory/services/product.service';
 
-/** Hizmet seçici seçeneği: tedavi hizmeti, muayene ücreti ve lab ücreti (ADR-055) aynı listeyi kullanır. */
+/** Hizmet seçici seçeneği: tedavi hizmeti, muayene ücreti ve lab ücreti (ADR-056) aynı listeyi kullanır. */
 export interface ServiceProductOption {
     value: string;
     /** "Genel muayene · ₺500,00"; fiyatsız hizmette yalnız ad. */

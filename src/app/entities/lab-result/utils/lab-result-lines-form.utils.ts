@@ -77,7 +77,7 @@ export function labResultLinesFromForm(array: LabResultLinesFormArray): LabResul
     }));
 }
 
-/** Şablondan satır (ADR-055 K5): ad, birim ve referans aralığı dolu, değer boş (kullanıcı girer). */
+/** Şablondan satır (ADR-056 K5): ad, birim ve referans aralığı dolu, değer boş (kullanıcı girer). */
 export function createLabResultTemplateLineGroup(line: { name: string; unit: string | null; referenceLow: number | null; referenceHigh: number | null }): LabResultLineFormGroup {
     const group = createLabResultLineGroup({ parameterName: line.name, value: 0, unit: line.unit, referenceLow: line.referenceLow, referenceHigh: line.referenceHigh });
 

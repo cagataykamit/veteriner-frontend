@@ -52,7 +52,7 @@ export class ChargesService {
     }
 
     /**
-     * Çok kalemli ücret (ADR-055 K2): satırlar tek istekte, atomik; biri geçersizse hiçbiri kaydedilmez (mesaj satır numarasıyla). Aynı
+     * Çok kalemli ücret (ADR-056 K2): satırlar tek istekte, atomik; biri geçersizse hiçbiri kaydedilmez (mesaj satır numarasıyla). Aynı
      * `requestId` ile tekrar aynı ücretleri döndürür.
      */
     createCharges(req: CreateChargesRequest): Observable<{ created: boolean; charges: ChargeVm[]; totalAmount: number }> {

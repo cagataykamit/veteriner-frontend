@@ -17,7 +17,7 @@ const system: LabTestDefinition = {
     parameters: [{ code: 'WBC', name: 'Lökosit (WBC)', unit: '10⁹/L', referenceLow: null, referenceHigh: null, speciesRanges: [{ speciesId: 'cat', low: 2.87, high: 17.02 }] }]
 };
 
-describe('LabTestsPageComponent (ADR-055 K5)', () => {
+describe('LabTestsPageComponent (ADR-056 K5)', () => {
     const setup = (claims: string[]) => {
         const catalog = {
             list: vi.fn().mockReturnValue(of([system])),

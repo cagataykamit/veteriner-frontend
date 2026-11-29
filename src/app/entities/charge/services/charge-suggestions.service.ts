@@ -46,7 +46,7 @@ export class ChargeSuggestionsService {
     }
 
     /**
-     * Seçilen kalemleri katalog değerleriyle tek istekte, atomik çevirir (ADR-055 K1): biri başarısız olursa hiçbiri çevrilmez. Aynı
+     * Seçilen kalemleri katalog değerleriyle tek istekte, atomik çevirir (ADR-056 K1): biri başarısız olursa hiçbiri çevrilmez. Aynı
      * `requestId` ile tekrar aynı ücretleri döndürür.
      */
     convertBatch(ids: readonly string[], requestId: string): Observable<{ charges: ChargeVm[]; totalAmount: number }> {

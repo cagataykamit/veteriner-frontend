@@ -10,7 +10,7 @@ const products = {
         of({ items: [{ id: 's1', name: 'Genel muayene', unitPriceText: '₺500,00' }, { id: 's2', name: 'Kontrol', unitPriceText: '—' }], page: 1, pageSize: 200, totalItems: 2, totalPages: 1 })
 };
 
-describe('mapExaminationFeeState (ADR-055 K4)', () => {
+describe('mapExaminationFeeState (ADR-056 K4)', () => {
     it('çevrilmiş ve ücretsiz sayılmış ücret kilitlidir', () => {
         expect(mapExaminationFeeState({ fee: { productId: 's1', name: 'Genel muayene', unitPrice: 500 }, status: 'Pending' })).toEqual(
             expect.objectContaining({ locked: false, statusText: 'Ücret bekliyor; resepsiyon ücrete çevirir.' })

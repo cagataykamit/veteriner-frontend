@@ -7,7 +7,7 @@ import { toUserError, type ProblemMessages } from '@/app/shared/utils/api-error.
 import { formatMoney } from '@/app/shared/utils/money.utils';
 
 /**
- * Muayene ücreti (ADR-055 K4, süreç denetimi 29; `CHARGE_SUGGESTION_API_CONTRACT.md` "Yeni kaynaklar"). Kural sunucudadır:
+ * Muayene ücreti (ADR-056 K4, süreç denetimi 29; `CHARGE_SUGGESTION_API_CONTRACT.md` "Yeni kaynaklar"). Kural sunucudadır:
  * randevu nedeninin ücreti, yoksa kliniğin varsayılanı; ücret "ücret bekliyor" kalemi olarak doğar, resepsiyon çevirir.
  */
 export type ExaminationFeeStatus = 'None' | 'Pending' | 'Converted' | 'Waived';

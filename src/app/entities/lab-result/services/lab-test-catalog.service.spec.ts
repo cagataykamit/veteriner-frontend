@@ -11,7 +11,7 @@ const def = (id: string, name: string, category: string | null, isSystem: boolea
     parameters: []
 });
 
-describe('lab test kataloğu (ADR-055 K5)', () => {
+describe('lab test kataloğu (ADR-056 K5)', () => {
     it('aktif testler kategoriye göre gruplanır; kliniğin testi hazır şablondan önce, pasif test yok', () => {
         const groups = labTestOptionGroups([
             def('s1', 'Hemogram (tam kan sayımı)', 'Hematoloji', true),

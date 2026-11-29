@@ -8,7 +8,7 @@ import { StockCountNewPageComponent } from '@/app/features/inventory/pages/stock
 import { StockCountPageComponent } from '@/app/features/inventory/pages/stock-count-page/stock-count-page.component';
 import { unsavedChangesGuard } from '@/app/shared/ui/unsaved-changes/unsaved-changes.guard';
 
-/** Stok sayımı (ADR-055 K7): okuma `StockMovements.Read`, başlatma ve sayma `StockMovements.Create`. */
+/** Stok sayımı (ADR-056 K7): okuma `StockMovements.Read`, başlatma ve sayma `StockMovements.Create`. */
 const requireClaim = (claim: string) => () => {
     const auth = inject(AuthService);
     const router = inject(Router);

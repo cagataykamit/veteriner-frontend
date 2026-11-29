@@ -30,7 +30,7 @@ export const ADMINISTRATION_PANEL_PROBLEM_MESSAGES: ProblemMessages = {
     'StockMovements.ConcurrencyConflict': 'Stok aynı anda başka bir işlemle değişti. Tekrar deneyin; aynı kayıt iki kez düşülmez.'
 };
 
-/** Sunucunun eksik stok onayı isteği (ADR-055 K6, `ADMINISTRATIONS_API_CONTRACT.md` §14). */
+/** Sunucunun eksik stok onayı isteği (ADR-056 K6, `ADMINISTRATIONS_API_CONTRACT.md` §14). */
 export const STOCK_SHORTAGE_CONFIRMATION_CODE = 'Administrations.StockShortageConfirmationRequired';
 
 /** Kayıt yapılmadı; kullanıcı onaylarsa aynı istek `acceptStockShortage: true` ile yinelenir. Mesaj sunucunun açıklamasıdır. */

@@ -260,7 +260,7 @@ describe('AdministrationCreateDialogComponent', () => {
         expect(old?.label).toContain('süresi geçmiş');
     });
 
-    it('eksik stok onayı istenince uyarı görünür; "Eksik stokla kaydet" aynı requestId ile onaylı yineler (ADR-055 K6)', () => {
+    it('eksik stok onayı istenince uyarı görünür; "Eksik stokla kaydet" aynı requestId ile onaylı yineler (ADR-056 K6)', () => {
         service.createAdministration.mockReturnValueOnce(
             throwError(() => new StockShortageConfirmationError('Yetersiz bakiye: kullanılabilir 4. Ürünü uyguladıysanız yine de kaydedebilirsiniz.'))
         );

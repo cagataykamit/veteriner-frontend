@@ -38,7 +38,7 @@ export function administrationSavedNotice(result: AdministrationCreateResultVm, 
         return { text: `Bu ${subject.toLocaleLowerCase('tr-TR')} zaten kaydedilmişti; stok tekrar düşülmedi.`, warn: false };
     }
 
-    // Eksik stokla kayıt (ADR-055 K6): stok eksi ya da sıfır olabilir; sayımla düzelir.
+    // Eksik stokla kayıt (ADR-056 K6): stok eksi ya da sıfır olabilir; sayımla düzelir.
     if (stock.countRequired) {
         return {
             text: `${subject} kaydedildi. ${administration.productName} stoğu "sayım gerekli" olarak işaretlendi; Stok → Stok sayımı ekranından sayın.`,

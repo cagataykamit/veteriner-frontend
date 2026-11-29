@@ -78,7 +78,7 @@ export interface ChargeCreateRequestDto {
     tax?: ChargeTaxDto;
 }
 
-/** POST /charges/batch gövdesi (ADR-055 K2). */
+/** POST /charges/batch gövdesi (ADR-056 K2). */
 export interface ChargesBatchCreateRequestDto {
     clinicId: string;
     clientId: string;

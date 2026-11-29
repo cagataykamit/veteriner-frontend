@@ -383,7 +383,7 @@ export class ChargeNewPageComponent implements OnInit, HasUnsavedChanges {
 
         const lines = v.lines.map((l) => ({ description: l.description, quantity: l.quantity!, unitPrice: l.unitPrice!, lineKind: l.lineKind, vatRate: l.vatRate }));
         const context = { clientId: v.clientId, petId: v.petId, visitId: v.visitId, examinationId: v.examinationId, requestId: this.requestId };
-        // Tek satır tekli ücret ucuna, birden çok satır tek istekte atomik çok kalemli uca gider (ADR-055 K2).
+        // Tek satır tekli ücret ucuna, birden çok satır tek istekte atomik çok kalemli uca gider (ADR-056 K2).
         const save$: Observable<ChargeVm[]> =
             lines.length === 1
                 ? this.chargesService.createCharge({ ...context, ...lines[0] }).pipe(map((r) => [r.charge]))

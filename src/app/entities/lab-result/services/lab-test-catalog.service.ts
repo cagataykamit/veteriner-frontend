@@ -6,7 +6,7 @@ import { ApiEndpoints } from '@/app/core/api/api-endpoints';
 import { toUserError, type ProblemMessages } from '@/app/shared/utils/api-error.utils';
 
 /**
- * Lab test kataloğu (ADR-055 K5, süreç denetimi 22; `LAB_TEST_CATALOG_API_CONTRACT.md`). Sistem şablonları (Hemogram, Biyokimya) hazır
+ * Lab test kataloğu (ADR-056 K5, süreç denetimi 22; `LAB_TEST_CATALOG_API_CONTRACT.md`). Sistem şablonları (Hemogram, Biyokimya) hazır
  * gelir ve değişmez; klinik kopyalayıp düzenler, ücret hizmetine bağlar. Şablon hastanın türüne göre referans aralığı verir.
  */
 export interface LabTestSpeciesRange {

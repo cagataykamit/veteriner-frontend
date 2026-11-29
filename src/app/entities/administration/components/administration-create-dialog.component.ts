@@ -36,7 +36,7 @@ const NOTES_MAX_LENGTH = 2000;
 
 /**
  * Hastaya uygulanan ürünün kaydı (`Administrations.Create`): stok aynı işlemde düşer. Kullanılabilir stok yetmezse sunucu onay ister;
- * kullanıcı onaylarsa kayıt eksik stokla yapılır ve ürün "sayım gerekli" olur (ADR-055 K6). Seri/lot takipli üründe engel sürer.
+ * kullanıcı onaylarsa kayıt eksik stokla yapılır ve ürün "sayım gerekli" olur (ADR-056 K6). Seri/lot takipli üründe engel sürer.
  * Miktar ürünün stok birimindedir (birim dönüşümü yok). Yetki denetimi çağıran bileşende yapılır.
  * `lateEntry` (bağlı muayene kesinleşmiş, ADR-013): gerekçe zorunlu alanı görünür ve `lateEntryReason` olarak gider; taslakta gerekçe sorulmaz.
  * `prefill` (RECORD-004 "Tekrar uygula"): form önceki uygulamanın ürün, miktar, yol ve bölgesiyle açılır; parti yeniden seçilir.

@@ -348,7 +348,7 @@ export class VaccinationFormComponent implements OnInit, HasUnsavedChanges {
         { validators: [vaccinationNextDueAfterAppliedGroupValidator()] }
     );
 
-    // Aşı seri/lot takiplidir: eksik stokla kayıt yok (ADR-055 K6).
+    // Aşı seri/lot takiplidir: eksik stokla kayıt yok (ADR-056 K6).
     readonly batchPicker = createAdministrationBatchPicker(this.form.controls, () => true);
 
     ngOnInit(): void {

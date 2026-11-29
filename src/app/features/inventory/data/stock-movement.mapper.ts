@@ -174,7 +174,7 @@ function referenceLine(type: string | null | undefined, id: string | null | unde
     return EM;
 }
 
-/** Eksik stokla kaydedilen çıkış nedende görünür: "sayım gerekli" izinin kaynağı (ADR-055 K6). */
+/** Eksik stokla kaydedilen çıkış nedende görünür: "sayım gerekli" izinin kaynağı (ADR-056 K6). */
 function reasonWithShortage(reason: string, shortage: number | null): string {
     if (shortage == null || !(shortage > 0)) {
         return reason;

@@ -58,7 +58,7 @@ function parameterGroup(p?: LabTestDefinition['parameters'][number]): ParameterG
 }
 
 /**
- * Lab testleri (ADR-055 K5, süreç denetimi 22): hazır şablonlar (Hemogram, Biyokimya; kedi ve köpek aralıklarıyla) ve kliniğin testleri.
+ * Lab testleri (ADR-056 K5, süreç denetimi 22): hazır şablonlar (Hemogram, Biyokimya; kedi ve köpek aralıklarıyla) ve kliniğin testleri.
  * Hazır şablon değişmez; "Kopyala ve düzenle" kliniğe ait kopya açar. Testi ücret hizmetine bağlamak, istemde "ücret bekliyor" kalemi doğurur.
  */
 @Component({

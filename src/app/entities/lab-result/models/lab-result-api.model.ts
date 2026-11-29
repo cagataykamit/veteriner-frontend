@@ -32,7 +32,7 @@ export interface LabResultListItemDtoPagedResult {
 }
 
 export interface LabResultDetailDto {
-    /** İstemin katalog tanımı (ADR-055 K5); serbest metin istemde yok. */
+    /** İstemin katalog tanımı (ADR-056 K5); serbest metin istemde yok. */
     labTestDefinitionId?: string | null;
     id: string;
     tenantId?: string | null;
@@ -120,7 +120,7 @@ export interface LabResultWriteRequestDto {
     lines?: LabResultLineWriteDto[];
     /** Yalnız PUT. */
     rowVersion?: string;
-    /** Yalnız POST: katalog tanımı (ADR-055 K5). */
+    /** Yalnız POST: katalog tanımı (ADR-056 K5). */
     labTestDefinitionId?: string | null;
 }
 

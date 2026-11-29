@@ -92,7 +92,7 @@ describe('AdministrationsService', () => {
             req.flush({ created: true, administration: dto, stock: { quantityOnHand: 1, minimumStockLevel: 5, isBelowMinimum: true } }, { status: 201, statusText: 'Created' });
         }));
 
-    it('eksik stok: 409 onay isteği StockShortageConfirmationError olur; onaylı istek acceptStockShortage gönderir (ADR-055 K6)', () =>
+    it('eksik stok: 409 onay isteği StockShortageConfirmationError olur; onaylı istek acceptStockShortage gönderir (ADR-056 K6)', () =>
         new Promise<void>((done) => {
             service.createAdministration(request).subscribe({
                 error: (e: unknown) => {

@@ -7,7 +7,7 @@ import { ProductService } from '@/app/entities/inventory/services/product.servic
 import { AppointmentReasonsService } from '@/app/entities/online-booking/services/online-booking.service';
 import { ExaminationFeesPageComponent } from '@/app/features/examination-fees/pages/examination-fees-page.component';
 
-describe('ExaminationFeesPageComponent (ADR-055 K4)', () => {
+describe('ExaminationFeesPageComponent (ADR-056 K4)', () => {
     const setup = (claims: string[]) => {
         const fees = {
             getClinicSettings: vi.fn().mockReturnValue(of({ defaultExaminationFeeProductId: 's1', reasonFees: [{ appointmentReasonId: 'r2', productId: 's2' }] })),

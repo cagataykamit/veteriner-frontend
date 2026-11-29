@@ -9,7 +9,7 @@ import { loadServiceProductOptions, type ServiceProductOption } from '@/app/enti
 const NO_FEE = '__none__';
 
 /**
- * Muayene ücreti (ADR-055 K4, süreç denetimi 29): kliniğin kuralından gelen ücret görünür ve ücrete çevrilene kadar değiştirilir.
+ * Muayene ücreti (ADR-056 K4, süreç denetimi 29): kliniğin kuralından gelen ücret görünür ve ücrete çevrilene kadar değiştirilir.
  * Ücret "ücret bekliyor" kalemidir; resepsiyon çevirir. Çevrilmiş ya da ücretsiz sayılmış ücret kilitlidir.
  */
 @Component({

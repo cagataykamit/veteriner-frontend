@@ -17,6 +17,6 @@ export interface CreateLabResultRequest {
     lines?: LabResultLineInput[];
     /** Yalnız güncellemede; GET'ten alınan sürüm. */
     rowVersion?: string;
-    /** Yalnız oluşturmada: lab test kataloğundaki tanım (ADR-055 K5); fiyatlıysa "ücret bekliyor" kalemi doğar. */
+    /** Yalnız oluşturmada: lab test kataloğundaki tanım (ADR-056 K5); fiyatlıysa "ücret bekliyor" kalemi doğar. */
     labTestDefinitionId?: string | null;
 }

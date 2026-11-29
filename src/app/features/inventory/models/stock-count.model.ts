@@ -1,5 +1,5 @@
 /**
- * Stok sayım oturumu (ADR-055 K7, süreç denetimi 45) — `docs/STOCK_COUNT_API_CONTRACT.md`.
+ * Stok sayım oturumu (ADR-056 K7, süreç denetimi 45) — `docs/STOCK_COUNT_API_CONTRACT.md`.
  * Sayılan miktar girilir; tamamlamada fark o anki bakiyeye düzeltme hareketiyle tek işlemde yazılır.
  */
 

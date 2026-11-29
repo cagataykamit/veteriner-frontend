@@ -4,7 +4,7 @@ import { LabTestCatalogService } from '@/app/entities/lab-result/services/lab-te
 import { appendLabTemplateLines, type LabResultLinesFormArray } from '@/app/entities/lab-result/utils/lab-result-lines-form.utils';
 
 /**
- * "Şablondan doldur" (ADR-055 K5, süreç denetimi 22): seçili testin parametreleri hastanın türüne göre referans aralığıyla
+ * "Şablondan doldur" (ADR-056 K5, süreç denetimi 22): seçili testin parametreleri hastanın türüne göre referans aralığıyla
  * sonuç satırı olarak eklenir; değerler boş gelir. Formda olan parametre yinelenmez.
  */
 @Component({

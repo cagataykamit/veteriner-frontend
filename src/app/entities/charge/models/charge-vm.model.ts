@@ -60,7 +60,7 @@ export interface CreateChargeRequest {
     vatRate?: number | null;
 }
 
-/** Çok kalemli ücret (ADR-055 K2): ortak bağlam ve satırlar; tek istekte atomik. */
+/** Çok kalemli ücret (ADR-056 K2): ortak bağlam ve satırlar; tek istekte atomik. */
 export interface CreateChargesRequest {
     clientId: string;
     petId?: string | null;

@@ -47,7 +47,7 @@ describe('administrationSavedNotice', () => {
         expect(n.text).toContain('minimum düzeyin altına indi');
     });
 
-    it('eksik stokla kayıtta "sayım gerekli" uyarısı verir (ADR-055 K6)', () => {
+    it('eksik stokla kayıtta "sayım gerekli" uyarısı verir (ADR-056 K6)', () => {
         const n = administrationSavedNotice(result(true, true, true), 'Uygulama');
 
         expect(n.warn).toBe(true);

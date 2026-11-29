@@ -20,7 +20,7 @@ export interface ProductStockVm {
     minimumStockLevel: number;
     minimumStockLevelText: string;
     isBelowMinimum: boolean;
-    /** Eksik stokla uygulama kaydedildi; stok sayımı bekliyor (ADR-055 K6). Durum etiketinde önceliklidir. */
+    /** Eksik stokla uygulama kaydedildi; stok sayımı bekliyor (ADR-056 K6). Durum etiketinde önceliklidir. */
     countRequired: boolean;
     statusLabel: string;
     statusSeverity: StatusTagSeverity;

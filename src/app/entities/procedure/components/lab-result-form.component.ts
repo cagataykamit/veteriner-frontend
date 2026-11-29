@@ -244,7 +244,7 @@ export class LabResultFormComponent implements OnInit, HasUnsavedChanges {
 
     readonly activeClinicLabel = signal<string>('Belirlenmedi');
 
-    /** Lab test kataloğu (ADR-055 K5): kategoriye göre gruplu; yüklenemezse serbest metin kalır. */
+    /** Lab test kataloğu (ADR-056 K5): kategoriye göre gruplu; yüklenemezse serbest metin kalır. */
     private readonly catalog = inject(LabTestCatalogService);
     private readonly definitions = signal<LabTestDefinition[]>([]);
     readonly testOptions = signal<{ label: string; items: { value: string; label: string }[] }[]>([]);

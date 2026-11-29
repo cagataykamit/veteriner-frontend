@@ -254,7 +254,7 @@ export class ProductStocksPageComponent implements OnInit {
     readonly canReadCategories = this.auth.hasOperationClaim(PRODUCT_CATEGORIES_READ_CLAIM);
     readonly canExportStocks = computed(() => this.auth.hasOperationClaim(PRODUCTS_READ_CLAIM));
     readonly canReceiveGoods = this.auth.hasOperationClaim(STOCK_MOVEMENTS_CREATE_CLAIM);
-    /** Sayım oturumu da StockMovements.Create ister (ADR-055 K7). */
+    /** Sayım oturumu da StockMovements.Create ister (ADR-056 K7). */
     readonly canCount = this.canReceiveGoods;
 
     readonly list = new ListPageState<ProductStockVm>({

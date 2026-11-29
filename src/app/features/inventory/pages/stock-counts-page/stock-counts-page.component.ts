@@ -15,7 +15,7 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
 import { RowLinkDirective } from '@/app/shared/ui/row-link/row-link.directive';
 
 /**
- * Stok sayımları (ADR-055 K7, süreç denetimi 45): süren sayım üstte, geçmiş sayımlar denetim izi olarak listelenir.
+ * Stok sayımları (ADR-056 K7, süreç denetimi 45): süren sayım üstte, geçmiş sayımlar denetim izi olarak listelenir.
  * Klinikte aynı anda tek sayım sürer; yeni sayım süren sayım yokken başlar.
  */
 @Component({

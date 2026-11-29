@@ -21,7 +21,7 @@ const dto: StockCountDto = {
     ]
 };
 
-describe('stock-count.mapper (ADR-055 K7)', () => {
+describe('stock-count.mapper (ADR-056 K7)', () => {
     it('satırları parti, partisiz ve bulunan parti olarak adlandırır; ürünleri tekilleştirir', () => {
         const vm = mapStockCountDtoToVm(dto);
 

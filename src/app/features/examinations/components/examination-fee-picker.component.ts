@@ -5,7 +5,7 @@ import { ExaminationFeeService, type ExaminationFeeOptionVm } from '@/app/entiti
 import { ProductService } from '@/app/entities/inventory/services/product.service';
 import { loadServiceProductOptions, type ServiceProductOption } from '@/app/entities/inventory/utils/service-product-options';
 
-/** Kullanıcının seçimi; `undefined` = dokunulmadı (sunucu kliniğin kuralını uygular, ADR-055 K4). */
+/** Kullanıcının seçimi; `undefined` = dokunulmadı (sunucu kliniğin kuralını uygular, ADR-056 K4). */
 export type ExaminationFeeChoice = { productId: string | null } | undefined;
 
 const NO_FEE = '__none__';

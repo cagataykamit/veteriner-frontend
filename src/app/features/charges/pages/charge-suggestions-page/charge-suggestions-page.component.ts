@@ -280,7 +280,7 @@ export class ChargeSuggestionsPageComponent implements OnInit {
 
     readonly visibleRows = computed(() => filterChargeSuggestions(this.rows(), { clientId: this.clientId(), period: this.period() }));
 
-    /** Toplu çevirme (ADR-055 K1): yalnız fiyatlı kalemler seçilir; fiyatsız kalemin tutarı tek tek girilir. */
+    /** Toplu çevirme (ADR-056 K1): yalnız fiyatlı kalemler seçilir; fiyatsız kalemin tutarı tek tek girilir. */
     private readonly selectedIds = signal<ReadonlySet<string>>(new Set());
     readonly selectableRows = computed(() => this.visibleRows().filter((r) => r.suggestedUnitPrice !== null));
     readonly selectedRows = computed(() => this.selectableRows().filter((r) => this.selectedIds().has(r.id)));

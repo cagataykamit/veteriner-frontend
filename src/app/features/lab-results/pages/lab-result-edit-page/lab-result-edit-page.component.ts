@@ -253,7 +253,7 @@ export class LabResultEditPageComponent implements OnInit, HasUnsavedChanges {
     private rowVersion = '';
     /** Sonuçlanmış kayıtta sonuç geri silinemez (PUT 400). */
     readonly status = signal<LabResultStatus | null>(null);
-    /** İstemin katalog tanımı (ADR-055 K5): sonuç satırları şablondan doldurulabilir. */
+    /** İstemin katalog tanımı (ADR-056 K5): sonuç satırları şablondan doldurulabilir. */
     readonly labTestDefinitionId = signal<string | null>(null);
     /** Bağlı muayene kesinleşmişse kimlik alanları (test, hayvan, muayene) backend'de kilitlidir. */
     readonly examinationFinalized = signal(false);

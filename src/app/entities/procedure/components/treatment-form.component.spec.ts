@@ -163,7 +163,7 @@ describe('TreatmentFormComponent — kopya', () => {
         expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="treatment-copy-notice"]')?.textContent).toContain('Pansuman');
     });
 
-    it('hizmet seçilince boş başlık hizmetin adıyla dolar; hizmet ve miktar isteğe yazılır (ADR-055 K3)', () => {
+    it('hizmet seçilince boş başlık hizmetin adıyla dolar; hizmet ve miktar isteğe yazılır (ADR-056 K3)', () => {
         const { c, createTreatment } = setup([{ id: 'e-old', status: 'Finalized' }]);
 
         expect(c.serviceOptions()).toEqual([{ value: 's1', name: 'Pansuman hizmeti', label: 'Pansuman hizmeti · ₺250,00' }]);

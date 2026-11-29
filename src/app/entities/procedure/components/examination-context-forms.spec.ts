@@ -140,7 +140,7 @@ describe('Muayeneden hızlı lab istemi ve reçete (EXAM-010)', () => {
         expect(saved).toEqual(['lab-1']);
     });
 
-    it('lab istemi katalogdan seçilince test adı dolar ve tanım kimliği gider (ADR-055 K5)', () => {
+    it('lab istemi katalogdan seçilince test adı dolar ve tanım kimliği gider (ADR-056 K5)', () => {
         catalog = [{ id: 'def-1', name: 'Biyokimya paneli', category: 'Biyokimya', isSystem: true, isActive: true, serviceProductId: null, parameters: [] }];
         configure();
         const fixture = TestBed.createComponent(LabResultFormComponent);

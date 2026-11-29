@@ -29,7 +29,7 @@ function searchKey(value: string): string {
 const MAX_COUNTED = 1_000_000;
 
 /**
- * Stok sayım tablosu (ADR-055 K7): sayılan miktar satır satır girilir, "Kaydet" kısmi kaydeder. "Sayımı tamamla" farkları
+ * Stok sayım tablosu (ADR-056 K7): sayılan miktar satır satır girilir, "Kaydet" kısmi kaydeder. "Sayımı tamamla" farkları
  * tek işlemde düzeltme hareketi olarak yazar; sayılmayan satırlar değişmez. Sayımda bulunan, sistemde olmayan parti
  * "Bulunan parti" olarak eklenir ve tamamlamada stoğa girer.
  */

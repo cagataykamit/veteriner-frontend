@@ -12,7 +12,7 @@ export type AdministrationBatchSuggestion =
     | { kind: 'split' }
     /** Yeterli stok yalnız süresi geçmiş partilerde (kullanılabilir miktar yetmez). */
     | { kind: 'expiredOnly'; available: number }
-    /** Kullanılabilir bakiye yetmez; lot takipli olmayan üründe onayla kaydedilebilir (ADR-055 K6). */
+    /** Kullanılabilir bakiye yetmez; lot takipli olmayan üründe onayla kaydedilebilir (ADR-056 K6). */
     | { kind: 'insufficient'; available: number };
 
 export function suggestAdministrationBatch(info: ProductStockBatchesVm, quantity: number | null): AdministrationBatchSuggestion | null {
