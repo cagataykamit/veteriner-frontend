@@ -52,7 +52,9 @@ import { AI_FEATURE_EXAM_NOTE } from '@/app/entities/ai/models/ai-vm.model';
 import { AiService } from '@/app/entities/ai/services/ai.service';
 import { injectAiDraftFlow } from '@/app/entities/ai/services/ai-draft-flow';
 import { AiPanelService } from '@/app/entities/ai/services/ai-panel.service';
-import { vitalUsualRangeWarning } from '@/app/entities/vital-measurement/utils/vital-measurement-rules';
+import { formatVitalReading, vitalUsualRangeWarning } from '@/app/entities/vital-measurement/utils/vital-measurement-rules';
+import { VITAL_SIGNS } from '@/app/entities/vital-measurement/models/vital-measurement-vm.model';
+import { revealField } from '@/app/shared/forms/form-field/form-field.utils';
 import { examNoteAcceptSummary, type ExamNoteFieldKey, type ExamNoteFormValues, parseExamNoteDraftContent } from '@/app/entities/ai/utils/exam-note-draft.utils';
 
 /** Tarayıcı taslağı (B3): muayene formu, serbest oluşturmada hasta seçimi ve düzenlemede taslağın alındığı kayıt sürümü. */
@@ -90,6 +92,7 @@ function integerWhenPresent(c: AbstractControl): ValidationErrors | null {
 }
 
 type VitalKey = 'weightKg' | 'temperatureC' | 'heartRateBpm' | 'respiratoryRatePerMin';
+const VITAL_KEYS: readonly VitalKey[] = ['weightKg', 'temperatureC', 'heartRateBpm', 'respiratoryRatePerMin'];
 
 /**
  * Muayene çalışma alanı: `new` ve `:id/edit` rotaları aynı bileşeni kullanır.
@@ -185,6 +188,12 @@ export class ExaminationWorkspacePageComponent implements OnInit, HasUnsavedChan
     readonly submitting = signal(false);
     readonly submitError = signal<string | null>(null);
     readonly conflict = signal(false);
+    /**
+     * Olağan dışı vital için açık onay (süreç denetimi 12): Kaydet'e basılınca yapışık kayıt satırında sorulur; değer değişince düşer.
+     * Düzenlemede yalnız kayıttakinden farklı değer sorulur.
+     */
+    readonly unusualVitalsPrompt = signal<string | null>(null);
+    private confirmedUnusualVitals: string | null = null;
     /** Kesinleşmiş muayene salt okunur: form kilitlenir, kayıt engellenir. */
     readonly finalized = signal(false);
     readonly selectionError = signal<string | null>(null);
@@ -275,6 +284,9 @@ export class ExaminationWorkspacePageComponent implements OnInit, HasUnsavedChan
             .subscribe(() => this.saveDraft());
 
         this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.formDirty.set(this.form.dirty));
+        merge(...VITAL_KEYS.map((k) => this.form.controls[k].valueChanges))
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.unusualVitalsPrompt.set(null));
         // Panelde bu sayfanın taslak içeriği açıksa sayfayla kapanır (bekleyen taslak sunucuda kalır, dönünce açılır).
         this.destroyRef.onDestroy(() => this.aiPanel.closeFor(this));
     }
@@ -416,6 +428,37 @@ export class ExaminationWorkspacePageComponent implements OnInit, HasUnsavedChan
         return vitalUsualRangeWarning(key, this.form.controls[key].value);
     }
 
+    /** Onay sorulacak olağan dışı vitaller: düzenlemede kayıttakiyle aynı değer yeniden sorulmaz. */
+    private unusualVitals(): { signature: string; text: string } | null {
+        const flagged = VITAL_KEYS.filter((k) => this.vitalWarning(k) && this.form.controls[k].value !== (this.current?.[k] ?? null));
+
+        if (flagged.length === 0) {
+            return null;
+        }
+
+        return {
+            signature: flagged.map((k) => `${k}=${this.form.controls[k].value}`).join('|'),
+            text: flagged.map((k) => `${VITAL_SIGNS.find((d) => d.key === k)!.label} ${formatVitalReading(k, Number(this.form.controls[k].value))}`).join(', ')
+        };
+    }
+
+    confirmUnusualVitals(): void {
+        this.confirmedUnusualVitals = this.unusualVitals()?.signature ?? null;
+        this.unusualVitalsPrompt.set(null);
+        this.onSubmit();
+    }
+
+    reviewUnusualVitals(): void {
+        const first = VITAL_KEYS.find((k) => this.vitalWarning(k));
+        const el = first ? document.getElementById(first) : null;
+
+        this.unusualVitalsPrompt.set(null);
+
+        if (el) {
+            revealField(el);
+        }
+    }
+
     /** Sunucudan (yeniden) yükler; formu kayıttaki değerlerle doldurur. */
     reload(): void {
         this.loading.set(true);
@@ -490,6 +533,14 @@ export class ExaminationWorkspacePageComponent implements OnInit, HasUnsavedChan
         if (this.form.invalid || (!this.isEdit && this.selectionForm.invalid)) {
             this.form.markAllAsTouched();
             this.selectionForm.markAllAsTouched();
+
+            return;
+        }
+
+        const unusual = this.unusualVitals();
+
+        if (unusual && unusual.signature !== this.confirmedUnusualVitals) {
+            this.unusualVitalsPrompt.set(unusual.text);
 
             return;
         }
