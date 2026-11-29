@@ -486,7 +486,13 @@ export const ApiEndpoints = {
         byId: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}`,
         discharge: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/discharge`,
         /** Gerekçeli iptal (ADR-043 AK-5; HOSPITALIZATION_MODEL_API_CONTRACT.md §11). */
-        cancel: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/cancel`
+        cancel: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/cancel`,
+        /** Günlük uygulama çizelgesi (§12): GET `?date=YYYY-MM-DD` (İstanbul günü). */
+        medicationChart: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-chart`,
+        medicationOrders: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-orders`,
+        stopMedicationOrder: (id: string, orderId: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-orders/${encodeURIComponent(orderId)}/stop`,
+        medicationDoses: (id: string, orderId: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-orders/${encodeURIComponent(orderId)}/doses`,
+        voidMedicationDose: (id: string, doseId: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-doses/${encodeURIComponent(doseId)}/void`
     },
     /** Klinik tanımlı yatış bölümleri ve altındaki oda/kafesler (HOSPITALIZATION_MODEL_API_CONTRACT.md §10.2). */
     /** Randevu nedenleri (ADR-042 K2; Veteriner `docs/ONLINE_APPOINTMENT_API_CONTRACT.md` §2): GET randevu planlama yetkisi, yazma `Clinics.Update`. */

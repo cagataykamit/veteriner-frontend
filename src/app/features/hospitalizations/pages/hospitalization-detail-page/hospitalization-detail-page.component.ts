@@ -9,6 +9,7 @@ import { DialogModule } from 'primeng/dialog';
 import { DialogUnsavedChangesDirective } from '@/app/shared/ui/unsaved-changes/dialog-unsaved-changes.directive';
 import { DialogFocusReturnDirective } from '@/app/shared/ui/dialog/dialog-focus-return.directive';
 import { CareInstructionsSectionComponent } from '@/app/entities/care-instruction/components/care-instructions-section.component';
+import { MedicationChartSectionComponent } from '@/app/entities/hospitalization-medication/components/medication-chart-section.component';
 import { VitalMeasurementsSectionComponent } from '@/app/entities/vital-measurement/components/vital-measurements-section.component';
 import type { HospitalizationDetailVm } from '@/app/entities/hospitalization/models/hospitalization-vm.model';
 import { HospitalizationsService } from '@/app/entities/hospitalization/services/hospitalizations.service';
@@ -61,6 +62,7 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
         AppErrorStateComponent,
         DateInputComponent,
         CareInstructionsSectionComponent,
+        MedicationChartSectionComponent,
         VitalMeasurementsSectionComponent,
         ReasonConfirmDialogComponent,
         TrDateTimePipe,
@@ -203,6 +205,7 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
                         </div>
                     }
                 </div>
+                <app-medication-chart-section [hospitalizationId]="r.id" />
                 @if (r.petId) {
                     <app-care-instructions-section [hospitalizationId]="r.id" [petId]="r.petId!" />
                 }
