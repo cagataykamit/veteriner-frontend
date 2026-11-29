@@ -286,6 +286,7 @@ export function mapClientDetailDtoToVm(dto: ClientDetailDto): ClientDetailVm {
         notes: trimmedOrNull(dto.notes),
         deletedAtUtc: dto.deletedAtUtc ?? null,
         deletedByUserName: dto.deletedByUserName?.trim() || null,
+        anonymizedAtUtc: dto.anonymizedAtUtc ?? null,
         ...mapClientKvkkConsentDtoToVm(dto)
     };
 }

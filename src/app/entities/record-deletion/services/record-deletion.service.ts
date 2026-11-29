@@ -2,8 +2,20 @@ import { inject, Injectable } from '@angular/core';
 import { map, type Observable } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api.client';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
-import { deletedRecordsQueryToHttpParams, mapDeletedClientDtoToRow, mapDeletedPetDtoToRow, mapDeletedRecordsPage } from '@/app/entities/record-deletion/data/record-deletion.mapper';
+import {
+    deletedRecordsQueryToHttpParams,
+    mapClientAnonymizationPreviewDtoToVm,
+    mapClientDeletionCheckDtoToVm,
+    mapDeletedClientDtoToRow,
+    mapDeletedPetDtoToRow,
+    mapDeletedRecordsPage
+} from '@/app/entities/record-deletion/data/record-deletion.mapper';
 import type {
+    AnonymizeClientRequest,
+    ClientAnonymizationPreviewDto,
+    ClientAnonymizationPreviewVm,
+    ClientDeletionCheckDto,
+    ClientDeletionCheckVm,
     DeletableRecordKind,
     DeletedClientDto,
     DeletedPetDto,
@@ -42,6 +54,28 @@ export class RecordDeletionService {
         return this.api.post<unknown>(path, {}).pipe(
             map(() => void 0),
             toRecordDeletionError(`${SUBJECT[kind]} geri yüklenemedi.`)
+        );
+    }
+
+    /** Silme penceresi açılırken engeller, borç ve en yakın randevu (süreç denetimi bulgu 53); karar yine silme isteğinde. */
+    deletionCheck(clientId: string): Observable<ClientDeletionCheckVm> {
+        return this.api
+            .get<ClientDeletionCheckDto>(ApiEndpoints.clients.deletionCheck(clientId))
+            .pipe(map(mapClientDeletionCheckDtoToVm), toUserError<ClientDeletionCheckVm>('Silme ön kontrolü yüklenemedi.'));
+    }
+
+    /** KVKK anonimleştirme önizlemesi (ADR-055 K4, birinci adım). */
+    anonymizationPreview(clientId: string): Observable<ClientAnonymizationPreviewVm> {
+        return this.api
+            .get<ClientAnonymizationPreviewDto>(ApiEndpoints.clients.anonymizationPreview(clientId))
+            .pipe(map(mapClientAnonymizationPreviewDtoToVm), toUserError<ClientAnonymizationPreviewVm>('Anonimleştirme önizlemesi yüklenemedi.'));
+    }
+
+    /** Geri alınamaz anonimleştirme (ikinci adım); engel hatası `RecordDeletionError` taşır. */
+    anonymize(clientId: string, body: AnonymizeClientRequest): Observable<void> {
+        return this.api.post<unknown>(ApiEndpoints.clients.anonymize(clientId), body).pipe(
+            map(() => void 0),
+            toRecordDeletionError('Müşteri anonimleştirilemedi.')
         );
     }
 

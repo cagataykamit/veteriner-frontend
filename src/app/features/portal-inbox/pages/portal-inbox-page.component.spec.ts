@@ -1,3 +1,4 @@
+import { AuthService } from '@/app/core/auth/auth.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
@@ -46,7 +47,8 @@ describe('PortalInboxPageComponent', () => {
             providers: [
                 provideRouter([]),
                 { provide: ActivatedRoute, useValue: { queryParamMap: query.asObservable(), snapshot: { queryParamMap: convertToParamMap({}) } } },
-                { provide: PortalInboxService, useValue: service }
+                { provide: PortalInboxService, useValue: service },
+                { provide: AuthService, useValue: { hasOperationClaim: () => true } }
             ]
         }).compileComponents();
         // Adres değişimi sorgu parametresine yansır (gerçek yönlendirme yok).

@@ -144,7 +144,10 @@ interface RestoreFeedback {
                                     <td class="whitespace-nowrap">{{ row.deletedAtUtc | trDateTime }}</td>
                                     <td>{{ row.deletedByUserName ?? '—' }}</td>
                                     <td>
-                                        @if (row.clientDeleted && row.clientId) {
+                                        @if (row.anonymized) {
+                                            <!-- KVKK anonimleştirmesi geri alınamaz (ADR-055 K1). -->
+                                            <span class="text-sm text-muted-color" data-testid="anonymized-row">Anonimleştirildi</span>
+                                        } @else if (row.clientDeleted && row.clientId) {
                                             <a [routerLink]="['/panel/clients', row.clientId]" class="text-primary text-sm font-medium no-underline" data-testid="restore-client-first">Önce müşteriyi geri yükleyin →</a>
                                         } @else if (canRestore()) {
                                             <button pButton type="button" size="small" class="p-button-outlined" [disabled]="restoringId() !== null" (click)="restore(row)" [attr.data-testid]="'restore-' + row.id">
@@ -226,7 +229,7 @@ export class DeletedRecordsPageComponent implements OnInit {
             title: row.title,
             titleNote: row.kind === 'pet' ? row.clientName : null,
             sub: row.detail,
-            status: row.clientDeleted ? { label: 'Müşterisi silindi', severity: 'secondary' } : null,
+            status: row.anonymized ? { label: 'Anonimleştirildi', severity: 'secondary' } : row.clientDeleted ? { label: 'Müşterisi silindi', severity: 'secondary' } : null,
             fields: [
                 { label: row.kind === 'client' ? 'İletişim' : 'Tür', value: row.detail },
                 { label: 'Müşteri', value: row.kind === 'pet' ? row.clientName : null },
@@ -308,6 +311,10 @@ export class DeletedRecordsPageComponent implements OnInit {
     }
 
     private phoneActions(row: DeletedRecordRowVm): PhoneListAction[] {
+        if (row.anonymized) {
+            return [];
+        }
+
         if (row.clientDeleted && row.clientId) {
             return [{ label: 'Önce müşteriyi geri yükleyin', icon: 'pi pi-user', link: ['/panel/clients', row.clientId], testId: 'restore-client-first' }];
         }

@@ -177,6 +177,12 @@ export const ApiEndpoints = {
         restore: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/restore`,
         /** GET `Clients.Delete`; `page`, `pageSize`, `search`; en son silinen önce (§2). */
         deleted: () => `/api/v1/clients/deleted`,
+        /** GET `Clients.Delete`: silme penceresinin ön kontrolü (engeller, borç, en yakın randevu, açık KVKK talebi; süreç denetimi bulgu 53). */
+        deletionCheck: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/deletion-check`,
+        /** GET `Clients.Anonymize`: KVKK anonimleştirme önizlemesi (ADR-055 K4, birinci adım). */
+        anonymizationPreview: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/anonymization-preview`,
+        /** POST `Clients.Anonymize`: geri alınamaz anonimleştirme (ikinci adım; `CLIENT_ANONYMIZATION_API_CONTRACT.md`). */
+        anonymize: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/anonymize`,
         /** POST: müşteri + hayvan tek işlemde (`Clients.Create` ve `Pets.Create`); Visit açmaz. */
         quickRegister: () => `/api/v1/clients/quick-register`,
         recentSummary: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/recent-summary`,
