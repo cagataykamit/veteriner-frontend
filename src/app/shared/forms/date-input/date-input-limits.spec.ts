@@ -1,6 +1,7 @@
 import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { providePrimeNG } from 'primeng/config';
 import { PRIMENG_TR } from '@/app/core/i18n/primeng-tr';
 import { DateInputComponent } from './date-input.component';
@@ -129,6 +130,45 @@ describe('DateInputComponent — limit', () => {
         await typeText('01112026');
         expect(host.control.hasError('dateOutOfRange')).toBe(true);
         expect(fixture.nativeElement.textContent).toContain('Tarih 31.10.2026 veya öncesi olmalıdır.');
+    });
+
+    describe('"şimdi" sınırı (süreç denetimi 24)', () => {
+        const picker = () => fixture.debugElement.query(By.directive(DateInputComponent)).componentInstance as DateInputComponent;
+
+        afterEach(() => vi.useRealTimers());
+
+        it('takvimden gelen saniyeli "şimdi" aynı dakikadaki sınırı aşmış sayılmaz', async () => {
+            await create('datetime-local', 'past');
+            const nowWithSeconds = new Date(resolveLimitMax('datetime-local', 'past')!.getTime() + 40_000);
+
+            picker().onPickerChange(nowWithSeconds);
+            expect(host.control.errors).toBeNull();
+        });
+
+        it('aralık kaydetme anında yeniden hesaplanır: yazarken ileri olan saat, saat gelince geçerli olur', async () => {
+            vi.useFakeTimers({ toFake: ['Date'] });
+            vi.setSystemTime(new Date('2026-11-29T17:29:10Z'));
+            await create('datetime-local', 'past');
+            const oneMinuteAhead = new Date(resolveLimitMax('datetime-local', 'past')!.getTime() + 60_000);
+
+            picker().onPickerChange(oneMinuteAhead);
+            expect(host.control.hasError('dateOutOfRange')).toBe(true);
+
+            vi.setSystemTime(new Date('2026-11-29T17:31:00Z'));
+            host.control.updateValueAndValidity();
+            expect(host.control.errors).toBeNull();
+        });
+
+        it('takvimin üst sınırı açılış anında donmaz; panel açılınca yenilenir', async () => {
+            vi.useFakeTimers({ toFake: ['Date'] });
+            vi.setSystemTime(new Date('2026-11-29T17:29:00Z'));
+            await create('datetime-local', 'past');
+            const atOpen = picker().maxDate()!.getTime();
+
+            vi.setSystemTime(new Date('2026-11-29T17:35:00Z'));
+            picker().onPanelShow();
+            expect(picker().maxDate()!.getTime() - atOpen).toBe(6 * 60_000);
+        });
     });
 
     it('formdan gelen mevcut ileri tarih (eski kayıt) hata saymaz', async () => {
