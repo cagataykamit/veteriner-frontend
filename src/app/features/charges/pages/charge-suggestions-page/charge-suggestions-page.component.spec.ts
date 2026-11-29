@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { ConfirmationService, type Confirmation } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import type { ChargeSuggestionVm } from '@/app/entities/charge/models/charge-suggestion-vm.model';
@@ -78,6 +79,7 @@ describe('ChargeSuggestionsPageComponent', () => {
         service = {
             getPending: vi.fn().mockName('ChargeSuggestionsService.getPending'),
             convert: vi.fn().mockName('ChargeSuggestionsService.convert'),
+            convertBatch: vi.fn().mockName('ChargeSuggestionsService.convertBatch'),
             waive: vi.fn().mockName('ChargeSuggestionsService.waive')
         } as unknown as MockedObject<ChargeSuggestionsService>;
         service.getPending.mockReturnValue(of({ items, page: 1, pageSize: 200, totalItems: items.length, totalPages: 1 }));
@@ -234,6 +236,71 @@ describe('ChargeSuggestionsPageComponent', () => {
 
         expect(service.getPending).toHaveBeenCalledWith(expect.objectContaining({ visitId: 'v1', pageSize: 200 }));
         expect(text(harness)).toContain('Seçili gelişin kalemleri');
+    });
+
+    describe('toplu ücrete çevirme (süreç denetimi 28)', () => {
+        /** Onay penceresini atlar: kabul doğrudan çalışır; iletilen mesaj döner. */
+        const autoConfirm = (harness: RouterTestingHarness) => {
+            const messages: string[] = [];
+            const confirmation = harness.routeDebugElement!.injector.get(ConfirmationService);
+
+            vi.spyOn(confirmation, 'confirm').mockImplementation((c: Confirmation) => {
+                messages.push(c.message ?? '');
+                c.accept?.();
+
+                return confirmation;
+            });
+
+            return messages;
+        };
+        const el = (h: RouterTestingHarness) => h.routeNativeElement as HTMLElement;
+        const click = (h: RouterTestingHarness, testId: string) => {
+            el(h).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!.click();
+            h.detectChanges();
+        };
+
+        it('seçilenleri tek onay ve tek istekle çevirir; fiyatsız kalem seçilemez ve "tümü"ne girmez', async () => {
+            const items = [suggestion(), suggestion({ id: 's2', description: 'Muayene' }), suggestion({ id: 's3', suggestedUnitPrice: null })];
+            const { harness } = await open(['Charges.Read', 'Charges.Create'], items);
+            const messages = autoConfirm(harness);
+
+            service.convertBatch.mockReturnValue(of({ charges: [convertedResult().charge], totalAmount: 250 }));
+            const boxes = Array.from(el(harness).querySelectorAll<HTMLInputElement>('[data-testid="select-row"]'));
+
+            expect(boxes.map((b) => b.disabled)).toEqual([false, false, true]);
+            expect(text(harness)).toContain('Tümünü ücrete çevir (2)');
+            expect(text(harness)).toContain('Fiyatı olmayan 1 kalem toplu çevrilmez');
+
+            boxes[1].click();
+            harness.detectChanges();
+            click(harness, 'convert-selected');
+
+            expect(messages[0]).toContain('1 kalem');
+            expect(service.convertBatch).toHaveBeenCalledWith(['s2'], expect.any(String));
+            expect(el(harness).querySelector('[data-testid="batch-converted"]')?.textContent).toContain('1 kalem ücrete çevrildi');
+        });
+
+        it('"Tümünü ücrete çevir" fiyatlı bütün kalemleri gönderir; hata sonrası aynı seçim aynı requestId ile denenir', async () => {
+            const { harness } = await open(['Charges.Read', 'Charges.Create'], [suggestion(), suggestion({ id: 's2' })]);
+
+            autoConfirm(harness);
+            service.convertBatch.mockReturnValueOnce(throwError(() => new Error('Ağ hatası')));
+            click(harness, 'convert-all');
+            service.convertBatch.mockReturnValueOnce(of({ charges: [], totalAmount: 0 }));
+            click(harness, 'convert-all');
+
+            const calls = vi.mocked(service.convertBatch).mock.calls;
+
+            expect(calls[0][0]).toEqual(['s1', 's2']);
+            expect(calls[1][1]).toBe(calls[0][1]);
+        });
+
+        it('hekim (yalnız okuma) seçim kutusu ve toplu düğme görmez', async () => {
+            const { harness } = await open(['Charges.Read'], [suggestion()]);
+
+            expect(el(harness).querySelector('[data-testid="batch-actions"]')).toBeNull();
+            expect(el(harness).querySelector('[data-testid="select-row"]')).toBeNull();
+        });
     });
 
     it('kalem yoksa boş durum', async () => {

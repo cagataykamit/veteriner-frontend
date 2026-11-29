@@ -166,7 +166,9 @@ export const ApiEndpoints = {
         /** POST (`Charges.Create`); gövde opsiyonel `{ description, quantity, unitPrice, requestId }`; 201 yeni ücret, 200 aynı `requestId`. */
         convert: (id: string) => `/api/v1/charge-suggestions/${encodeURIComponent(id)}/convert`,
         /** POST (`Charges.Create`) `{ reason }` (5–500); 200 kalem. */
-        waive: (id: string) => `/api/v1/charge-suggestions/${encodeURIComponent(id)}/waive`
+        waive: (id: string) => `/api/v1/charge-suggestions/${encodeURIComponent(id)}/waive`,
+        /** POST (`Charges.Create`) `{ ids, requestId }` (1–200); atomik toplu çevirme, 200 `{ charges, totalAmount }` (ADR-055 K1). */
+        convertBatch: () => `/api/v1/charge-suggestions/convert-batch`
     },
     clients: {
         /** Query: `Page`, `PageSize`, `Search`, `Sort`, `Order` (canonical — @see docs/BACKEND-INTEGRATION.md). */

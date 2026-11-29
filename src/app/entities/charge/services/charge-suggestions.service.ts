@@ -3,7 +3,7 @@ import { map, Observable } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api.client';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { mapChargeCreateResultDtoToVm } from '@/app/entities/charge/data/charge.mapper';
+import { mapChargeCreateResultDtoToVm, mapChargeDtoToVm } from '@/app/entities/charge/data/charge.mapper';
 import {
     chargeSuggestionsQueryToHttpParams,
     mapChargeSuggestionDtoToVm,
@@ -14,14 +14,14 @@ import type {
     ChargeSuggestionDto,
     ChargeSuggestionPagedResultDto
 } from '@/app/entities/charge/models/charge-suggestion-api.model';
-import type { ChargeCreateResultDto } from '@/app/entities/charge/models/charge-api.model';
+import type { ChargeCreateResultDto, ChargeDto } from '@/app/entities/charge/models/charge-api.model';
 import type {
     ChargeSuggestionsListQuery,
     ChargeSuggestionsPagedVm,
     ChargeSuggestionVm,
     ConvertChargeSuggestionRequest
 } from '@/app/entities/charge/models/charge-suggestion-vm.model';
-import type { ChargeCreateResultVm } from '@/app/entities/charge/models/charge-vm.model';
+import type { ChargeCreateResultVm, ChargeVm } from '@/app/entities/charge/models/charge-vm.model';
 import { toUserError } from '@/app/shared/utils/api-error.utils';
 
 @Injectable({ providedIn: 'root' })
@@ -43,6 +43,19 @@ export class ChargeSuggestionsService {
         return this.api
             .post<ChargeCreateResultDto>(ApiEndpoints.chargeSuggestions.convert(id), mapConvertChargeSuggestionToApiBody(req))
             .pipe(map(mapChargeCreateResultDtoToVm), toUserError('Ücrete çevrilemedi.'));
+    }
+
+    /**
+     * Seçilen kalemleri katalog değerleriyle tek istekte, atomik çevirir (ADR-055 K1): biri başarısız olursa hiçbiri çevrilmez. Aynı
+     * `requestId` ile tekrar aynı ücretleri döndürür.
+     */
+    convertBatch(ids: readonly string[], requestId: string): Observable<{ charges: ChargeVm[]; totalAmount: number }> {
+        return this.api
+            .post<{ charges: ChargeDto[]; totalAmount: number }>(ApiEndpoints.chargeSuggestions.convertBatch(), { ids, requestId })
+            .pipe(
+                map((r) => ({ charges: (r.charges ?? []).map(mapChargeDtoToVm), totalAmount: r.totalAmount })),
+                toUserError('Kalemler ücrete çevrilemedi.')
+            );
     }
 
     /** Gerekçeli (5–500), geri alınmaz; kalem listeden düşer. */
