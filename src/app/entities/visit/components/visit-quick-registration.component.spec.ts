@@ -66,6 +66,23 @@ describe('VisitQuickRegistrationComponent', () => {
         });
     });
 
+    it('tür listesi yüklenirken yer tutucu bunu söyler, "zorunlu" hatası çıkmaz (süreç denetimi 1)', () => {
+        const species$ = new Subject<{ id: string; name: string }[]>();
+
+        TestBed.overrideProvider(SpeciesService, { useValue: { getSpeciesList: () => species$ } });
+        create();
+        cmp.petForm.controls.speciesId.markAsTouched();
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+
+        expect(el.textContent).toContain('Türler yükleniyor…');
+        expect(el.textContent).not.toContain('Tür seçimi zorunludur.');
+
+        species$.next([{ id: 's1', name: 'Kedi' }]);
+        fixture.detectChanges();
+        expect(el.textContent).toContain('Tür seçimi zorunludur.');
+    });
+
     it('aranan metin telefon biçimindeyse telefona yazılır', () => {
         create({ searchTerm: '0532 123 45 67' });
         expect(cmp.clientForm.controls.phone.value).toBe('0532 123 45 67');
