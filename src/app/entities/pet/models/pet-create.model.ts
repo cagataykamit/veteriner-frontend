@@ -17,6 +17,8 @@ export interface CreatePetRequest {
     gender?: string;
     /** yyyy-MM-dd — boşsa doğum tarihi gönderilmez */
     birthDateInput?: string;
+    /** Doğum tarihi yerine yaklaşık yaş (ay); `birthDateInput` ile birlikte verilmez. */
+    approximateAgeMonths?: number;
     /** Ref-data PetColors kimliği — boşsa gönderilmez */
     colorId?: string;
     /** Renk kataloğunda desen satırı (`kind = Pattern`) — boşsa gönderilmez */
@@ -27,7 +29,8 @@ export interface CreatePetRequest {
     specialProtocolNumber?: string;
     /** HBS hayvan kimlik no (ADR-036): verilmezse gövdeye girmez (PUT'ta değer korunur); `''` temizler. */
     hbsAnimalId?: string;
-    isNeutered?: boolean;
+    /** Her zaman gönderilir; `null` = bilinmiyor. */
+    isNeutered?: boolean | null;
     notes?: string;
     /** Uyarılar: form her zaman ikisini de doldurur; düzenlemede uyarı bilinmiyorsa (eski yanıt) gönderilmez. */
     alertFlags?: PetAlertFlag[];

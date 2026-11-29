@@ -20,6 +20,8 @@ import type {
     QuickRegisterResultDto
 } from '@/app/entities/client/models/client-api.model';
 import type { ClientUpsertFormValue } from '@/app/entities/client/forms/client-upsert-form.model';
+import type { PetUpsertFormValue } from '@/app/entities/pet/forms/pet-upsert-form.model';
+import { petGenderFormToApiEnum } from '@/app/entities/pet/data/pet.mapper';
 import type { CreateClientRequest, QuickRegisterRequest, QuickRegisterResult } from '@/app/entities/client/models/client-create.model';
 import type {
     ClientDetailVm,
@@ -365,21 +367,35 @@ export function clientsQueryToHttpParams(query: ClientsListQuery): HttpParams {
 }
 
 
-/** Müşteri + hayvan form değerleri → hızlı kayıt isteği (mevcut upsert formlarının alanları; e-posta/adres kullanılmaz). */
+/**
+ * Müşteri + hayvan form değerleri → hızlı kayıt isteği (mevcut upsert formlarının alanları; adres kullanılmaz). Yaklaşık yaş
+ * (yıl + ay) doğum tarihi boşsa aya çevrilir; ikisi birlikte gönderilmez (süreç denetimi bulgu 2, 47).
+ */
 export function mapQuickRegisterFormsToRequest(
-    client: Pick<ClientUpsertFormValue, 'fullName' | 'phone'>,
-    pet: { name: string; speciesId: string; microchipNumber: string }
+    client: Pick<ClientUpsertFormValue, 'fullName' | 'phone' | 'email'>,
+    pet: Pick<PetUpsertFormValue, 'name' | 'speciesId' | 'microchipNumber' | 'breedId' | 'gender' | 'birthDate' | 'isNeutered'>,
+    approximateAge?: { years: number | null; months: number | null }
 ): QuickRegisterRequest {
+    const birthDate = pet.birthDate.trim();
+    const ageMonths = (approximateAge?.years ?? 0) * 12 + (approximateAge?.months ?? 0);
+    const gender = petGenderFormToApiEnum(pet.gender);
+
     return {
         fullName: client.fullName.trim(),
         phone: client.phone.trim(),
+        email: client.email.trim() || undefined,
         petName: pet.name.trim(),
         speciesId: pet.speciesId.trim(),
-        microchipNumber: pet.microchipNumber.trim() || undefined
+        microchipNumber: pet.microchipNumber.trim() || undefined,
+        breedId: pet.breedId.trim() || undefined,
+        gender: gender ?? undefined,
+        birthDate: birthDate || undefined,
+        approximateAgeMonths: !birthDate && (approximateAge?.years != null || approximateAge?.months != null) ? ageMonths : undefined,
+        isNeutered: pet.isNeutered
     };
 }
 
-/** Boş mikroçip gövdeye girmez. */
+/** Boş ya da bilinmeyen alanlar gövdeye girmez (sunucu varsayılanı: bilinmiyor). */
 export function mapQuickRegisterToApiBody(req: QuickRegisterRequest): QuickRegisterRequest {
     const body: QuickRegisterRequest = {
         fullName: req.fullName.trim(),
@@ -387,10 +403,29 @@ export function mapQuickRegisterToApiBody(req: QuickRegisterRequest): QuickRegis
         petName: req.petName.trim(),
         speciesId: req.speciesId.trim()
     };
-    const microchip = req.microchipNumber?.trim();
+    const optionalText = {
+        email: req.email?.trim(),
+        microchipNumber: req.microchipNumber?.trim(),
+        breedId: req.breedId?.trim(),
+        birthDate: req.birthDate?.trim()
+    };
 
-    if (microchip) {
-        body.microchipNumber = microchip;
+    for (const [key, value] of Object.entries(optionalText) as [keyof typeof optionalText, string | undefined][]) {
+        if (value) {
+            body[key] = value;
+        }
+    }
+
+    if (req.gender != null) {
+        body.gender = req.gender;
+    }
+
+    if (req.approximateAgeMonths != null) {
+        body.approximateAgeMonths = req.approximateAgeMonths;
+    }
+
+    if (req.isNeutered != null) {
+        body.isNeutered = req.isNeutered;
     }
 
     return body;

@@ -21,7 +21,8 @@ export interface PortalPet {
 
 /** `GET /links/{linkId}/pets/{petId}`: liste öğesi + kısırlaştırma ve renk. */
 export interface PortalPetDetail extends PortalPet {
-    readonly isNeutered: boolean;
+    /** `null` = bilinmiyor. */
+    readonly isNeutered: boolean | null;
     readonly colorName: string | null;
 }
 
@@ -41,6 +42,16 @@ export interface PortalUpcomingVaccination {
     readonly vaccineName: string;
     readonly dueAtUtc: string | null;
     readonly isOverdue: boolean;
+}
+
+/** `GET /links/{linkId}/pets/{petId}/care-instructions` (§6.4): en yeni önce; yatışa bağlıysa yatış dönemi. */
+export interface PortalCareInstruction {
+    readonly id: string;
+    readonly text: string;
+    readonly createdAtUtc: string;
+    readonly updatedAtUtc: string | null;
+    readonly hospitalizationAdmittedAtUtc: string | null;
+    readonly hospitalizationDischargedAtUtc: string | null;
 }
 
 /** `GET /links/{linkId}/pets/{petId}/vaccinations` (§6.3). Vefat eden hayvanda `upcoming` boştur. */
@@ -67,5 +78,9 @@ export class PortalPetsApi {
 
     vaccinations(linkId: string, petId: string): Observable<PortalPetVaccinations> {
         return this.api.get<PortalPetVaccinations>(PORTAL_ENDPOINTS.petVaccinations(linkId, petId));
+    }
+
+    careInstructions(linkId: string, petId: string): Observable<PortalCareInstruction[]> {
+        return this.api.get<PortalCareInstruction[]>(PORTAL_ENDPOINTS.petCareInstructions(linkId, petId));
     }
 }

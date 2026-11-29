@@ -5,12 +5,40 @@ import { API_BASE_URL } from '@/app/core/api/api-base-url.token';
 import { mapQuickRegisterFormsToRequest, mapQuickRegisterResultDtoToVm, mapQuickRegisterToApiBody } from '@/app/entities/client/data/client.mapper';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
 
-describe('hızlı kayıt — mapper', () => {
-    it('form değerleri kırpılır; e-posta/adres isteğe girmez; boş mikroçip gönderilmez', () => {
-        const req = mapQuickRegisterFormsToRequest({ fullName: ' Ali Veli ', phone: ' 0555 111 22 33 ' }, { name: ' Pamuk ', speciesId: ' s1 ', microchipNumber: '  ' });
+const PET_EMPTY = { name: ' Pamuk ', speciesId: ' s1 ', microchipNumber: '  ', breedId: '', gender: '', birthDate: '', isNeutered: null };
 
-        expect(req).toEqual({ fullName: 'Ali Veli', phone: '0555 111 22 33', petName: 'Pamuk', speciesId: 's1', microchipNumber: undefined });
+describe('hızlı kayıt — mapper', () => {
+    it('form değerleri kırpılır; boş e-posta, mikroçip ve bilinmeyen alanlar gönderilmez', () => {
+        const req = mapQuickRegisterFormsToRequest({ fullName: ' Ali Veli ', phone: ' 0555 111 22 33 ', email: '  ' }, PET_EMPTY);
+
         expect(mapQuickRegisterToApiBody(req)).toEqual({ fullName: 'Ali Veli', phone: '0555 111 22 33', petName: 'Pamuk', speciesId: 's1' });
+    });
+
+    it('e-posta ve "Daha fazla bilgi" alanları gövdede gider (süreç denetimi bulgu 47, 2)', () => {
+        const req = mapQuickRegisterFormsToRequest(
+            { fullName: 'Ali Veli', phone: '05551112233', email: ' ali@example.com ' },
+            { ...PET_EMPTY, breedId: 'b1', gender: 'female', isNeutered: false },
+            { years: 2, months: 6 }
+        );
+
+        expect(mapQuickRegisterToApiBody(req)).toEqual({
+            fullName: 'Ali Veli',
+            phone: '05551112233',
+            petName: 'Pamuk',
+            speciesId: 's1',
+            email: 'ali@example.com',
+            breedId: 'b1',
+            gender: 2,
+            approximateAgeMonths: 30,
+            isNeutered: false
+        });
+    });
+
+    it('doğum tarihi varsa yaklaşık yaş gönderilmez', () => {
+        const req = mapQuickRegisterFormsToRequest({ fullName: 'A B', phone: '05551112233', email: '' }, { ...PET_EMPTY, birthDate: '2024-05-01' }, { years: 3, months: null });
+
+        expect(req.birthDate).toBe('2024-05-01');
+        expect(req.approximateAgeMonths).toBeUndefined();
     });
 
     it('mikroçip doluysa gövdede gider', () => {

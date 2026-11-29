@@ -6,7 +6,7 @@ import { formatClientInvoicingSummary, mapClientInvoicingSummaryDtoToVm } from '
 import { kvkkConsentStatusLabel, parseKvkkConsentStatus } from '@/app/entities/client/utils/client-kvkk-consent.utils';
 import { examinationStatusLabel } from '@/app/entities/examination/utils/examination-status.utils';
 import { paymentMethodLabel } from '@/app/entities/payment/utils/payment-method.utils';
-import { parsePetLifeStatus, petGenderLabel, petLifeStatusLabel } from '@/app/entities/pet/utils/pet-status.utils';
+import { formatPetNeutered, parsePetLifeStatus, petGenderLabel, petLifeStatusLabel } from '@/app/entities/pet/utils/pet-status.utils';
 import { vaccinationStatusLabel } from '@/app/entities/vaccination/utils/vaccination-status.utils';
 import { formatDateDisplay, formatUtcIsoAsLocalDateDisplay, formatUtcIsoAsLocalDateTimeDisplay, localDateTimeYyyyMmDd_HHmmForFileName } from '@/app/shared/utils/date.utils';
 import { formatMoney } from '@/app/shared/utils/money.utils';
@@ -96,8 +96,8 @@ export function clientDataExportTables(dto: ClientDataExportDto): DataExportTabl
                 text(p.speciesName),
                 text(p.breed),
                 petGenderLabel(p.gender),
-                date(p.birthDate),
-                p.isNeutered ? 'Evet' : 'Hayır',
+                p.birthDateIsApproximate && p.birthDate ? `${date(p.birthDate)} (yaklaşık)` : date(p.birthDate),
+                formatPetNeutered(p.isNeutered),
                 text(p.microchipNumber),
                 text(p.passportOrTagNumber),
                 text(p.hbsAnimalId),

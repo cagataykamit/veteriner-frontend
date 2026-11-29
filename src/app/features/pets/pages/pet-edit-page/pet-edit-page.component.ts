@@ -8,7 +8,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { AuthService } from '@/app/core/auth/auth.service';
@@ -26,7 +25,7 @@ import { type InlineCreateConfig, InlineCreateDirective } from '@/app/shared/for
 import { InlineCreateOptionComponent } from '@/app/shared/forms/inline-create/inline-create-option.component';
 import { type PetCreateFieldErrors, type PetCreateFormFieldKey, parsePetCreateHttpError } from '@/app/entities/pet/utils/pet-create-validation-parse.utils';
 import { petMicrochipFormatWarning, sanitizePetMicrochipInput } from '@/app/features/pets/utils/pet-microchip.utils';
-import { PET_GENDER_FORM_OPTIONS } from '@/app/entities/pet/utils/pet-status.utils';
+import { PET_GENDER_FORM_OPTIONS, PET_NEUTERED_FORM_OPTIONS, PET_NEUTERED_UNKNOWN_LABEL } from '@/app/entities/pet/utils/pet-status.utils';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
 import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-loading-state.component';
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
@@ -50,7 +49,6 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
         CommonModule,
         ReactiveFormsModule,
         ButtonModule,
-        CheckboxModule,
         PetAlertFieldsComponent,
         InputTextModule,
         SelectModule,
@@ -173,15 +171,10 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                         <app-form-field class="col-span-12 md:col-span-6" label="HBS hayvan kimlik no" fieldId="hbsAnimalId" [error]="apiFieldErrors().hbsAnimalId ? apiFieldErrors().hbsAnimalId : form.controls.hbsAnimalId.invalid && form.controls.hbsAnimalId.touched ? 'En fazla 50 karakter olabilir.' : null" hint="Hayvan Bilgi Sistemi'ndeki kimlik numarası (isteğe bağlı).">
                             <input id="hbsAnimalId" pInputText class="w-full" formControlName="hbsAnimalId" maxlength="50" autocomplete="off" />
                         </app-form-field>
-                        <div class="col-span-12 md:col-span-6 flex items-end">
-                            <div class="flex items-center gap-2 pb-2">
-                                <p-checkbox formControlName="isNeutered" [binary]="true" inputId="isNeutered" />
-                                <label class="text-sm cursor-pointer mb-0" for="isNeutered">Kısırlaştırılmış mı?</label>
-                            </div>
-                            @if (apiFieldErrors().isNeutered) {
-                                <small class="text-danger block w-full">{{ apiFieldErrors().isNeutered }}</small>
-                            }
-                        </div>
+                        <!-- Üç durumlu (bulgu 2): seçilmezse "Bilinmiyor"; temizle ikonu bilinmiyora döndürür. -->
+                        <app-form-field class="col-span-12 md:col-span-6" label="Kısırlaştırılmış mı?" fieldId="isNeutered" [error]="apiFieldErrors().isNeutered ? apiFieldErrors().isNeutered : null">
+                            <p-select inputId="isNeutered" formControlName="isNeutered" [options]="neuteredOptions" optionLabel="label" optionValue="value" [placeholder]="neuteredUnknownLabel" [showClear]="true" class="w-full" appendTo="body" />
+                        </app-form-field>
                         <app-form-field class="col-span-12" label="Notlar" fieldId="notes" [error]="apiFieldErrors().notes ? apiFieldErrors().notes : null">
                             <textarea id="notes" rows="3" class="w-full p-inputtext p-component" formControlName="notes"></textarea>
                         </app-form-field>
@@ -250,6 +243,8 @@ export class PetEditPageComponent implements OnInit, HasUnsavedChanges {
     readonly quickBreedOpen = signal(false);
 
     readonly genderOptions = [...PET_GENDER_FORM_OPTIONS];
+    readonly neuteredOptions = [...PET_NEUTERED_FORM_OPTIONS];
+    readonly neuteredUnknownLabel = PET_NEUTERED_UNKNOWN_LABEL;
 
     private petId = '';
     private isInitializingSpecies = false;

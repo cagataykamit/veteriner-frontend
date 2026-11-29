@@ -27,6 +27,8 @@ export interface PetDetailVm {
     breed: string;
     gender: string;
     birthDate: string | null;
+    /** Doğum tarihi yaklaşık yaştan hesaplandı. */
+    birthDateIsApproximate?: boolean;
     colorName: string;
     /** Kürk deseni adı; yoksa `—`. */
     patternName: string;
@@ -191,6 +193,7 @@ export interface PetEditVm {
     specialProtocolNumber: string;
     /** HBS hayvan kimlik no (ADR-036). */
     hbsAnimalId: string;
-    isNeutered: boolean;
+    /** `null` = bilinmiyor (süreç denetimi bulgu 2). */
+    isNeutered: boolean | null;
     notes: string;
 }
