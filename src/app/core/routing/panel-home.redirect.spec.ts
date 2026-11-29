@@ -18,7 +18,7 @@ describe('panelHomeRoute (ADR-030 eki 2026-11-04, ADR-052 K2)', () => {
 
     it('Bugün yetkisi yoksa ve bir rapor açılabiliyorsa Raporlar ile açılır (Özet kaldırıldı)', () => {
         expect(panelHomeRoute(only('Visits.Correct'))).toBe('/panel/reports');
-        expect(panelHomeRoute(only('Payments.Read', 'Clients.Read'))).toBe('/panel/reports');
+        expect(panelHomeRoute(only('Payments.Read', 'Payments.Create', 'Clients.Read'))).toBe('/panel/reports');
     });
 
     it('Bugün ve rapor yetkisi yoksa menüdeki ilk erişilebilir öğe, o da yoksa Ayarlar', () => {

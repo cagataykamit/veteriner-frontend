@@ -5,17 +5,28 @@ import {
     ADMINISTRATIONS_READ_CLAIM,
     APPOINTMENTS_READ_CLAIM,
     CASH_REGISTERS_READ_CLAIM,
-    CHARGES_READ_CLAIM,
     EXAMINATIONS_READ_CLAIM,
-    PAYMENTS_READ_CLAIM,
     PRESCRIPTIONS_READ_CLAIM,
     PRODUCTS_READ_CLAIM,
     STOCK_MOVEMENTS_READ_CLAIM,
-    VACCINATIONS_READ_CLAIM,
-    VISITS_READ_CLAIM
+    VACCINATIONS_READ_CLAIM
 } from '@/app/core/auth/operation-claims.constants';
-import { MANAGER_LEVEL_CLAIM, REPORT_SECTIONS } from '@/app/core/routing/panel-navigation';
+import { canAccessEntry, MANAGER_LEVEL_CLAIM, REPORT_SECTIONS, REPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { PANEL_FORBIDDEN_URL } from '@/app/core/auth/panel-forbidden';
+
+/**
+ * Rapor kartının izin kuralıyla aynı koruma (`canAccessEntry`): para raporlarındaki veri izni + parayı yöneten izin gibi bileşik
+ * kurallar yalnız `REPORT_SECTIONS`'ta yazılı kalır (süreç denetimi bulgu 64).
+ */
+function requireReportEntry(path: string): CanActivateFn {
+    const entry = REPORT_SECTIONS.flatMap((s) => s.entries).find((e) => e.route === `${REPORTS_ROUTE}/${path}`);
+
+    return () => {
+        const auth = inject(AuthService);
+
+        return entry && canAccessEntry(entry, (c) => auth.hasOperationClaim(c)) ? true : inject(Router).createUrlTree([PANEL_FORBIDDEN_URL]);
+    };
+}
 
 /** İzinlerden herhangi biri varsa geçer; yoksa yetkiniz yok ekranı. */
 function requireAnyClaim(claims: readonly string[]): CanActivateFn {
@@ -61,7 +72,7 @@ export default [
     },
     {
         path: 'payments',
-        canActivate: [requireAnyClaim([PAYMENTS_READ_CLAIM])],
+        canActivate: [requireReportEntry('payments')],
         loadComponent: () =>
             import('@/app/features/reports/payments/pages/payments-report-page/payments-report-page.component').then(
                 (m) => m.PaymentsReportPageComponent
@@ -69,7 +80,7 @@ export default [
     },
     {
         path: 'end-of-day',
-        canActivate: [requireAnyClaim([PAYMENTS_READ_CLAIM, VISITS_READ_CLAIM])],
+        canActivate: [requireReportEntry('end-of-day')],
         loadComponent: () =>
             import('@/app/features/reports/end-of-day/pages/end-of-day-page/end-of-day-page.component').then((m) => m.EndOfDayPageComponent)
     },
@@ -153,7 +164,7 @@ export default [
     },
     {
         path: 'outstanding-balances',
-        canActivate: [requireAnyClaim([CHARGES_READ_CLAIM])],
+        canActivate: [requireReportEntry('outstanding-balances')],
         loadComponent: () =>
             import('@/app/features/reports/outstanding-balances/pages/outstanding-balances-report-page/outstanding-balances-report-page.component').then(
                 (m) => m.OutstandingBalancesReportPageComponent

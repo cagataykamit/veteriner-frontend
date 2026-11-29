@@ -7,6 +7,7 @@ describe('reports.routes — borç raporu yetkisi', () => {
     const debtRoute = (routes as Route[]).find((r) => r.path === 'outstanding-balances')!;
 
     function canActivate(claims: string[]): boolean | UrlTree {
+        TestBed.resetTestingModule();
         TestBed.configureTestingModule({
             providers: [
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c) } },
@@ -17,12 +18,42 @@ describe('reports.routes — borç raporu yetkisi', () => {
         return TestBed.runInInjectionContext(() => (debtRoute.canActivate![0] as () => boolean | UrlTree)());
     }
 
-    it('Charges.Read ile açılır', () => {
-        expect(canActivate(['Charges.Read'])).toBe(true);
+    it('Charges.Read ile ödeme alma ya da kasa yetkisi birlikte açar', () => {
+        expect(canActivate(['Charges.Read', 'Payments.Create'])).toBe(true);
+        expect(canActivate(['Charges.Read', 'CashRegisters.Read'])).toBe(true);
     });
 
     it('Payments.Read tek başına yetmez; /panel/forbidden yönlenir', () => {
-        expect(canActivate(['Payments.Read'])).toBe('/panel/forbidden' as unknown as UrlTree);
+        expect(canActivate(['Payments.Read', 'Payments.Create'])).toBe('/panel/forbidden' as unknown as UrlTree);
+    });
+
+    it('hekim (Charges.Read, para yetkisi yok) açamaz (bulgu 64)', () => {
+        expect(canActivate(['Charges.Read'])).toBe('/panel/forbidden' as unknown as UrlTree);
+    });
+});
+
+describe('reports.routes — para raporları kart kuralıyla korunur (bulgu 64)', () => {
+    const route = (path: string) => (routes as Route[]).find((r) => r.path === path)!;
+    const forbidden = '/panel/forbidden' as unknown as UrlTree;
+
+    function canActivate(path: string, claims: string[]): boolean | UrlTree {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c) } },
+                { provide: Router, useValue: { createUrlTree: (cmds: string[]) => cmds.join('/') as unknown as UrlTree } }
+            ]
+        });
+
+        return TestBed.runInInjectionContext(() => (route(path).canActivate![0] as () => boolean | UrlTree)());
+    }
+
+    it('gün sonu ve ödeme hareketleri veri izni + ödeme alma/kasa ister', () => {
+        expect(canActivate('end-of-day', ['Visits.Read', 'Payments.Read'])).toBe(forbidden);
+        expect(canActivate('end-of-day', ['Visits.Read', 'CashRegisters.Read'])).toBe(true);
+        expect(canActivate('payments', ['Payments.Read'])).toBe(forbidden);
+        expect(canActivate('payments', ['Payments.Read', 'Payments.Create'])).toBe(true);
+        expect(canActivate('payments', ['Payments.Create'])).toBe(forbidden);
     });
 });
 
@@ -101,9 +132,9 @@ describe('reports.routes — gün sonu yetkisi', () => {
         return TestBed.runInInjectionContext(() => (route.canActivate![0] as () => boolean | UrlTree)());
     }
 
-    it('Payments.Read veya Visits.Read ile açılır', () => {
-        expect(canActivate(['Payments.Read'])).toBe(true);
-        expect(canActivate(['Visits.Read'])).toBe(true);
+    it('Payments.Read veya Visits.Read, ödeme alma ya da kasa yetkisiyle birlikte açar', () => {
+        expect(canActivate(['Payments.Read', 'Payments.Create'])).toBe(true);
+        expect(canActivate(['Visits.Read', 'CashRegisters.Read'])).toBe(true);
     });
 
     it('Charges.Read tek başına yetmez; /panel/forbidden yönlenir', () => {
