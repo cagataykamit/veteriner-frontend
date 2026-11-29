@@ -45,7 +45,6 @@ export const PANEL_COPY = {
     reportsFixFilterHint: 'Filtreleri (ör. tarih aralığını) düzeltin; sonuç kendiliğinden yenilenir.',
     /** Kayıt defterleri */
     registerPeriodHint: 'Tarih aralığını seçip Filtrele düğmesine basın. En çok bir yıllık aralık seçilebilir.',
-    registerFormatUnverified: 'Resmî defter biçimine uygunluk doğrulanmamıştır; yasal gereklilikler için mevzuatı kontrol edin.',
     registerPrint: 'Yazdır',
     registerRecordCount: 'kayıt',
     registerSignature: 'Veteriner Hekim imza/kaşe',

@@ -43,9 +43,6 @@ type RegisterRow = { readonly rowNumber: number };
     template: `
         <div class="register-page">
             <app-page-header [categoryLink]="reportsRoute" categoryLinkLabel="Raporlar" class="register-screen-only" [title]="definition.title" [description]="definition.description" />
-            @if (!definition.notOfficialRegister) {
-                <p class="register-screen-only text-sm text-muted-color mt-0 mb-4" role="note">{{ copy.registerFormatUnverified }}</p>
-            }
             @if (definition.screenHint) {
                 <p class="register-screen-only text-sm text-muted-color mt-0 mb-4" role="note">{{ definition.screenHint }}</p>
             }
@@ -139,7 +136,6 @@ type RegisterRow = { readonly rowNumber: number };
                     @if (!definition.notOfficialRegister) {
                         <div class="register-signature">
                             <div class="register-signature-box">{{ copy.registerSignature }}</div>
-                            <p class="register-signature-note">{{ copy.registerFormatUnverified }}</p>
                         </div>
                     }
                 </ng-template>

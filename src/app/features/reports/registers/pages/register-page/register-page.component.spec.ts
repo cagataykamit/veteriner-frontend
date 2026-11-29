@@ -182,7 +182,8 @@ describe('RegisterPageComponent', () => {
         expect(el.querySelector('.register-print-title')).not.toBeNull();
         expect(el.querySelector('.register-meta')!.textContent).toContain('Tarih aralığı');
         expect(el.querySelector('.register-signature-box')!.textContent).toContain('Veteriner Hekim imza/kaşe');
-        expect(el.querySelector('.register-signature-note')!.textContent).toContain('doğrulanmamıştır');
+        // Süreç denetimi 56: hukuki uygunluk ibaresi konmaz (kullanıcı kararı, 2026-11-09).
+        expect(el.textContent).not.toContain('doğrulanmamıştır');
         expect(el.querySelector('app-report-filter-bar')!.classList).toContain('register-screen-only');
         expect(el.querySelector('.report-summary')).toBeNull();
         expect(el.querySelector('.register-meta')!.textContent).toContain('1 kayıt');
@@ -208,7 +209,7 @@ describe('RegisterPageComponent', () => {
         expect(top).toContain('SATILAN/İADE VEYA DEVREDİLEN ÜRÜNÜN');
         expect(el.querySelector('#registerRepVoided')).toBeNull();
         expect(el.querySelector('.register-print-table tbody tr')!.querySelectorAll('td').length).toBe(11);
-        expect(el.querySelector('.register-signature-note')!.textContent).toContain('doğrulanmamıştır');
+        expect(el.querySelector('.register-signature-box')).not.toBeNull();
     });
 
     it('aşı bilgi raporu: ürün, veteriner ve iptal süzgeçleri; seçim uca gider; fiyat ipucu görünür', () => {
