@@ -34,6 +34,7 @@ import { LAB_RESULT_DATE_TOO_FAR_PAST_MESSAGE, labResultDateNotTooFarPastValidat
 import { LAB_RESULT_DATE_MISSING_MESSAGE, LAB_RESULT_INTERPRETATION_WITHOUT_RESULT_MESSAGE, LAB_RESULT_RESULT_MISSING_MESSAGE, labResultIncompleteField, labResultResultFieldsValidator, suggestLabResultDate } from '@/app/entities/lab-result/utils/lab-result-form.utils';
 import { createLabResultLineGroup, createLabResultLinesArray, labResultLinesFromForm } from '@/app/entities/lab-result/utils/lab-result-lines-form.utils';
 import { LabResultLinesEditorComponent } from '@/app/entities/lab-result/components/lab-result-lines-editor.component';
+import { LabTemplateFillComponent } from '@/app/entities/lab-result/components/lab-template-fill.component';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import type { HasUnsavedChanges } from '@/app/shared/ui/unsaved-changes/unsaved-changes';
 import { FormErrorSummaryComponent } from '@/app/shared/forms/form-field/form-error-summary.component';
@@ -44,6 +45,7 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
     selector: 'app-lab-result-edit-page',
     standalone: true,
     imports: [
+        LabTemplateFillComponent,
         CommonModule,
         ReactiveFormsModule,
         ButtonModule,
@@ -154,6 +156,11 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                                 <small class="text-danger">Test adı zorunludur.</small>
                             }
                         </div>
+                        @if (labTestDefinitionId(); as definitionId) {
+                            <div class="col-span-12">
+                                <app-lab-template-fill [definitionId]="definitionId" [petId]="form.controls.petId.value || null" [lines]="form.controls.lines" />
+                            </div>
+                        }
                         <div class="col-span-12">
                             <app-lab-result-lines-editor [lines]="form.controls.lines" />
                         </div>
@@ -246,6 +253,8 @@ export class LabResultEditPageComponent implements OnInit, HasUnsavedChanges {
     private rowVersion = '';
     /** Sonuçlanmış kayıtta sonuç geri silinemez (PUT 400). */
     readonly status = signal<LabResultStatus | null>(null);
+    /** İstemin katalog tanımı (ADR-055 K5): sonuç satırları şablondan doldurulabilir. */
+    readonly labTestDefinitionId = signal<string | null>(null);
     /** Bağlı muayene kesinleşmişse kimlik alanları (test, hayvan, muayene) backend'de kilitlidir. */
     readonly examinationFinalized = signal(false);
 
@@ -391,6 +400,7 @@ export class LabResultEditPageComponent implements OnInit, HasUnsavedChanges {
                 );
                 const lines = this.form.controls.lines;
 
+                this.labTestDefinitionId.set(x.labTestDefinitionId);
                 lines.clear({ emitEvent: false });
                 x.lines.forEach((l) => lines.push(createLabResultLineGroup(l), { emitEvent: false }));
                 lines.updateValueAndValidity({ emitEvent: false });

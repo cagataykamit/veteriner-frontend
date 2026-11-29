@@ -528,6 +528,14 @@ export const DEFINITION_ENTRIES: readonly CardEntry[] = [
         description: 'Randevu formunda ve online talepte seçilen nedenler; süre önerisi ve uygun hekimler.'
     },
     {
+        label: 'Lab testleri',
+        icon: 'pi pi-fw pi-filter',
+        route: LAB_TESTS_ROUTE,
+        // İstemde katalogdan seçim herkesin (LabResults.Read); kart testleri yönetebilene görünür.
+        claims: [CLINICS_UPDATE_CLAIM],
+        description: 'Hemogram, biyokimya ve kliniğin testleri; parametreler ve türe göre referans aralıkları, ücret bağlantısı.'
+    },
+    {
         label: 'Muayene ücretleri',
         icon: 'pi pi-fw pi-wallet',
         route: EXAMINATION_FEES_ROUTE,

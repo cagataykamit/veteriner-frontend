@@ -76,3 +76,29 @@ export function labResultLinesFromForm(array: LabResultLinesFormArray): LabResul
         referenceHigh: parseDecimalFormInput(l.referenceHigh)
     }));
 }
+
+/** Şablondan satır (ADR-055 K5): ad, birim ve referans aralığı dolu, değer boş (kullanıcı girer). */
+export function createLabResultTemplateLineGroup(line: { name: string; unit: string | null; referenceLow: number | null; referenceHigh: number | null }): LabResultLineFormGroup {
+    const group = createLabResultLineGroup({ parameterName: line.name, value: 0, unit: line.unit, referenceLow: line.referenceLow, referenceHigh: line.referenceHigh });
+
+    group.controls.value.setValue('');
+
+    return group;
+}
+
+/** Şablon satırlarından formda olmayanları ekler (ada göre, büyük/küçük harf duyarsız); eklenen sayısını döner. */
+export function appendLabTemplateLines(array: LabResultLinesFormArray, lines: { name: string; unit: string | null; referenceLow: number | null; referenceHigh: number | null }[]): number {
+    const existing = new Set(array.getRawValue().map((l) => l.parameterName.trim().toLocaleLowerCase('tr-TR')));
+    let added = 0;
+
+    for (const line of lines) {
+        if (existing.has(line.name.trim().toLocaleLowerCase('tr-TR')) || array.length >= LAB_RESULT_LINES_MAX) {
+            continue;
+        }
+
+        array.push(createLabResultTemplateLineGroup(line));
+        added++;
+    }
+
+    return added;
+}

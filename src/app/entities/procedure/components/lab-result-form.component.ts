@@ -29,6 +29,8 @@ import { LAB_RESULT_DATE_TOO_FAR_PAST_MESSAGE, labResultDateNotTooFarPastValidat
 import { LAB_RESULT_DATE_MISSING_MESSAGE, LAB_RESULT_INTERPRETATION_WITHOUT_RESULT_MESSAGE, LAB_RESULT_RESULT_MISSING_MESSAGE, labResultIncompleteField, labResultResultFieldsValidator, suggestLabResultDate } from '@/app/entities/lab-result/utils/lab-result-form.utils';
 import { createLabResultLinesArray, labResultLinesFromForm } from '@/app/entities/lab-result/utils/lab-result-lines-form.utils';
 import { LabResultLinesEditorComponent } from '@/app/entities/lab-result/components/lab-result-lines-editor.component';
+import { LabTemplateFillComponent } from '@/app/entities/lab-result/components/lab-template-fill.component';
+import { LabTestCatalogService, labTestOptionGroups, type LabTestDefinition } from '@/app/entities/lab-result/services/lab-test-catalog.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { HAS_UNSAVED_CHANGES, type HasUnsavedChanges } from '@/app/shared/ui/unsaved-changes/unsaved-changes';
 import { FormErrorSummaryComponent } from '@/app/shared/forms/form-field/form-error-summary.component';
@@ -39,7 +41,7 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
     selector: 'app-lab-result-form',
     standalone: true,
     providers: [{ provide: HAS_UNSAVED_CHANGES, useExisting: forwardRef(() => LabResultFormComponent) }],
-    imports: [CommonModule, ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, PetAlertBannerComponent, ClientSearchComponent, PetSearchComponent, DateInputComponent, FormSubmitDirective, FormErrorSummaryComponent, ReadOnlyReasonDirective, LabResultLinesEditorComponent],
+    imports: [CommonModule, ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, PetAlertBannerComponent, ClientSearchComponent, PetSearchComponent, DateInputComponent, FormSubmitDirective, FormErrorSummaryComponent, ReadOnlyReasonDirective, LabResultLinesEditorComponent, LabTemplateFillComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <app-pet-alert-banner [petId]="form.controls.petId.value" />
@@ -109,6 +111,30 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                             <small class="text-danger">{{ apiFieldErrors().examinationId }}</small>
                         }
                     </div>
+                    @if (testOptions().length > 0) {
+                        <div class="col-span-12">
+                            <label for="labTestDefinitionId" class="block text-sm font-medium text-muted-color mb-2">Test</label>
+                            <p-select
+                                inputId="labTestDefinitionId"
+                                formControlName="labTestDefinitionId"
+                                [options]="testOptions()"
+                                optionLabel="label"
+                                optionValue="value"
+                                optionGroupLabel="label"
+                                optionGroupChildren="items"
+                                [group]="true"
+                                [filter]="true"
+                                filterPlaceholder="Ara…"
+                                filterBy="label"
+                                placeholder="Katalogdan seçin ya da adı yazın"
+                                [showClear]="true"
+                                appendTo="body"
+                                class="w-full"
+                                data-testid="lab-test-picker"
+                            />
+                            <small class="text-muted-color">Katalogdaki test sonuç satırlarını hastanın türüne göre doldurur; ücretli testte "ücret bekliyor" kalemi oluşur.</small>
+                        </div>
+                    }
                     <div class="col-span-12">
                         <label for="testName" class="block text-sm font-medium text-muted-color mb-2">Test adı *</label>
                         <input id="testName" type="text" class="w-full p-inputtext p-component" formControlName="testName" />
@@ -118,6 +144,11 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                             <small class="text-danger">{{ apiFieldErrors().testName }}</small>
                         }
                     </div>
+                    @if (form.controls.labTestDefinitionId.value; as definitionId) {
+                        <div class="col-span-12">
+                            <app-lab-template-fill [definitionId]="definitionId" [petId]="form.controls.petId.value || null" [lines]="form.controls.lines" />
+                        </div>
+                    }
                     <div class="col-span-12">
                         <app-lab-result-lines-editor [lines]="form.controls.lines" />
                     </div>
@@ -201,6 +232,7 @@ export class LabResultFormComponent implements OnInit, HasUnsavedChanges {
             petId: [{ value: '', disabled: true }, Validators.required],
             resultDateLocal: ['', [dateTimeYearRangeValidator(), labResultDateNotTooFarPastValidator()]],
             examinationId: [''],
+            labTestDefinitionId: [''],
             testName: ['', Validators.required],
             resultText: [''],
             interpretation: [''],
@@ -212,12 +244,35 @@ export class LabResultFormComponent implements OnInit, HasUnsavedChanges {
 
     readonly activeClinicLabel = signal<string>('Belirlenmedi');
 
+    /** Lab test kataloğu (ADR-055 K5): kategoriye göre gruplu; yüklenemezse serbest metin kalır. */
+    private readonly catalog = inject(LabTestCatalogService);
+    private readonly definitions = signal<LabTestDefinition[]>([]);
+    readonly testOptions = signal<{ label: string; items: { value: string; label: string }[] }[]>([]);
+
     incompleteField(): 'resultDateLocal' | 'resultText' | null {
         return labResultIncompleteField(this.form);
     }
 
     ngOnInit(): void {
         this.activeClinicLabel.set(this.auth.getClinicName() ?? this.auth.getClinicId() ?? 'Belirlenmedi');
+        this.catalog
+            .list()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: (list) => {
+                    this.definitions.set(list);
+                    this.testOptions.set(labTestOptionGroups(list));
+                },
+                error: () => this.testOptions.set([])
+            });
+        // Katalogdan seçilen testin adı yazılır; kullanıcı değiştirebilir.
+        this.form.controls.labTestDefinitionId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((id) => {
+            const definition = this.definitions().find((d) => d.id === id);
+
+            if (definition) {
+                this.form.controls.testName.setValue(definition.name);
+            }
+        });
         this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => suggestLabResultDate(this.form, () => toIstanbulDateTimeLocalInputValue(new Date().toISOString())));
         this.form.controls.examinationId.disable({ emitEvent: false });
         this.form.controls.clientId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((clientId) => {
@@ -332,7 +387,8 @@ export class LabResultFormComponent implements OnInit, HasUnsavedChanges {
             interpretation: v.interpretation,
             notes: v.notes,
             examinationId: v.examinationId,
-            lines: labResultLinesFromForm(this.form.controls.lines)
+            lines: labResultLinesFromForm(this.form.controls.lines),
+            labTestDefinitionId: v.labTestDefinitionId || null
         });
 
         this.submitting.set(true);

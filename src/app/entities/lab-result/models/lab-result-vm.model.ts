@@ -98,4 +98,6 @@ export interface LabResultEditVm {
     notes: string;
     rowVersion: string;
     lines: LabResultLineInput[];
+    /** Katalog tanımı; sonuç girerken şablon buradan gelir (ADR-055 K5). */
+    labTestDefinitionId: string | null;
 }

@@ -28,6 +28,7 @@ export default [
     { path: 'examination-templates', loadChildren: () => import('../../examination-templates/routes/examination-templates.routes') },
     { path: 'hospitalization-wards', loadChildren: () => import('../../hospitalization-wards/routes/hospitalization-wards.routes') },
     { path: 'appointment-reasons', loadChildren: () => import('../../appointment-reasons/routes/appointment-reasons.routes') },
+    { path: 'lab-tests', loadChildren: () => import('../../lab-tests/routes/lab-tests.routes') },
     { path: 'examination-fees', loadChildren: () => import('../../examination-fees/routes/examination-fees.routes') },
     { path: 'appointment-resources', loadChildren: () => import('../../appointment-resources/routes/appointment-resources.routes') },
     { path: 'vaccination-schedule', loadChildren: () => import('../../vaccination-schedule/routes/vaccination-schedule.routes') },

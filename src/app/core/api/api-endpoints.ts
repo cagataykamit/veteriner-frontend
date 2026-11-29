@@ -456,6 +456,13 @@ export const ApiEndpoints = {
         /** POST (`Administrations.Correct`, gerekçe zorunlu); stok ters hareketle geri verilir. */
         void: (id: string) => `/api/v1/administrations/${encodeURIComponent(id)}/void`
     },
+    /** Lab test kataloğu (ADR-055 K5, `LAB_TEST_CATALOG_API_CONTRACT.md`). */
+    labTestDefinitions: {
+        list: () => `/api/v1/lab-test-definitions`,
+        byId: (id: string) => `/api/v1/lab-test-definitions/${encodeURIComponent(id)}`,
+        template: (id: string) => `/api/v1/lab-test-definitions/${encodeURIComponent(id)}/template`,
+        copy: (id: string) => `/api/v1/lab-test-definitions/${encodeURIComponent(id)}/copy`
+    },
     labResults: {
         /** Query: `Page`, `PageSize`, `Search`, `Status`, `dateFromUtc`, `dateToUtc` (iki uç dahil, istem zamanı), `Sort`, `Order` (+ `clinicId`, `PetId`). */
         list: () => `/api/v1/lab-results`,
