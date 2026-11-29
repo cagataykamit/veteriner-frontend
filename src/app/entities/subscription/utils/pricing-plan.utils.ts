@@ -22,8 +22,11 @@ export interface PricingPlanDef {
     readonly trialDays: number;
 }
 
-/** Fiyatların vergi notu (ADR-035: KDV hariç; backend `vatIncluded: false`). */
+/** Fiyatların vergi durumu cümle içinde (ADR-035: KDV hariç; backend `vatIncluded: false`); SSS cevabı. */
 export const PRICING_VAT_NOTE = 'KDV hariç';
+
+/** Fiyatın yanındaki vergi eki: "₺890 + KDV / ay" (2026-11-25 kullanıcı kararı: ayrı "KDV hariç" cümlesi yok). */
+export const PRICING_VAT_SUFFIX = '+ KDV';
 
 /** Ücretsiz deneme süresi (gün); backend `SubscriptionTrialDefaults.TrialDays` ile aynı. Paket kartları ve kullanım şartları buradan okur. */
 export const PRICING_TRIAL_DAYS = 14;
@@ -56,6 +59,31 @@ export const PRICING_PLAN_DEFS: readonly PricingPlanDef[] = [
     }
 ];
 
+/**
+ * Dördüncü kart "Size özel çözümler" (2026-11-25 kullanıcı kararı): abonelik paketi değildir; fiyatı ve ödemesi yok, "Teklif alın"
+ * Vetinity'nin WhatsApp destek hattına, ikinci bağlantı e-postaya gider. Kurumsal'daki "Size özel geliştirmeler" satırı ayrıdır.
+ */
+export const PRICING_CUSTOM_SOLUTIONS = {
+    title: 'Size özel çözümler',
+    lead: "Kurumsal'daki her şey, artı:",
+    items: ['Özel entegrasyonlar (cihaz, laboratuvar)', 'Yerinde kurulum ve ekip eğitimi', 'Özel sözleşme ve ödeme koşulları'],
+    /** WhatsApp sohbetinin hazır ilk mesajı. */
+    whatsAppText: 'Merhaba, Vetinity için size özel çözüm teklifi almak istiyorum.',
+    emailSubject: 'Size özel çözümler teklifi'
+} as const;
+
+/**
+ * "Size özel çözümler" kimin için: en büyük paketin kullanıcı sınırını aşan ekip ya da çok şube. Sınır backend kataloğundan
+ * (Kurumsal `maxUsers` 15 → "16 ve üzeri kullanıcı"); katalog yoksa sayı yazılmaz.
+ */
+export function customSolutionsAudience(state: PricingCatalogState, plans: readonly PricingPlanDef[] = PRICING_PLAN_DEFS): string {
+    const largest = plans[plans.length - 1];
+    const maxUsers = largest ? planOffer(state, largest)?.maxUsers : null;
+    const users = maxUsers != null ? `${maxUsers + 1} ve üzeri kullanıcı` : `${largest?.title ?? 'En büyük paket'}'ın kullanıcı sınırını aşan ekip`;
+
+    return `${users} ya da çok şube: zincir klinik`;
+}
+
 /** Backend paket kataloğundan bir paketin sayıları (TL; fiyat yapılandırılmamışsa `null`). */
 export interface PricingPlanOffer {
     readonly apiCode: string;
@@ -69,7 +97,7 @@ export interface PricingPlanOffer {
 /** Backend paket kataloğu (`PublicSubscriptionPlanCatalogDto`). */
 export interface PricingCatalog {
     readonly vatIncluded: boolean;
-    /** Yıllık ödemede ücretlendirilen ay (12 − bu = hediye ay). */
+    /** Yıllık ödemede ücretlendirilen ay (bugün 10: "2 ay hediye"; ADR-037). */
     readonly yearlyBilledMonths: number;
     readonly plans: readonly PricingPlanOffer[];
 }
@@ -196,18 +224,18 @@ export const PRICING_FEATURE_ROWS: readonly PricingFeatureRowDef[] = [
     { group: 'Yönetim', label: 'Raporlar', detail: 'Randevu, muayene, aşı, ödeme, borç ve işletme performansı', plans: ALL },
     { group: 'Yönetim', label: 'Gelişmiş raporlar', detail: 'Hekim, hizmet ve tür kırılımları; önceki dönemle', key: 'advancedReports', plans: PRO_AND_UP },
     { group: 'Yönetim', label: 'Klinikler özeti', detail: 'Tüm kliniklerin ciro, tahsilat ve iş yükü tek tabloda', key: 'clinicsOverview', plans: PREMIUM_ONLY },
-    { group: 'Yönetim', label: 'Eski sistemden veri aktarımı', detail: 'Excel veya CSV ile müşteri, hasta ve aşı kayıtları', plans: ALL },
+    { group: 'Yönetim', label: 'Eski sistemden veri aktarımı', detail: 'Excel veya CSV ile müşteri, hasta, aşı ve muayene geçmişi, açık bakiye, randevu ve ürün kartları', plans: ALL },
     { group: 'Yönetim', label: 'Rol bazlı yetki', plans: ALL },
     { group: 'Yönetim', label: 'Denetim kaydı', detail: 'Kayıt geçmişi: kim, ne zaman', plans: ALL },
     { group: 'Yönetim', label: 'Çok klinik yönetimi ve klinikler arası yetki', key: 'multiClinic', plans: PREMIUM_ONLY },
     { group: 'Yönetim', label: 'API erişimi', detail: 'Müşteri, hasta, randevu ve aşı listeleri salt okunur', key: 'externalApi', plans: PREMIUM_ONLY },
-    { group: 'Destek', label: 'Destek', plans: { basic: 'E-posta ve WhatsApp', pro: 'E-posta ve WhatsApp, öncelikli', premium: 'Özel iletişim, kurulum desteği' } },
+    { group: 'Destek', label: 'Destek', plans: { basic: 'E-posta ve WhatsApp', pro: 'E-posta ve WhatsApp, öncelikli', premium: 'E-posta, WhatsApp ve telefon, öncelikli' } },
     {
         group: 'Destek',
         label: 'Ücretsiz geçiş desteği',
-        detail: 'Veri aktarımında yardım ve 1 saatlik kurulum görüşmesi; diğer paketlerde ücretli',
+        detail: 'Veri aktarımında yardım ve 1 saatlik kurulum görüşmesi',
         key: 'freeMigrationSupport',
-        plans: PREMIUM_ONLY
+        plans: ALL
     },
     { group: 'Destek', label: 'Size özel geliştirmeler', detail: 'İş akışınıza göre ekran, rapor ve çıktı düzenlemeleri; Vetinity içinde', plans: PREMIUM_ONLY }
 ];
@@ -301,14 +329,19 @@ export function formatUserLimit(maxUsers: number | null): string | null {
 /** Ödeme dönemi (BILL-001). */
 export type PricingBillingPeriod = 'monthly' | 'yearly';
 
-/** Yıllıkta hediye ay sayısı (12 − ücretlendirilen ay); katalogdan. */
-export function yearlyGiftMonths(catalog: PricingCatalog): number {
-    return Math.max(0, 12 - catalog.yearlyBilledMonths);
+/**
+ * Yıllık ödemenin kazancı, ücretlendirilen ay sayısından (backend `yearlyBilledMonths`; tanıtım ve panel aynı metni yazar):
+ * 10 ay → "Yıllık ödemede 2 ay hediye" (ADR-037; 2026-11-29 kullanıcı kararı); indirim yoksa `null`. Sayfada tek yerde yazılır.
+ */
+export function yearlyOfferText(yearlyBilledMonths: number): string | null {
+    const gift = Math.max(0, 12 - yearlyBilledMonths);
+
+    return gift > 0 ? `Yıllık ödemede ${gift} ay hediye` : null;
 }
 
-/** Vergi notu katalogdan ("KDV hariç" / "KDV dahil"). */
-export function pricingVatNote(catalog: PricingCatalog): string {
-    return catalog.vatIncluded ? 'KDV dahil' : PRICING_VAT_NOTE;
+/** Fiyatın yanındaki vergi eki katalogdan ("+ KDV" / "KDV dahil"). */
+export function pricingVatSuffix(catalog: PricingCatalog): string {
+    return catalog.vatIncluded ? 'KDV dahil' : PRICING_VAT_SUFFIX;
 }
 
 export interface PricingPriceView {
@@ -316,7 +349,7 @@ export interface PricingPriceView {
     readonly amount: string;
     /** "/ ay" ya da "/ yıl". */
     readonly unit: string;
-    /** Yıllıkta "2 ay hediye · aylık ortalama ₺742"; aylıkta `null`. */
+    /** Yıllıkta "aylık ortalama ₺742" (kazanç metni sayfada bir kez, dönem anahtarının yanında); aylıkta `null`. */
     readonly note: string | null;
 }
 
@@ -334,15 +367,7 @@ export function planPriceView(offer: PricingPlanOffer | null, catalog: PricingCa
         return null;
     }
 
-    const gift = yearlyGiftMonths(catalog);
-    const average = `aylık ortalama ${formatTry(Math.round(offer.yearlyPriceTry / 12))}`;
-
-    return { amount: formatTry(offer.yearlyPriceTry), unit: '/ yıl', note: gift > 0 ? `${gift} ay hediye · ${average}` : average };
-}
-
-/** "Fiyatlar KDV hariç" — fiyat koşulu notu (ADR-035). */
-export function pricingTermsText(): string {
-    return `Fiyatlar ${PRICING_VAT_NOTE}`;
+    return { amount: formatTry(offer.yearlyPriceTry), unit: '/ yıl', note: `aylık ortalama ${formatTry(Math.round(offer.yearlyPriceTry / 12))}` };
 }
 
 /** Paket adları ("Temel, Profesyonel ve Kurumsal") — SEO ve SSS metni için; sayı içermez. */
@@ -401,10 +426,13 @@ export function planCardFeatures(
 
     for (const group of new Set(decided.map((row) => row.group))) {
         const groupRows = decided.filter((row) => row.group === group);
-        const count = groupRows.filter((row) => row.plans[slug] === true).length;
+        const included = groupRows.filter((row) => row.plans[slug] === true);
 
-        if (count > 0) {
-            items.push({ label: `${group}: ${count} özellik` });
+        // Tek özellikli grupta sayı yerine özelliğin adı ("Destek: 1 özellik" yerine "Ücretsiz geçiş desteği").
+        if (included.length === 1) {
+            items.push({ label: included[0].label, badge: included[0].badge });
+        } else if (included.length > 1) {
+            items.push({ label: `${group}: ${included.length} özellik` });
         }
 
         groupRows.filter((row) => typeof row.plans[slug] === 'string').forEach((row) => items.push({ label: cellLabel(row, row.plans[slug]), badge: row.badge }));

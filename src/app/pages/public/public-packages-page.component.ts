@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, effect, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { PUBLIC_PACKAGES_FAQ_CATEGORY_ID, publicFaqsOf } from '@/app/features/public/utils/public-faq-content.utils';
-import { PRICING_PLAN_DEFS, pricingTermsText } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { PRICING_PLAN_DEFS } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { PublicPlanCatalogService } from '@/app/features/public/services/public-plan-catalog.service';
 import {
     PUBLIC_PACKAGES_PAGE_META,
@@ -41,7 +41,6 @@ const PRICING_FAQ_JSON_LD_ID = 'packages-faq';
         <section class="ps-section ps-section--tight" aria-labelledby="packages-plans-title">
             <div class="ps-wrap">
                 <h2 id="packages-plans-title" class="sr-only">Paketler</h2>
-                <p class="ps-small ps-center ps-terms">{{ pricingTerms }}.</p>
                 <app-public-plan-cards [plans]="plans" [pricing]="pricing()" [periodToggle]="true" />
             </div>
         </section>
@@ -76,7 +75,6 @@ export class PublicPackagesPageComponent implements OnInit {
 
     readonly plans = PRICING_PLAN_DEFS;
     readonly pricing = this.planCatalog.state;
-    readonly pricingTerms = pricingTermsText();
     readonly faqs = publicFaqsOf(PUBLIC_PACKAGES_FAQ_CATEGORY_ID);
 
     constructor() {

@@ -337,6 +337,27 @@ $ps: '.public-page.public-site';
     box-shadow: var(--ps-shadow-soft);
 }
 
+/* Paketlerde dördüncü kart "Size özel çözümler": güneş tonunda zemin, çerçevesiz; çizgi ve işaret tonun mürekkebiyle */
+#{$ps} .public-plan-card--custom {
+    border-color: transparent;
+    background: var(--tone);
+}
+
+#{$ps} .public-plan-card-custom-rule {
+    border-color: color-mix(in srgb, var(--tone-ink) 30%, transparent);
+}
+
+#{$ps} .public-plan-card-custom-tick {
+    color: var(--tone-ink);
+}
+
+/* Paket kartı fiyat satırı (tutar, "+ KDV", dönem) kırılmaz; dört sütunda (xl) kart daraldığı için tutar biraz küçülür */
+@media (min-width: 1280px) {
+    #{$ps} .public-plan-price-line .public-plan-price {
+        font-size: 1.875rem;
+    }
+}
+
 #{$ps} .ps-card {
     display: flex;
     flex-direction: column;
@@ -1829,10 +1850,6 @@ $ps: '.public-page.public-site';
 #{$ps} .ps-strong {
     margin: 1rem 0 0;
     font-weight: 700;
-}
-
-#{$ps} .ps-terms {
-    margin: 0 0 2rem;
 }
 
 /* Defter satırları: iki sütun kart */

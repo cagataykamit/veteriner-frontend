@@ -1,6 +1,6 @@
 import type { MockedObject } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
+import { signal, type WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -357,6 +357,18 @@ describe('OwnerSignupPageComponent hukuki onay (ADR-029)', () => {
             cmp.submit();
 
             expect((signup.signup.mock.calls[0][0] as PublicOwnerSignupRequestDto).planCode).toBe('Pro');
+        });
+
+        it('katalog gelince fiyatın yanında "+ KDV" ve dönem, tek satırda (2026-11-29)', () => {
+            (TestBed.inject(PublicPlanCatalogService).state as unknown as WritableSignal<unknown>).set({
+                status: 'ready',
+                catalog: { vatIncluded: false, yearlyBilledMonths: 10, plans: [{ apiCode: 'Basic', maxUsers: 3, monthlyPriceTry: 890, yearlyPriceTry: 8900, monthlyAiCredits: 0 }] }
+            });
+            fixture.detectChanges();
+            const price = optionButton('basic').querySelector<HTMLElement>('[data-plan-price]')!;
+
+            expect(price.textContent?.replace(/\s+/g, ' ').trim()).toBe('₺890 + KDV / ay');
+            expect(price.classList.contains('public-auth-option-price')).toBe(true);
         });
 
         it('paket seçilince "Bir paket seçin" mesajı kalkar', () => {
