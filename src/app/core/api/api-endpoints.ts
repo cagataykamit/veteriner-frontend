@@ -591,7 +591,9 @@ export const ApiEndpoints = {
         /** GET (Query: `Page`, `PageSize`, `clinicId`, `petId`, `hospitalizationId`, `examinationId`, `visitId`; en yeni üstte) ve POST. */
         list: () => `/api/v1/care-instructions`,
         /** GET; PUT = metin düzeltme (`rowVersion` zorunlu). */
-        byId: (id: string) => `/api/v1/care-instructions/${encodeURIComponent(id)}`
+        byId: (id: string) => `/api/v1/care-instructions/${encodeURIComponent(id)}`,
+        /** POST; hasta sahibinin kayıtlı e-postasına gönderir (`HOSPITALIZATION_MODEL_API_CONTRACT.md` §13). */
+        sendEmail: (id: string) => `/api/v1/care-instructions/${encodeURIComponent(id)}/send-email`
     },
     vitalMeasurements: {
         /** GET (Query: `petId` zorunlu, `clinicId`, `hospitalizationId`, `examinationId`, `dateFromUtc`, `dateToUtc`, `includeCancelled`, `page`, `pageSize`; en yeni üstte) ve POST. */

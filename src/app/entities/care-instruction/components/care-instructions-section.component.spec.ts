@@ -56,7 +56,8 @@ describe('CareInstructionsSectionComponent', () => {
         service = {
             getCareInstructions: vi.fn().mockName('CareInstructionsService.getCareInstructions'),
             createCareInstruction: vi.fn().mockName('CareInstructionsService.createCareInstruction'),
-            updateCareInstruction: vi.fn().mockName('CareInstructionsService.updateCareInstruction')
+            updateCareInstruction: vi.fn().mockName('CareInstructionsService.updateCareInstruction'),
+            sendCareInstructionEmail: vi.fn().mockName('CareInstructionsService.sendCareInstructionEmail')
         } as unknown as MockedObject<CareInstructionsService>;
         service.getCareInstructions.mockReturnValue(of([row]));
         claims = new Set(['CareInstructions.Read']);
@@ -217,5 +218,68 @@ describe('CareInstructionsSectionComponent', () => {
             await setup();
             expect(root().querySelector('[data-testid="ai-provenance-chip"]')?.textContent).toContain('AI taslağından · düzenlendi');
         });
+    });
+});
+
+describe('CareInstructionsSectionComponent — hasta sahibine iletme (bulgu 41)', () => {
+    let fixture: ComponentFixture<CareInstructionsSectionComponent>;
+    let service: MockedObject<CareInstructionsService>;
+    let mutationBlocked: boolean;
+
+    const root = () => fixture.nativeElement as HTMLElement;
+    const q = (testId: string) => root().querySelector(`[data-testid="${testId}"]`) as HTMLElement | null;
+
+    beforeEach(async () => {
+        mutationBlocked = false;
+        service = {
+            getCareInstructions: vi.fn().mockReturnValue(of([row])),
+            sendCareInstructionEmail: vi.fn()
+        } as unknown as MockedObject<CareInstructionsService>;
+        await TestBed.configureTestingModule({
+            imports: [CareInstructionsSectionComponent],
+            providers: [
+                { provide: CareInstructionsService, useValue: service },
+                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => c === 'CareInstructions.Read' } },
+                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => mutationBlocked } },
+                { provide: AiService, useValue: { getPendingDrafts: vi.fn().mockReturnValue(of([])) } },
+                { provide: AiStatusService, useValue: { entry: signal<AiEntryState>({ kind: 'hidden' }), ensureLoaded: vi.fn(), refresh: vi.fn(), usageWarning: signal(null) } }
+            ]
+        }).compileComponents();
+        fixture = TestBed.createComponent(CareInstructionsSectionComponent);
+        fixture.componentRef.setInput('hospitalizationId', 'h1');
+        fixture.componentRef.setInput('petId', 'p1');
+        fixture.detectChanges();
+    });
+
+    it('okuma izniyle Yazdır ve E-postayla gönder görünür; gönderim maskeli adresi ve gönderim zamanını yazar', () => {
+        service.sendCareInstructionEmail.mockReturnValue(of({ sentAtUtc: '2026-11-30T09:00:00Z', maskedEmail: 'a***@ornek.com' }));
+
+        expect(q('care-instruction-print')).not.toBeNull();
+        q('care-instruction-email')!.click();
+        fixture.detectChanges();
+
+        expect(service.sendCareInstructionEmail).toHaveBeenCalledWith('ci1');
+        expect(q('care-instruction-email-notice')!.textContent).toContain('a***@ornek.com adresine gönderildi');
+        expect(q('care-instruction-emailed')).not.toBeNull();
+    });
+
+    it('e-posta yoksa nedeni satırın altında yazar', () => {
+        service.sendCareInstructionEmail.mockReturnValue(throwError(() => new Error('Hasta sahibinin kayıtlı e-postası yok.')));
+        q('care-instruction-email')!.click();
+        fixture.detectChanges();
+
+        expect(q('care-instruction-email-notice')!.textContent).toContain('kayıtlı e-postası yok');
+        expect(q('care-instruction-emailed')).toBeNull();
+    });
+
+    it('Yazdır yalnız talimat satırını yazdırır', () => {
+        const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+
+        q('care-instruction-print')!.click();
+
+        expect(print).toHaveBeenCalled();
+        expect(q('care-instruction-row')!.classList).toContain('print-element-target');
+        window.dispatchEvent(new Event('afterprint'));
+        print.mockRestore();
     });
 });
