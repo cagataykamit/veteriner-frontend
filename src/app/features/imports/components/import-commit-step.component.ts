@@ -1,19 +1,30 @@
 import { Component, computed, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { ImportJobProgressComponent } from '@/app/features/imports/components/import-job-progress.component';
-import type { ImportBalanceDifferenceMode, ImportBatchDto, ImportCommitProgressDto, ImportFileFormat, ImportOnErrors, ImportPreviewDto } from '@/app/features/imports/models/import-api.model';
+import type { ImportBalanceDifferenceMode, ImportBatchDto, ImportCommitProgressDto, ImportFileFormat, ImportOnErrors, ImportPreviewDto, ImportTable } from '@/app/features/imports/models/import-api.model';
+import { IMPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { ImportsService } from '@/app/features/imports/services/imports.service';
 import { saveDownload } from '@/app/features/imports/utils/import-download.utils';
-import { importCommitBlockers, importErrorCode, importErrorMessage, importIssueLabel, importStatusLabel, isEndpointUnavailable, reminderEmailTotal, reminderImpactCurrentCount } from '@/app/features/imports/utils/import-labels.utils';
+import { canStartRollback, importCommitBlockers, importErrorCode, importErrorMessage, importIssueLabel, importStatusLabel, isEndpointUnavailable, reminderEmailTotal, reminderImpactCurrentCount } from '@/app/features/imports/utils/import-labels.utils';
 import { rollbackWindowBeforeCommitText, rollbackWindowSentence, rollbackWindowState } from '@/app/features/imports/utils/import-rollback-window.utils';
 import { IMPORT_TABLE_LABELS, IMPORT_TABLES } from '@/app/features/imports/utils/import-schema.utils';
 import { formatUtcIsoAsLocalDateTimeDisplay } from '@/app/shared/utils/date.utils';
 import { formatMoney } from '@/app/shared/utils/money.utils';
+
+/** Aktarılan kayıtların panel listeleri; listesi olmayan tablolar (klinik geçmiş, hesap hareketleri) bağlantı almaz. */
+const RECORD_LIST_ROUTES: Partial<Record<ImportTable, string>> = {
+    customers: '/panel/clients',
+    pets: '/panel/pets',
+    vaccinations: '/panel/vaccinations',
+    appointments: '/panel/appointments',
+    products: '/panel/products'
+};
 
 /**
  * Adım 4: onay, ilerleme ve sonuç (B4 uçları). "Henüz etkin değil" yedeği yalnız uç gerçekten dağıtılmamışsa
@@ -22,7 +33,7 @@ import { formatMoney } from '@/app/shared/utils/money.utils';
 @Component({
     selector: 'app-import-commit-step',
     standalone: true,
-    imports: [NgTemplateOutlet, FormsModule, ButtonModule, CheckboxModule, MessageModule, SelectModule, ImportJobProgressComponent],
+    imports: [NgTemplateOutlet, RouterLink, FormsModule, ButtonModule, CheckboxModule, MessageModule, SelectModule, ImportJobProgressComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         @switch (batch().status) {
@@ -143,6 +154,16 @@ import { formatMoney } from '@/app/shared/utils/money.utils';
                 <p-message severity="success" class="w-full mb-4">Aktarma tamamlandı{{ batch().committedAtUtc ? ' · ' + date(batch().committedAtUtc!) : '' }}.</p-message>
                 @if (afterCommitText(); as t) {
                     <p-message [severity]="afterCommitWarn() ? 'warn' : 'info'" class="w-full mb-4" role="status" data-testid="import-committed-rollback-window"><i class="pi pi-undo mr-2" aria-hidden="true"></i>{{ t }}</p-message>
+                }
+                @if (recordLinks().length > 0 || canRollbackNow()) {
+                    <div class="flex flex-wrap gap-2 mb-4" data-testid="import-committed-actions">
+                        @for (link of recordLinks(); track link.route) {
+                            <a pButton size="small" severity="secondary" [routerLink]="link.route"><i class="p-button-icon pi pi-list"></i>{{ link.label }}</a>
+                        }
+                        @if (canRollbackNow()) {
+                            <a pButton size="small" severity="danger" [outlined]="true" [routerLink]="[importsRoute, batch().id, 'rollback']" data-testid="import-committed-rollback"><i class="p-button-icon pi pi-undo"></i>Geri al</a>
+                        }
+                    </div>
                 }
                 <ng-container *ngTemplateOutlet="result" />
 
@@ -318,6 +339,14 @@ export class ImportCommitStepComponent {
         return w && w.kind !== 'final' ? rollbackWindowSentence(w, 'Bir sorun görürseniz bu aktarmayı') : null;
     });
     protected readonly afterCommitWarn = computed(() => this.windowState()?.kind === 'lastDay');
+
+    /** Aktarma bittiğinde geri alma sonuç ekranından da başlatılır (süreç denetimi 63); kural sunucuda (`canRollback`). */
+    protected readonly canRollbackNow = computed(() => this.canCommitClaim() && canStartRollback(this.batch()));
+    protected readonly importsRoute = IMPORTS_ROUTE;
+    /** Kayıt oluşan tabloların listeleri (süreç denetimi 63). */
+    protected readonly recordLinks = computed(() =>
+        IMPORT_TABLES.filter((t) => !!RECORD_LIST_ROUTES[t] && this.batch().summary[t].created > 0).map((t) => ({ label: `${IMPORT_TABLE_LABELS[t]} listesi`, route: RECORD_LIST_ROUTES[t]! }))
+    );
 
     /** Hata raporu: doğrulamada hatalı veya uygulamada başarısız satır varsa anlamlıdır. */
     protected readonly hasProblemRows = computed(() => IMPORT_TABLES.some((t) => this.batch().summary[t].failed > 0 || this.batch().summary[t].error > 0));
