@@ -429,6 +429,8 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
                 { label: 'Stok durumu', route: '/panel/stocks', claims: [PRODUCTS_READ_CLAIM] },
                 { label: 'Stok hareketleri', route: '/panel/stock-movements', claims: [STOCK_MOVEMENTS_READ_CLAIM] },
                 { label: 'Mal kabul', route: '/panel/goods-receipts', claims: [STOCK_MOVEMENTS_CREATE_CLAIM] },
+                // Sayım farkı düzeltme hareketi olarak yazılır (ADR-055 K7): Mal kabul gibi stok işlemi izniyle görünür.
+                { label: 'Stok sayımı', route: '/panel/stock-counts', claims: [STOCK_MOVEMENTS_CREATE_CLAIM] },
                 // İlaç rehberi Stok grubunda (ADR-049 açık karar 6 A); her rol okur.
                 { label: 'İlaç rehberi', route: '/panel/drug-guide', claims: [DRUG_GUIDE_READ_CLAIM] }
             ])

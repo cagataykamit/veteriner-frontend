@@ -48,7 +48,7 @@ const stockResult = (over: Partial<AdministrationCreateResultVm['stock']> = {}, 
         billing: null,
         includedInPackage: false
     },
-    stock: { quantityOnHand: 9, availableQuantity: 8, minimumStockLevel: 2, isBelowMinimum: false, ...over }
+    stock: { quantityOnHand: 9, availableQuantity: 8, minimumStockLevel: 2, isBelowMinimum: false, countRequired: false, ...over }
 });
 
 describe('VaccinationFormComponent — aşı + stoktan düşen uygulama', () => {

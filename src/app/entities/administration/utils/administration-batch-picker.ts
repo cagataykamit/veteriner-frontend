@@ -6,6 +6,7 @@ import { AuthService } from '@/app/core/auth/auth.service';
 import { suggestAdministrationBatch } from '@/app/entities/administration/utils/administration-batch.utils';
 import type { ProductStockBatchesVm } from '@/app/entities/inventory/models/stock-batch-vm.model';
 import { StockBatchService } from '@/app/entities/inventory/services/stock-batch.service';
+import { formatStockQuantityDisplay } from '@/app/entities/inventory/data/product-stock.mapper';
 import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 
 export interface AdministrationBatchPickerControls {
@@ -24,8 +25,9 @@ export interface AdministrationBatchGuide {
  * Uygulama/aşı formlarının ortak parti seçimi: ürün seçilince aktif kliniğin parti bakiyesini yükler,
  * seçenekleri (süresi geçmiş parti devre dışı) ve "otomatik"/seçili parti rehber metnini üretir.
  * Enjeksiyon bağlamında (bileşen alanı/constructor) çağrılır; ürün değişince parti seçimi "otomatik"e döner.
+ * `requiresLotAndExpiry`: seçili ürün seri/lot takipli mi (aşı, kontrollü); takipli üründe eksik stokla kayıt yoktur (ADR-055 K6).
  */
-export function createAdministrationBatchPicker(controls: AdministrationBatchPickerControls) {
+export function createAdministrationBatchPicker(controls: AdministrationBatchPickerControls, requiresLotAndExpiry: () => boolean = () => false) {
     const stockBatchService = inject(StockBatchService);
     const auth = inject(AuthService);
 
@@ -120,10 +122,17 @@ export function createAdministrationBatchPicker(controls: AdministrationBatchPic
                 return { text: `Önerilen parti: ${s.batch.lotNumber} · SKT ${s.batch.expiryText} · kalan ${s.batch.remainingText} ${unit}.`, warn: false };
             case 'unbatched':
                 return { text: 'Yeterli parti yok; partisiz (devir) bakiyeden düşülecek, kayıtta seri no ve SKT olmayacak.', warn: false };
+            case 'split':
+                return { text: 'Kullanılabilir stok yeterli ama tek bir parti bu miktarı karşılamıyor; miktarı partilere bölüp ayrı kayıt girin.', warn: true };
             case 'expiredOnly':
-                return { text: 'Yeterli stok yalnız süresi geçmiş partide; süresi geçmiş partiyle uygulama kaydedilemez.', warn: true };
-            case 'insufficient':
-                return { text: 'Hiçbir parti bu miktarı tek başına karşılamıyor; miktarı azaltıp ayrı kayıt girin.', warn: true };
+            case 'insufficient': {
+                const available = `Stokta kullanılabilir ${formatStockQuantityDisplay(s.available)} ${unit}`.trim();
+                const head = s.kind === 'expiredOnly' ? `${available} var; kalanı süresi geçmiş partide.` : `${available} var.`;
+
+                return requiresLotAndExpiry()
+                    ? { text: `${head} Seri/lot takipli ürün eksik stokla kaydedilemez; önce mal kabulünü girin.`, warn: true }
+                    : { text: `${head} Uyguladıysanız kaydedebilirsiniz; eksik miktar onayınızla "sayım gerekli" olarak işaretlenir.`, warn: true };
+            }
             default:
                 return null;
         }

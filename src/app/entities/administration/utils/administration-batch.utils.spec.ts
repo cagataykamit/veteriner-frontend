@@ -23,10 +23,10 @@ const info = (batches: StockBatchVm[], unbatched = 0): ProductStockBatchesVm => 
     productId: 'p',
     clinicId: 'c',
     unit: 'şişe',
-    quantityOnHand: 0,
+    quantityOnHand: batches.reduce((sum, b) => sum + b.remainingQuantity, 0) + unbatched,
     quantityOnHandText: '0',
     availableText: '0',
-    expiredQuantity: 0,
+    expiredQuantity: batches.filter((b) => b.isExpired).reduce((sum, b) => sum + b.remainingQuantity, 0),
     expiredText: '0',
     batchedQuantityText: '0',
     unbatchedQuantity: unbatched,
@@ -52,11 +52,17 @@ describe('suggestAdministrationBatch', () => {
     });
 
     it('yeterli stok yalnız süresi geçmiş partideyse expiredOnly', () => {
-        expect(suggestAdministrationBatch(info([batch('old', 9, true), batch('a', 1)]), 4)).toEqual({ kind: 'expiredOnly' });
+        expect(suggestAdministrationBatch(info([batch('old', 9, true), batch('a', 1)]), 4)).toEqual({ kind: 'expiredOnly', available: 1 });
     });
 
-    it('hiçbiri yetmezse insufficient; parti hiç yoksa ve miktar yoksa null', () => {
-        expect(suggestAdministrationBatch(info([batch('a', 1), batch('b', 2)]), 4)).toEqual({ kind: 'insufficient' });
+    it('toplam yeter ama tek parti yetmezse split (eksik stok değil)', () => {
+        expect(suggestAdministrationBatch(info([batch('a', 2), batch('b', 3)]), 4)).toEqual({ kind: 'split' });
+        expect(suggestAdministrationBatch(info([batch('a', 2)], 2), 4)).toEqual({ kind: 'split' });
+    });
+
+    it('kullanılabilir toplam yetmezse insufficient ve kullanılabilir miktar; parti hiç yoksa ve miktar yoksa null', () => {
+        expect(suggestAdministrationBatch(info([batch('a', 1), batch('b', 2)]), 4)).toEqual({ kind: 'insufficient', available: 3 });
+        expect(suggestAdministrationBatch(info([], -2), 1)).toEqual({ kind: 'insufficient', available: 0 });
         expect(suggestAdministrationBatch(info([]), null)).toBeNull();
     });
 });

@@ -348,7 +348,8 @@ export class VaccinationFormComponent implements OnInit, HasUnsavedChanges {
         { validators: [vaccinationNextDueAfterAppliedGroupValidator()] }
     );
 
-    readonly batchPicker = createAdministrationBatchPicker(this.form.controls);
+    // Aşı seri/lot takiplidir: eksik stokla kayıt yok (ADR-055 K6).
+    readonly batchPicker = createAdministrationBatchPicker(this.form.controls, () => true);
 
     ngOnInit(): void {
         this.activeClinicLabel.set(this.auth.getClinicName() ?? this.auth.getClinicId() ?? 'Belirlenmedi');

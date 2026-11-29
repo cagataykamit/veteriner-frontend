@@ -1,7 +1,7 @@
 import type { AdministrationCreateResultVm } from '@/app/entities/administration/models/administration-vm.model';
 import { administrationBatchText, administrationBillingVm, administrationSavedNotice } from '@/app/entities/administration/utils/administration-labels';
 
-const result = (created: boolean, isBelowMinimum: boolean): AdministrationCreateResultVm => ({
+const result = (created: boolean, isBelowMinimum: boolean, countRequired = false): AdministrationCreateResultVm => ({
     created,
     administration: {
         id: 'a1',
@@ -32,7 +32,7 @@ const result = (created: boolean, isBelowMinimum: boolean): AdministrationCreate
         billing: null,
         includedInPackage: false
     },
-    stock: { quantityOnHand: 3, availableQuantity: 2, minimumStockLevel: 5, isBelowMinimum }
+    stock: { quantityOnHand: 3, availableQuantity: 2, minimumStockLevel: 5, isBelowMinimum, countRequired }
 });
 
 describe('administrationSavedNotice', () => {
@@ -45,6 +45,13 @@ describe('administrationSavedNotice', () => {
 
         expect(n.warn).toBe(true);
         expect(n.text).toContain('minimum düzeyin altına indi');
+    });
+
+    it('eksik stokla kayıtta "sayım gerekli" uyarısı verir (ADR-055 K6)', () => {
+        const n = administrationSavedNotice(result(true, true, true), 'Uygulama');
+
+        expect(n.warn).toBe(true);
+        expect(n.text).toContain('"sayım gerekli"');
     });
 
     it('aynı requestId tekrarında stok tekrar düşülmediğini söyler', () => {

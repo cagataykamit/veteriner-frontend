@@ -17,6 +17,8 @@ export interface StockMovementDto {
     quantity?: number | string | null;
     unitCost?: number | string | null;
     reason?: string | null;
+    /** Onaylı stoktan fazla uygulamada eldeki miktarı aşan kısım (ADR-055 K6). */
+    shortageQuantity?: number | string | null;
     referenceType?: string | null;
     referenceId?: string | null;
     occurredAtUtc?: string | null;

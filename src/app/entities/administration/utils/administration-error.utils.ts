@@ -1,4 +1,6 @@
-import type { ProblemMessages } from '@/app/shared/utils/api-error.utils';
+import { HttpErrorResponse } from '@angular/common/http';
+import { catchError, throwError, type MonoTypeOperatorFunction } from 'rxjs';
+import { problemCodeFromHttpError, type ProblemMessages } from '@/app/shared/utils/api-error.utils';
 
 /** Uygulama kaydı ve iptali — `docs/ADMINISTRATIONS_API_CONTRACT.md` §3–§6; `Administrations.Validation` backend `detail` ile gösterilir. */
 export const ADMINISTRATION_PANEL_PROBLEM_MESSAGES: ProblemMessages = {
@@ -27,3 +29,27 @@ export const ADMINISTRATION_PANEL_PROBLEM_MESSAGES: ProblemMessages = {
     'Administrations.ConcurrencyConflict': 'Uygulama aynı anda başka bir işlemle değişti (ör. ücrete çevrildi). Sayfayı yenileyip tekrar deneyin.',
     'StockMovements.ConcurrencyConflict': 'Stok aynı anda başka bir işlemle değişti. Tekrar deneyin; aynı kayıt iki kez düşülmez.'
 };
+
+/** Sunucunun eksik stok onayı isteği (ADR-055 K6, `ADMINISTRATIONS_API_CONTRACT.md` §14). */
+export const STOCK_SHORTAGE_CONFIRMATION_CODE = 'Administrations.StockShortageConfirmationRequired';
+
+/** Kayıt yapılmadı; kullanıcı onaylarsa aynı istek `acceptStockShortage: true` ile yinelenir. Mesaj sunucunun açıklamasıdır. */
+export class StockShortageConfirmationError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'StockShortageConfirmationError';
+    }
+}
+
+/** 409 onay isteğini kullanıcı hatasından ayırır; diğer hatalar olduğu gibi geçer. */
+export function stockShortageConfirmation<T>(): MonoTypeOperatorFunction<T> {
+    return catchError((err: unknown) => {
+        if (err instanceof HttpErrorResponse && problemCodeFromHttpError(err) === STOCK_SHORTAGE_CONFIRMATION_CODE) {
+            const detail = (err.error as { detail?: unknown } | null)?.detail;
+
+            return throwError(() => new StockShortageConfirmationError(typeof detail === 'string' && detail.trim() ? detail.trim() : 'Stok yetersiz. Uyguladıysanız yine de kaydedebilirsiniz; eksik miktar "sayım gerekli" olarak işaretlenir.'));
+        }
+
+        return throwError(() => err);
+    });
+}

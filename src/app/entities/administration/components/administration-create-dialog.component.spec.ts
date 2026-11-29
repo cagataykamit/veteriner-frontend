@@ -4,6 +4,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { AdministrationCreateDialogComponent } from '@/app/entities/administration/components/administration-create-dialog.component';
 import type { AdministrationCreateResultVm } from '@/app/entities/administration/models/administration-vm.model';
 import { AdministrationsService } from '@/app/entities/administration/services/administrations.service';
+import { StockShortageConfirmationError } from '@/app/entities/administration/utils/administration-error.utils';
 import { AuthService } from '@/app/core/auth/auth.service';
 import type { ProductStockBatchesVm, StockBatchVm } from '@/app/entities/inventory/models/stock-batch-vm.model';
 import { ProductService } from '@/app/entities/inventory/services/product.service';
@@ -77,7 +78,7 @@ const result = (created: boolean): AdministrationCreateResultVm => ({
         billing: null,
         includedInPackage: false
     },
-    stock: { quantityOnHand: 4.5, availableQuantity: 4.5, minimumStockLevel: 2, isBelowMinimum: false }
+    stock: { quantityOnHand: 4.5, availableQuantity: 4.5, minimumStockLevel: 2, isBelowMinimum: false, countRequired: false }
 });
 
 describe('AdministrationCreateDialogComponent', () => {
@@ -257,6 +258,36 @@ describe('AdministrationCreateDialogComponent', () => {
 
         expect(old?.disabled).toBe(true);
         expect(old?.label).toContain('süresi geçmiş');
+    });
+
+    it('eksik stok onayı istenince uyarı görünür; "Eksik stokla kaydet" aynı requestId ile onaylı yineler (ADR-055 K6)', () => {
+        service.createAdministration.mockReturnValueOnce(
+            throwError(() => new StockShortageConfirmationError('Yetersiz bakiye: kullanılabilir 4. Ürünü uyguladıysanız yine de kaydedebilirsiniz.'))
+        );
+        cmp.form.patchValue({ productId: 'pr1', quantity: 6 });
+        cmp.onSubmit();
+        fixture.detectChanges();
+
+        expect(cmp.submitError()).toBeNull();
+        expect(document.body.querySelector('[data-testid="administration-shortage"]')?.textContent).toContain('kullanılabilir 4');
+        expect(cmp.visible()).toBe(true);
+
+        (document.body.querySelector('[data-testid="administration-accept-shortage"]') as HTMLButtonElement).click();
+        const [first, second] = vi.mocked(service.createAdministration).mock.calls.map((c) => c[0]);
+
+        expect(first.acceptStockShortage).toBe(false);
+        expect(second.acceptStockShortage).toBe(true);
+        expect(second.requestId).toBe(first.requestId);
+        expect(cmp.visible()).toBe(false);
+    });
+
+    it('eksik stok uyarısı miktar değişince kalkar', () => {
+        service.createAdministration.mockReturnValueOnce(throwError(() => new StockShortageConfirmationError('Yetersiz bakiye: kullanılabilir 4.')));
+        cmp.form.patchValue({ productId: 'pr1', quantity: 6 });
+        cmp.onSubmit();
+        expect(cmp.shortageMessage()).toContain('kullanılabilir 4');
+        cmp.form.controls.quantity.setValue(3);
+        expect(cmp.shortageMessage()).toBeNull();
     });
 
     it('parti okunamazsa (yetki vb.) uygulama otomatik FEFO ile kaydedilebilir', () => {

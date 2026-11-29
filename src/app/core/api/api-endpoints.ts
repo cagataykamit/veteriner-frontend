@@ -696,6 +696,16 @@ export const ApiEndpoints = {
         list: () => `/api/v1/stock-movements`,
         create: () => `/api/v1/stock-movements`
     },
+    /** Stok sayım oturumu (ADR-055 K7, `STOCK_COUNT_API_CONTRACT.md`). */
+    stockCounts: {
+        list: () => `/api/v1/stock-counts`,
+        byId: (id: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}`,
+        lines: (id: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}/lines`,
+        foundBatches: (id: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}/found-batches`,
+        foundBatch: (id: string, lineId: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}/found-batches/${encodeURIComponent(lineId)}`,
+        complete: (id: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}/complete`,
+        cancel: (id: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}/cancel`
+    },
     goodsReceipts: {
         /** POST — çok satırlı mal kabul, hepsi ya da hiçbiri; 201 yeni, 200 aynı `requestId` tekrarı (`GOODS_RECEIPT_API_CONTRACT.md`). */
         create: () => `/api/v1/goods-receipts`

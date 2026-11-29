@@ -23,6 +23,7 @@ import type {
     AdministrationVm,
     CreateAdministrationRequest
 } from '@/app/entities/administration/models/administration-vm.model';
+import { stockShortageConfirmation } from '@/app/entities/administration/utils/administration-error.utils';
 import { toUserError } from '@/app/shared/utils/api-error.utils';
 
 @Injectable({ providedIn: 'root' })
@@ -39,7 +40,10 @@ export class AdministrationsService {
             .pipe(map(mapPagedAdministrationsToVm), toUserError('Uygulama listesi yüklenemedi.'));
     }
 
-    /** 201 yeni uygulama (stok düşer); 200 aynı `requestId` ile daha önce kaydedilmiş uygulama (`created: false`, hata değildir). */
+    /**
+     * 201 yeni uygulama (stok düşer); 200 aynı `requestId` ile daha önce kaydedilmiş uygulama (`created: false`, hata değildir).
+     * Kullanılabilir stok yetmezse `StockShortageConfirmationError` (409, kayıt yok); onaylanırsa `acceptStockShortage: true` ile yinelenir.
+     */
     createAdministration(req: CreateAdministrationRequest): Observable<AdministrationCreateResultVm> {
         const clinicId = this.auth.getClinicId()?.trim() ?? '';
 
@@ -49,7 +53,7 @@ export class AdministrationsService {
 
         return this.api
             .post<AdministrationCreateResultDto>(ApiEndpoints.administrations.list(), mapCreateAdministrationToApiBody(clinicId, req))
-            .pipe(map(mapAdministrationCreateResultDtoToVm), toUserError('Uygulama kaydedilemedi.'));
+            .pipe(map(mapAdministrationCreateResultDtoToVm), stockShortageConfirmation(), toUserError('Uygulama kaydedilemedi.'));
     }
 
     /** `Administrations.Correct`; `StockReturned` stoğu ters hareketle geri verir, `WrittenOff` (zarar/imha) stoğa dokunmaz. Güncel (iptal edilmiş) kaydı döner. */

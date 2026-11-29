@@ -12,6 +12,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { ListPageState } from '@/app/shared/list/list-page-state';
 import { mapProductCategoryListItemVmToSelectOption } from '@/app/features/inventory/data/product-category.mapper';
+import { productStockStatusLabel } from '@/app/entities/inventory/data/product-stock.mapper';
 import type { ProductStockVm } from '@/app/entities/inventory/models/product-stock-vm.model';
 import { ProductCategoryService } from '@/app/features/inventory/services/product-category.service';
 import { ProductStockService } from '@/app/entities/inventory/services/product-stock.service';
@@ -108,7 +109,7 @@ const PRODUCT_STOCK_CSV_HEADERS = ['Ürün', 'SKU', 'Kategori', 'Klinik', 'Kulla
                                     />
                                 </app-filter-field>
                             }
-                            <app-filter-field label="Düşük stok" labelId="lblStockLow" [active]="isLowStockFilterApplied()" width="select">
+                            <app-filter-field label="Durum" labelId="lblStockLow" [active]="isLowStockFilterApplied()" width="select">
                                 <p-select
                                     ariaLabelledBy="lblStockLow"
                                     inputId="stockLowFilter"
@@ -182,7 +183,9 @@ const PRODUCT_STOCK_CSV_HEADERS = ['Ürün', 'SKU', 'Kategori', 'Klinik', 'Kulla
                                             @if (row.productId) {
                                                 <app-row-action-button action="detail" [link]="['/panel/products', row.productId]" />
                                             }
-                                            @if (canReceiveGoods && row.isBelowMinimum && row.productId) {
+                                            @if (canCount && row.countRequired && row.productId) {
+                                                <a routerLink="/panel/stock-counts/new" [queryParams]="{ productId: row.productId }" class="text-primary font-medium no-underline text-sm ml-3" data-testid="stock-count">Say</a>
+                                            } @else if (canReceiveGoods && row.isBelowMinimum && row.productId) {
                                                 <a routerLink="/panel/goods-receipts" [queryParams]="receiptQueryParams(row)" class="text-primary font-medium no-underline text-sm ml-3" data-testid="stock-receive">Giriş</a>
                                             }
                                         </td>
@@ -211,7 +214,9 @@ const PRODUCT_STOCK_CSV_HEADERS = ['Ürün', 'SKU', 'Kategori', 'Klinik', 'Kulla
                                     @if (row.productId) {
                                         <div class="pt-2 border-t border-surface-200 dark:border-surface-700">
                                             <a [routerLink]="['/panel/products', row.productId]" class="text-primary font-medium no-underline text-sm">Ürün detayı →</a>
-                                            @if (canReceiveGoods && row.isBelowMinimum) {
+                                            @if (canCount && row.countRequired) {
+                                                <a routerLink="/panel/stock-counts/new" [queryParams]="{ productId: row.productId }" class="text-primary font-medium no-underline text-sm ml-4" data-testid="stock-count">Say →</a>
+                                            } @else if (canReceiveGoods && row.isBelowMinimum) {
                                                 <a routerLink="/panel/goods-receipts" [queryParams]="receiptQueryParams(row)" class="text-primary font-medium no-underline text-sm ml-4" data-testid="stock-receive">Giriş →</a>
                                             }
                                         </div>
@@ -249,6 +254,8 @@ export class ProductStocksPageComponent implements OnInit {
     readonly canReadCategories = this.auth.hasOperationClaim(PRODUCT_CATEGORIES_READ_CLAIM);
     readonly canExportStocks = computed(() => this.auth.hasOperationClaim(PRODUCTS_READ_CLAIM));
     readonly canReceiveGoods = this.auth.hasOperationClaim(STOCK_MOVEMENTS_CREATE_CLAIM);
+    /** Sayım oturumu da StockMovements.Create ister (ADR-055 K7). */
+    readonly canCount = this.canReceiveGoods;
 
     readonly list = new ListPageState<ProductStockVm>({
         fetch: (page, pageSize) =>
@@ -258,6 +265,7 @@ export class ProductStocksPageComponent implements OnInit {
                     pageSize,
                     search: this.activeSearch().trim() || undefined,
                     isBelowMinimum: this.activeLowStock() === 'low' ? true : undefined,
+                    countRequired: this.activeLowStock() === 'count' ? true : undefined,
                     productCategoryId: this.activeCategoryId().trim() || undefined
                 }),
         loadKey: (page, pageSize) => `${page}|${pageSize}|${this.activeSearch().trim()}|${this.activeLowStock()}|${this.activeCategoryId().trim()}`,
@@ -308,7 +316,8 @@ export class ProductStocksPageComponent implements OnInit {
 
     readonly lowStockFilterOptions = [
         { label: 'Tümü', value: '' },
-        { label: 'Sadece düşük stok', value: 'low' }
+        { label: 'Sadece düşük stok', value: 'low' },
+        { label: 'Sayım gerekli', value: 'count' }
     ];
 
     ngOnInit(): void {
@@ -321,6 +330,9 @@ export class ProductStocksPageComponent implements OnInit {
         if (this.route.snapshot.queryParamMap.get('isBelowMinimum') === 'true') {
             this.lowStockFilterInput = 'low';
             this.activeLowStock.set('low');
+        } else if (this.route.snapshot.queryParamMap.get('countRequired') === 'true') {
+            this.lowStockFilterInput = 'count';
+            this.activeLowStock.set('count');
         }
 
         if (this.canReadCategories) {
@@ -359,6 +371,10 @@ export class ProductStocksPageComponent implements OnInit {
 
         if (this.activeLowStock() === 'low') {
             return 'Düşük stokta ürün yok.';
+        }
+
+        if (this.activeLowStock() === 'count') {
+            return 'Sayım bekleyen ürün yok.';
         }
 
         return 'Stok kaydı bulunamadı.';
@@ -405,7 +421,7 @@ export class ProductStocksPageComponent implements OnInit {
     }
 
     isLowStockFilterApplied(): boolean {
-        return this.activeLowStock() === 'low';
+        return this.activeLowStock() === 'low' || this.activeLowStock() === 'count';
     }
 
     isCategoryFilterApplied(): boolean {
@@ -450,6 +466,7 @@ export class ProductStocksPageComponent implements OnInit {
         const q = {
             search: search || undefined,
             isBelowMinimum: lowStockMode === 'low' ? true : undefined,
+            countRequired: lowStockMode === 'count' ? true : undefined,
             productCategoryId: categoryId || undefined
         };
 
@@ -457,7 +474,7 @@ export class ProductStocksPageComponent implements OnInit {
     }
 
     private mapStockVmToCsvRow(row: ProductStockVm): string[] {
-        const statusLabel = row.isBelowMinimum ? 'Düşük stok' : 'Yeterli';
+        const statusLabel = productStockStatusLabel(row.countRequired, row.isBelowMinimum);
 
         return [
             this.exportDisplayCell(row.productName),

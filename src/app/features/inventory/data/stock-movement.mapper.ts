@@ -174,6 +174,17 @@ function referenceLine(type: string | null | undefined, id: string | null | unde
     return EM;
 }
 
+/** Eksik stokla kaydedilen çıkış nedende görünür: "sayım gerekli" izinin kaynağı (ADR-055 K6). */
+function reasonWithShortage(reason: string, shortage: number | null): string {
+    if (shortage == null || !(shortage > 0)) {
+        return reason;
+    }
+
+    const note = `stokta olmayan ${formatStockQuantityDisplay(shortage)} kaydedildi (sayım gerekli)`;
+
+    return reason === EM ? note : `${reason} · ${note}`;
+}
+
 export function mapStockMovementDtoToVm(dto: StockMovementDto): StockMovementVm {
     const kind = normalizeMovementKind(dto.movementType);
     const qty = num(dto.quantity);
@@ -197,7 +208,7 @@ export function mapStockMovementDtoToVm(dto: StockMovementDto): StockMovementVm 
         quantity: qty ?? 0,
         quantityText: formatStockQuantityDisplay(qty),
         unitCostText: formatMoney(unitCost, 'TRY'),
-        reason: str(dto.reason),
+        reason: reasonWithShortage(str(dto.reason), num(dto.shortageQuantity)),
         referenceText: referenceLine(dto.referenceType, dto.referenceId),
         occurredAtText: dto.occurredAtUtc?.trim() ? formatUtcIsoAsLocalDateTimeDisplay(dto.occurredAtUtc) : EM,
         createdAtText: dto.createdAtUtc?.trim() ? formatUtcIsoAsLocalDateTimeDisplay(dto.createdAtUtc) : EM,

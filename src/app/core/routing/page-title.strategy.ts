@@ -29,6 +29,8 @@ const PANEL_PAGE_TITLES: ReadonlyArray<readonly [string, string]> = [
     ['stocks', 'Stok durumu'],
     ['stock-movements', 'Stok hareketleri'],
     ['goods-receipts', 'Mal kabul'],
+    ['stock-counts', 'Stok sayımı'],
+    ['stock-counts/new', 'Yeni stok sayımı'],
     ['drug-guide', 'İlaç rehberi'],
     ['reports', 'Raporlar'],
     ['reports/payments', 'Ödeme hareketleri'],

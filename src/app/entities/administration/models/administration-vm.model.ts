@@ -51,6 +51,8 @@ export interface AdministrationStockVm {
     availableQuantity: number;
     minimumStockLevel: number;
     isBelowMinimum: boolean;
+    /** Eksik stokla kaydedildi; stok sayımı bekliyor. */
+    countRequired: boolean;
 }
 
 export interface AdministrationsPagedVm {
@@ -90,6 +92,8 @@ export interface CreateAdministrationRequest {
     batchId?: string | null;
     route?: AdministrationRouteApi | null;
     site?: string | null;
+    /** Kullanıcı eksik stok uyarısını onayladı (ADR-055 K6). */
+    acceptStockShortage?: boolean;
 }
 
 export interface AdministrationCreateResultVm {
