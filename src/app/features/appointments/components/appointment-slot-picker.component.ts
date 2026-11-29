@@ -21,14 +21,16 @@ const SLOT_GROUPS: readonly { readonly label: string; readonly untilHour: number
 ];
 
 /**
- * Müsaitlik yanıtından seçiciye: hekim seçiliyse yalnız o hekimin boş olduğu saatler, değilse herhangi bir hekimin boş olduğu
- * saatler. Boş saati kalmayan gün düşer.
+ * Müsaitlik yanıtından seçiciye: hekim seçiliyse yalnız o hekimin boş olduğu saatler, değilse hekimsiz randevunun kaydedilebildiği
+ * saatler (sunucu `bookableWithoutVeterinarian`; liste ile kayıt aynı kuralı kullanır). Boş saati kalmayan gün düşer.
  */
 export function toSlotPickerDays(days: readonly StaffAvailabilityDayVm[], veterinarianUserId: string | null): SlotPickerDay[] {
     return days
         .map((day) => ({
             date: day.date,
-            times: day.slots.filter((s) => !veterinarianUserId || (s.freeVeterinarianUserIds ?? []).includes(veterinarianUserId)).map((s) => toIstanbulTimeInputValue(s.startUtc))
+            times: day.slots
+                .filter((s) => (veterinarianUserId ? (s.freeVeterinarianUserIds ?? []).includes(veterinarianUserId) : s.bookableWithoutVeterinarian !== false))
+                .map((s) => toIstanbulTimeInputValue(s.startUtc))
         }))
         .filter((day) => day.times.length > 0);
 }

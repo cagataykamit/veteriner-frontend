@@ -16,6 +16,21 @@ describe('toSlotPickerDays / groupSlotTimes', () => {
         expect(toSlotPickerDays(days, 'v1')).toEqual([{ date: '2026-11-16', times: ['09:00'] }]);
     });
 
+    it('hekim seçilmemişse hekimsiz kaydın klinik çakışmasına takıldığı saat gösterilmez (süreç denetimi 51)', () => {
+        const withRule = [
+            {
+                date: '2026-11-16',
+                slots: [
+                    { ...slot('2026-11-16T06:00:00Z', ['v2']), bookableWithoutVeterinarian: false },
+                    { ...slot('2026-11-16T06:30:00Z', ['v1', 'v2']), bookableWithoutVeterinarian: true }
+                ]
+            }
+        ];
+
+        expect(toSlotPickerDays(withRule, null)).toEqual([{ date: '2026-11-16', times: ['09:30'] }]);
+        expect(toSlotPickerDays(withRule, 'v2')).toEqual([{ date: '2026-11-16', times: ['09:00', '09:30'] }]);
+    });
+
     it('saatler sabah / öğleden sonra / akşam gruplanır, boş grup düşer', () => {
         expect(groupSlotTimes(['09:00', '11:45', '12:00', '16:30', '17:00'])).toEqual([
             { label: 'Sabah', times: ['09:00', '11:45'] },
