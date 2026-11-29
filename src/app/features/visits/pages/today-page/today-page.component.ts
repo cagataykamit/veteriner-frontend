@@ -524,13 +524,16 @@ export class TodayPageComponent implements OnInit {
         this.arrivalOpen.set(true);
     }
 
-    onArrived({ created }: VisitCreateResultVm): void {
+    onArrived({ created, visit }: VisitCreateResultVm): void {
+        // Randevusuz geliş hastanın bugünkü randevusuna bağlandıysa (sunucu kuralı) bu söylenir; liste tek satır gösterir.
+        const linkedToTodaysAppointment = created && !this.arrivalAppointment() && !!visit.appointmentId;
+
         addTracedToast(
             this.messages,
             'TodayPage',
             this.router.url,
             created
-                ? { severity: 'success', summary: 'Geliş kaydedildi.', life: 4000 }
+                ? { severity: 'success', summary: 'Geliş kaydedildi.', ...(linkedToTodaysAppointment ? { detail: 'Hastanın bugünkü randevusuna bağlandı.' } : {}), life: 4000 }
                 : {
                       severity: 'info',
                       summary: 'Açık geliş kaydı zaten var.',
