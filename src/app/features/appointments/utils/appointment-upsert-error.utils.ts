@@ -8,8 +8,8 @@ const APPOINTMENT_CONFLICT_USER_MESSAGE =
 
 /** Backend ProblemDetails `code` / `extensions.code` — süre bazlı çakışma ve eski kod takma adları. */
 const APPOINTMENT_CONFLICT_CODE_MESSAGES: Record<string, string> = {
-    'Appointments.ClinicTimeConflict': 'Bu saat aralığında klinikte başka bir randevu var.',
-    AppointmentsClinicTimeConflict: 'Bu saat aralığında klinikte başka bir randevu var.',
+    'Appointments.ClinicTimeConflict': 'Bu saatte klinikte başka bir randevu var; bir hekim seçin ya da başka bir saat seçin.',
+    AppointmentsClinicTimeConflict: 'Bu saatte klinikte başka bir randevu var; bir hekim seçin ya da başka bir saat seçin.',
     'Appointments.PetTimeConflict': 'Bu hastanın bu saat aralığında başka bir randevusu var.',
     AppointmentsPetTimeConflict: 'Bu hastanın bu saat aralığında başka bir randevusu var.',
     'Appointments.ClinicSlotDuplicate': 'Bu saat aralığında klinikte başka bir randevu var.',

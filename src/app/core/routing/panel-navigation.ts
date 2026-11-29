@@ -666,7 +666,7 @@ export const SETTINGS_SECTIONS: readonly CardSection[] = [
                 icon: 'pi pi-fw pi-upload',
                 route: IMPORTS_ROUTE,
                 claims: [IMPORTS_READ_CLAIM],
-                description: 'Eski sistemdeki müşteri, hasta ve aşı kayıtlarını Excel veya CSV ile aktarın.'
+                description: 'Eski sistemdeki müşteri, hasta ve aşı kayıtlarını Excel, CSV ya da E-vet ve Kolayvet dosyalarıyla aktarın.'
             },
             {
                 label: 'API erişimi',

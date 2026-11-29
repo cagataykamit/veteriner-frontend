@@ -96,7 +96,7 @@ describe('ClinicsOverviewPageComponent (TIER-007)', () => {
 
         const headers = Array.from(el().querySelectorAll('[data-testid="overview-table"] th')).map((th) => th.textContent?.trim());
 
-        expect(headers).toEqual(['Şube', 'Ciro', 'Tahsilat', 'Açık alacak', 'Muayene', 'Tamamlanan randevu']);
+        expect(headers).toEqual(['Klinik', 'Ciro', 'Tahsilat', 'Açık alacak', 'Muayene', 'Tamamlanan randevu']);
         const outstandingCell = el().querySelectorAll('[data-testid="overview-row-c1"] td')[3];
 
         expect(outstandingCell.textContent?.trim()).toBe('₺100,00');

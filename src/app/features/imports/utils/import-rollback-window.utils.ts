@@ -1,5 +1,6 @@
 import type { ImportBatchDto } from '@/app/features/imports/models/import-api.model';
 import { canStartRollback, isRollbackFinal } from '@/app/features/imports/utils/import-labels.utils';
+import { parseUtcApiInstantIsoString } from '@/app/shared/utils/date.utils';
 
 type RollbackWindowFields = Pick<ImportBatchDto, 'status' | 'canRollback' | 'rollbackDeadlineUtc'>;
 
@@ -21,7 +22,8 @@ export function rollbackWindowState(b: RollbackWindowFields, now: Date = new Dat
         return null;
     }
 
-    const deadline = new Date(deadlineUtc);
+    // Sunucu anı `Z`siz gönderebilir; `new Date` onu yerel saat sanıp 3 saat erken gösteriyordu (süreç denetimi 61).
+    const deadline = deadlineDate(deadlineUtc);
 
     if (isRollbackFinal(b) || now.getTime() >= deadline.getTime()) {
         return { kind: 'final', deadlineUtc };
@@ -38,7 +40,7 @@ export function rollbackWindowState(b: RollbackWindowFields, now: Date = new Dat
 
 /** Liste satırı: "12 gün daha geri alınabilir · 2 Aralık 15:57'ye kadar" ya da son günde "15:57'ye kadar geri alınabilir". */
 export function rollbackWindowListText(state: RollbackWindowState): string {
-    const d = istanbulParts(new Date(state.deadlineUtc));
+    const d = istanbulParts(deadlineDate(state.deadlineUtc));
 
     switch (state.kind) {
         case 'open':
@@ -52,7 +54,7 @@ export function rollbackWindowListText(state: RollbackWindowState): string {
 
 /** Geri al sayfası ve aktarma tamamlandı ekranı: kalan gün önde, kesin tarih yanında. */
 export function rollbackWindowSentence(state: RollbackWindowState, lead = 'Bu aktarmayı'): string {
-    const d = istanbulParts(new Date(state.deadlineUtc));
+    const d = istanbulParts(deadlineDate(state.deadlineUtc));
 
     switch (state.kind) {
         case 'open':
@@ -115,6 +117,10 @@ function istanbulParts(date: Date): IstanbulParts {
         monthName: MONTH_FORMAT.format(date),
         time: `${parts['hour']}:${parts['minute']}`
     };
+}
+
+function deadlineDate(deadlineUtc: string): Date {
+    return parseUtcApiInstantIsoString(deadlineUtc) ?? new Date(Number.NaN);
 }
 
 /** İstanbul takvim gününün sıra numarası (gün farkı için). */

@@ -47,6 +47,8 @@ export interface StaffAvailabilitySlotVm {
     startUtc: string;
     endUtc: string;
     freeVeterinarianUserIds: string[];
+    /** Hekimsiz randevu da bu saate kaydedilebilir mi (sunucunun klinik çakışması kuralı); eski yanıtta yoksa `undefined`. */
+    bookableWithoutVeterinarian?: boolean;
 }
 
 export interface StaffAvailabilityDayVm {

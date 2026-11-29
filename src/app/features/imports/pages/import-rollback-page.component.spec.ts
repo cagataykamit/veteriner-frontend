@@ -175,10 +175,11 @@ describe('ImportRollbackPageComponent', () => {
         expect(t).toContain('Geri almayı yeniden dene');
     });
 
-    it('RolledBack: başarı mesajı gösterir, form göstermez', () => {
+    it('RolledBack: başarı mesajı gösterir, form göstermez; "geri alınamaz" notu birlikte çıkmaz (süreç denetimi 62)', () => {
         const el = create('RolledBack');
 
         expect(text(el)).toContain('Geri alma tamamlandı');
+        expect(el.querySelector('[data-testid="import-rollback-unavailable"]')).toBeNull();
         expect(submitButton(el)).toBeNull();
     });
 

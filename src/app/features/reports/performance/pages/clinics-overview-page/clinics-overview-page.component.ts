@@ -96,7 +96,7 @@ const COLUMNS: readonly OverviewColumn[] = [
     }
 ];
 
-const LOAD_ERROR = 'Şubeler özeti yüklenemedi. Lütfen tekrar deneyin.';
+const LOAD_ERROR = 'Klinikler özeti yüklenemedi. Lütfen tekrar deneyin.';
 
 /**
  * Patron ekranı (TIER-007, `CLINICS_OVERVIEW_API_CONTRACT.md`): erişilebilen tüm şubelerin ciro, tahsilat, açık alacak ve iş yükü,

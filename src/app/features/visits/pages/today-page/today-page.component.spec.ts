@@ -1064,6 +1064,17 @@ describe('TodayPageComponent', () => {
         expect(vi.mocked(toasts).mock.lastCall![0]).toEqual(expect.objectContaining({ severity: 'info', summary: 'Açık geliş kaydı zaten var.' }));
     });
 
+    it('randevusuz geliş bugünkü randevuya bağlandıysa mesaj bunu söyler (süreç denetimi 11)', async () => {
+        const f = await create(['Visits.Read', 'Visits.Create'], { date: 'd', activeHospitalizations: [], items: [] });
+
+        f.componentInstance.openWalkInArrival();
+        f.componentInstance.onArrived({ created: true, visit: { ...visitVm, appointmentId: 'a1' } });
+        expect(vi.mocked(toasts).mock.lastCall![0]).toEqual(expect.objectContaining({ summary: 'Geliş kaydedildi.', detail: 'Hastanın bugünkü randevusuna bağlandı.' }));
+
+        f.componentInstance.onArrived({ created: true, visit: { ...visitVm } });
+        expect(vi.mocked(toasts).mock.lastCall![0]).not.toHaveProperty('detail');
+    });
+
     it('sahip hatırlatmadan onayladıysa planlı satırda "Müşteri onayladı" rozeti çıkar; gelişi açılmış satırda çıkmaz (TIER-019)', async () => {
         const confirmed = item({ key: 'a1', visitId: null, appointmentId: 'a1', careStatus: null, appointmentStatus: 'Scheduled', arrivedAtUtc: null, scheduledAtUtc: '2026-10-10T09:00:00Z', ownerConfirmedAtUtc: '2026-10-09T18:00:00Z' });
         const notConfirmed = item({ key: 'a2', visitId: null, appointmentId: 'a2', careStatus: null, appointmentStatus: 'Scheduled', arrivedAtUtc: null, scheduledAtUtc: '2026-10-10T10:00:00Z' });

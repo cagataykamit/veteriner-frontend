@@ -1,12 +1,12 @@
-<app-page-header title="Şubeler özeti" description="Tüm şubelerin cirosu, tahsilatı, açık alacağı ve iş yükü yan yana; önceki dönemle karşılaştırma." [categoryLink]="reportsRoute" categoryLinkLabel="Raporlar" />
+<app-page-header title="Klinikler özeti" description="Tüm kliniklerin cirosu, tahsilatı, açık alacağı ve iş yükü yan yana; önceki dönemle karşılaştırma." [categoryLink]="reportsRoute" categoryLinkLabel="Raporlar" />
 
 @if (planLocked()) {
     <div class="card mb-4">
-        <app-plan-upgrade-notice feature="ClinicsOverview" detail="Şubeleri tek tek açmadan ciro, tahsilat, açık alacak, geliş, muayene ve randevuyu tek tabloda, önceki dönemle görürsünüz." />
+        <app-plan-upgrade-notice feature="ClinicsOverview" detail="Klinikleri tek tek açmadan ciro, tahsilat, açık alacak, geliş, muayene ve randevuyu tek tabloda, önceki dönemle görürsünüz." />
     </div>
 } @else {
     <div class="card mb-4">
-        <p class="text-sm text-muted-color m-0 mb-4">Erişebildiğiniz tüm aktif şubeler listelenir; panelde seçili klinik listeyi daraltmaz.</p>
+        <p class="text-sm text-muted-color m-0 mb-4">Erişebildiğiniz tüm aktif klinikler listelenir; panelde seçili klinik listeyi daraltmaz.</p>
         <div class="flex flex-wrap items-end gap-3">
             <app-filter-field label="Dönem" labelId="overviewPresetLabel" width="select">
                 <p-select ariaLabelledBy="overviewPresetLabel" inputId="overviewPreset" [options]="presetOptions" optionLabel="label" optionValue="value" [ngModel]="preset()" (ngModelChange)="selectPreset($event)" class="w-full" />
@@ -38,8 +38,8 @@
 
         @if (rows().length === 0) {
             <div class="card mb-4" data-testid="overview-empty">
-                <p class="m-0">Erişebildiğiniz aktif şube yok.</p>
-                <p class="text-muted-color text-sm mt-2 mb-0">Şube ataması kullanıcı ayarlarından yapılır; kurum yöneticinize başvurabilirsiniz.</p>
+                <p class="m-0">Erişebildiğiniz aktif klinik yok.</p>
+                <p class="text-muted-color text-sm mt-2 mb-0">Klinik ataması kullanıcı ayarlarından yapılır; kurum yöneticinize başvurabilirsiniz.</p>
             </div>
         } @else {
             <!-- Geniş ekran: tablo -->
@@ -48,7 +48,7 @@
                     <table class="w-full text-sm">
                         <thead>
                             <tr class="text-left text-muted-color">
-                                <th class="py-2 pr-3 font-medium">Şube</th>
+                                <th class="py-2 pr-3 font-medium">Klinik</th>
                                 @for (col of columns(); track col.key) {
                                     <th class="py-2 pr-3 font-medium text-right whitespace-nowrap">
                                         {{ col.label }} <i class="pi pi-info-circle text-xs ml-1" [attr.title]="col.hint" [attr.aria-label]="col.hint"></i>
@@ -120,7 +120,7 @@
             </ng-template>
 
             <small class="block text-muted-color mb-4">
-                Her şubenin sayıları İşletme performansı ve gün sonu raporuyla aynı hesaptır. Açık alacak bugünkü durumdur; toplamda iki şubede borcu olan müşteri bir kez sayılır. Bir şubenin ayrıntısı için panelde o kliniği seçip
+                Her kliniğin sayıları İşletme performansı ve gün sonu raporuyla aynı hesaptır. Açık alacak bugünkü durumdur; toplamda iki klinikte borcu olan müşteri bir kez sayılır. Bir kliniğin ayrıntısı için panelde o kliniği seçip
                 <a [routerLink]="performanceRoute">İşletme performansı</a>'nı açın.
             </small>
         }

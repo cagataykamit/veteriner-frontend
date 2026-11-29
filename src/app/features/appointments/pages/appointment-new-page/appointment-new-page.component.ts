@@ -3,7 +3,7 @@ import { ClientSearchComponent } from '@/app/entities/client/components/client-s
 import { PetSearchComponent } from '@/app/entities/pet/components/pet-search.component';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, effect, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnInit, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, type ParamMap, Router } from '@angular/router';
@@ -155,7 +155,7 @@ interface AppointmentSlot {
                 </div>
 
                 @if (submitError()) {
-                    <p class="text-danger mt-4 mb-0" role="alert">{{ submitError() }}</p>
+                    <p #submitErrorEl class="text-danger mt-4 mb-0" role="alert" data-testid="appointment-submit-error">{{ submitError() }}</p>
                 }
 
                 <div class="flex flex-wrap gap-2 mt-4">
@@ -182,9 +182,12 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
     private readonly destroyRef = inject(DestroyRef);
     private readonly auth = inject(AuthService);
     readonly ro = inject(TenantReadOnlyContextService);
+    private readonly injector = inject(Injector);
 
     readonly submitting = signal(false);
     readonly submitError = signal<string | null>(null);
+    /** Kayıt hatası Kaydet'in hemen üstünde; uzun formda ekran dışında kalıp Kaydet tepkisiz görünmesin diye görünür alana getirilir (süreç denetimi 51). */
+    private readonly submitErrorEl = viewChild<ElementRef<HTMLElement>>('submitErrorEl');
     readonly selectionError = signal<string | null>(null);
     readonly apiFieldErrors = signal<AppointmentUpsertFieldErrors>({});
 
@@ -264,6 +267,12 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
             this.timeOptions();
             this.ro.mutationBlocked();
             this.syncScheduledTimeDisabledState();
+        });
+
+        effect(() => {
+            if (this.submitError()) {
+                afterNextRender(() => this.submitErrorEl()?.nativeElement.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), { injector: this.injector });
+            }
         });
     }
 

@@ -36,6 +36,8 @@ describe('HospitalizationDetailPageComponent — rota kimliği değişimi', () =
         expect(page.savedMessage()).toBe('Kayıt oluşturuldu.');
         page.showDischargedBanner.set(true);
         page.openDischargeDialog();
+        // Süreç denetimi 39: taburcu tarihi şimdiyle dolu gelir.
+        expect(page.dischargeForm.controls.dischargedAtLocal.value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
         route.snapshot = { queryParamMap: convertToParamMap({}) };
         paramMap.next(convertToParamMap({ id: 'h2' }));

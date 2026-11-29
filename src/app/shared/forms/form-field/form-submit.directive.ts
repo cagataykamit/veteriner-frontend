@@ -94,6 +94,11 @@ export class FormSubmitDirective {
     private onSubmit(): void {
         const form = this.formGroup.form;
 
+        // Geçerlilik kaydetme anında yeniden hesaplanır: "en geç şimdi" gibi zamana bağlı sınırlar yazma anında donmasın (süreç denetimi 24).
+        for (const control of this.controls()) {
+            control.control?.updateValueAndValidity({ emitEvent: false });
+        }
+
         if (form.valid) {
             this.submitted.set(false);
 

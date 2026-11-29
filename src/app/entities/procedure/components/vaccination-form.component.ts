@@ -42,6 +42,7 @@ import {
     buildVaccinationAppliedDueForSubmit,
     minDateTimeLocalMinuteAfter,
     minDateTimeLocalMinuteAfterNow,
+    suggestedNextDueAfterApplied,
     vaccinationAppliedNotFutureValidator,
     vaccinationNextDueAfterAppliedGroupValidator,
     vaccinationPlannedNotPastValidator,
@@ -154,7 +155,11 @@ export interface VaccinationSavedEvent {
                     @if (statusNum() === 1) {
                         <app-form-field class="col-span-12 md:col-span-6" label="Sonraki uygulama tarihi" fieldId="nextDueDateApplied" [error]="form.controls.nextDueDate.hasError('dateYearInvalid') && form.controls.nextDueDate.touched ? 'Yıl 4 haneli olmalıdır.' : apiFieldErrors().nextDueDate ? apiFieldErrors().nextDueDate : form.hasError('nextDueAfterApplied') && (form.controls.nextDueDate.touched || form.touched) ? 'Sonraki uygulama tarihi ve saati, uygulama tarihinden sonra olmalıdır.' : null">
                             <app-date-input inputId="nextDueDateApplied" type="datetime-local" formControlName="nextDueDate" [min]="minNextDueAfterApplied()" limit="planned" />
-                            <p class="text-muted-color text-sm mt-2 mb-0">Boş bırakılırsa bu aşı için hatırlatma oluşturulmaz.</p>
+                            @if (nextDueSuggestedDays(); as days) {
+                                <p class="text-muted-color text-sm mt-2 mb-0" data-testid="next-due-suggested">Aşı tanımındaki aralığa göre önerildi ({{ days }} gün sonra); değiştirebilirsiniz.</p>
+                            } @else {
+                                <p class="text-muted-color text-sm mt-2 mb-0">Boş bırakılırsa bu aşı için hatırlatma oluşturulmaz.</p>
+                            }
                         </app-form-field>
                     }
 
@@ -282,6 +287,9 @@ export class VaccinationFormComponent implements OnInit, HasUnsavedChanges {
 
     /** Son bilinen durum — yalnızca kullanıcı `status` değiştirdiğinde tarih reseti için. */
     private lastStatusForDateTransition: number | null = null;
+    /** Aşı tanımının aralığıyla önerilen sonraki uygulama; kullanıcı değiştirmediyse aşı ya da uygulama zamanı değişince yenilenir (süreç denetimi 18). */
+    private suggestedNextDue: string | null = null;
+    readonly nextDueSuggestedDays = signal<number | null>(null);
 
     readonly contextFromRoute = signal(false);
     readonly applyingRouteContext = signal(false);
@@ -366,15 +374,24 @@ export class VaccinationFormComponent implements OnInit, HasUnsavedChanges {
                 // Stok düşümü yalnız "Uygulandı"da geçerli; gizlenen ürün seçimi gönderilmez.
                 this.form.controls.productId.setValue('');
             }
+
+            this.suggestNextDue();
         });
+        this.form.controls.vaccineDefinitionId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.suggestNextDue());
         this.form.controls.productId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((productId) => {
             this.applyQuantityRulesForProduct(!!productId);
         });
         this.form.controls.appliedAtLocal.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
             this.form.updateValueAndValidity({ emitEvent: false });
+            this.suggestNextDue();
         });
-        this.form.controls.nextDueDate.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        this.form.controls.nextDueDate.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
             this.form.updateValueAndValidity({ emitEvent: false });
+
+            if (value !== this.suggestedNextDue) {
+                this.suggestedNextDue = null;
+                this.nextDueSuggestedDays.set(null);
+            }
         });
         this.form.controls.clientId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((clientId) => {
             if (this.contextFromRoute()) {
@@ -416,15 +433,52 @@ export class VaccinationFormComponent implements OnInit, HasUnsavedChanges {
         this.loadVaccineProducts();
     }
 
-    /** Takvimdeki sonraki aşıdan "Aşıyı yap": `status=1` Uygulandı seçer; `vaccineDefinitionId` tanım listesi gelince seçilir. */
+    /**
+     * Takvimdeki sonraki aşıdan "Aşıyı yap": `status=1` Uygulandı seçer; `vaccineDefinitionId` tanım listesi gelince seçilir.
+     * Muayeneden açılan aşı da hasta masadayken uygulanır: açık `status` yoksa Uygulandı (süreç denetimi 17).
+     */
     private applyRoutePrefill(): void {
         const params = this.contextParams();
+        const status = params.get('status');
 
-        if (params.get('status') === '1') {
+        if (status === '1' || (status === null && !!params.get('examinationId')?.trim())) {
             this.form.controls.status.setValue(1);
         }
 
         this.pendingVaccineDefinitionId = params.get('vaccineDefinitionId')?.trim() || null;
+    }
+
+    /**
+     * "Uygulandı"da sonraki uygulama boşsa ya da önceki öneri duruyorsa aşı tanımının varsayılan aralığından önerilir (kural ve aralık
+     * sunucudaki aşı tanımında; boş kalırsa hatırlatma kurulmuyordu). Kullanıcının yazdığı tarihe dokunulmaz.
+     */
+    private suggestNextDue(): void {
+        const control = this.form.controls.nextDueDate;
+        const current = (control.value ?? '').trim();
+
+        if (this.statusNum() !== 1) {
+            this.suggestedNextDue = null;
+            this.nextDueSuggestedDays.set(null);
+
+            return;
+        }
+
+        if (current && current !== this.suggestedNextDue) {
+            return;
+        }
+
+        const definition = this.vaccineDefinitionRows().find((d) => d.id === this.form.controls.vaccineDefinitionId.value);
+        const days = definition?.defaultNextDueDays ?? null;
+        const suggestion = suggestedNextDueAfterApplied(this.form.controls.appliedAtLocal.value ?? '', days);
+
+        if (suggestion === null && !current) {
+            return;
+        }
+
+        // Önce kaydedilir: `nextDueDate` aboneliği öneriyi kullanıcı girdisi sanıp silmesin.
+        this.suggestedNextDue = suggestion;
+        control.setValue(suggestion ?? '');
+        this.nextDueSuggestedDays.set(suggestion ? days : null);
     }
 
     /** Aşı türündeki aktif ürünler; okuma yetkisi yoksa yalnız aşı kaydı yazılabilir. */

@@ -2,7 +2,7 @@ import { ExaminationsService } from '@/app/entities/examination/services/examina
 import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
@@ -175,5 +175,66 @@ describe('VaccinationFormComponent — aşı + stoktan düşen uygulama', () => 
         expect(cmp.lastProduct()?.label).toBe('Nobivac');
         cmp.useLastProduct('pr1');
         expect(cmp.form.controls.productId.value).toBe('pr1');
+    });
+});
+
+describe('VaccinationFormComponent — muayeneden açılış ve sonraki doz önerisi (süreç denetimi 17, 18)', () => {
+    const definition = (id: string, defaultNextDueDays: number | null) => ({ id, tenantId: null, speciesId: null, name: id, code: id, description: null, defaultNextDueDays, isCore: false, isActive: true, category: null });
+
+    const create = (params: Record<string, string> = {}): VaccinationFormComponent => {
+        TestBed.configureTestingModule({
+            imports: [VaccinationFormComponent],
+            providers: [
+                provideRouter([]),
+                { provide: VaccinationsService, useValue: { createVaccination: vi.fn() } },
+                { provide: VaccineDefinitionsService, useValue: { getVaccineDefinitions: () => of({ items: [definition('kuduz', 365), definition('diger', null)], page: 1, pageSize: 200, totalItems: 2, totalPages: 1 }) } },
+                { provide: ClientsService, useValue: {} },
+                { provide: PetsService, useValue: { getPetById: () => of({}) } },
+                { provide: ExaminationsService, useValue: { getExaminationById: () => of({ status: 'Draft' }) } },
+                { provide: ProductService, useValue: { getProducts: () => of({ items: [], page: 1, pageSize: 200, totalItems: 0, totalPages: 0 }) } },
+                { provide: StockBatchService, useValue: { getByProduct: () => of(null) } },
+                { provide: AuthService, useValue: { getClinicId: () => 'c1', getClinicName: () => 'Klinik', hasOperationClaim: () => false } },
+                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
+            ]
+        });
+        const fixture = TestBed.createComponent(VaccinationFormComponent);
+
+        fixture.componentRef.setInput('contextParams', convertToParamMap(params));
+        fixture.componentInstance.ngOnInit();
+
+        return fixture.componentInstance;
+    };
+
+    it('muayeneden açılan aşıda durum Uygulandı; açık status parametresi önceliklidir', () => {
+        expect(create({ examinationId: 'e1' }).form.controls.status.value).toBe(1);
+        TestBed.resetTestingModule();
+        expect(create({ examinationId: 'e1', status: '0' }).form.controls.status.value).toBe(0);
+        TestBed.resetTestingModule();
+        expect(create().form.controls.status.value).toBe(0);
+    });
+
+    it('Uygulandı ve aralığı olan aşı seçilince sonraki uygulama önerilir; aşı ya da tarih değişince öneri yenilenir', () => {
+        const cmp = create({ examinationId: 'e1' });
+
+        cmp.form.controls.appliedAtLocal.setValue('2026-11-29T10:00');
+        cmp.form.controls.vaccineDefinitionId.setValue('kuduz');
+        expect(cmp.form.controls.nextDueDate.value).toBe('2027-11-29T10:00');
+        expect(cmp.nextDueSuggestedDays()).toBe(365);
+
+        cmp.form.controls.appliedAtLocal.setValue('2026-11-28T09:30');
+        expect(cmp.form.controls.nextDueDate.value).toBe('2027-11-28T09:30');
+
+        cmp.form.controls.vaccineDefinitionId.setValue('diger');
+        expect(cmp.form.controls.nextDueDate.value).toBe('');
+        expect(cmp.nextDueSuggestedDays()).toBeNull();
+    });
+
+    it('kullanıcının yazdığı sonraki uygulama tarihine dokunulmaz', () => {
+        const cmp = create({ examinationId: 'e1' });
+
+        cmp.form.controls.appliedAtLocal.setValue('2026-11-29T10:00');
+        cmp.form.controls.nextDueDate.setValue('2027-01-15T10:00');
+        cmp.form.controls.vaccineDefinitionId.setValue('kuduz');
+        expect(cmp.form.controls.nextDueDate.value).toBe('2027-01-15T10:00');
     });
 });

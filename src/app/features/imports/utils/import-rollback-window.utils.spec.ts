@@ -27,6 +27,14 @@ describe('geri alma süresi metinleri (sözleşme 9.1, İstanbul takvim günü)'
         expect(rollbackWindowState(open, at('2026-12-02T12:57:00Z'))?.kind).toBe('final');
     });
 
+    it("sunucunun Z'siz gönderdiği son an UTC sayılır; saat İstanbul'da gösterilir (süreç denetimi 61)", () => {
+        const withoutZ = { ...open, rollbackDeadlineUtc: '2026-12-14T17:55:00' };
+        const state = rollbackWindowState(withoutZ, at('2026-11-29T17:55:00Z'))!;
+
+        expect(rollbackWindowSentence(state)).toContain("14 Aralık 2026, 20:55'e kadar");
+        expect(rollbackWindowListText(state)).toContain("14 Aralık 20:55'e kadar");
+    });
+
     it('sunucu kesinleşti dediyse kesinleşmiştir; son anı olmayan partide durum yoktur', () => {
         expect(rollbackWindowState({ ...open, canRollback: false }, at('2026-11-20T07:00:00Z'))?.kind).toBe('final');
         expect(rollbackWindowState({ status: 'RolledBack', canRollback: false, rollbackDeadlineUtc: null })).toBeNull();

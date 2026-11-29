@@ -24,6 +24,7 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
 import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dialog/reason-confirm-dialog.component';
 import { PetAlertBannerComponent } from '@/app/entities/pet/components/pet-alert-banner.component';
 import { fromIstanbulDateTimeLocalInputToUtcIso, toIstanbulDateTimeLocalInputValue } from '@/app/shared/utils/date.utils';
+import { ClientOpenBalanceNoticeComponent } from '@/app/entities/client/components/client-open-balance-notice.component';
 import { DATETIME_LOCAL_INPUT_MIN, dateTimeYearRangeValidator } from '@/app/shared/utils/date-input-validation.utils';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { AuthService } from '@/app/core/auth/auth.service';
@@ -44,6 +45,7 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
     standalone: true,
     imports: [
         CommonModule,
+        ClientOpenBalanceNoticeComponent,
         RouterLink,
         ReactiveFormsModule,
         ButtonModule,
@@ -80,6 +82,7 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
                     <button pButton type="button" size="small" [disabled]="completingVisit() || ro.mutationBlocked()" (click)="completeDischargedVisit(visitId)" data-testid="discharge-complete-visit">
                         <i class="p-button-icon" [class]="completingVisit() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"></i>Gelişi tamamla
                     </button>
+                    <app-client-open-balance-notice class="basis-full" [clientId]="row()?.clientId" hint="Gelişi tamamlamadan önce ödemeyi alabilirsiniz." />
                 } @else if (visitCompleted()) {
                     <span class="text-muted-color">Geliş tamamlandı.</span>
                 }
@@ -219,6 +222,7 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
 
         <p-dialog [appUnsavedChanges]="dischargeForm.dirty" header="Taburcu işlemi" [modal]="true" [(visible)]="dischargeDialogVisible" [style]="{ width: 'min(32rem, 95vw)' }" [draggable]="false" [focusOnShow]="false" (onHide)="onDischargeDialogHide()">
             <p class="text-sm text-muted-color mt-0 mb-4">Taburcu tarihi ve saati zorunludur. İşlem sonrası kayıt kapatılır.</p>
+            <app-client-open-balance-notice class="block mb-4" [clientId]="row()?.clientId" hint="Taburcudan önce ödemeyi alabilirsiniz." />
             <form appFormSubmit [formGroup]="dischargeForm" (ngSubmit)="onDischargeSubmit()">
                 <app-form-error-summary />
                 <div class="flex flex-col gap-4">
@@ -329,7 +333,8 @@ export class HospitalizationDetailPageComponent implements OnInit {
             return;
         }
 
-        this.dischargeForm.reset({ dischargedAtLocal: '', dischargeNote: '' });
+        // Taburcu çoğunlukla şimdi yapılır: alan şimdiyle dolu gelir, değiştirilebilir (süreç denetimi 39).
+        this.dischargeForm.reset({ dischargedAtLocal: toIstanbulDateTimeLocalInputValue(new Date().toISOString()), dischargeNote: '' });
         this.dischargeSubmitError.set(null);
         this.dischargeFieldErrors.set({});
         this.dischargeConflict.set(false);

@@ -232,19 +232,42 @@ describe('ExaminationWorkspacePageComponent (düzenleme)', () => {
         expect(service.updateExamination).not.toHaveBeenCalled();
     });
 
-    it('olağan dışı ateş (45 °C) uyarı gösterir ama kaydı engellemez', () => {
+    it('olağan dışı ateş (45 °C) uyarı gösterir; kayıt açık "Yine de kaydet" onayıyla yapılır (süreç denetimi 12)', () => {
         service.getExaminationForEditById.mockReturnValue(of(editVm({ temperatureC: 38.6 })));
         cmp.reload();
         service.updateExamination.mockReturnValue(of({ id: 'e1', rowVersion: 'V2' }));
         cmp.form.controls.temperatureC.setValue(45);
         fixture.detectChanges();
 
-        const warning = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="vital-warning-temperatureC"]');
+        const el = fixture.nativeElement as HTMLElement;
+        const warning = el.querySelector('[data-testid="vital-warning-temperatureC"]');
 
         expect(warning?.textContent).toContain('Olağan dışı değer');
         expect(cmp.vitalWarning('weightKg')).toBeNull();
+
         cmp.onSubmit();
+        fixture.detectChanges();
+        expect(service.updateExamination).not.toHaveBeenCalled();
+        expect(el.querySelector('[data-testid="unusual-vitals-confirm"]')?.textContent).toContain('Ateş 45,0 °C');
+
+        el.querySelector<HTMLButtonElement>('[data-testid="unusual-vitals-save"]')!.click();
         expect(vi.mocked(service.updateExamination).mock.lastCall![1].temperatureC).toBe(45);
+    });
+
+    it('olağan dışı değer değişince onay düşer; kayıttaki aynı değer yeniden sorulmaz', () => {
+        service.getExaminationForEditById.mockReturnValue(of(editVm({ temperatureC: 45 })));
+        cmp.reload();
+        service.updateExamination.mockReturnValue(of({ id: 'e1', rowVersion: 'V2' }));
+
+        cmp.form.controls.temperatureC.setValue(44);
+        cmp.onSubmit();
+        expect(cmp.unusualVitalsPrompt()).toBe('Ateş 44,0 °C');
+        cmp.form.controls.temperatureC.setValue(45);
+        expect(cmp.unusualVitalsPrompt()).toBeNull();
+
+        cmp.form.controls.notes.setValue('Kontrol');
+        cmp.onSubmit();
+        expect(service.updateExamination).toHaveBeenCalledTimes(1);
     });
 
     it('vital değer varken PUT ta clearVitals gönderilmez', () => {

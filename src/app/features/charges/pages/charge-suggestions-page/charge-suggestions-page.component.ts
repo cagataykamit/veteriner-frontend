@@ -117,7 +117,7 @@ interface ConvertedRow {
             } @else if (loading() && rows().length === 0) {
                 <app-loading-state message="Bekleyen ücretler yükleniyor…" />
             } @else if (visibleRows().length === 0) {
-                <app-empty-state [message]="rows().length === 0 ? 'Ücret bekleyen kalem yok.' : 'Süzgece uyan kalem yok.'" [hint]="rows().length === 0 ? 'Hekimin kaydettiği fiyatlı uygulamalar burada görünür.' : 'Süzgeci değiştirin.'" />
+                <app-empty-state [message]="rows().length === 0 ? 'Ücret bekleyen kalem yok.' : 'Filtreye uyan kalem yok.'" [hint]="rows().length === 0 ? 'Hekimin kaydettiği fiyatlı uygulamalar burada görünür.' : 'Filtreyi değiştirin.'" />
             } @else {
                 @if (totalItems() > rows().length) {
                     <p class="text-sm text-muted-color mt-0 mb-3" role="note">İlk {{ rows().length }} kalem gösteriliyor (toplam {{ totalItems() }}); çevirdikçe kalanlar listeye gelir.</p>

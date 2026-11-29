@@ -34,7 +34,7 @@ type ImportStatusFilter = ImportBatchStatus | typeof ALL_STATUSES;
     imports: [FormsModule, RouterLink, ButtonModule, MessageModule, Paginator, SelectModule, AppPageHeaderComponent, AppLoadingStateComponent, AppErrorStateComponent, AppEmptyStateComponent, AppStatusTagComponent, AppRowActionButtonComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <app-page-header title="Veri içe aktarma" description="Eski sistemdeki müşteri, hasta ve aşı geçmişini Excel veya CSV dosyasıyla aktarın. Her adım onayınızla ilerler; aktarmadan önce sonucu görürsünüz.">
+        <app-page-header title="Veri içe aktarma" description="Eski sistemdeki müşteri, hasta ve aşı geçmişini Excel, CSV ya da E-vet ve Kolayvet dosyalarıyla aktarın. Her adım onayınızla ilerler; aktarmadan önce sonucu görürsünüz.">
             <div actions class="flex flex-wrap gap-2">
                 <button pButton type="button" size="small" severity="secondary" [disabled]="templateBusy()" (click)="downloadTemplate()"><i class="p-button-icon" [class]="templateBusy() ? 'pi pi-spin pi-spinner' : 'pi pi-download'"></i>Excel şablonu</button>
                 @if (canRequestSupport) {

@@ -86,7 +86,7 @@ const DUPLICATE_CLIENT_MESSAGE = 'Bu ad ve telefonla kayıtlı müşteri var. Ar
                         [options]="speciesOptions()"
                         optionLabel="label"
                         optionValue="value"
-                        placeholder="Tür seçin"
+                        [placeholder]="loadingSpecies() ? 'Türler yükleniyor…' : 'Tür seçin'"
                         [filter]="true"
                         filterPlaceholder="Ara…"
                         filterBy="label"
@@ -97,7 +97,8 @@ const DUPLICATE_CLIENT_MESSAGE = 'Bu ad ve telefonla kayıtlı müşteri var. Ar
                     >
                         <ng-template #emptyfilter><app-inline-create-option /></ng-template>
                     </p-select>
-                    @if (petForm.controls.speciesId.invalid && petForm.controls.speciesId.touched) {
+                    <!-- Liste yüklenirken seçilemeyen alan için "zorunlu" hatası gösterilmez; yer tutucu yüklendiğini söyler (süreç denetimi 1). -->
+                    @if (petForm.controls.speciesId.invalid && petForm.controls.speciesId.touched && !loadingSpecies()) {
                         <small class="text-danger">Tür seçimi zorunludur.</small>
                     }
                 </div>

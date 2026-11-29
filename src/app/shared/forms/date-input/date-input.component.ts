@@ -102,12 +102,19 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
     /** Çözümlenemeyen yazı yalnız tam bir tarih (saat yazılmamış): mesaj saati ister. */
     private readonly timeMissing = signal(false);
     private readonly outOfRange = signal(false);
+    /** Değer kullanıcıdan mı geldi (yazma/seçim); formdan yazılan mevcut değer aralık denetimine girmez. */
+    private userEntered = false;
+    /**
+     * Takvime verilen "şimdi" anı: odakta ve panel açılırken yenilenir. Sabit kalırsa form uzun açık kaldığında takvim saati
+     * açılış anına kıstırır (süreç denetimi 24).
+     */
+    private readonly now = signal(Date.now());
     /** Odak içinde yazılıyor: hata mesajı blur'dan sonra gösterilir (yazarken "geçersiz" yanıp sönmesin). */
     private readonly editing = signal(false);
 
     readonly defaultPlaceholder = computed(() => PLACEHOLDERS[this.type()]);
     readonly minDate = computed(() => (this.type() === 'time' ? null : parseDateInputValue('datetime-local', this.min())));
-    readonly maxDate = computed(() => this.resolveMax());
+    readonly maxDate = computed(() => this.resolveMax(new Date(this.now())));
     /** Yalnız saat alanında; tarih alanlarında takvim bugünden açılır (`undefined` PrimeNG varsayılanı). */
     readonly panelDefault = computed(() => (this.type() === 'time' ? (parseDateInputValue('time', this.defaultTime()) ?? undefined) : undefined));
 
@@ -139,6 +146,8 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
             if (event.target instanceof HTMLInputElement) {
                 this.lastMasked = event.target.value;
             }
+
+            this.now.set(Date.now());
         };
 
         // Odak, alanın ve panelin dışındaki bir kontrole (Filtrele, sonraki alan vb.) geçince panel kapanır; panel içi tıklamalar (odak panelde) kapatmaz.
@@ -223,6 +232,8 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
     }
 
     onPanelShow(): void {
+        this.now.set(Date.now());
+
         if (openInstance && openInstance !== this) {
             openInstance.closePanel();
         }
@@ -260,6 +271,7 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
         this.unparsable.set(unparsable);
         this.timeMissing.set(unparsable && this.type() === 'datetime-local' && isDateWithoutTime(value as string));
         this.outOfRange.set(outOfRange);
+        this.userEntered = value instanceof Date;
 
         if (changed) {
             this.onValidatorChange();
@@ -280,6 +292,7 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
         this.unparsable.set(false);
         this.timeMissing.set(false);
         this.outOfRange.set(false);
+        this.userEntered = false;
         this.view.set(date);
 
         if (hadError) {
@@ -292,6 +305,13 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
     validate(_control: AbstractControl): ValidationErrors | null {
         if (this.unparsable()) {
             return { dateInvalid: true };
+        }
+
+        // Aralık doğrulama anında yeniden hesaplanır: "şimdi" sınırı yazma anına değil kaydetme anına göredir.
+        const view = this.view();
+
+        if (this.userEntered && view) {
+            this.outOfRange.set(this.isOutOfRange(view));
         }
 
         return this.outOfRange() ? { dateOutOfRange: true } : null;
@@ -320,17 +340,21 @@ export class DateInputComponent implements ControlValueAccessor, Validator {
 
         const min = this.minDate();
         const max = this.resolveMax(); // taze: "şimdi" sınırı zamanla ilerler
+        // Takvimden gelen değer saniye taşır, sınır ve form değeri dakikalıktır: aynı dakikadaki "şimdi" reddedilmesin (süreç denetimi 24).
+        const at = new Date(value.getTime());
+
+        at.setSeconds(0, 0);
 
         // Tarih türünde gün başı (00:00), tarih-saatte dakika karşılaştırılır.
-        return (!!min && value.getTime() < min.getTime()) || (!!max && value.getTime() > max.getTime());
+        return (!!min && at.getTime() < min.getTime()) || (!!max && at.getTime() > max.getTime());
     }
 
-    private resolveMax(): Date | null {
+    private resolveMax(now: Date = new Date()): Date | null {
         if (this.type() === 'time') {
             return null;
         }
 
-        return parseDateInputValue('datetime-local', this.max()) ?? resolveLimitMax(this.type(), this.limit());
+        return parseDateInputValue('datetime-local', this.max()) ?? resolveLimitMax(this.type(), this.limit(), now);
     }
 
     private rangeMessage(): string {

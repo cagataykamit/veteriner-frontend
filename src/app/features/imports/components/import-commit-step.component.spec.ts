@@ -1,6 +1,7 @@
 import type { MockedObject } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ImportCommitStepComponent } from '@/app/features/imports/components/import-commit-step.component';
 import type { ImportBatchDto, ImportCommitProgressDto, ImportPreviewDto, ImportTableSummaryDto } from '@/app/features/imports/models/import-api.model';
@@ -64,7 +65,7 @@ describe('ImportCommitStepComponent', () => {
             releaseReminders: vi.fn().mockName('ImportsService.releaseReminders'),
             downloadErrorReport: vi.fn().mockName('ImportsService.downloadErrorReport')
         } as unknown as MockedObject<ImportsService>;
-        TestBed.configureTestingModule({ imports: [ImportCommitStepComponent], providers: [{ provide: ImportsService, useValue: imports }] });
+        TestBed.configureTestingModule({ imports: [ImportCommitStepComponent], providers: [provideRouter([]), { provide: ImportsService, useValue: imports }] });
     });
 
     it('uç yayında değilken (404 gövdesiz) nazik mesaj gösterir ve başarı bildirmez', () => {
@@ -260,6 +261,24 @@ describe('ImportCommitStepComponent', () => {
             expect(el.querySelector('[data-testid="import-committed-rollback-window"]')?.textContent).toContain(
                 "Bir sorun görürseniz bu aktarmayı 15 gün daha geri alabilirsiniz (2 Aralık 2026, 15:57'ye kadar)."
             );
+        });
+
+        it('sonuç ekranında Geri al düğmesi ve oluşan kayıtların listeleri vardır (süreç denetimi 63)', () => {
+            const withCreated = { ...committed(), canRollback: true, rollbackDeadlineUtc: '2026-12-02T12:57:00Z', summary: { ...committed().summary, customers: { ...customers, created: 5 } } };
+            const el = create(withCreated, { preview: committedPreview });
+            const actions = el.querySelector('[data-testid="import-committed-actions"]');
+
+            expect(actions?.textContent).toContain('Müşteriler listesi');
+            expect(actions?.textContent).not.toContain('Hastalar listesi');
+            expect(el.querySelector('[data-testid="import-committed-rollback"]')?.getAttribute('href')).toBe('/panel/settings/imports/b1/rollback');
+        });
+
+        it('geri alma yetkisi ya da süresi yoksa Geri al düğmesi çıkmaz', () => {
+            const el = create({ ...committed(), canRollback: true, rollbackDeadlineUtc: '2026-12-02T12:57:00Z' }, { preview: committedPreview, claim: false });
+
+            expect(el.querySelector('[data-testid="import-committed-rollback"]')).toBeNull();
+            fixture.destroy();
+            expect(create({ ...committed(), canRollback: false, rollbackDeadlineUtc: '2026-10-29T09:00:00Z' }, { preview: committedPreview }).querySelector('[data-testid="import-committed-rollback"]')).toBeNull();
         });
     });
 

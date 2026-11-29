@@ -271,6 +271,20 @@ export function minDateTimeLocalMinuteAfter(appliedLocalDateTime: string): strin
     return toIstanbulDateTimeLocalInputValue(new Date(ms).toISOString());
 }
 
+/**
+ * Aşı tanımının varsayılan aralığıyla (`defaultNextDueDays`, sunucudaki aşı tanımı) önerilen sonraki uygulama: uygulama + gün
+ * (`YYYY-MM-DDTHH:mm`, İstanbul; süreç denetimi 18). Aralık ya da geçerli uygulama zamanı yoksa `null`.
+ */
+export function suggestedNextDueAfterApplied(appliedLocalDateTime: string, defaultNextDueDays: number | null | undefined): string | null {
+    if (!defaultNextDueDays || defaultNextDueDays < 1) {
+        return null;
+    }
+
+    const appliedIso = fromIstanbulDateTimeLocalInputToUtcIso(appliedLocalDateTime.trim());
+    const ms = appliedIso ? new Date(appliedIso).getTime() + defaultNextDueDays * 86_400_000 : Number.NaN;
+
+    return Number.isNaN(ms) ? null : toIstanbulDateTimeLocalInputValue(new Date(ms).toISOString());
+}
 
 /**
  * Düzenlemede vade değişti mi (dakika duyarlı; ISO biçim farkı sayılmaz). Değiştiyse panelde saatiyle girilmiştir ve

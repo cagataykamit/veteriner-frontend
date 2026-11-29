@@ -36,7 +36,7 @@ describe('ExaminationFinalizeDialogComponent', () => {
     it('onay metni tedavi, aşı ve yatışın eklenemeyeceğini, reçetenin gerekçeyle eklenebileceğini söyler', () => {
         const text = document.body.querySelector('[data-testid="finalize-locks-linked"]')?.textContent;
 
-        expect(text).toContain('tedavi, aşı ve yatış eklenemez; reçete ve uygulama yalnız gerekçeyle eklenebilir');
+        expect(text).toContain('tedavi, reçete, aşı ve uygulama yalnız gerekçeyle eklenebilir; yatış eklenemez');
     });
 
     it('eksik kalem uyarıları listelenir ve kesinleştirmeyi engellemez', () => {
