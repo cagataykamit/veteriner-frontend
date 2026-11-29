@@ -269,6 +269,9 @@
             </form>
             @if (contextPetId(); as pid) {
                 <aside class="col-span-12 @4xl:col-span-4 @4xl:sticky @4xl:top-20 min-w-0" data-testid="patient-context-aside">
+                    @if (!isEdit && activeClinicId()) {
+                        <app-examination-fee-picker [clinicId]="activeClinicId()!" [appointmentId]="appointmentContextId()" [visitId]="visitContextId()" [(choice)]="feeChoice" />
+                    }
                     <app-examination-patient-context [petId]="pid" [excludeExaminationId]="isEdit ? examinationId : null" />
                 </aside>
             }

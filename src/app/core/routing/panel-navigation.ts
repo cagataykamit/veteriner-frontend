@@ -138,6 +138,10 @@ export const EXAMINATION_TEMPLATES_ROUTE = `${DEFINITIONS_ROUTE}/examination-tem
 export const HOSPITALIZATION_WARDS_ROUTE = `${DEFINITIONS_ROUTE}/hospitalization-wards`;
 export const APPOINTMENT_REASONS_ROUTE = `${DEFINITIONS_ROUTE}/appointment-reasons`;
 export const APPOINTMENT_RESOURCES_ROUTE = `${DEFINITIONS_ROUTE}/appointment-resources`;
+/** Muayene ücreti kuralı (ADR-055 K4). */
+export const EXAMINATION_FEES_ROUTE = `${DEFINITIONS_ROUTE}/examination-fees`;
+/** Lab test kataloğu (ADR-055 K5). */
+export const LAB_TESTS_ROUTE = `${DEFINITIONS_ROUTE}/lab-tests`;
 export const VACCINATION_SCHEDULE_ROUTE = `${DEFINITIONS_ROUTE}/vaccination-schedule`;
 /** Kasa ve gelir/gider türü tanımları (S-05): Raporlar › Kasa sayfasından Tanımlar'a taşındı. */
 export const CASH_REGISTER_DEFINITIONS_ROUTE = `${DEFINITIONS_ROUTE}/cash-registers`;
@@ -522,6 +526,14 @@ export const DEFINITION_ENTRIES: readonly CardEntry[] = [
         // Okuma randevu planlama yetkisiyle (sözleşme §2); düzenleme sayfa içinde `Clinics.Update`'e bağlıdır.
         claims: [CLINICS_UPDATE_CLAIM, CLINICS_READ_CLAIM, APPOINTMENTS_CREATE_CLAIM, APPOINTMENTS_RESCHEDULE_CLAIM],
         description: 'Randevu formunda ve online talepte seçilen nedenler; süre önerisi ve uygun hekimler.'
+    },
+    {
+        label: 'Muayene ücretleri',
+        icon: 'pi pi-fw pi-wallet',
+        route: EXAMINATION_FEES_ROUTE,
+        // Kuralı klinik yöneticisi yazar; okuma klinik okuma iznine açık (sayfa düzenlemeyi Clinics.Update'e bağlar).
+        claims: [CLINICS_UPDATE_CLAIM, CLINICS_READ_CLAIM],
+        description: 'Yeni muayenede önerilen ücret: varsayılan ve randevu nedenine göre; ücret bekleyenlere düşer.'
     },
     {
         label: 'Oda ve cihazlar',

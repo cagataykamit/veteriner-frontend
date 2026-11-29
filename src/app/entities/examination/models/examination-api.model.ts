@@ -67,6 +67,8 @@ export interface ExaminationRelatedSummaryDto {
     payments?: ExaminationRelatedPaymentItemDto[] | null;
     /** Muayeneye bağlı ücret bekleyen kalem sayısı (ADR-018); `Charges.Read` yoksa `null`. */
     pendingChargeCount?: number | null;
+    /** Muayeneye yazılmış (iptal edilmemiş) ücret sayısı (ADR-055 K4); `Charges.Read` yoksa `null`. */
+    chargeCount?: number | null;
 }
 
 export interface ExaminationRelatedTreatmentItemDto {
@@ -203,6 +205,8 @@ export interface ExaminationDetailDto {
  * `rowVersion` yalnızca PUT'ta gönderilir (zorunlu).
  */
 export interface ExaminationUpsertRequestDto {
+    /** Yalnız POST: muayene ücreti seçimi (ADR-055 K4). */
+    examinationFee?: { productId: string | null };
     appointmentId?: string | null;
     /** Geliş (Visit) bağlantısı; verilirse klinik/hayvan/randevu sunucuda Visit'ten türetilir. */
     visitId?: string | null;

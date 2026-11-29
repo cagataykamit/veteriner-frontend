@@ -42,6 +42,7 @@ const PANEL_PAGE_TITLES: ReadonlyArray<readonly [string, string]> = [
     ['settings/definitions', 'Tanımlar'],
     ['settings/definitions/species', 'Türler'],
     ['settings/definitions/breeds', 'Irklar'],
+    ['settings/definitions/examination-fees', 'Muayene ücretleri'],
     ['settings/definitions/product-categories', 'Ürün kategorileri'],
     ['settings/definitions/clinical-snippets', 'Metin parçaları'],
     ['settings/definitions/hospitalization-wards', 'Yatış konumları'],

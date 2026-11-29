@@ -278,6 +278,9 @@ export const ApiEndpoints = {
         list: () => `/api/v1/examinations`,
         byId: (id: string) => `/api/v1/examinations/${encodeURIComponent(id)}`,
         relatedSummary: (id: string) => `/api/v1/examinations/${encodeURIComponent(id)}/related-summary`,
+        /** Muayene ücreti (ADR-055 K4): GET varsayılan (`clinicId`, `appointmentId`, `visitId`), GET/PUT muayenenin ücreti. */
+        feeDefault: () => `/api/v1/examinations/fee-default`,
+        fee: (id: string) => `/api/v1/examinations/${encodeURIComponent(id)}/fee`,
         finalize: (id: string) => `/api/v1/examinations/${encodeURIComponent(id)}/finalize`,
         addenda: (id: string) => `/api/v1/examinations/${encodeURIComponent(id)}/addenda`,
         /** POST `{ templateId, rowVersion }` (muayenenin sürümü). */
@@ -488,6 +491,8 @@ export const ApiEndpoints = {
     },
     /** Klinik tanımlı yatış bölümleri ve altındaki oda/kafesler (HOSPITALIZATION_MODEL_API_CONTRACT.md §10.2). */
     /** Randevu nedenleri (ADR-042 K2; Veteriner `docs/ONLINE_APPOINTMENT_API_CONTRACT.md` §2): GET randevu planlama yetkisi, yazma `Clinics.Update`. */
+    /** Klinik ücret kuralı: varsayılan ve randevu nedenine göre muayene ücreti (ADR-055 K4; `Clinics.Update` ile yazılır). */
+    clinicChargeSettings: (clinicId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/charge-settings`,
     appointmentReasons: {
         list: (clinicId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-reasons`,
         byId: (clinicId: string, reasonId: string) =>

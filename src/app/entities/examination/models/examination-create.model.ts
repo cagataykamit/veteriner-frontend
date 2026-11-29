@@ -35,6 +35,8 @@ export interface CreateExaminationRequest extends ExaminationContentInput {
      * Visit'ten gelir, bu durumda `appointmentId`/`clinicId`/`petId` gönderilmez.
      */
     visitId?: string;
+    /** Muayene ücreti seçimi (ADR-055 K4); verilmezse sunucu kliniğin kuralını uygular, `{ productId: null }` = ücret yok. */
+    examinationFee?: { productId: string | null };
 }
 
 export interface UpdateExaminationRequest extends ExaminationContentInput {

@@ -503,7 +503,8 @@ export function mapExaminationRelatedSummaryDtoToVm(dto: ExaminationRelatedSumma
                 };
             })
             .filter((x): x is NonNullable<typeof x> => x != null),
-        pendingChargeCount: dto.pendingChargeCount ?? null
+        pendingChargeCount: dto.pendingChargeCount ?? null,
+        chargeCount: dto.chargeCount ?? null
     };
 }
 
@@ -604,6 +605,7 @@ export function mapCreateExaminationToApiBody(req: CreateExaminationRequest): Ex
         clinicId: trimmedOrNull(req.clinicId),
         petId: trimmedOrNull(req.petId),
         visitId: trimmedOrNull(req.visitId),
+        ...(req.examinationFee ? { examinationFee: req.examinationFee } : {}),
         ...contentFields(req)
     };
 }
