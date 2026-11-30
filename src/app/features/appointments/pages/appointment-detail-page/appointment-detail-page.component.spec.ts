@@ -31,6 +31,7 @@ const APPT: AppointmentDetailVm = {
     updatedAtUtc: null,
     reasonId: null,
     veterinarianUserId: null,
+    veterinarianName: null,
     ownerConfirmedAtUtc: null,
     roomResourceId: null,
     equipmentResourceId: null

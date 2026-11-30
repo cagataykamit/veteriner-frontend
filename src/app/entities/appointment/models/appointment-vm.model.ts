@@ -24,6 +24,8 @@ export interface AppointmentListItemVm {
     lifecycleStatus: number | null;
     /** `recent-summary` gibi kısa listelerde; aksi halde yok. */
     notes?: string | null;
+    /** Atanmış hekimin adı (yoksa null; süreç denetimi 7). */
+    veterinarianName?: string | null;
 }
 
 /** Randevu detay — liste VM’sinden ayrı; ek alanlar (notes, updatedAtUtc). */
@@ -48,6 +50,8 @@ export interface AppointmentDetailVm {
     updatedAtUtc: string | null;
     reasonId: string | null;
     veterinarianUserId: string | null;
+    /** Atanmış hekimin adı (yoksa null). */
+    veterinarianName: string | null;
     roomResourceId: string | null;
     equipmentResourceId: string | null;
     /** Sahip hatırlatma bağlantısıyla geleceğini onayladı (TIER-019). */
