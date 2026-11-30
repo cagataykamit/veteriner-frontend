@@ -63,7 +63,8 @@ describe('ImportCommitStepComponent', () => {
         imports = {
             commit: vi.fn().mockName('ImportsService.commit'),
             releaseReminders: vi.fn().mockName('ImportsService.releaseReminders'),
-            downloadErrorReport: vi.fn().mockName('ImportsService.downloadErrorReport')
+            downloadErrorReport: vi.fn().mockName('ImportsService.downloadErrorReport'),
+            downloadOverdueVaccinations: vi.fn().mockName('ImportsService.downloadOverdueVaccinations')
         } as unknown as MockedObject<ImportsService>;
         TestBed.configureTestingModule({ imports: [ImportCommitStepComponent], providers: [provideRouter([]), { provide: ImportsService, useValue: imports }] });
     });
@@ -103,6 +104,16 @@ describe('ImportCommitStepComponent', () => {
 
         expect(text).not.toContain('Uygulama henüz etkin değil');
         expect(text).toContain('Yeniden doğrulayın');
+    });
+
+    it('K-26: onaydan önce yeni müşterilere açılacak devir toplamını söyler; devir yoksa satır yok', () => {
+        const withBalances = { ...preview, openingBalances: { debtCount: 2, debtTotal: 550.5, creditCount: 1, creditTotal: 120.75 } } as ImportPreviewDto;
+
+        const text = create(batch('Validated'), { preview: withBalances }).querySelector('[data-testid="import-opening-balances"]')?.textContent ?? '';
+
+        expect(text).toContain('2 müşteriye toplam');
+        expect(text).toContain('1 müşteriye toplam');
+        expect(create(batch('Validated')).querySelector('[data-testid="import-opening-balances"]')).toBeNull();
     });
 
     it('onay işaretlenmeden aktarmayı başlatmaz', () => {
@@ -183,6 +194,21 @@ describe('ImportCommitStepComponent', () => {
 
         expect(el.textContent).toContain('mevcutla eşleşti');
         expect(el.textContent).toContain('2 satır');
+    });
+
+    it('aşı oluşturan aktarmada eski programdan gelen gecikmiş aşılar listesi indirilir (ADR-028 eki); aşısızda bölüm yok', () => {
+        imports.downloadOverdueVaccinations.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404, error: { code: 'Imports.BatchNotFound' } })));
+        const withVaccines = { ...committed(), summary: { ...committed().summary, vaccinations: { ...zero, total: 4, created: 3 } } };
+
+        const el = create(withVaccines, { preview: committedPreview });
+        const section = el.querySelector('[data-testid="import-overdue-vaccinations"]')!;
+        expect(section.textContent).toContain('Eski programdan gelen gecikmiş aşılar');
+        (section.querySelector('button') as HTMLButtonElement).click();
+        fixture.detectChanges();
+
+        expect(imports.downloadOverdueVaccinations).toHaveBeenCalledWith('b1', 'xlsx');
+        expect(section.textContent).toContain('İçe aktarma kaydı bulunamadı.');
+        expect(create(committed(), { preview: committedPreview }).querySelector('[data-testid="import-overdue-vaccinations"]')).toBeNull();
     });
 
     it('randevulu partide hatırlatma onayı aşı + randevu toplamıyla gönderilir (sözleşme 12.6)', () => {

@@ -28,13 +28,24 @@ interface SourceOption {
     imports: [FormsModule, ButtonModule, MessageModule, SelectModule, AppStatusTagComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p class="text-muted-color mt-0">Dosyanızdaki sütunları sistem alanlarıyla eşleyin. Önerileri kontrol edin; * işaretli alanlar zorunludur. Yeni tür veya aşı tanımı oluşturulmaz.</p>
+        @if (convertedProgram(); as program) {
+            <p-message severity="success" class="w-full mb-4" data-testid="import-mapping-converted">
+                {{ program }} dosyaları Vetinity alanlarına kendiliğinden eşlendi; bu adımda yapmanız gereken bir şey yok.
+                @for (info of tables(); track info.table) {
+                    <span class="block text-sm">{{ tableLabels[info.table] }} · {{ info.rowCount }} satır</span>
+                }
+            </p-message>
+        } @else {
+            <p class="text-muted-color mt-0">Dosyanızdaki sütunları sistem alanlarıyla eşleyin. Önerileri kontrol edin; * işaretli alanlar zorunludur. Yeni tür veya aşı tanımı oluşturulmaz.</p>
+        }
         @if (hasProfileSuggestions()) {
             <p-message severity="warn" class="w-full mb-4" data-testid="import-profile-note">
                 "Hazır" işaretli eşlemeler seçtiğiniz programa göre önerildi. Bu programın gerçek dışa aktarma dosyasıyla henüz doğrulanmadı; her alanı kontrol edin, gerekirse değiştirin.
             </p-message>
         }
 
+        <details [open]="!convertedProgram()" class="mb-4" data-testid="import-mapping-details">
+            <summary class="cursor-pointer text-sm text-muted-color mb-3" [class.hidden]="!convertedProgram()">Eşlemenin ayrıntısını göster</summary>
         @for (info of tables(); track info.table) {
             <section class="rounded-border border border-surface-200 dark:border-surface-700 p-4 mb-4">
                 <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
@@ -86,6 +97,7 @@ interface SourceOption {
                 }
             </section>
         }
+        </details>
 
         <section class="rounded-border border border-surface-200 dark:border-surface-700 p-4 mb-4">
             <h6 class="mt-0 mb-2">Aynı müşteri sistemde zaten varsa</h6>
@@ -130,6 +142,17 @@ export class ImportMappingStepComponent {
     ];
 
     protected readonly tables = computed(() => this.batch().tables ?? []);
+
+    /**
+     * Dosyayı sunucu dönüştürdüyse (E-vet yedeği, Kolayvet dışa aktarmaları; sözleşme 13, 15) başlıklar kanoniktir, eşleme kendiliğinden ve
+     * tamdır: adım uzun alan listesi yerine tek satırlık özetle açılır (K-38). Ayrıntı katlanır bölümde kalır.
+     */
+    protected readonly convertedProgram = computed(() => {
+        const profile = this.batch().sourceProfile;
+        const program = profile === 'Kolayvet' ? 'Kolayvet' : profile === 'EVet' ? 'E-vet' : null;
+
+        return program && this.complete() && !this.hasProfileSuggestions() ? program : null;
+    });
 
     /** Seçilen kaynak programın hazır eşlemesi (TIER-021) en az bir sütuna önerildiyse doğrulanmadı uyarısı gösterilir. */
     protected readonly hasProfileSuggestions = computed(() => this.tables().some((t) => t.columns.some((c) => c.confidence === 'Profile')));

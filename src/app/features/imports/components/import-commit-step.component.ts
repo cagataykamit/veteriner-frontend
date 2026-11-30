@@ -67,6 +67,13 @@ const RECORD_LIST_ROUTES: Partial<Record<ImportTable, string>> = {
                     </div>
                 }
 
+                @if (openingBalances(); as o) {
+                    <p class="mt-0 mb-4 text-sm" data-testid="import-opening-balances">
+                        <i class="pi pi-wallet mr-1" aria-hidden="true"></i>Devir: {{ o.debtCount }} müşteriye toplam <strong>{{ money(o.debtTotal) }}</strong> borç@if (o.creditCount > 0) {, {{ o.creditCount }} müşteriye toplam
+                        <strong>{{ money(o.creditTotal) }}</strong> alacak} açılacak. Eski programdaki borç listesinin toplamıyla karşılaştırın; devir ciroya ve kasaya girmez.
+                    </p>
+                }
+
                 @if (balanceDifferences(); as d) {
                     <section class="rounded-border border border-surface-200 dark:border-surface-700 p-4 mb-4" aria-labelledby="import-balance-title" data-testid="import-balance-differences">
                         <h6 id="import-balance-title" class="mt-0 mb-1">Bakiye farkı: {{ d.count }} müşteri</h6>
@@ -166,6 +173,23 @@ const RECORD_LIST_ROUTES: Partial<Record<ImportTable, string>> = {
                     </div>
                 }
                 <ng-container *ngTemplateOutlet="result" />
+
+                @if (batch().summary.vaccinations.created > 0) {
+                    <section class="rounded-border border border-surface-200 dark:border-surface-700 p-4 mt-4" data-testid="import-overdue-vaccinations">
+                        <h6 class="mt-0 mb-2"><i class="pi pi-clock mr-2"></i>Eski programdan gelen gecikmiş aşılar</h6>
+                        <p class="mt-0 text-sm">
+                            Vadesi geçmiş ve yapılmamış aşıların listesi (müşteri, telefon, hasta, aşı, vade, gecikme günü); sahipleri bu listeyle arayabilirsiniz. Bu aşılar hasta kartında ve
+                            aşı listesinde ("1 aydan eski gecikmişleri de göster") görünür; pano ve Bugün uyarıları yalnız son 1 ayı sayar.
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <button pButton type="button" size="small" severity="secondary" [disabled]="overdueBusy() === 'xlsx'" (click)="downloadOverdue('xlsx')"><i class="p-button-icon" [class]="overdueBusy() === 'xlsx' ? 'pi pi-spin pi-spinner' : 'pi pi-download'"></i>Listeyi indir (Excel)</button>
+                            <button pButton type="button" size="small" severity="secondary" [text]="true" [disabled]="overdueBusy() === 'csv'" (click)="downloadOverdue('csv')">CSV</button>
+                        </div>
+                        @if (overdueError()) {
+                            <p-message severity="error" class="w-full mt-2" role="alert">{{ overdueError() }}</p-message>
+                        }
+                    </section>
+                }
 
                 @if (preview(); as p) {
                     @if (p.summary.vaccinations.total > 0 || p.summary.appointments.total > 0) {
@@ -279,6 +303,13 @@ export class ImportCommitStepComponent {
     protected confirmed = false;
 
     /** Eşleşen müşterilerin bakiye farkları; yoksa (ya da eski sunucu) null. */
+    /** Yeni müşterilere açılacak devir toplamı (K-26); devir yoksa gösterilmez. */
+    protected readonly openingBalances = computed(() => {
+        const o = this.preview()?.openingBalances;
+
+        return o && (o.debtCount > 0 || o.creditCount > 0) ? o : null;
+    });
+
     protected readonly balanceDifferences = computed(() => {
         const d = this.preview()?.balanceDifferences;
 
@@ -307,6 +338,8 @@ export class ImportCommitStepComponent {
     private readonly releaseCountOverride = signal<number | null>(null);
     protected readonly blockers = signal<string[]>([]);
     protected readonly reportBusy = signal<ImportFileFormat | null>(null);
+    protected readonly overdueBusy = signal<ImportFileFormat | null>(null);
+    protected readonly overdueError = signal<string | null>(null);
     protected readonly reportError = signal<string | null>(null);
 
     protected readonly totals = computed(() => {
@@ -432,6 +465,22 @@ export class ImportCommitStepComponent {
 
                     this.previewStale.emit();
                 }
+            }
+        });
+    }
+
+    /** Eski programdan gelen gecikmiş aşılar (ADR-028 eki; sözleşme 7.16). */
+    protected downloadOverdue(format: ImportFileFormat): void {
+        this.overdueBusy.set(format);
+        this.overdueError.set(null);
+        this.imports.downloadOverdueVaccinations(this.batch().id, format).subscribe({
+            next: (res) => {
+                this.overdueBusy.set(null);
+                saveDownload(res, `vetinity-eski-programdan-gecikmis-asilar.${format}`);
+            },
+            error: (e: unknown) => {
+                this.overdueBusy.set(null);
+                this.overdueError.set(importErrorMessage(e, 'Liste indirilemedi.'));
             }
         });
     }

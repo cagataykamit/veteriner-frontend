@@ -159,7 +159,7 @@ export const KOLAYVET_UPLOAD_FILES: readonly ProgramUploadFileDef[] = [
         instruction: "Üstteki Hızlı İşlemler menüsünü açıp Dışa Aktar'ı seçin.",
         caution: KOLAYVET_ALL_ROWS,
         label: 'Aşı Takvimi (.xlsx)',
-        contents: 'Yapılmış aşılar, sonraki aşı tarihleri ve gelecek aşı randevuları'
+        contents: 'Yapılmış aşılar, sonraki aşı tarihleri, gecikmiş aşılar, gelecek aşı randevuları ve müşterilerin il - ilçesi'
     },
     {
         slot: 'detailedPatients',

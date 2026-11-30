@@ -178,7 +178,7 @@ describe('ImportReviewStepComponent', () => {
 
             expect(totals).toMatch(/Aktarılacak ?11/);
             expect(totals).toContain('Bilerek atlanacak');
-            expect(totals).toContain('Boş ya da tekrar; kayıp değil.');
+            expect(totals).toContain('Boş, tekrar ya da karşılanmış; nedeniyle listelenir.');
             expect(totals).toContain('Aktarılamayacak');
         });
 

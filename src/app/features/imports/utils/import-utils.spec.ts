@@ -220,14 +220,17 @@ describe('import-labels.utils', () => {
         expect(importErrorMessage(problem(409, 'Imports.ValidationStale'), 'x')).toContain('Yeniden doğrulayın');
     });
 
-    it('422 Trial.ImportLimitExceeded: sunucunun detail metni gösterilir ve deneme kısıtı olarak tanınır; ücretli Imports.TooManyRows değişmez (TRIAL-004)', () => {
-        const detail = 'Deneme sürümünde içe aktarma tablo başına en fazla 500 satır sınırı (Müşteriler tablosu aşıyor); abonelikle kalkar.';
-        const trial = problem(422, 'Trial.ImportLimitExceeded', { detail });
-
-        expect(importErrorMessage(trial, 'x')).toBe(detail);
-        expect(isTrialLimitError(trial)).toBe(true);
-        expect(importErrorMessage(problem(400, 'Imports.TooManyRows'), 'x')).toContain('10.000');
+    it('satır tavanı deneme kısıtı değildir (deneme kiracısında içe aktarma sınırı yok, 2026-11-30)', () => {
+        expect(importErrorMessage(problem(400, 'Imports.TooManyRows'), 'x')).toContain('50.000');
         expect(isTrialLimitError(problem(400, 'Imports.TooManyRows'))).toBe(false);
+    });
+
+    it('K-08: tanınmayan ya da iki kez yüklenen dosyada sunucunun dosyaya özgü açıklaması gösterilir; açıklama yoksa genel metin', () => {
+        const detail = 'muayeneler.xlsx Kolayvet dışa aktarması olarak tanınmadı. Müşteri Listesi, Hasta Listesi, Aşı Takvimi ya da Raporlar > Hasta Listesi (Detaylı) dosyası bekleniyor.';
+
+        expect(importErrorMessage(problem(400, 'Imports.UnsupportedFile', { detail }), 'x')).toBe(detail);
+        expect(importErrorMessage(problem(400, 'Imports.UnsupportedFile'), 'x')).toContain('Dosya biçimi desteklenmiyor');
+        expect(importErrorMessage(problem(500, 'Imports.UnsupportedFile', { detail: 'iç hata' }), 'x')).not.toBe('iç hata');
     });
 
     it('dosya ön kontrolü uzantı, boşluk ve boyutu denetler', () => {

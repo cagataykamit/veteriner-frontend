@@ -63,6 +63,15 @@ export const PUBLIC_MIGRATION_INCLUDED: readonly string[] = [
     'Ürün ve hizmet kartları (fiyat, KDV oranı ve alış fiyatıyla)'
 ];
 
+/**
+ * Kolayvet'ten gelenler (K-12, 2026-11-30): Kolayvet tam yedek vermez; liste dışa aktarmaları müşteri, hasta ve aşıyı taşır. Muayene, ürün
+ * ve satış bu dosyalarda olmadığı için henüz aktarılmaz (IMPORT_API_CONTRACT.md §15).
+ */
+export const PUBLIC_MIGRATION_KOLAYVET_NOTE =
+    "Kolayvet'ten geliyorsanız: müşteriler (telefon, kimlik no, il - ilçe, açık bakiye), hastalar (doğum tarihi, mikroçip), aşı geçmişi, " +
+    "sonraki ve gecikmiş aşılar ile gelecek aşı randevuları aktarılır. Muayene, ürün ve satış kayıtları Kolayvet'in dışa aktarmasında " +
+    'olmadığı için şimdilik gelmez.';
+
 /** Geçiş desteği kutusu (TIER-021). */
 export const PUBLIC_MIGRATION_SUPPORT_POINTS: readonly string[] = [
     'Panelden geçiş desteği talebi açarsınız: hangi programdan geldiğiniz, yaklaşık kayıt sayısı, uygun gün ve saatler.',

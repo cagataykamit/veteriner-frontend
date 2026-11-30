@@ -102,7 +102,8 @@ describe('import-review.utils', () => {
     it('neden metinleri tek yerde: etiket ve isteğe bağlı açıklama', () => {
         expect(importIssueLabel('Imports.PetNotFound')).toBe('Satırın hastası bulunamadı');
         expect(importIssueNote('Imports.PetNotFound')).toBe('Hasta dosyada yok ya da aynı sahipte aynı adlı birden çok hasta var.');
-        expect(importIssueNote('Imports.PhoneInvalid')).toBeNull();
+        expect(importIssueNote('Imports.PhoneInvalid')).toBe('Sabit hat ya da yurt dışı numara telefon alanına girmez, kaybolmaz.');
+        expect(importIssueNote('Imports.DuplicateVaccination')).toBeNull();
         expect(importIssueNote('Imports.Bilinmeyen')).toBeNull();
     });
 

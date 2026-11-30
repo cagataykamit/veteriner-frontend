@@ -211,7 +211,7 @@ const OUTCOME_DOT: Readonly<Record<ImportOutcome | 'attention' | 'info', string>
                             <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" [class]="dot.skip"></span>
                             <span class="flex-1 min-w-0">
                                 <span class="block font-medium">Bilerek atlanacak {{ n(totals().skipped) }} satır</span>
-                                <span class="block text-sm text-muted-color">Kayıp değil: boş, tekrar eden ya da sizin atladığınız satırlar.</span>
+                                <span class="block text-sm text-muted-color">Boş, tekrar eden, sizin atladığınız ya da eski programda başka kayıtla karşılanan satırlar; nedenleri listede, indirip eski programla karşılaştırabilirsiniz.</span>
                             </span>
                             <i class="pi pi-angle-down text-muted-color" aria-hidden="true"></i>
                         </summary>
@@ -586,7 +586,7 @@ export class ImportReviewStepComponent {
 
     protected readonly outcomes = computed(() => [
         { key: 'import' as const, label: IMPORT_OUTCOME_LABELS.import, value: this.totals().importable, hint: '' },
-        { key: 'skip' as const, label: IMPORT_OUTCOME_LABELS.skip, value: this.totals().skipped, hint: 'Boş ya da tekrar; kayıp değil.' },
+        { key: 'skip' as const, label: IMPORT_OUTCOME_LABELS.skip, value: this.totals().skipped, hint: 'Boş, tekrar ya da karşılanmış; nedeniyle listelenir.' },
         { key: 'error' as const, label: IMPORT_OUTCOME_LABELS.error, value: this.totals().errors, hint: 'Bilgisi eksik; düzeltilebilir.' }
     ]);
 

@@ -259,6 +259,16 @@ export interface ImportPreviewDto {
     overlap?: ImportOverlapDto;
     /** Eşleşen müşterilerin bakiye farkları (sözleşme 14.3, 2026-11-17); eski sunucu yanıtında yoktur. */
     balanceDifferences?: ImportBalanceDifferencesDto;
+    /** Yeni müşterilere açılacak devir toplamı (sözleşme 12.5, 2026-11-30); eski sunucu yanıtında yoktur. */
+    openingBalances?: ImportOpeningBalancesDto;
+}
+
+/** Devir toplamı: kaç müşteriye toplam ne kadar devir borcu ve devir alacağı açılacağı. */
+export interface ImportOpeningBalancesDto {
+    debtCount: number;
+    debtTotal: number;
+    creditCount: number;
+    creditTotal: number;
 }
 
 /** Güncelleme özeti: `isUpdate` satırların en az yarısı zaten sistemdeyse; tablo başına yeni ve zaten var sayıları. */

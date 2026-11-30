@@ -376,6 +376,10 @@ export function vaccinationsQueryToHttpParams(query: VaccinationsListQuery): Htt
 
     if (query.onlyOverdue === true) {
         p = p.set('OnlyOverdue', 'true');
+
+        if (query.overdueScope === 'All') {
+            p = p.set('overdueScope', 'All');
+        }
     }
 
     if (query.onlyReceivingCare === true) {
