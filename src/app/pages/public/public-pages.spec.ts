@@ -263,11 +263,12 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         expect(support).toContain('Tüm paketlerde ücretsizdir.');
         expect(support).not.toMatch(/ücretli/i);
         expect(support).toContain('e-postayla göndermezsiniz');
-        // K-12: Kolayvet'ten nelerin gelip nelerin henüz gelmediği ayrı söylenir.
-        const kolayvet = root().querySelector('[data-testid="migration-kolayvet-note"]')?.textContent ?? '';
+        // K-12: yalnız liste dışa aktaran programdan gelenler program adı yazılmadan ve olumlu dille ayrı söylenir.
+        const listExport = root().querySelector('[data-testid="migration-list-export-note"]')?.textContent ?? '';
 
-        expect(kolayvet).toContain('gecikmiş aşılar');
-        expect(kolayvet).toContain('Muayene, ürün ve satış kayıtları');
+        expect(listExport).toContain('yalnız liste dışa aktarıyorsa');
+        expect(listExport).toContain('gecikmiş aşılar');
+        expect(listExport).not.toMatch(/gelmez|olmadığı/);
     });
 
     it('geçiş: aktarılanlar listesi geçiş sayfasında ve ana sayfada aynı; aktarılmayanlar tanıtımda sayılmaz', async () => {
