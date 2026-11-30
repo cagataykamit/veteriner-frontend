@@ -11,6 +11,14 @@ export function isActiveTrialingSubscription(summary: SubscriptionSummaryVm): bo
     return summary.status === 'trialing' && !summary.isReadOnly;
 }
 
+/**
+ * Kurucu klinik ücretsiz dönemi sürüyor (2026-11-30; backend `complimentaryUntilUtc` yalnız dönem sürerken dolu): üst pakete geçiş
+ * ödemesiz, yıllık ödeme dönem bitince seçilir.
+ */
+export function isComplimentarySubscription(summary: SubscriptionSummaryVm): boolean {
+    return !!summary.complimentaryUntilUtc && !summary.isReadOnly;
+}
+
 /** Aktif ücretli abonelik — upgrade/downgrade akışı korunur. */
 export function isActivePaidSubscription(summary: SubscriptionSummaryVm): boolean {
     return summary.status === 'active' && !summary.isReadOnly;

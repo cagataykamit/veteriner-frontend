@@ -284,6 +284,32 @@ describe('SubscriptionPageComponent', () => {
             expect(t).toContain('Üst pakete geçiş hemen uygulanır; alt pakete geçiş deneme süreniz bittiğinde geçerli olur.');
         });
 
+        it('kurucu klinik: fiyat kilidi ve ücretsiz dönem yazılır; yükseltme ödemesiz, yıllık seçimi yok (2026-11-30)', () => {
+            service.getSubscriptionSummary.mockReturnValue(
+                of(summary({ status: 'active', planCode: 'basic', complimentaryUntilUtc: '2027-03-15T09:00:00Z', priceLockedUntilUtc: '2028-12-01T09:00:00Z' }))
+            );
+            render();
+            const t = text().replace(/\s+/g, ' ');
+
+            expect(el().querySelector('[data-testid="founder-price-lock"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Kurucu klinik: fiyatınız 01.12.2028 tarihine kadar sabit.');
+            const freePeriod = el().querySelector('[data-testid="founder-free-period"]')!;
+
+            expect(freePeriod.querySelector('.text-muted-color')?.textContent?.trim()).toBe('Ücretsiz dönem');
+            expect(freePeriod.querySelector('.font-medium')?.textContent?.trim()).toBe('15.03.2027 tarihine kadar');
+            expect(t).not.toContain('Ödeme dönemi');
+            expect(t).toContain('Ücretsiz döneminizde paket yükseltmesi ödemesizdir');
+            expect(buttonLabels()).toContain('Bu pakete geç');
+            expect(buttonLabels()).not.toContain('Hemen yükselt');
+            expect(el().querySelector('p-selectbutton')).toBeNull();
+        });
+
+        it('fiyat kilidi yoksa kurucu klinik satırı çizilmez', () => {
+            render();
+
+            expect(el().querySelector('[data-testid="founder-price-lock"]')).toBeNull();
+            expect(el().querySelector('[data-testid="founder-free-period"]')).toBeNull();
+        });
+
         it('yönetim yetkisi yoksa plan bilgileri salt gösterilir; bekleyen değişiklik sorgulanmaz', () => {
             claims = [];
             render();

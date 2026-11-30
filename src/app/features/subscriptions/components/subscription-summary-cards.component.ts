@@ -38,6 +38,13 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
                         <app-status-tag [label]="statusLabel(s)" [severity]="statusSeverity(s)" />
                     </div>
                 </div>
+                <!-- Kurucu klinik (2026-11-30): fiyat kilidi sunucudan; kilit düşünce alan boş gelir, satır çizilmez. -->
+                @if (s.priceLockedUntilUtc; as lockedUntil) {
+                    <p class="m-0 mt-4 flex items-start gap-2 text-sm text-color" data-testid="founder-price-lock">
+                        <i class="pi pi-lock mt-0.5 text-primary" aria-hidden="true"></i>
+                        <span><span class="font-medium">Kurucu klinik:</span> fiyatınız {{ lockedUntil | trDate }} tarihine kadar sabit.</span>
+                    </p>
+                }
             </div>
         </div>
 
@@ -45,7 +52,12 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
             <div class="card mb-0 h-full">
                 <h5 class="mt-0 mb-4">Dönem bilgisi</h5>
                 <div class="flex flex-col gap-3">
-                    @if (!isTrialingSubscription(s)) {
+                    @if (s.complimentaryUntilUtc; as freeUntil) {
+                        <div class="flex items-center justify-between gap-2" data-testid="founder-free-period">
+                            <span class="text-muted-color">Ücretsiz dönem</span>
+                            <span class="font-medium text-right">{{ freeUntil | trDate }} tarihine kadar</span>
+                        </div>
+                    } @else if (!isTrialingSubscription(s)) {
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-muted-color">Ödeme dönemi</span>
                             <span class="font-medium text-right">{{ billingPeriodLabels[s.billingPeriod] }}</span>
@@ -179,6 +191,10 @@ export class SubscriptionSummaryCardsComponent {
     subscriptionManageFlowHint(summary: SubscriptionSummaryVm): string {
         if (isExpiredReadOnlySubscription(summary)) {
             return 'Aboneliğinizi yenilemek için mevcut paketinizde veya istediğiniz pakette ödeme adımını başlatın.';
+        }
+
+        if (summary.complimentaryUntilUtc) {
+            return 'Ücretsiz döneminizde paket yükseltmesi ödemesizdir; ilk ödeme dönem bitince başlar. Paket düşürme dönem sonunda uygulanır.';
         }
 
         return 'Paket yükseltmeleri güvenli ödeme adımıyla tamamlanır. Paket düşürme işlemleri mevcut fatura dönemi sonunda uygulanır.';

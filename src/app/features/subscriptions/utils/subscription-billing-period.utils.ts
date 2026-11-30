@@ -1,12 +1,13 @@
 import type { SubscriptionBillingPeriod, SubscriptionSummaryVm } from '@/app/entities/subscription/models/subscription-vm.model';
-import { isActivePaidSubscription, isActiveTrialingSubscription, isExpiredReadOnlySubscription } from '@/app/features/subscriptions/utils/subscription-access.utils';
+import { isActivePaidSubscription, isActiveTrialingSubscription, isComplimentarySubscription, isExpiredReadOnlySubscription } from '@/app/features/subscriptions/utils/subscription-access.utils';
 
 /**
  * Dönem seçilebilir mi (BILL-001, backend `StartSubscriptionCheckout` kuralı): deneme sürerken seçilmez (ilk ödemede seçilir);
- * etkin yıllık dönemde aylığa dönülmez (dönem bitince yenilemede seçilir). Süresi dolmuşsa ya da aylıktaysa seçilir.
+ * etkin yıllık dönemde aylığa dönülmez (dönem bitince yenilemede seçilir); kurucu klinik ücretsiz döneminde seçilmez (ilk ödemede).
+ * Süresi dolmuşsa ya da aylıktaysa seçilir.
  */
 export function canChooseBillingPeriod(summary: SubscriptionSummaryVm): boolean {
-    if (isActiveTrialingSubscription(summary)) {
+    if (isActiveTrialingSubscription(summary) || isComplimentarySubscription(summary)) {
         return false;
     }
 

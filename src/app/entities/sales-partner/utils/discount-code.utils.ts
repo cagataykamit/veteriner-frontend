@@ -25,9 +25,37 @@ export function normalizeDiscountCodeInput(raw: string | null | undefined): stri
         .slice(0, MAX_LENGTH);
 }
 
-/** Müşteriye gösterilen indirim notu. */
-export function discountNoteText(discountPercent: number, discountMonths: number): string {
-    return `%${formatPercent(discountPercent)} indirim, ilk ${discountMonths} ay`;
+/** Kodun müşteriye sağladıkları (sunucu yanıtındaki alanlar); kurucu klinik ayrıcalıkları yoksa 0 ya da boş. */
+export interface DiscountBenefits {
+    readonly discountPercent: number | null;
+    readonly discountMonths: number | null;
+    readonly freeMonths?: number | null;
+    readonly priceLockMonths?: number | null;
+}
+
+/**
+ * Müşteriye gösterilen kod notu: indirim, ücretsiz ay ve fiyat kilidi (kurucu klinik, 2026-11-30) sırayla, " · " ile.
+ * Örn. "%10 indirim, ilk 12 ay", "denemeye ek 3 ay ücretsiz · fiyatınız 2 yıl sabit".
+ */
+export function discountNoteText(benefits: DiscountBenefits): string {
+    const parts: string[] = [];
+    const percent = benefits.discountPercent ?? 0;
+    const freeMonths = benefits.freeMonths ?? 0;
+    const lockMonths = benefits.priceLockMonths ?? 0;
+
+    if (percent > 0) {
+        parts.push(`%${formatPercent(percent)} indirim, ilk ${benefits.discountMonths ?? 12} ay`);
+    }
+
+    if (freeMonths > 0) {
+        parts.push(`denemeye ek ${freeMonths} ay ücretsiz`);
+    }
+
+    if (lockMonths > 0) {
+        parts.push(`fiyatınız ${lockMonths % 12 === 0 ? `${lockMonths / 12} yıl` : `${lockMonths} ay`} sabit`);
+    }
+
+    return parts.join(" · ");
 }
 
 export function formatPercent(value: number): string {

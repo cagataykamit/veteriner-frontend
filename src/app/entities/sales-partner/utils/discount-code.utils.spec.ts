@@ -19,8 +19,13 @@ describe('discount-code.utils (ADR-037)', () => {
     });
 
     it('indirim notu yüzde ve ay sayısını yazar', () => {
-        expect(discountNoteText(10, 12)).toBe('%10 indirim, ilk 12 ay');
-        expect(discountNoteText(12.5, 12)).toBe('%12,5 indirim, ilk 12 ay');
+        expect(discountNoteText({ discountPercent: 10, discountMonths: 12 })).toBe('%10 indirim, ilk 12 ay');
+        expect(discountNoteText({ discountPercent: 12.5, discountMonths: 12 })).toBe('%12,5 indirim, ilk 12 ay');
+    });
+
+    it('kurucu klinik kodu: indirim yok, denemeye ek ücretsiz ay ve fiyat kilidi yazılır (2026-11-30)', () => {
+        expect(discountNoteText({ discountPercent: 0, discountMonths: 12, freeMonths: 3, priceLockMonths: 24 })).toBe('denemeye ek 3 ay ücretsiz · fiyatınız 2 yıl sabit');
+        expect(discountNoteText({ discountPercent: 10, discountMonths: 12, freeMonths: 1, priceLockMonths: 18 })).toBe('%10 indirim, ilk 12 ay · denemeye ek 1 ay ücretsiz · fiyatınız 18 ay sabit');
     });
 
     it('kod yalnız oturum belleğinde tutulur (çerez/localStorage yok)', () => {

@@ -34,6 +34,10 @@ export interface SubscriptionSummaryVm {
     canManageSubscription: boolean;
     availablePlans: SubscriptionPlanVm[];
     billingPeriod: SubscriptionBillingPeriod;
+    /** Kurucu klinik ücretsiz döneminin sonu; yoksa `null`. */
+    complimentaryUntilUtc?: string | null;
+    /** Kurucu klinik fiyat kilidinin sonu; yoksa `null`. */
+    priceLockedUntilUtc?: string | null;
 }
 
 export type PendingPlanChangeTypeKey = 'downgrade' | 'upgrade' | 'unknown';
