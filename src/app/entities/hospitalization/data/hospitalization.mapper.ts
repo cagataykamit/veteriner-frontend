@@ -206,7 +206,8 @@ export function mapHospitalizationListItemDtoToVm(dto: HospitalizationListItemDt
         plannedDischargeAtUtc: canonicalPlannedDischargeAt(dto),
         dischargedAtUtc: canonicalDischargedAt(dto),
         reason: canonicalReason(dto),
-        isActive: canonicalIsActive(dto)
+        isActive: canonicalIsActive(dto),
+        isCancelled: dto.isCancelled === true
     };
 }
 
@@ -310,6 +311,8 @@ export function hospitalizationsQueryToHttpParams(query: HospitalizationsListQue
         p = p.set('ActiveOnly', 'true');
     } else if (query.activeOnly === false) {
         p = p.set('ActiveOnly', 'false');
+    } else if (query.includeCancelled) {
+        p = p.set('includeCancelled', 'true');
     }
 
     const fromUtc = query.fromDate?.trim() ? dateOnlyInputToIstanbulStartUtcIso(query.fromDate.trim()) : '';
