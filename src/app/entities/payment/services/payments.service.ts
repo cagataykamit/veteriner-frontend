@@ -14,7 +14,7 @@ import {
     paymentsQueryToHttpParams
 } from '@/app/entities/payment/data/payment.mapper';
 import type { PaymentAllocationItemDto, PaymentDetailDto, PaymentListItemDtoPagedResult } from '@/app/entities/payment/models/payment-api.model';
-import type { CreatePaymentRequest, UpdatePaymentRequest } from '@/app/entities/payment/models/payment-create.model';
+import type { CreatePaymentRequest, OverpaymentPreview, PaymentAllocationInput, UpdatePaymentRequest } from '@/app/entities/payment/models/payment-create.model';
 import type { PaymentsListQuery } from '@/app/entities/payment/models/payment-query.model';
 import type { PaymentAllocationVm, PaymentDetailVm, PaymentEditVm, PaymentListItemVm } from '@/app/entities/payment/models/payment-vm.model';
 import { messageFromHttpError, toUserError } from '@/app/shared/utils/api-error.utils';
@@ -72,6 +72,11 @@ export class PaymentsService {
                 throwError(() => new Error(messageFromHttpError(err, 'Ödeme düzenleme bilgileri yüklenemedi.')))
             )
         );
+    }
+
+    /** Kaydetmeden önce fazla tutarın dağılımı; ödeme kaydıyla aynı kural (backend `OverpaymentDistribution`). */
+    previewOverpayment(body: { clinicId: string; clientId: string; allocations: PaymentAllocationInput[]; creditAmount: number }): Observable<OverpaymentPreview> {
+        return this.api.post<OverpaymentPreview>(ApiEndpoints.payments.overpaymentPreview(), body);
     }
 
     createPayment(payload: CreatePaymentRequest): Observable<{ id: string }> {

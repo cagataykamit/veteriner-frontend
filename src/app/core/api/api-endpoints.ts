@@ -357,7 +357,9 @@ export const ApiEndpoints = {
         /** GET: ödemenin ücretlere tahsisleri (hangi ücrete ne kadar; `Payments.Read`). */
         allocations: (id: string) => `/api/v1/payments/${encodeURIComponent(id)}/allocations`,
         /** POST `{ reason }`; 204 (`Payments.Correct`). */
-        void: (id: string) => `/api/v1/payments/${encodeURIComponent(id)}/void`
+        void: (id: string) => `/api/v1/payments/${encodeURIComponent(id)}/void`,
+        /** POST: fazla ödemenin dağılım önizlemesi (CLIENT_CREDIT_API_CONTRACT.md §3.1; `Payments.Create`). */
+        overpaymentPreview: () => `/api/v1/payments/overpayment-preview`
     },
     /** e-belge (e-SMM / e-Arşiv / e-Fatura) — `E_DOCUMENTS_API_CONTRACT.md` §4. */
     eDocuments: {
