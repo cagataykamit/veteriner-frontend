@@ -98,6 +98,17 @@
 }
 
 /*
+ * Yan çekmecedeki form (muayene içinden aşı, reçete) yapışmaz: çekmecenin kaydırma alanında yapışan çubuk ürün/satır eklenince
+ * içeriğin üstüne biniyordu (süreç denetimi 20). Kaydet içeriğin sonunda, diyalog formlarındaki gibi akışta kalır.
+ */
+.layout-main .p-drawer form[appformsubmit] > :last-child:has(> button[type='submit']) {
+    position: static;
+    padding-block: 0;
+    background: none;
+    border-top: 0;
+}
+
+/*
  * Yerel <select> PrimeNG giriş kutusu sınıfını (`p-inputtext`) taşıyınca tarayıcının açılır oku kayboluyor, alan düz metin
  * kutusu gibi görünüyordu (A-05, davet formu). Ok burada, tek yerde geri verilir; renk iki temada da ikincil metin tonu.
  */
