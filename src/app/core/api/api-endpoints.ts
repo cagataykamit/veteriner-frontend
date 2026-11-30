@@ -314,6 +314,8 @@ export const ApiEndpoints = {
         rows: (id: string) => `/api/v1/imports/batches/${encodeURIComponent(id)}/rows`,
         /** GET: `format=xlsx|csv` hata raporu dosyası. */
         errors: (id: string) => `/api/v1/imports/batches/${encodeURIComponent(id)}/errors`,
+        /** GET: `format=xlsx|csv` eski programdan gelen gecikmiş aşılar (sözleşme 7.16). */
+        overdueVaccinations: (id: string) => `/api/v1/imports/batches/${encodeURIComponent(id)}/overdue-vaccinations`,
         /** POST (B4): uygulamayı başlatır; 202 yeni iş, 200 tekrar. */
         commit: (id: string) => `/api/v1/imports/batches/${encodeURIComponent(id)}/commit`,
         /** GET (B4): uygulama ilerlemesi (hafif yoklama, no-store). */

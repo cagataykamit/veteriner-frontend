@@ -226,8 +226,16 @@ describe('import-labels.utils', () => {
 
         expect(importErrorMessage(trial, 'x')).toBe(detail);
         expect(isTrialLimitError(trial)).toBe(true);
-        expect(importErrorMessage(problem(400, 'Imports.TooManyRows'), 'x')).toContain('10.000');
+        expect(importErrorMessage(problem(400, 'Imports.TooManyRows'), 'x')).toContain('50.000');
         expect(isTrialLimitError(problem(400, 'Imports.TooManyRows'))).toBe(false);
+    });
+
+    it('K-08: tanınmayan ya da iki kez yüklenen dosyada sunucunun dosyaya özgü açıklaması gösterilir; açıklama yoksa genel metin', () => {
+        const detail = 'muayeneler.xlsx Kolayvet dışa aktarması olarak tanınmadı. Müşteri Listesi, Hasta Listesi, Aşı Takvimi ya da Raporlar > Hasta Listesi (Detaylı) dosyası bekleniyor.';
+
+        expect(importErrorMessage(problem(400, 'Imports.UnsupportedFile', { detail }), 'x')).toBe(detail);
+        expect(importErrorMessage(problem(400, 'Imports.UnsupportedFile'), 'x')).toContain('Dosya biçimi desteklenmiyor');
+        expect(importErrorMessage(problem(500, 'Imports.UnsupportedFile', { detail: 'iç hata' }), 'x')).not.toBe('iç hata');
     });
 
     it('dosya ön kontrolü uzantı, boşluk ve boyutu denetler', () => {

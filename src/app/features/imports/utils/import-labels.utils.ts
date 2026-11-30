@@ -135,7 +135,7 @@ const ISSUE_TEXTS: Readonly<Record<string, string | readonly [label: string, not
     'Imports.ShortNameCustomerSkipped': 'Adı çok kısa ve bağlı kaydı olmayan müşteri (deneme kaydı); atlanır',
     'Imports.NameTooShort': ['Ad çok kısa', 'Ad en az iki harf olmalı.'],
     'Imports.FieldTooLong': 'Alan çok uzun',
-    'Imports.PhoneInvalid': 'Telefon geçerli değil; telefonsuz aktarılır',
+    'Imports.PhoneInvalid': ['Telefon cep numarası değil; numara müşteri notuna yazılır', 'Sabit hat ya da yurt dışı numara telefon alanına girmez, kaybolmaz.'],
     'Imports.EmailInvalid': 'E-posta geçerli değil; e-postasız aktarılır',
     'Imports.DateInvalid': 'Tarih okunamadı',
     'Imports.DateFormatAmbiguous': 'Tarih biçimi belirsiz (gg.aa.yyyy kullanın)',
@@ -145,7 +145,7 @@ const ISSUE_TEXTS: Readonly<Record<string, string | readonly [label: string, not
     'Imports.BirthDateIgnored': 'Doğum tarihi okunamadı; doğum tarihsiz aktarılır',
     'Vaccinations.AppliedAtMustNotBeFuture': 'Uygulama tarihi gelecekte',
     'Vaccinations.DueAtMustBeAfterAppliedAt': 'Sonraki aşı tarihi uygulama tarihinden sonra olmalı',
-    'Vaccinations.DueTooFarInFuture': 'Sonraki aşı tarihi 5 yıldan uzak',
+    'Vaccinations.DueTooFarInFuture': 'Sonraki aşı tarihi 5 yıldan uzak; tarih alınmaz, aşı aktarılır',
     'Imports.AppliedBeforeBirth': 'Aşı, doğum tarihinden önce görünüyor',
     'Imports.MicrochipInvalid': 'Mikroçip numarası geçersiz; nota yazılır',
     'Imports.MicrochipScientificNotation': 'Mikroçip bilimsel gösterimde; mikroçipsiz aktarılır (hücreyi metin yapın)',
@@ -180,6 +180,10 @@ const ISSUE_TEXTS: Readonly<Record<string, string | readonly [label: string, not
     'Imports.PetNotFound': ['Satırın hastası bulunamadı', 'Hasta dosyada yok ya da aynı sahipte aynı adlı birden çok hasta var.'],
     'Imports.PetRowInvalid': ['Hastası aktarılamadığı için aktarılamaz', 'Önce hasta satırı düzeltilmeli.'],
     'Imports.DuplicateVaccination': 'Aynı aşı zaten kayıtlı; atlanır',
+    'Imports.ScheduledVaccinationOverdue': ['Eski programda yapılmamış, tarihi geçmiş aşı; gecikmiş aşı olarak gelir', 'Hasta kartında ve gecikmiş aşı listesinde (1 aydan eski dahil) görünür.'],
+    'Imports.PlannedVaccineCovered': 'Bu aşı sistemde planlanan günde ya da sonra yapılmış; plan aktarılmaz',
+    'Imports.SourceRowNotTransferred': ['Eski programdaki kayıt aktarılmaz (nedeni satırda)', 'Ör. aynı aşının daha erken bir planı aktarıldı ya da plan sonradan yapılmış; listesini indirip eski programla karşılaştırabilirsiniz.'],
+    'Imports.BalanceMergedFromDuplicate': 'Mükerrer kartın bakiyesi aynı müşterinin bakiyesine eklendi',
     'Imports.OwnerLinkUnavailable': ['Hastalar veya hesap hareketleri müşterilere bağlanamıyor (müşteri tablosu veya müşteri no eksik)', 'Eşleme adımında müşteri no sütununu seçin.'],
     'Imports.PetLinkUnavailable': ['Aşı, klinik geçmiş veya randevu satırları hastalara bağlanamıyor (hasta tablosu veya hasta no eksik)', 'Eşleme adımında hasta no sütununu seçin.'],
     'Imports.NoImportableRows': ['Aktarılabilecek geçerli satır yok', 'Dosyadaki satırların hiçbiri aktarılabilir değil; nedenleri aşağıda.'],
@@ -244,6 +248,8 @@ const ISSUE_DETAIL_CODES: ReadonlySet<string> = new Set([
     'Imports.OwnerRowInvalid',
     'Imports.PetRowInvalid',
     'Imports.PetNotFound',
+    'Imports.SourceRowNotTransferred',
+    'Imports.BalanceMergedFromDuplicate',
     // Alınmayan alan değeri: mesaj dosyadaki değeri söyler (değer hastanın / kaydın notuna yazılır).
     'Pets.BirthDateInFuture',
     'Imports.BirthDateIgnored',
@@ -278,7 +284,7 @@ export function importRowPlace(table: ImportTable, rowNumber: number, sourceProf
 const PROBLEM_MESSAGES: Readonly<Record<string, string>> = {
     'Imports.UnsupportedFile': 'Dosya biçimi desteklenmiyor. Şablondaki .xlsx veya .csv dosyasını kullanın.',
     'Imports.FileTooLarge': 'Dosya çok büyük (en fazla 10 MB).',
-    'Imports.TooManyRows': 'Dosyada çok fazla satır var (tabloda en fazla 10.000, toplamda 25.000).',
+    'Imports.TooManyRows': 'Dosyada çok fazla satır var (tabloda en fazla 50.000, toplamda 100.000).',
     'Imports.EmptyFile': 'Dosya boş veya içinde okunacak veri yok.',
     'Imports.ClinicRequired': 'Aşı, klinik geçmiş, hesap hareketi veya randevu kayıtları için klinik seçmelisiniz.',
     'Imports.MappingIncomplete': 'Zorunlu alanlar eşlenmemiş. Eşlemeyi tamamlayın.',
@@ -303,10 +309,22 @@ const PROBLEM_MESSAGES: Readonly<Record<string, string>> = {
     'Imports.RollbackWindowClosed': 'Geri alma süresi doldu; aktarma kesinleşti. Aktarmalar yalnız geri alma süresi içinde geri alınabilir.'
 };
 
+/**
+ * Sunucu açıklaması dosyaya özgü olan kodlar: hangi dosyanın tanınmadığını, hangi dosyanın iki kez yüklendiğini ya da hangi tablonun
+ * sınırı aştığını söyler (ör. "muayeneler.xlsx Kolayvet dışa aktarması olarak tanınmadı…"). Açıklama varsa o, yoksa genel metin gösterilir.
+ */
+const SERVER_DETAIL_CODES: ReadonlySet<string> = new Set(['Imports.UnsupportedFile', 'Imports.TooManyRows', 'Imports.EmptyFile']);
+
 /** Sayfada gösterilecek Türkçe hata; içe aktarma kodları önce, sonra genel panel eşlemesi. */
 export function importErrorMessage(err: unknown, fallback: string): string {
     if (!(err instanceof HttpErrorResponse)) {
         return err instanceof Error && err.message ? err.message : fallback;
+    }
+
+    const code = problemCodeFromHttpError(err);
+    const body = err.error as { detail?: unknown } | null;
+    if (code && SERVER_DETAIL_CODES.has(code) && err.status < 500 && typeof body?.detail === 'string' && body.detail.trim()) {
+        return body.detail.trim();
     }
 
     return messageFromHttpError(err, fallback, PROBLEM_MESSAGES);
