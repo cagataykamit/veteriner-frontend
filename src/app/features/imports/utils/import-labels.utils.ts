@@ -323,6 +323,7 @@ export function importErrorMessage(err: unknown, fallback: string): string {
 
     const code = problemCodeFromHttpError(err);
     const body = err.error as { detail?: unknown } | null;
+
     if (code && SERVER_DETAIL_CODES.has(code) && err.status < 500 && typeof body?.detail === 'string' && body.detail.trim()) {
         return body.detail.trim();
     }
