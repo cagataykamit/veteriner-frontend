@@ -575,6 +575,8 @@ export class HospitalizationFormComponent implements OnInit, HasUnsavedChanges {
                 this.form.controls.clientId.disable({ emitEvent: false });
                 this.form.controls.petId.disable({ emitEvent: false });
                 this.form.controls.examinationId.disable({ emitEvent: false });
+                // Bağlamda hasta seçimi olayı tetiklenmez; bugünkü gelişler bu hastaya göre süzülsün (süreç denetimi 34).
+                this.selectedPetId.set(pId);
                 this.contextFromExamination.set(true);
                 this.loadingExaminations.set(false);
                 this.applyingRouteContext.set(false);
