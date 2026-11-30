@@ -5,14 +5,15 @@
  * borç ve alacağı kapsar (devir alacağı, T3). Dışa aktarımda geçmiş işlem/kontrol satırları varsa klinik geçmişe not olarak gelir
  * (IMPORT §13.2); geçmiş randevu randevu olarak, belge/ek ve stok miktarı aktarılmaz. Tanıtım sitesi yalnız aktarılanları sayar
  * (kullanıcı kararı); aktarılmayanlar panel içe aktarma sihirbazında söylenir.
- * TIER-021: kaynak program seçimi ve geçiş desteği. Program adı yalnız gerçek dosyasıyla doğrulanan, dosyaları doğrudan okunan
- * programlar için yazılır: E-vet (IMPORT §13) ve Kolayvet (IMPORT §15, 2026-11-28). Ücretsiz olduğu paket özellik tablosundan.
+ * TIER-021: kaynak program seçimi ve geçiş desteği. Tanıtım sitesinde başka firma ya da program adı yazılmaz (kullanıcı kararı
+ * 2026-11-30); dosyaları doğrudan okunan programların adları yalnız panel içindeki sihirbazda görünür. Ücretsiz olduğu paket
+ * özellik tablosundan.
  */
 
 import { planAvailabilityText } from '@/app/entities/subscription/utils/pricing-plan.utils';
 
-/** Dosyaları doğrudan okunan programlar; panelde her biri için adım adım rehber var ("E-vet ve Kolayvet"). */
-export const PUBLIC_MIGRATION_PROGRAMS_TEXT = 'E-vet ve Kolayvet';
+/** Dosyaları doğrudan okunan programlar için genel ifade; tanıtımda program adı yazılmaz, adlar panel sihirbazında. */
+export const PUBLIC_MIGRATION_PROGRAMS_TEXT = 'Yaygın veteriner programlarından';
 
 export interface PublicMigrationStepDef {
     readonly title: string;
@@ -23,7 +24,7 @@ export interface PublicMigrationStepDef {
 export const PUBLIC_MIGRATION_STEPS: readonly PublicMigrationStepDef[] = [
     {
         title: 'Kaynak programı seçin, dosyanızı yükleyin',
-        description: `Şablonumuz ya da eski programınızın Excel veya CSV dışa aktarımı. ${PUBLIC_MIGRATION_PROGRAMS_TEXT}'ten geliyorsanız hangi dosyayı nereden alacağınızı adım adım gösteririz; dosyaları olduğu gibi yüklersiniz.`
+        description: `Şablonumuz ya da eski programınızın Excel veya CSV dışa aktarımı. ${PUBLIC_MIGRATION_PROGRAMS_TEXT} geliyorsanız hangi dosyayı nereden alacağınızı adım adım gösteririz; dosyaları olduğu gibi yüklersiniz.`
     },
     {
         title: 'Sütunları eşleyin',

@@ -253,7 +253,9 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         harness.detectChanges();
 
         expect(text('[data-migration-steps] h2')).toBe('Kaynak programı seçin, dosyanızı yükleyin');
-        expect(root().querySelector('[data-migration-steps]')?.textContent).toContain("E-vet ve Kolayvet'ten geliyorsanız hangi dosyayı nereden alacağınızı adım adım gösteririz");
+        expect(root().querySelector('[data-migration-steps]')?.textContent).toContain('Yaygın veteriner programlarından geliyorsanız hangi dosyayı nereden alacağınızı adım adım gösteririz');
+        // Tanıtımda başka firma ya da program adı yazılmaz (kullanıcı kararı 2026-11-30).
+        expect(root().textContent).not.toMatch(/kolayvet|e-vet|vetbis/i);
         const support = root().querySelector('[data-testid="migration-support"]')?.textContent ?? '';
 
         expect(support).toContain('1 saatlik kurulum görüşmesi');

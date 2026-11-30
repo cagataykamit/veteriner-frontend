@@ -133,7 +133,7 @@ export const PUBLIC_FAQ_CATEGORIES: readonly PublicFaqCategoryDef[] = [
         items: [
             {
                 question: 'Eski programdan geçebilir miyim?',
-                answer: `Evet. Excel veya CSV şablonuna aktarıp yüklersiniz; sütunları eşler, kontrol raporunu görür, aktarırsınız. ${PUBLIC_MIGRATION_PROGRAMS_TEXT}'ten geliyorsanız dışa aktardığınız dosyaları olduğu gibi yüklersiniz; hangi dosyanın nereden alınacağını panel adım adım gösterir. Gerekirse geri alınır.`,
+                answer: `Evet. Excel veya CSV şablonuna aktarıp yüklersiniz; sütunları eşler, kontrol raporunu görür, aktarırsınız. ${PUBLIC_MIGRATION_PROGRAMS_TEXT} geliyorsanız dışa aktardığınız dosyaları olduğu gibi yüklersiniz; hangi dosyanın nereden alınacağını panel adım adım gösterir. Gerekirse geri alınır.`,
                 homepage: true
             },
             {
