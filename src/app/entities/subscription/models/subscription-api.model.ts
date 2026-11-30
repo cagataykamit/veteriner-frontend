@@ -35,6 +35,8 @@ export interface SubscriptionSummaryDto {
     complimentaryUntilUtc?: string | null;
     /** Kurucu klinik: paket fiyatlarının sabit kaldığı son an; kilit yoksa ya da düştüyse `null`. */
     priceLockedUntilUtc?: string | null;
+    /** Kurucu klinik: ücretsiz dönemde ödeme alındıysa ödenen dönemin başlangıcı (= ücretsiz dönemin sonu); yoksa `null`. */
+    paidPeriodStartsAtUtc?: string | null;
 }
 
 export interface PendingPlanChangeDto {

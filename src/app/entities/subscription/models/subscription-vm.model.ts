@@ -38,6 +38,8 @@ export interface SubscriptionSummaryVm {
     complimentaryUntilUtc?: string | null;
     /** Kurucu klinik fiyat kilidinin sonu; yoksa `null`. */
     priceLockedUntilUtc?: string | null;
+    /** Kurucu klinik: ücretsiz dönemde ödenmiş dönemin başlangıcı; yoksa `null`. */
+    paidPeriodStartsAtUtc?: string | null;
 }
 
 export type PendingPlanChangeTypeKey = 'downgrade' | 'upgrade' | 'unknown';

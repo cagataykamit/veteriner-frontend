@@ -57,7 +57,12 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
                             <span class="text-muted-color">Ücretsiz dönem</span>
                             <span class="font-medium text-right">{{ freeUntil | trDate }} tarihine kadar</span>
                         </div>
-                    } @else if (!isTrialingSubscription(s)) {
+                        <!-- 2026-11-29: ücretsiz dönemde yapılan ödemenin dönemi ücretsiz dönem bitince başlar. -->
+                        <p class="m-0 p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-sm text-color" data-testid="founder-payment-start">
+                            Ödemeniz ücretsiz döneminiz bittikten sonra başlar: <span class="font-medium">{{ freeUntil | trDate }}</span>
+                        </p>
+                    }
+                    @if (!isTrialingSubscription(s) && (!s.complimentaryUntilUtc || s.paidPeriodStartsAtUtc)) {
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-muted-color">Ödeme dönemi</span>
                             <span class="font-medium text-right">{{ billingPeriodLabels[s.billingPeriod] }}</span>
@@ -193,8 +198,8 @@ export class SubscriptionSummaryCardsComponent {
             return 'Aboneliğinizi yenilemek için mevcut paketinizde veya istediğiniz pakette ödeme adımını başlatın.';
         }
 
-        if (summary.complimentaryUntilUtc) {
-            return 'Ücretsiz döneminizde paket yükseltmesi ödemesizdir; ilk ödeme dönem bitince başlar. Paket düşürme dönem sonunda uygulanır.';
+        if (summary.complimentaryUntilUtc && !summary.paidPeriodStartsAtUtc) {
+            return 'Ücretsiz döneminizde üst pakete geçiş ödemesizdir. Dilerseniz şimdi aylık ya da yıllık ödeyebilirsiniz; ücretsiz günleriniz kaybolmaz.';
         }
 
         return 'Paket yükseltmeleri güvenli ödeme adımıyla tamamlanır. Paket düşürme işlemleri mevcut fatura dönemi sonunda uygulanır.';

@@ -12,11 +12,18 @@ export function isActiveTrialingSubscription(summary: SubscriptionSummaryVm): bo
 }
 
 /**
- * Kurucu klinik ücretsiz dönemi sürüyor (2026-11-30; backend `complimentaryUntilUtc` yalnız dönem sürerken dolu): üst pakete geçiş
- * ödemesiz, yıllık ödeme dönem bitince seçilir.
+ * Kurucu klinik ücretsiz dönemi sürüyor (2026-11-30; backend `complimentaryUntilUtc` yalnız dönem sürerken dolu).
  */
 export function isComplimentarySubscription(summary: SubscriptionSummaryVm): boolean {
     return !!summary.complimentaryUntilUtc && !summary.isReadOnly;
+}
+
+/**
+ * Ücretsiz dönemde henüz ödeme yok (2026-11-29): üst pakete geçiş ödemesiz; mevcut paket için isterse aylık ya da yıllık öder,
+ * ödenen dönem ücretsiz dönem bitince başlar (backend `paidPeriodStartsAtUtc` ödemeden sonra dolar).
+ */
+export function canPayDuringComplimentary(summary: SubscriptionSummaryVm): boolean {
+    return isComplimentarySubscription(summary) && !summary.paidPeriodStartsAtUtc;
 }
 
 /** Aktif ücretli abonelik — upgrade/downgrade akışı korunur. */

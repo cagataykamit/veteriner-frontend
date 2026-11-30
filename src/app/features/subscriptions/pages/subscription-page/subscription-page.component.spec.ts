@@ -284,10 +284,11 @@ describe('SubscriptionPageComponent', () => {
             expect(t).toContain('Üst pakete geçiş hemen uygulanır; alt pakete geçiş deneme süreniz bittiğinde geçerli olur.');
         });
 
-        it('kurucu klinik: fiyat kilidi ve ücretsiz dönem yazılır; yükseltme ödemesiz, yıllık seçimi yok (2026-11-30)', () => {
+        it('kurucu klinik: fiyat kilidi, ücretsiz dönem ve ödemenin başlayacağı gün yazılır; yükseltme ödemesiz, isterse şimdi öder (2026-11-29)', () => {
             service.getSubscriptionSummary.mockReturnValue(
                 of(summary({ status: 'active', planCode: 'basic', complimentaryUntilUtc: '2027-03-15T09:00:00Z', priceLockedUntilUtc: '2028-12-01T09:00:00Z' }))
             );
+            service.startCheckout.mockReturnValue(of(session({ currentPlanCode: 'basic', targetPlanCode: 'basic' })));
             render();
             const t = text().replace(/\s+/g, ' ');
 
@@ -296,11 +297,44 @@ describe('SubscriptionPageComponent', () => {
 
             expect(freePeriod.querySelector('.text-muted-color')?.textContent?.trim()).toBe('Ücretsiz dönem');
             expect(freePeriod.querySelector('.font-medium')?.textContent?.trim()).toBe('15.03.2027 tarihine kadar');
+            expect(el().querySelector('[data-testid="founder-payment-start"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+                'Ödemeniz ücretsiz döneminiz bittikten sonra başlar: 15.03.2027'
+            );
             expect(t).not.toContain('Ödeme dönemi');
-            expect(t).toContain('Ücretsiz döneminizde paket yükseltmesi ödemesizdir');
+            expect(t).toContain('Ücretsiz döneminizde üst pakete geçiş ödemesizdir. Dilerseniz şimdi aylık ya da yıllık ödeyebilirsiniz');
             expect(buttonLabels()).toContain('Bu pakete geç');
             expect(buttonLabels()).not.toContain('Hemen yükselt');
-            expect(el().querySelector('p-selectbutton')).toBeNull();
+            // Aylık ya da yıllık seçilir.
+            expect(el().querySelector('p-selectbutton')).not.toBeNull();
+
+            chooseYearly();
+            click('Şimdi öde');
+
+            expect(service.startCheckout).toHaveBeenCalledWith('basic', 'Yearly');
+        });
+
+        it('kurucu klinik ücretsiz dönemde ödedikten sonra: ödeme dönemi görünür, Şimdi öde yok, yükseltme ödemeli', () => {
+            service.getSubscriptionSummary.mockReturnValue(
+                of(
+                    summary({
+                        status: 'active',
+                        planCode: 'basic',
+                        billingPeriod: 'Yearly',
+                        complimentaryUntilUtc: '2027-03-15T09:00:00Z',
+                        priceLockedUntilUtc: '2028-12-01T09:00:00Z',
+                        paidPeriodStartsAtUtc: '2027-03-15T09:00:00Z',
+                        currentPeriodStartUtc: '2027-03-15T09:00:00Z',
+                        currentPeriodEndUtc: '2028-03-15T09:00:00Z'
+                    })
+                )
+            );
+            render();
+            const t = text().replace(/\s+/g, ' ');
+
+            expect(t).toContain('Ödeme dönemi');
+            expect(el().querySelector('[data-testid="founder-payment-start"]')?.textContent).toContain('15.03.2027');
+            expect(buttonLabels()).not.toContain('Şimdi öde');
+            expect(buttonLabels()).toContain('Hemen yükselt');
         });
 
         it('fiyat kilidi yoksa kurucu klinik satırı çizilmez', () => {

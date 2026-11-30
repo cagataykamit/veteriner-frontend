@@ -232,7 +232,8 @@ export function mapSubscriptionSummaryDtoToVm(dto: SubscriptionSummaryDto): Subs
         availablePlans: plans,
         billingPeriod: parseBillingPeriod(dto.billingPeriod),
         complimentaryUntilUtc: trimOrNull(dto.complimentaryUntilUtc),
-        priceLockedUntilUtc: trimOrNull(dto.priceLockedUntilUtc)
+        priceLockedUntilUtc: trimOrNull(dto.priceLockedUntilUtc),
+        paidPeriodStartsAtUtc: trimOrNull(dto.paidPeriodStartsAtUtc)
     };
 }
 
