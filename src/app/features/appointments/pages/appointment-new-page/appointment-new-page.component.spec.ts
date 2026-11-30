@@ -87,11 +87,30 @@ describe('AppointmentNewPageComponent — varsayılanlar (H1)', () => {
 
             cmp.form.controls.veterinarianUserId.setValue('v2');
             expect(cmp.form.controls.scheduledTime.value).toBe('11:30');
+            // Kayma haber verilir (süreç denetimi 4); kullanıcı saati değiştirince not düşer.
+            expect(cmp.slotMovedNotice()).toBe('11:00 seçilen hekim ya da neden için dolu; saat 11:30 olarak değiştirildi.');
 
             cmp.pickSlot({ date: '2026-11-17', time: '14:00' });
             cmp.form.controls.veterinarianUserId.setValue('v1');
             expect(cmp.form.getRawValue()).toEqual(expect.objectContaining({ scheduledDate: '2026-11-17', scheduledTime: '14:00' }));
             expect(cmp.form.dirty).toBe(true);
+            expect(cmp.slotMovedNotice()).toBeNull();
+        });
+
+        it('geçmiş saate kayıt önce onay ister; "Yine de kaydet" ile devam eder (süreç denetimi 6)', () => {
+            const cmp = create([0, 1, 2, 3, 4, 5, 6].map((d) => day(d)));
+            const submitSpy = vi.spyOn(cmp, 'onSubmit');
+
+            cmp.pickSlot({ date: '2026-11-16', time: '09:00' });
+            cmp.form.patchValue({ clientId: 'c1', petId: 'p1' });
+            cmp.onSubmit();
+
+            expect(cmp.pastConfirmPending()).toBe(true);
+
+            cmp.confirmPastAndSubmit();
+
+            expect(cmp.pastConfirmPending()).toBe(false);
+            expect(submitSpy).toHaveBeenCalledTimes(2);
         });
 
         it('gün şeridi günü ve o günün ilk boş saatini seçer', () => {

@@ -32,6 +32,7 @@ import {
     appointmentLatestDateYmd,
     filterAllowedIstanbulTimeOptions,
     isIstanbulDateTimeTooFarInFuture,
+    isIstanbulDateTimeInPast,
     isIstanbulDateTimeTooFarInPast,
     istanbulTodayYmd
 } from '@/app/features/appointments/utils/appointment-schedule-validation.utils';
@@ -119,6 +120,9 @@ interface AppointmentSlot {
                         @if (clinicSlotIntervalMinutes(); as startIntervalMinutes) {
                             <small class="block text-muted-color mt-1">Bu klinikte randevular {{ startIntervalMinutes }} dakikalık aralıklarla başlatılır.</small>
                         }
+                        @if (slotMovedNotice(); as moved) {
+                            <small class="block text-amber-700 dark:text-amber-300 mt-1" role="status" data-testid="appointment-slot-moved"><i class="pi pi-info-circle mr-1" aria-hidden="true"></i>{{ moved }}</small>
+                        }
                     </div>
                     @if (availability() !== null) {
                         <app-appointment-slot-picker
@@ -156,6 +160,16 @@ interface AppointmentSlot {
 
                 @if (submitError()) {
                     <p #submitErrorEl class="text-danger mt-4 mb-0" role="alert" data-testid="appointment-submit-error">{{ submitError() }}</p>
+                }
+                <!-- Geçmiş saate randevu (süreç denetimi 6): geriye dönük kayıt serbest ama açık onayla. -->
+                @if (pastConfirmPending()) {
+                    <div class="mt-4 rounded-border border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200" role="alert" data-testid="appointment-past-confirm">
+                        <p class="m-0">Seçilen saat geçmişte. Randevu geriye dönük kayıt olarak kaydedilsin mi?</p>
+                        <div class="flex flex-wrap gap-2 mt-2">
+                            <button pButton type="button" size="small" (click)="confirmPastAndSubmit()" data-testid="appointment-past-confirm-yes">Yine de kaydet</button>
+                            <button pButton type="button" size="small" severity="secondary" [text]="true" (click)="pastConfirmPending.set(false)">Saati değiştir</button>
+                        </div>
+                    </div>
                 }
 
                 <div class="flex flex-wrap gap-2 mt-4">
@@ -217,6 +231,11 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
     readonly slotDays = computed(() => toSlotPickerDays(this.availability() ?? [], this.selectedVetId()));
     /** Önden seçilen gün/saat; kullanıcı değiştirmediyse hekim ya da neden değişince ilk boş saate kaydırılır. */
     private autoSlot: SlotPick | null = null;
+    /** Önden seçilen saat dolu çıkıp kaydırıldıysa kullanıcıya not. */
+    readonly slotMovedNotice = signal<string | null>(null);
+    /** Geçmiş saate kayıt onayı bekleniyor. */
+    readonly pastConfirmPending = signal(false);
+    private pastConfirmed = false;
 
     readonly typeOptions = [...APPOINTMENT_TYPE_WRITE_OPTIONS];
     readonly notesMaxLength = APPOINTMENT_NOTES_MAX_LENGTH;
@@ -252,8 +271,16 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
 
         this.form.controls.clientId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => clearApiError('clientId'));
         this.form.controls.petId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => clearApiError('petId'));
-        this.form.controls.scheduledDate.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => clearApiError('scheduledAtLocal'));
-        this.form.controls.scheduledTime.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => clearApiError('scheduledAtLocal'));
+        // Tarih/saat değişince kayma notu ve geçmiş saat onayı düşer (yeni saat yeniden onaylanır).
+        const onScheduleChanged = () => {
+            clearApiError('scheduledAtLocal');
+            this.slotMovedNotice.set(null);
+            this.pastConfirmed = false;
+            this.pastConfirmPending.set(false);
+        };
+
+        this.form.controls.scheduledDate.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(onScheduleChanged);
+        this.form.controls.scheduledTime.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(onScheduleChanged);
         this.form.controls.appointmentType.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => clearApiError('appointmentType'));
         this.form.controls.durationMinutes.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => clearApiError('durationMinutes'));
         this.form.controls.notes.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => clearApiError('notes'));
@@ -356,6 +383,12 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
         if (isIstanbulDateTimeTooFarInPast(v.scheduledDate, v.scheduledTime)) {
             this.form.markAllAsTouched();
             this.submitError.set(APPOINTMENT_TOO_FAR_PAST_MESSAGE);
+
+            return;
+        }
+
+        if (!this.pastConfirmed && isIstanbulDateTimeInPast(v.scheduledDate, v.scheduledTime)) {
+            this.pastConfirmPending.set(true);
 
             return;
         }
@@ -604,7 +637,17 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
         return day ? { date: day.date, time: day.times[0] } : null;
     }
 
-    /** Önden seçilen saat kullanıcı dokunmadan duruyorsa ve artık boş değilse (hekim ya da neden değişti) ilk boş saate geçilir. */
+    /** Geçmiş saat uyarısında "Yine de kaydet". */
+    confirmPastAndSubmit(): void {
+        this.pastConfirmed = true;
+        this.pastConfirmPending.set(false);
+        this.onSubmit();
+    }
+
+    /**
+     * Önden seçilen saat kullanıcı dokunmadan duruyorsa ve artık boş değilse (hekim ya da neden değişti) ilk boş saate geçilir;
+     * kayma kullanıcıya not olarak yazılır (süreç denetimi 4: saat haber vermeden kaymaz).
+     */
     private followAutoSlot(): void {
         const auto = this.autoSlot;
         const v = this.form.getRawValue();
@@ -622,6 +665,9 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
         if (next) {
             this.selectSlot(next);
             this.autoSlot = next;
+            const day = next.date === auto.date ? '' : `${next.date.split('-').reverse().join('.')} `;
+
+            this.slotMovedNotice.set(`${auto.time} seçilen hekim ya da neden için dolu; saat ${day}${next.time} olarak değiştirildi.`);
         }
     }
 

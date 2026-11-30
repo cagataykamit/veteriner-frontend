@@ -34,6 +34,13 @@ export function appointmentLatestDateYmd(): string {
     return latest.toISOString().slice(0, 10);
 }
 
+/** Seçilen İstanbul tarih+saati şimdiden önce mi (geriye dönük kayıt; panel açık onay ister, süreç denetimi 6)? */
+export function isIstanbulDateTimeInPast(dateYmd: string, timeHm: string, nowMs: number = Date.now()): boolean {
+    const utc = fromIstanbulDateAndTimeToUtcIso(dateYmd.trim(), timeHm.trim());
+
+    return !!utc && new Date(utc).getTime() < nowMs;
+}
+
 /** Seçilen İstanbul tarih+saati backend penceresinin (şimdi − 7 gün) dışında mı? Bugünün geçmiş saatleri geçerlidir. */
 export function isIstanbulDateTimeTooFarInPast(dateYmd: string, timeHm: string, nowMs: number = Date.now()): boolean {
     const utc = fromIstanbulDateAndTimeToUtcIso(dateYmd.trim(), timeHm.trim());
