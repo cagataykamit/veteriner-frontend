@@ -42,18 +42,34 @@ export const PUBLIC_SCREENSHOT_CROPS = {
     hastaDar: { shot: 'hastaKarti', x: 280, y: 392, w: 372, h: 200 },
     stokDar: { shot: 'stok', x: 296, y: 322, w: 440, h: 270 },
     gunSonuDar: { shot: 'gunSonu', x: 280, y: 84, w: 520, h: 240 },
-    defterDar: { shot: 'kayitDefteri', x: 296, y: 526, w: 520, h: 240 }
+    defterDar: { shot: 'kayitDefteri', x: 296, y: 526, w: 520, h: 240 },
+    labIcerik: { shot: 'labSonucu', x: 250, y: 56, w: 1176, h: 770 },
+    goruntulemeIcerik: { shot: 'goruntuleme', x: 250, y: 56, w: 1176, h: 770 },
+    yatisIcerik: { shot: 'yatis', x: 250, y: 62, w: 1176, h: 820 },
+    dozPencere: { shot: 'dozHesaplayici', x: 453, y: 251, w: 520, h: 397 },
+    hesabiKapatPanel: { shot: 'hesabiKapat', x: 921, y: 140, w: 504, h: 392 },
+    performansKartlar: { shot: 'isletmePerformansi', x: 262, y: 318, w: 1140, h: 280 },
+    hbsIcerik: { shot: 'hbsTakip', x: 250, y: 62, w: 1176, h: 838 },
+    hbsDar: { shot: 'hbsTakip', x: 296, y: 588, w: 560, h: 280 },
+    hbsVerisiPencere: { shot: 'hbsVerisi', x: 353, y: 45, w: 720, h: 352 }
 } as const satisfies Record<string, PublicScreenshotCrop>;
 
 export type PublicScreenshotCropKey = keyof typeof PUBLIC_SCREENSHOT_CROPS;
+
+export interface PublicFeatureVisualDetail {
+    readonly crop: PublicScreenshotCropKey;
+    readonly label: string;
+}
 
 export interface PublicFeatureVisual {
     /** Bölümün büyük görüntüsü: panel menüsü kırpılmış sayfa alanı. */
     readonly main: PublicScreenshotCropKey;
     /** Telefonda büyük görüntünün yerine geçen dar parça (aynı ekran görüntüsünden). */
     readonly phone: PublicScreenshotCropKey;
-    /** Yakın çekimler; altyazı bölümün mevcut başlık ya da madde metninden. */
-    readonly details: readonly { readonly crop: PublicScreenshotCropKey; readonly label: string }[];
+    /** Yakın çekimler; altyazı bölümün mevcut başlık ya da madde metninden. Ana sayfa gün akışı hepsini gösterir. */
+    readonly details: readonly PublicFeatureVisualDetail[];
+    /** Yalnız Özellikler bölümünün köşesindeki yakın çekim (başka ekrandan olabilir); yoksa ilk yakın çekim kullanılır. */
+    readonly sticker?: PublicFeatureVisualDetail;
 }
 
 const DAY_CLOSE_VISUAL: PublicFeatureVisual = {
@@ -81,7 +97,8 @@ export const PUBLIC_FEATURE_VISUALS: Readonly<Record<string, PublicFeatureVisual
         details: [
             { crop: 'muayeneVital', label: 'Şikâyet, bulgular, vital değerler, tanı ve plan bölümleri' },
             { crop: 'kesinlestirmeKontrol', label: 'Kesinleştirince kayıt kilitlenir' }
-        ]
+        ],
+        sticker: { crop: 'dozPencere', label: 'Doz hesaplayıcı: sonuç plana eklenir' }
     },
     'hasta-karti': {
         main: 'hastaIcerik',
@@ -97,14 +114,15 @@ export const PUBLIC_FEATURE_VISUALS: Readonly<Record<string, PublicFeatureVisual
         details: [
             { crop: 'musteriOzet', label: 'Kalan bakiye ve müşteri borcu her zaman görünür' },
             { crop: 'musteriYapilacak', label: 'Ödeme al: nakit ya da kart kaydı, kısmi ödeme, bakiye' }
-        ]
+        ],
+        sticker: { crop: 'hesabiKapatPanel', label: 'Hesabı kapat: açık ücretler ve tahsilat tek panelde' }
     },
     stok: {
         main: 'stokIcerik',
         phone: 'stokDar',
         details: [{ crop: 'stokTablo', label: 'Düşük ve süresi geçmiş stok uyarısı' }]
     },
-    raporlar: DAY_CLOSE_VISUAL,
+    raporlar: { ...DAY_CLOSE_VISUAL, sticker: { crop: 'performansKartlar', label: 'İşletme performansı: ciro, tahsilat ve iş hacmi' } },
     'gun-sonu': DAY_CLOSE_VISUAL
 };
 
