@@ -29,6 +29,7 @@ import type {
     CorrectVisitRequest,
     CreateVisitRequest,
     OpenItemVisitKind,
+    OpenItemVisitsQuery,
     OpenItemVisitsVm,
     TodayQuery,
     TodayVm,
@@ -56,9 +57,33 @@ export class VisitsService {
     }
 
     /** Aktif kliniğin "Ücret yok" ya da "Önceki günden açık geliş" ziyaretleri (Bugün özetiyle aynı kural). */
-    getOpenItemVisits(kind: OpenItemVisitKind): Observable<OpenItemVisitsVm> {
+    /**
+     * Açık iş listesi (`OPEN_ITEMS_API_CONTRACT.md` §10). Sayfalı; `Uncharged` için `fromDate`/`toDate` (yyyy-MM-dd, İstanbul) son 30 gün
+     * penceresinin yerine geçer (yalnız `toDate` → başlangıç sınırsız). İkisi de boşsa Bugün sayacıyla aynı pencere.
+     */
+    getOpenItemVisits(kind: OpenItemVisitKind, options: OpenItemVisitsQuery = {}): Observable<OpenItemVisitsVm> {
         const clinicId = this.auth.getClinicId()?.trim();
-        const params = clinicId ? new HttpParams().set('clinicId', clinicId) : undefined;
+        let params = new HttpParams();
+
+        if (clinicId) {
+            params = params.set('clinicId', clinicId);
+        }
+
+        if (options.fromDate) {
+            params = params.set('fromDate', options.fromDate);
+        }
+
+        if (options.toDate) {
+            params = params.set('toDate', options.toDate);
+        }
+
+        if (options.page) {
+            params = params.set('page', String(options.page));
+        }
+
+        if (options.pageSize) {
+            params = params.set('pageSize', String(options.pageSize));
+        }
 
         return this.api.get<OpenItemVisitsDto>(ApiEndpoints.visits.openItems(kind === 'Uncharged' ? 'uncharged' : 'incomplete'), params).pipe(
             map(mapOpenItemVisitsDtoToVm),

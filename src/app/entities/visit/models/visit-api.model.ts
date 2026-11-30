@@ -129,6 +129,8 @@ export interface OpenItemVisitsDto {
     kind: 'Uncharged' | 'Incomplete';
     totalCount: number;
     items?: OpenItemVisitDto[] | null;
+    page?: number;
+    pageSize?: number;
 }
 
 export interface TodayDto {

@@ -135,9 +135,19 @@ export interface OpenItemVisitVm {
 
 export interface OpenItemVisitsVm {
     kind: OpenItemVisitKind;
-    /** Özetteki sayı; `items` en çok 200 satırdır. */
+    /** Tarih filtresi yoksa özetteki sayı; filtreliyse filtredeki tüm gelişler. `items` yalnız istenen sayfadır. */
     totalCount: number;
     items: OpenItemVisitVm[];
+    page: number;
+    pageSize: number;
+}
+
+/** Açık iş listesi isteği; tarihler yalnız `Uncharged` için (yyyy-MM-dd, İstanbul günü, dahil). */
+export interface OpenItemVisitsQuery {
+    fromDate?: string;
+    toDate?: string;
+    page?: number;
+    pageSize?: number;
 }
 
 export interface TodayVm {
