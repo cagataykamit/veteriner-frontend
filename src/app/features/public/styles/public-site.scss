@@ -973,6 +973,12 @@ $ps: '.public-page.public-site';
     color: var(--tone-ink);
 }
 
+/* Sekmeli vitrinde telefon ekranı (Özellikler "Sonuçtan taburcuya"): dar çerçeve, ortada */
+.public-site .ps-records-phone {
+    width: min(100%, 360px);
+    margin-inline: auto;
+}
+
 .public-site .ps-zooms {
     display: grid;
     gap: 1.25rem;

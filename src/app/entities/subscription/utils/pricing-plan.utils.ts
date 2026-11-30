@@ -135,7 +135,9 @@ export type PricingFeatureKey =
     | 'clinicsOverview'
     | 'externalApi'
     | 'freeMigrationSupport'
-    | 'dataExport';
+    | 'dataExport'
+    | 'ownerPortal'
+    | 'hbsLists';
 
 export interface PricingFeatureRowDef {
     readonly group: string;
@@ -181,7 +183,7 @@ export const PRICING_FEATURE_ROWS: readonly PricingFeatureRowDef[] = [
         detail: 'Muayene, reçete, aşı, ilaç, narkotik ve psikotropik; yazdırma ve dışa aktarma',
         plans: ALL
     },
-    { group: 'Kayıt ve KVKK', label: 'HBS takip listeleri', detail: "HBS'e girilmemiş reçete ve aşılar; giriş klinikçe yapılır", plans: ALL },
+    { group: 'Kayıt ve KVKK', label: 'HBS takip listeleri', detail: "HBS'e girilmemiş reçete ve aşılar; giriş klinikçe yapılır", key: 'hbsLists', plans: ALL },
     { group: 'Kayıt ve KVKK', label: 'Aydınlatma metni ve açık rıza formu', detail: 'Klinik başına, yazdırılabilir; rıza kaydı ve metin sürümü', plans: ALL },
     { group: 'Kayıt ve KVKK', label: 'Müşteri veri kopyası', plans: ALL },
     { group: 'Kayıt ve KVKK', label: 'Tüm verinizi dışa aktarma', detail: 'Kurumun tüm kayıtları tek ZIP paketinde, her tablo ayrı CSV', key: 'dataExport', plans: ALL },
@@ -219,7 +221,7 @@ export const PRICING_FEATURE_ROWS: readonly PricingFeatureRowDef[] = [
         key: 'automatedReminders',
         plans: PRO_AND_UP
     },
-    { group: 'Hasta sahibi', label: 'Hasta sahibi portalı', detail: 'Aşı, randevu, bakiye, veri talebi; telefonda ana ekrana eklenebilir', plans: ALL },
+    { group: 'Hasta sahibi', label: 'Hasta sahibi portalı', detail: 'Aşı, randevu, bakiye, veri talebi; telefonda ana ekrana eklenebilir', key: 'ownerPortal', plans: ALL },
     { group: 'Hasta sahibi', label: 'Portaldan randevu talebi', detail: 'Kendi hayvanını seçerek', plans: ALL },
     { group: 'Yönetim', label: 'Raporlar', detail: 'Randevu, muayene, aşı, ödeme, borç ve işletme performansı', plans: ALL },
     { group: 'Yönetim', label: 'Gelişmiş raporlar', detail: 'Hekim, hizmet ve tür kırılımları; önceki dönemle', key: 'advancedReports', plans: PRO_AND_UP },
@@ -247,7 +249,7 @@ export const PRICING_FEATURE_ROWS: readonly PricingFeatureRowDef[] = [
 export const PRICING_AI_CREDITS_ROW = {
     group: 'Yapay zekâ',
     label: 'Yapay zekâ kredisi (aylık)',
-    detail: 'Talep üzerine açılır; öneriler taslaktır, hekim onaylar'
+    detail: 'Klinik yöneticisi açar; öneriler taslaktır, hekim onaylar'
 } as const;
 
 const formatCount = (value: number): string => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(value);
