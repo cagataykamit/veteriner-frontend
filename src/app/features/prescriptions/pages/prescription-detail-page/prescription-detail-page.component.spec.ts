@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { BehaviorSubject, of } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
@@ -11,7 +12,7 @@ import { RecordHistoryService } from '@/app/entities/record-history/services/rec
 import { PrescriptionDetailPageComponent } from './prescription-detail-page.component';
 
 describe('PrescriptionDetailPageComponent — rota kimliği değişimi', () => {
-    it('aynı bileşende başka reçeteye geçince yeni kaydı yükler; eski kaydın onay mesajı kalmaz', () => {
+    it('aynı bileşende başka reçeteye geçince yeni kaydı yükler; onay toast ı yalnız kayıttan dönülen reçetede gösterilir', async () => {
         const paramMap = new BehaviorSubject(convertToParamMap({ id: 'rx1' }));
         const route = { paramMap, snapshot: { queryParamMap: convertToParamMap({ saved: '1' }) } };
         const getPrescriptionById = vi.fn((id: string) => of({ id } as PrescriptionDetailVm));
@@ -29,16 +30,20 @@ describe('PrescriptionDetailPageComponent — rota kimliği değişimi', () => {
         TestBed.overrideTemplate(PrescriptionDetailPageComponent, '');
         const fixture = TestBed.createComponent(PrescriptionDetailPageComponent);
         const page = fixture.componentInstance;
+        const toastAdd = vi.spyOn(fixture.debugElement.injector.get(MessageService), 'add').mockReturnValue(undefined);
 
         fixture.detectChanges();
-        expect(page.showSavedBanner()).toBe(true);
+        await Promise.resolve();
+        expect(toastAdd).toHaveBeenCalledTimes(1);
+        expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', detail: 'Reçete kaydedildi.' }));
 
         route.snapshot = { queryParamMap: convertToParamMap({}) };
         paramMap.next(convertToParamMap({ id: 'rx2' }));
+        await Promise.resolve();
 
         expect(getPrescriptionById).toHaveBeenLastCalledWith('rx2');
         expect(page.row()?.id).toBe('rx2');
-        expect(page.showSavedBanner()).toBe(false);
+        expect(toastAdd).toHaveBeenCalledTimes(1);
     });
 });
 

@@ -1,6 +1,8 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ToastModule } from 'primeng/toast';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { IMAGING_CANCEL_CLAIM, IMAGING_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { ImagingCancelDialogComponent } from '@/app/features/imaging/components/imaging-cancel-dialog.component';
@@ -22,6 +24,7 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { RecordHistoryButtonComponent } from '@/app/entities/record-history/components/record-history-button.component';
+import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
 const SAVED_MESSAGES: Record<string, string> = { created: 'Görüntüleme kaydedildi.' };
 
@@ -47,13 +50,13 @@ const SAVED_MESSAGES: Record<string, string> = { created: 'Görüntüleme kayded
         StoredFileUploadComponent,
         ImagingCancelDialogComponent,
         RecordHistoryButtonComponent,
-        TrDateTimePipe
+        TrDateTimePipe,
+        ToastModule
     ],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (savedMessage(); as message) {
-            <p class="mb-4 m-0 text-sm font-medium" role="status">{{ message }}</p>
-        }
+        <p-toast position="top-right" />
 
         @if (loading()) {
             <app-loading-state message="Kayıt yükleniyor…" />
@@ -138,6 +141,8 @@ const SAVED_MESSAGES: Record<string, string> = { created: 'Görüntüleme kayded
 })
 export class ImagingDetailPageComponent implements OnInit {
     private readonly route = inject(ActivatedRoute);
+    private readonly router = inject(Router);
+    private readonly messages = inject(MessageService);
     private readonly imagingService = inject(ImagingRecordsService);
     private readonly auth = inject(AuthService);
     readonly ro = inject(TenantReadOnlyContextService);
@@ -152,7 +157,6 @@ export class ImagingDetailPageComponent implements OnInit {
     readonly loading = this.loader.loading;
     readonly error = this.loader.error;
     readonly row = this.loader.value;
-    readonly savedMessage = signal<string | null>(null);
     readonly cancelVisible = signal(false);
 
     readonly canCancel = this.auth.hasOperationClaim(IMAGING_CANCEL_CLAIM);
@@ -183,9 +187,14 @@ export class ImagingDetailPageComponent implements OnInit {
         this.row.update((r) => (r ? { ...r, files: [...r.files, file] } : r));
     }
 
-    /** Aynı bileşende başka kayda geçişte önceki kaydın iptal diyaloğu ve onay mesajı kalmaz. */
+    /** Aynı bileşende başka kayda geçişte önceki kaydın iptal diyaloğu kalmaz; kayıttan dönülmüşse onay toast'ı gösterilir. */
     private resetForRoute(id: string | null): void {
-        this.savedMessage.set(id ? (SAVED_MESSAGES[this.route.snapshot.queryParamMap.get('saved') ?? ''] ?? null) : null);
+        const savedMessage = id ? SAVED_MESSAGES[this.route.snapshot.queryParamMap.get('saved') ?? ''] : undefined;
+
+        if (savedMessage) {
+            addTracedToastOnOpen(this.messages, 'ImagingDetailPage', this.router.url, { severity: 'success', summary: 'Tamam', detail: savedMessage });
+        }
+
         this.cancelVisible.set(false);
     }
 }

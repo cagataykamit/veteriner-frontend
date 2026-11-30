@@ -2,8 +2,10 @@ import { ADMINISTRATION_LATE_ENTRY_LABEL } from '@/app/entities/administration/u
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ToastModule } from 'primeng/toast';
 import type { LabResultDetailVm } from '@/app/entities/lab-result/models/lab-result-vm.model';
 import { LabResultsService } from '@/app/entities/lab-result/services/lab-results.service';
 import { LabResultStatusBadgesComponent } from '@/app/features/lab-results/components/lab-result-status-badges.component';
@@ -27,8 +29,9 @@ import { StoredFilesService } from '@/app/shared/files/stored-files.service';
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { LabResultLinesTableComponent } from '@/app/entities/lab-result/components/lab-result-lines-table.component';
+import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
-/** Düzenleme/oluşturma sonrası dönülen sayfada gösterilen kısa onay (query `saved`). */
+/** Düzenleme/oluşturma sonrası dönülen sayfada toast ile gösterilen kısa onay (query `saved`). */
 const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', created: 'Kayıt oluşturuldu.' };
 
 @Component({
@@ -51,13 +54,13 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
         StoredFileUploadComponent,
         AppStatusTagComponent,
         TrDateTimePipe,
-        LabResultLinesTableComponent
+        LabResultLinesTableComponent,
+        ToastModule
     ],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (savedMessage(); as message) {
-            <p class="mb-4 m-0 text-sm font-medium">{{ message }}</p>
-        }
+        <p-toast position="top-right" />
 
         @if (loading()) {
             <app-loading-state message="Kayıt yükleniyor…" />
@@ -190,6 +193,8 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
 })
 export class LabResultDetailPageComponent implements OnInit {
     private readonly route = inject(ActivatedRoute);
+    private readonly router = inject(Router);
+    private readonly messages = inject(MessageService);
     private readonly labResultsService = inject(LabResultsService);
     private readonly auth = inject(AuthService);
     readonly ro = inject(TenantReadOnlyContextService);
@@ -205,7 +210,6 @@ export class LabResultDetailPageComponent implements OnInit {
     readonly loading = this.loader.loading;
     readonly error = this.loader.error;
     readonly row = this.loader.value;
-    readonly savedMessage = signal<string | null>(null);
     protected readonly lateEntryLabel = ADMINISTRATION_LATE_ENTRY_LABEL;
     readonly cancelVisible = signal(false);
     readonly canUpdateLabResult = this.auth.hasOperationClaim(LAB_RESULTS_UPDATE_CLAIM);
@@ -233,9 +237,14 @@ export class LabResultDetailPageComponent implements OnInit {
         this.files.update((list) => [...list, file]);
     }
 
-    /** Aynı bileşende başka kayda geçişte önceki kaydın dosyaları, iptal diyaloğu ve onay mesajı kalmaz. */
+    /** Aynı bileşende başka kayda geçişte önceki kaydın dosyaları ve iptal diyaloğu kalmaz; kayıttan dönülmüşse onay toast'ı gösterilir. */
     private resetForRoute(id: string | null): void {
-        this.savedMessage.set(id ? (SAVED_MESSAGES[this.route.snapshot.queryParamMap.get('saved') ?? ''] ?? null) : null);
+        const savedMessage = id ? SAVED_MESSAGES[this.route.snapshot.queryParamMap.get('saved') ?? ''] : undefined;
+
+        if (savedMessage) {
+            addTracedToastOnOpen(this.messages, 'LabResultDetailPage', this.router.url, { severity: 'success', summary: 'Tamam', detail: savedMessage });
+        }
+
         this.cancelVisible.set(false);
         this.files.set([]);
         this.filesError.set(null);

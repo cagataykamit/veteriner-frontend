@@ -3,6 +3,7 @@ import { Component, inject, OnInit, signal, viewChild, ChangeDetectionStrategy }
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ToastModule } from 'primeng/toast';
 import { ProductClinicStocksComponent } from '@/app/features/inventory/components/product-clinic-stocks/product-clinic-stocks.component';
 import { ProductStockOperationDialogComponent } from '@/app/features/inventory/components/product-stock-operation-dialog/product-stock-operation-dialog.component';
 import type { ProductDetailVm } from '@/app/entities/inventory/models/product-vm.model';
@@ -22,8 +23,9 @@ import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-hea
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { joinPresent } from '@/app/shared/utils/labels.utils';
+import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
 interface ProductInfoField {
     readonly label: string;
@@ -49,14 +51,13 @@ interface ProductInfoField {
         AppStatusTagComponent,
         ProductClinicStocksComponent,
         ProductStockOperationDialogComponent,
-        ProductDrugGuideLinkComponent
+        ProductDrugGuideLinkComponent,
+        ToastModule
     ],
-    providers: [ConfirmationService],
+    providers: [ConfirmationService, MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (showSavedBanner()) {
-            <p class="mb-4 m-0 text-sm font-medium" role="status">Ürün kaydedildi.</p>
-        }
+        <p-toast position="top-right" />
         @if (loading()) {
             <app-loading-state message="Ürün yükleniyor…" />
         } @else if (error()) {
@@ -188,11 +189,10 @@ export class ProductDetailPageComponent implements OnInit {
 
     private readonly productService = inject(ProductService);
     private readonly confirmationService = inject(ConfirmationService);
+    private readonly messages = inject(MessageService);
     private readonly auth = inject(AuthService);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
-    /** Oluşturma ve düzenleme sonrası kısa onay (query `saved=1`, H13). */
-    readonly showSavedBanner = signal(false);
     readonly ro = inject(TenantReadOnlyContextService);
 
     readonly canUpdateProduct = this.auth.hasOperationClaim(PRODUCTS_UPDATE_CLAIM);
@@ -311,8 +311,13 @@ export class ProductDetailPageComponent implements OnInit {
     }
 
     ngOnInit(): void {
+        // Oluşturma ve düzenleme sonrası kısa onay (query `saved=1`, H13).
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
-            this.showSavedBanner.set(true);
+            addTracedToastOnOpen(this.messages, 'ProductDetailPage', this.router.url, {
+                severity: 'success',
+                summary: 'Tamam',
+                detail: 'Ürün kaydedildi.'
+            });
             void this.router.navigate([], { relativeTo: this.route, queryParams: { saved: null }, queryParamsHandling: 'merge', replaceUrl: true });
         }
 

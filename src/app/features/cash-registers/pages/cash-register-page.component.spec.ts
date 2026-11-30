@@ -3,6 +3,7 @@ import { HttpParams } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api.client';
 import { AuthService } from '@/app/core/auth/auth.service';
@@ -113,11 +114,12 @@ describe('CashRegisterPageComponent (Para › Kasa, S-05)', () => {
         expect(document.querySelector('[data-testid="cash-movement-forms"]')).not.toBeNull();
 
         const before = api.get.mock.calls.length;
+        const toastAdd = vi.spyOn(f.debugElement.injector.get(MessageService), 'add').mockReturnValue(undefined);
 
         f.componentInstance.onSaved('Para girişi kaydedildi.');
         f.detectChanges();
         expect(f.componentInstance.form()).toBeNull();
-        expect(byId(f, 'cash-saved')?.textContent).toContain('Para girişi kaydedildi.');
+        expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', detail: 'Para girişi kaydedildi.' }));
         expect(api.get.mock.calls.length).toBeGreaterThan(before);
 
         (byId(f, 'cash-open-transfer') as HTMLButtonElement).click();

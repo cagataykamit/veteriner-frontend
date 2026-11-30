@@ -35,7 +35,7 @@ import { AppDetailActionBarComponent } from '@/app/shared/ui/detail-action-bar/a
 import { AppDetailIdentityCardComponent } from '@/app/shared/ui/detail-identity-card/app-detail-identity-card.component';
 import { formatMoney } from '@/app/shared/utils/money.utils';
 import { ClientOpenBalanceNoticeComponent } from '@/app/entities/client/components/client-open-balance-notice.component';
-import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
+import { addTracedToast, addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { AuthService } from '@/app/core/auth/auth.service';
 import {
@@ -593,7 +593,7 @@ export class ExaminationDetailPageComponent implements OnInit, HasUnsavedChanges
 
     ngOnInit(): void {
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
-            addTracedToast(this.messages, 'ExaminationDetailPage', this.router.url, {
+            addTracedToastOnOpen(this.messages, 'ExaminationDetailPage', this.router.url, {
                 severity: 'success',
                 summary: 'Tamam',
                 detail: 'Muayene kaydedildi.'

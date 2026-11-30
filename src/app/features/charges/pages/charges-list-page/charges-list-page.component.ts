@@ -2,9 +2,11 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { PaginatorModule } from 'primeng/paginator';
 import { TableModule } from 'primeng/table';
+import { ToastModule } from 'primeng/toast';
 import type { TableLazyLoadEvent } from 'primeng/table';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { CHARGES_CORRECT_CLAIM, CHARGES_CREATE_CLAIM, EDOCUMENTS_ISSUE_CLAIM, PAYMENTS_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
@@ -30,6 +32,7 @@ import { formatUtcIsoAsLocalTimeDisplay } from '@/app/shared/utils/date.utils';
 import { MoneyPipe } from '@/app/shared/pipes/money.pipe';
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
+import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
 @Component({
     selector: 'app-charges-list-page',
@@ -54,13 +57,13 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
         AppRowActionButtonComponent,
         AppPhoneListComponent,
         MoneyPipe,
-        TrDateTimePipe
+        TrDateTimePipe,
+        ToastModule
     ],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (showSavedBanner()) {
-            <p class="mb-4 m-0 text-sm font-medium" role="status">Ücret kaydedildi.</p>
-        }
+        <p-toast position="top-right" />
         <div class="card">
             <app-list-header class="mb-4" title="Ücretler" [count]="totalItems()">
                 <app-filter-field label="Müşteri" labelFor="chargeClientFilter" [active]="!!clientId">
@@ -204,8 +207,7 @@ export class ChargesListPageComponent implements OnInit {
     private readonly chargesService = inject(ChargesService);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
-    /** Yeni ücret sonrası kısa onay (query `saved=1`, H13). */
-    readonly showSavedBanner = signal(false);
+    private readonly messages = inject(MessageService);
     private readonly auth = inject(AuthService);
     readonly ro = inject(TenantReadOnlyContextService);
 
@@ -288,8 +290,13 @@ export class ChargesListPageComponent implements OnInit {
     ngOnInit(): void {
         this.clientId = this.route.snapshot.queryParamMap.get('clientId')?.trim() || null;
 
+        // Yeni ücret sonrası kısa onay (query `saved=1`, H13).
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
-            this.showSavedBanner.set(true);
+            addTracedToastOnOpen(this.messages, 'ChargesListPage', this.router.url, {
+                severity: 'success',
+                summary: 'Tamam',
+                detail: 'Ücret kaydedildi.'
+            });
             void this.router.navigate([], { relativeTo: this.route, queryParams: { saved: null }, queryParamsHandling: 'merge', replaceUrl: true });
         }
 

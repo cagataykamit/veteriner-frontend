@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { BehaviorSubject, of } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
@@ -9,7 +10,7 @@ import { VisitsService } from '@/app/entities/visit/services/visits.service';
 import { HospitalizationDetailPageComponent } from './hospitalization-detail-page.component';
 
 describe('HospitalizationDetailPageComponent — rota kimliği değişimi', () => {
-    it('aynı bileşende başka yatışa geçince yeni kaydı yükler; eski kaydın mesajları ve taburcu diyaloğu kalmaz, taburcu yeni kayda gider', () => {
+    it('aynı bileşende başka yatışa geçince yeni kaydı yükler; onay toast ı yalnız kayıttan dönülen yatışta, eski bant ve taburcu diyaloğu kalmaz, taburcu yeni kayda gider', async () => {
         const paramMap = new BehaviorSubject(convertToParamMap({ id: 'h1' }));
         const route = { paramMap, snapshot: { queryParamMap: convertToParamMap({ saved: 'created' }) } };
         const service = {
@@ -31,27 +32,34 @@ describe('HospitalizationDetailPageComponent — rota kimliği değişimi', () =
         TestBed.overrideTemplate(HospitalizationDetailPageComponent, '');
         const fixture = TestBed.createComponent(HospitalizationDetailPageComponent);
         const page = fixture.componentInstance;
+        const toastAdd = vi.spyOn(fixture.debugElement.injector.get(MessageService), 'add').mockReturnValue(undefined);
 
         fixture.detectChanges();
-        expect(page.savedMessage()).toBe('Kayıt oluşturuldu.');
-        page.showDischargedBanner.set(true);
+        await Promise.resolve();
+        expect(toastAdd).toHaveBeenCalledTimes(1);
+        expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', detail: 'Kayıt oluşturuldu.' }));
+        page.dischargeVisitId.set('v1');
+        page.completeVisitError.set('Geliş tamamlanamadı.');
         page.openDischargeDialog();
         // Süreç denetimi 39: taburcu tarihi şimdiyle dolu gelir.
         expect(page.dischargeForm.controls.dischargedAtLocal.value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
         route.snapshot = { queryParamMap: convertToParamMap({}) };
         paramMap.next(convertToParamMap({ id: 'h2' }));
+        await Promise.resolve();
 
         expect(service.getHospitalizationById).toHaveBeenLastCalledWith('h2');
         expect(page.row()?.id).toBe('h2');
-        expect(page.savedMessage()).toBeNull();
-        expect(page.showDischargedBanner()).toBe(false);
+        expect(toastAdd).toHaveBeenCalledTimes(1);
+        expect(page.completeVisitError()).toBeNull();
+        expect(page.dischargeVisitId()).toBeNull();
         expect(page.dischargeDialogVisible()).toBe(false);
 
         page.dischargeForm.setValue({ dischargedAtLocal: '2026-10-20T10:00', dischargeNote: '' });
         page.onDischargeSubmit();
 
         expect(service.dischargeHospitalization).toHaveBeenCalledWith('h2', expect.objectContaining({ rowVersion: 'V-h2' }));
+        expect(toastAdd).toHaveBeenLastCalledWith(expect.objectContaining({ severity: 'success', detail: 'Taburcu işlemi kaydedildi.' }));
     });
 });
 

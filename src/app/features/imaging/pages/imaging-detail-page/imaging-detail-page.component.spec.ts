@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { BehaviorSubject, of } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { IMAGING_CANCEL_CLAIM, IMAGING_CREATE_CLAIM, IMAGING_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
@@ -91,7 +92,7 @@ describe('ImagingDetailPageComponent — izin görünürlüğü ve önizleme', (
 });
 
 describe('ImagingDetailPageComponent — rota kimliği değişimi', () => {
-    it('aynı bileşende başka kayda geçince yeni kaydı yükler; eski kaydın onay mesajı kalmaz', () => {
+    it('aynı bileşende başka kayda geçince yeni kaydı yükler; onay toast ı yalnız kayıttan dönülen kayıtta gösterilir', async () => {
         const paramMap = new BehaviorSubject(convertToParamMap({ id: 'r1' }));
         const route = { paramMap, snapshot: { queryParamMap: convertToParamMap({ saved: 'created' }) } };
         const getById = vi.fn((id: string) => of({ ...vm('Active'), id, description: id === 'r1' ? 'Toraks LL' : 'Abdomen VD' }));
@@ -110,17 +111,21 @@ describe('ImagingDetailPageComponent — rota kimliği değişimi', () => {
             ]
         });
         const fixture = TestBed.createComponent(ImagingDetailPageComponent);
+        const toastAdd = vi.spyOn(fixture.debugElement.injector.get(MessageService), 'add').mockReturnValue(undefined);
 
         fixture.detectChanges();
-        expect(fixture.componentInstance.savedMessage()).toBe('Görüntüleme kaydedildi.');
+        await Promise.resolve();
+        expect(toastAdd).toHaveBeenCalledTimes(1);
+        expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', detail: 'Görüntüleme kaydedildi.' }));
 
         route.snapshot = { queryParamMap: convertToParamMap({}) };
         paramMap.next(convertToParamMap({ id: 'r2' }));
         fixture.detectChanges();
+        await Promise.resolve();
 
         expect(getById).toHaveBeenLastCalledWith('r2');
         expect(fixture.componentInstance.row()?.description).toBe('Abdomen VD');
         expect(fixture.componentInstance.ownerPath()).toBe('/api/v1/imaging-records/r2');
-        expect(fixture.componentInstance.savedMessage()).toBeNull();
+        expect(toastAdd).toHaveBeenCalledTimes(1);
     });
 });

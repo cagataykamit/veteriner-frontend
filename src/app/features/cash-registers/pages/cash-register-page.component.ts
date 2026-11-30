@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { MessageModule } from 'primeng/message';
+import { ToastModule } from 'primeng/toast';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { CASH_MOVEMENTS_CREATE_CLAIM, CASH_MOVEMENTS_VOID_CLAIM, CASH_REGISTERS_MANAGE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { CASH_REGISTER_DEFINITIONS_ROUTE, REPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
@@ -19,6 +20,7 @@ import { AppListHeaderComponent } from '@/app/shared/ui/list-header/app-list-hea
 import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-loading-state.component';
 import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 import { localDateYyyyMmDd } from '@/app/shared/utils/date.utils';
+import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
 
 /** Kasa kutusu: bugünkü kapanış bakiyesi ve bugünün neti (rapor uç noktasının kasa başına yanıtından; sunucu hesaplar). */
 interface RegisterBalance {
@@ -44,7 +46,7 @@ type FormOpen = { kind: CashFormKind; direction: CashMovementDirection } | null;
         RouterLink,
         ButtonModule,
         DialogModule,
-        MessageModule,
+        ToastModule,
         MoneyPipe,
         AppListHeaderComponent,
         AppLoadingStateComponent,
@@ -53,7 +55,9 @@ type FormOpen = { kind: CashFormKind; direction: CashMovementDirection } | null;
         CashMovementFormsComponent,
         CashReportRowsComponent
     ],
+    providers: [MessageService],
     template: `
+        <p-toast position="top-right" />
         <div class="card mb-4">
             <app-list-header class="mb-4" title="Kasa" />
 
@@ -66,9 +70,6 @@ type FormOpen = { kind: CashFormKind; direction: CashMovementDirection } | null;
                         feature="CashManagement"
                         detail="Birden fazla kasa tanımlayın, nakit tahsilatta kasayı seçin, kasaya giriş/çıkış ve kasalar arası aktarımı kaydedin, kasa bazında gün sonu ve kasa hareketleri raporu alın. Bugünkü ödeme ve gün sonu her pakette aynen çalışır."
                     />
-                }
-                @if (message(); as m) {
-                    <p-message severity="success" class="block mb-4" role="status" data-testid="cash-saved">{{ m }}</p-message>
                 }
 
                 @if (showBalances()) {
@@ -151,6 +152,8 @@ export class CashRegisterPageComponent implements OnInit {
     private readonly service = inject(CashRegistersService);
     private readonly auth = inject(AuthService);
     private readonly ro = inject(TenantReadOnlyContextService);
+    private readonly router = inject(Router);
+    private readonly messages = inject(MessageService);
 
     protected readonly reportRoute = `${REPORTS_ROUTE}/cash-registers`;
     protected readonly definitionsRoute = CASH_REGISTER_DEFINITIONS_ROUTE;
@@ -164,7 +167,6 @@ export class CashRegisterPageComponent implements OnInit {
     readonly today = signal<CashRegisterReportDto | null>(null);
     readonly loading = signal(false);
     readonly error = signal<string | null>(null);
-    readonly message = signal<string | null>(null);
     readonly form = signal<FormOpen>(null);
     readonly formTitle = computed(() => {
         const f = this.form();
@@ -229,13 +231,12 @@ export class CashRegisterPageComponent implements OnInit {
     }
 
     openForm(kind: CashFormKind, direction: CashMovementDirection): void {
-        this.message.set(null);
         this.form.set({ kind, direction });
     }
 
     onSaved(text: string): void {
         this.form.set(null);
-        this.message.set(text);
+        addTracedToast(this.messages, 'CashRegisterPage', this.router.url, { severity: 'success', summary: 'Tamam', detail: text });
         this.load();
     }
 

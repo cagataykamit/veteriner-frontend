@@ -32,7 +32,7 @@ import { PatientActionBarComponent } from '@/app/entities/patient/components/pat
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import { formatMoney } from '@/app/shared/utils/money.utils';
-import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
+import { addTracedToast, addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
@@ -85,9 +85,6 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <p-toast position="top-right" />
-        @if (showSavedBanner()) {
-            <p class="mb-4 m-0 text-sm font-medium">Müşteri kaydedildi.</p>
-        }
 
         @if (loading()) {
             <app-loading-state message="Müşteri yükleniyor…" />
@@ -358,8 +355,6 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     readonly loading = this.loader.loading;
     readonly error = this.loader.error;
     readonly client = this.loader.value;
-    /** Yeni oluşturma sonrası kısa onay (query `saved=1`). */
-    readonly showSavedBanner = signal(false);
     readonly kvkkDialogOpen = signal(false);
     /** Kimlik kartı portal rozeti; etiketi "Portal erişimi" paneli verir (yetki yoksa panel çizilmez, rozet de yok). */
     readonly portalChip = signal<string | null>(null);
@@ -449,8 +444,13 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     private cardSubscriptions = new Subscription();
 
     ngOnInit(): void {
+        // Yeni oluşturma sonrası kısa onay (query `saved=1`).
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
-            this.showSavedBanner.set(true);
+            addTracedToastOnOpen(this.messages, 'ClientDetailPage', this.router.url, {
+                severity: 'success',
+                summary: 'Tamam',
+                detail: 'Müşteri kaydedildi.'
+            });
             void this.router.navigate([], {
                 relativeTo: this.route,
                 queryParams: { saved: null },
