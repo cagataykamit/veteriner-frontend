@@ -1,4 +1,5 @@
 import {
+    canAccessEntry,
     categoryForUrl,
     DEFINITION_ENTRIES,
     entryForUrl,
@@ -9,6 +10,7 @@ import {
     MANAGER_LEVEL_CLAIM,
     MENU_GROUPS,
     menuLinkRoute,
+    MONEY_HANDLING_CLAIMS,
     REPORT_SECTIONS,
     SETTINGS_SECTIONS,
     tabsForUrl,
@@ -396,14 +398,26 @@ describe('panel-navigation', () => {
             'HBS takibi — reçeteler',
             'HBS takibi — aşılar'
         ]);
-        const some = visibleGroups(REPORT_SECTIONS, (c) => c === 'Payments.Read' || c === 'Examinations.Read');
+        const some = visibleGroups(REPORT_SECTIONS, only('Payments.Read', 'Payments.Create', 'Examinations.Read'));
 
         expect(labels(some)).toEqual(['Muayene raporu', 'Gün sonu', 'Ödeme hareketleri', 'Muayene Kayıt Defteri']);
-        expect(labels(visibleGroups(REPORT_SECTIONS, (c) => c === 'Visits.Read'))).toEqual(['Gün sonu']);
-        expect(labels(visibleGroups(REPORT_SECTIONS, (c) => c === 'Charges.Read'))).toEqual(['Borç raporu']);
+        expect(labels(visibleGroups(REPORT_SECTIONS, only('Visits.Read', 'CashRegisters.Read')))).toEqual(['Gün sonu', 'Kasa hareketleri']);
+        expect(labels(visibleGroups(REPORT_SECTIONS, only('Charges.Read', 'Payments.Create')))).toEqual(['Borç raporu']);
         expect(labels(visibleGroups(REPORT_SECTIONS, (c) => c === 'Prescriptions.Read'))).toEqual(['Reçete Kayıt Defteri', 'HBS takibi — reçeteler']);
         expect(labels(visibleGroups(REPORT_SECTIONS, (c) => c === 'Vaccinations.Read'))).toEqual(['Aşı raporu', 'HBS takibi — aşılar']);
         expect(visibleGroups(REPORT_SECTIONS, () => false)).toEqual([]);
+    });
+
+    it('para raporları (gün sonu, ödeme hareketleri, borç) veri izniyle birlikte ödeme alma ya da kasa yetkisi ister; hekim görmez (bulgu 64)', () => {
+        const money = ['Gün sonu', 'Ödeme hareketleri', 'Borç raporu'];
+        const vet = only('Visits.Read', 'Payments.Read', 'Charges.Read', 'Examinations.Read', 'Vaccinations.Read', 'Appointments.Read');
+        const vetReports = labels(visibleGroups(REPORT_SECTIONS, vet));
+
+        expect(vetReports).toEqual(expect.arrayContaining(['Muayene raporu', 'Aşı raporu']));
+        expect(vetReports.filter((l) => money.includes(l))).toEqual([]);
+        expect(labels(visibleGroups(REPORT_SECTIONS, only('Visits.Read', 'Payments.Read', 'Charges.Read', 'Payments.Create')))).toEqual(money);
+        expect(labels(visibleGroups(REPORT_SECTIONS, only('Payments.Read', 'Charges.Read', 'CashRegisters.Read')))).toEqual(['Gün sonu', 'Kasa hareketleri', ...money.slice(1)]);
+        expect(canAccessEntry({ label: 'x', route: '/x', claims: ['A'], alsoAnyOfClaims: MONEY_HANDLING_CLAIMS }, only('Payments.Create'))).toBe(false);
     });
 
     it('Kasa (S-05): Para sekmesi, Tanımlar kartı ve Raporlar › Kasa hareketleri; izinler eski Kasa sayfasıyla aynı', () => {

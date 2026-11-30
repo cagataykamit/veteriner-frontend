@@ -34,6 +34,9 @@ export interface AppointmentCalendarItemVm {
     roomResourceName: string | null;
     equipmentResourceId: string | null;
     equipmentResourceName: string | null;
+    /** Aşılan kuralların kısa özeti ("kapalı gün, mesai dışı"); kurallara uyan randevuda `null` (bulgu 5/52). */
+    overrideSummary?: string | null;
+    overrideReason?: string | null;
 }
 
 export interface AppointmentCalendarDayGroupVm {

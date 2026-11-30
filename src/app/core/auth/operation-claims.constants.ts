@@ -42,6 +42,8 @@ export const CLIENTS_UPDATE_CLAIM = 'Clients.Update' as const;
 
 /** Müşteri silme (yumuşak), "Silinenler" listesi ve geri yükleme (ADR-054 K8) */
 export const CLIENTS_DELETE_CLAIM = 'Clients.Delete' as const;
+/** KVKK silme talebi için geri alınamaz anonimleştirme ve önizlemesi (ADR-055 K7). */
+export const CLIENTS_ANONYMIZE_CLAIM = 'Clients.Anonymize' as const;
 
 /** Hasta sahibi portalı: müşteri kartında davet gönder/iptal, erişimi kapat (ADR-031, `PORTAL_API_CONTRACT.md` §4) */
 export const OWNER_PORTAL_MANAGE_CLAIM = 'OwnerPortal.Manage' as const;
@@ -64,6 +66,8 @@ export const APPOINTMENTS_CANCEL_CLAIM = 'Appointments.Cancel' as const;
 export const APPOINTMENTS_NOSHOW_CLAIM = 'Appointments.NoShow' as const;
 export const APPOINTMENTS_COMPLETE_CLAIM = 'Appointments.Complete' as const;
 export const APPOINTMENTS_RESCHEDULE_CLAIM = 'Appointments.Reschedule' as const;
+/** Gerekçeyle çakışan, çift, mesai dışı ya da kapalı günde randevu (süreç denetimi bulgu 5/52). */
+export const APPOINTMENTS_OVERRIDE_CLAIM = 'Appointments.Override' as const;
 
 /** Online randevu talep kuyruğu: görme, onay, red (ADR-042 K4). */
 export const APPOINTMENT_REQUESTS_MANAGE_CLAIM = 'AppointmentRequests.Manage' as const;

@@ -17,6 +17,14 @@ export interface CareInstructionDto {
     rowVersion: string;
     /** Kabul edilmiş AI-004 taslağının izi (`AI_DRAFTS_API_CONTRACT.md` §8); eski yanıtta yok. */
     aiProvenance?: AiProvenanceDto[] | null;
+    /** Hasta sahibine son e-postayla gönderim (§13); hiç gönderilmediyse yok. */
+    lastEmailedAtUtc?: string | null;
+}
+
+/** `POST …/{id}/send-email` yanıtı (§13); adres maskelidir. */
+export interface CareInstructionSendEmailResultDto {
+    sentAtUtc: string;
+    maskedEmail: string;
 }
 
 export interface CareInstructionPagedResultDto {

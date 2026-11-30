@@ -181,6 +181,12 @@ export const ApiEndpoints = {
         restore: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/restore`,
         /** GET `Clients.Delete`; `page`, `pageSize`, `search`; en son silinen önce (§2). */
         deleted: () => `/api/v1/clients/deleted`,
+        /** GET `Clients.Delete`: silme penceresinin ön kontrolü (engeller, borç, en yakın randevu, açık KVKK talebi; süreç denetimi bulgu 53). */
+        deletionCheck: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/deletion-check`,
+        /** GET `Clients.Anonymize`: KVKK anonimleştirme önizlemesi (ADR-055 K4, birinci adım). */
+        anonymizationPreview: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/anonymization-preview`,
+        /** POST `Clients.Anonymize`: geri alınamaz anonimleştirme (ikinci adım; `CLIENT_ANONYMIZATION_API_CONTRACT.md`). */
+        anonymize: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/anonymize`,
         /** POST: müşteri + hayvan tek işlemde (`Clients.Create` ve `Pets.Create`); Visit açmaz. */
         quickRegister: () => `/api/v1/clients/quick-register`,
         recentSummary: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/recent-summary`,
@@ -494,7 +500,13 @@ export const ApiEndpoints = {
         byId: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}`,
         discharge: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/discharge`,
         /** Gerekçeli iptal (ADR-043 AK-5; HOSPITALIZATION_MODEL_API_CONTRACT.md §11). */
-        cancel: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/cancel`
+        cancel: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/cancel`,
+        /** Günlük uygulama çizelgesi (§12): GET `?date=YYYY-MM-DD` (İstanbul günü). */
+        medicationChart: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-chart`,
+        medicationOrders: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-orders`,
+        stopMedicationOrder: (id: string, orderId: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-orders/${encodeURIComponent(orderId)}/stop`,
+        medicationDoses: (id: string, orderId: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-orders/${encodeURIComponent(orderId)}/doses`,
+        voidMedicationDose: (id: string, doseId: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-doses/${encodeURIComponent(doseId)}/void`
     },
     /** Klinik tanımlı yatış bölümleri ve altındaki oda/kafesler (HOSPITALIZATION_MODEL_API_CONTRACT.md §10.2). */
     /** Randevu nedenleri (ADR-042 K2; Veteriner `docs/ONLINE_APPOINTMENT_API_CONTRACT.md` §2): GET randevu planlama yetkisi, yazma `Clinics.Update`. */
@@ -601,7 +613,9 @@ export const ApiEndpoints = {
         /** GET (Query: `Page`, `PageSize`, `clinicId`, `petId`, `hospitalizationId`, `examinationId`, `visitId`; en yeni üstte) ve POST. */
         list: () => `/api/v1/care-instructions`,
         /** GET; PUT = metin düzeltme (`rowVersion` zorunlu). */
-        byId: (id: string) => `/api/v1/care-instructions/${encodeURIComponent(id)}`
+        byId: (id: string) => `/api/v1/care-instructions/${encodeURIComponent(id)}`,
+        /** POST; hasta sahibinin kayıtlı e-postasına gönderir (`HOSPITALIZATION_MODEL_API_CONTRACT.md` §13). */
+        sendEmail: (id: string) => `/api/v1/care-instructions/${encodeURIComponent(id)}/send-email`
     },
     vitalMeasurements: {
         /** GET (Query: `petId` zorunlu, `clinicId`, `hospitalizationId`, `examinationId`, `dateFromUtc`, `dateToUtc`, `includeCancelled`, `page`, `pageSize`; en yeni üstte) ve POST. */

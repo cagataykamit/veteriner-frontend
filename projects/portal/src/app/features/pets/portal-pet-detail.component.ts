@@ -6,7 +6,7 @@ import { genderLabel } from '@portal/app/shared/format/portal-labels';
 import { formatPortalWeight } from '@portal/app/shared/format/portal-money';
 import { PortalClinicActions } from '@portal/app/features/clinic/portal-clinic-actions.component';
 import { PortalErrorState, PortalSkeleton } from '@portal/app/shared/ui/portal-states.component';
-import { isDeceased, PortalPetDetail, PortalPetsApi, PortalPetVaccinations, PortalUpcomingVaccination, PortalVaccinationHistoryItem } from './portal-pets.api';
+import { isDeceased, PortalCareInstruction, PortalPetDetail, PortalPetsApi, PortalPetVaccinations, PortalUpcomingVaccination, PortalVaccinationHistoryItem } from './portal-pets.api';
 
 interface PetInfoRow {
     readonly label: string;
@@ -14,7 +14,7 @@ interface PetInfoRow {
 }
 
 /**
- * Hayvan detayı: temel bilgiler, yaklaşan aşılar ve aşı geçmişi (sözleşme §6.2, §6.3).
+ * Hayvan detayı: temel bilgiler, yaklaşan aşılar, aşı geçmişi ve bakım talimatları (sözleşme §6.2, §6.3, §6.4).
  * Gecikmiş işareti sunucunun `isOverdue` alanıdır (ADR-028). Vefat eden hayvanda yaklaşan aşı bölümü ve gecikme
  * işareti gösterilmez; yalnız sade bir not ve geçmiş kalır.
  */
@@ -34,6 +34,8 @@ export class PortalPetDetailComponent {
 
     readonly pet = portalLoad<PortalPetDetail>();
     readonly vaccinations = portalLoad<PortalPetVaccinations>();
+    /** Bakım ve taburcu talimatları (süreç denetimi bulgu 41). */
+    readonly careInstructions = portalLoad<PortalCareInstruction[]>();
 
     readonly deceased = computed(() => {
         const pet = this.pet.data();
@@ -53,7 +55,8 @@ export class PortalPetDetailComponent {
             { label: 'Irk', value: pet.breedName ?? '' },
             { label: 'Cinsiyet', value: genderLabel(pet.gender) },
             { label: 'Doğum tarihi', value: formatPortalCalendarDate(pet.birthDate) },
-            { label: 'Kısırlaştırılmış', value: pet.isNeutered ? 'Evet' : 'Hayır' },
+            // Bilinmeyen kısırlaştırma (null) satırı gizlenir; sahibe "Hayır" diye yanlış bilgi verilmez (süreç denetimi bulgu 2).
+            { label: 'Kısırlaştırılmış', value: pet.isNeutered === true ? 'Evet' : pet.isNeutered === false ? 'Hayır' : '' },
             { label: 'Renk', value: pet.colorName ?? '' },
             { label: 'Mikroçip', value: pet.microchipNumber ?? '' },
             { label: 'Son kayıtlı kilo', value: formatPortalWeight(pet.weightKg) }
@@ -71,6 +74,7 @@ export class PortalPetDetailComponent {
                 if (link) {
                     this.pet.run(() => this.api.pet(link.linkId, petId));
                     this.vaccinations.run(() => this.api.vaccinations(link.linkId, petId));
+                    this.careInstructions.run(() => this.api.careInstructions(link.linkId, petId));
                 }
             });
         });

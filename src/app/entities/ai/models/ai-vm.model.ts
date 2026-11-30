@@ -39,7 +39,12 @@ export interface AiClinicUsageVm {
 }
 
 /** AI giriş düğmesinin görünümü; kural tek yerde (`aiEntryState`). */
-export type AiEntryState = { readonly kind: 'hidden' } | { readonly kind: 'available' } | { readonly kind: 'disabled'; readonly reason: string };
+export type AiEntryState =
+    | { readonly kind: 'hidden' }
+    | { readonly kind: 'available' }
+    | { readonly kind: 'disabled'; readonly reason: string }
+    /** Klinikte kapalı ve kullanıcı ayarı açabilir: düğme yerine Ayarlar bağlantısı. */
+    | { readonly kind: 'enable-hint' };
 
 /** Kaynak kayda giden çip: "Muayene · 10 Kas", "Hasta kartı". `link` yoksa çip bağlantısız metin olur. */
 export interface AiSourceVm {

@@ -5,6 +5,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
+import { BreedsService } from '@/app/entities/breed/services/breeds.service';
 import { PetsService } from '@/app/entities/pet/services/pets.service';
 import { SpeciesService } from '@/app/entities/species/services/species.service';
 import type { PetSuggestion } from '@/app/entities/visit/models/visit-vm.model';
@@ -60,6 +61,7 @@ describe('VisitQuickRegistrationComponent', () => {
                 { provide: ClientsService, useValue: clients },
                 { provide: PetsService, useValue: pets },
                 { provide: SpeciesService, useValue: { getSpeciesList: () => of([{ id: 's1', name: 'Kedi' }]) } },
+                { provide: BreedsService, useValue: { getBreedList: () => of([{ id: 'b1', name: 'Tekir' }]) } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => false } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
             ]
@@ -143,10 +145,47 @@ describe('VisitQuickRegistrationComponent', () => {
             phone: '0532 123 45 67',
             petName: 'Pamuk',
             speciesId: 's1',
-            microchipNumber: '985121001234567'
+            microchipNumber: '985121001234567',
+            isNeutered: null
         });
         expect(pets.createPet).not.toHaveBeenCalled();
         expect(registered).toEqual([{ id: 'p-new', label: 'Pamuk — Kedi · Müşteri: Ayşe Yılmaz', clientId: 'c-new', clientName: 'Ayşe Yılmaz' }]);
+    });
+
+    it('e-posta isteğe bağlı; boşken hatırlatma ve portal davetinin gitmeyeceği söylenir (bulgu 47)', () => {
+        create();
+        const hint = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="vr-email-missing"]');
+
+        expect(hint()?.textContent).toContain('portal daveti gönderilemez');
+
+        cmp.clientForm.controls.email.setValue('ayse@example.com');
+        fixture.detectChanges();
+        expect(hint()).toBeNull();
+
+        cmp.clientForm.controls.email.setValue('gecersiz');
+        fillValid();
+        expect(cmp.canSubmit()).toBe(false);
+    });
+
+    it('"Daha fazla bilgi": cinsiyet, ırk, yaklaşık yaş ve kısırlaştırma gönderilir; tür değişince ırk sıfırlanır (bulgu 2)', () => {
+        create();
+        fillValid();
+        cmp.moreOpen.set(true);
+        fixture.detectChanges();
+
+        expect(cmp.breedOptions()).toEqual([{ value: 'b1', label: 'Tekir' }]);
+        cmp.petForm.patchValue({ breedId: 'b1', gender: 'female', isNeutered: true });
+        cmp.clientForm.controls.email.setValue('ayse@example.com');
+        cmp.ageYears.setValue(1);
+        cmp.ageMonths.setValue(3);
+        cmp.submit();
+
+        expect(clients.quickRegister).toHaveBeenCalledWith(
+            expect.objectContaining({ email: 'ayse@example.com', breedId: 'b1', gender: 2, approximateAgeMonths: 15, isNeutered: true })
+        );
+
+        cmp.petForm.controls.speciesId.setValue('s2');
+        expect(cmp.petForm.controls.breedId.value).toBe('');
     });
 
     it('çift tıklama: yanıt gelmeden ikinci gönderim ikinci istek üretmez', () => {

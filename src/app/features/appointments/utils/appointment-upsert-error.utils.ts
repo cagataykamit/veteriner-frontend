@@ -98,3 +98,24 @@ export function messageFromAppointmentUpsertHttpError(err: HttpErrorResponse): s
 
     return messageFromHttpError(err, FALLBACK_GENERIC);
 }
+
+/**
+ * Sunucu bu hatayı gerekçeyle aşılabilir işaretledi mi (`extensions.overridable`; çakışma, çift randevu, mesai dışı, kapalı gün, mola —
+ * süreç denetimi bulgu 5/52). Aşılabilirlik kuralı sunucudadır; panel yalnız eki ve kullanıcının `Appointments.Override` iznini okur.
+ */
+export function isOverridableAppointmentError(err: unknown): boolean {
+    if (!(err instanceof HttpErrorResponse)) {
+        return false;
+    }
+
+    const body = err.error as Record<string, unknown> | null;
+
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return false;
+    }
+
+    const ext = body['extensions'] as Record<string, unknown> | undefined;
+
+    return body['overridable'] === true || ext?.['overridable'] === true;
+}
+

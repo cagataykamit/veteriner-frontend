@@ -79,6 +79,9 @@ export interface AppointmentDetailDto {
     /** Oda ve cihaz (ADR-053; APPOINTMENT_RESOURCES_API_CONTRACT.md §2). */
     roomResourceId?: string | null;
     equipmentResourceId?: string | null;
+    /** Gerekçeyle aşılan planlama kuralları (bulgu 5/52). */
+    overriddenRules?: string[] | null;
+    overrideReason?: string | null;
     /** Sahip hatırlatma bağlantısıyla geleceğini onayladı (TIER-019); durumu değiştirmez. */
     ownerConfirmedAtUtc?: string | null;
 }
@@ -101,6 +104,7 @@ export interface AppointmentCreateRequestDto {
     /** Oda ve cihaz (ADR-053; APPOINTMENT_RESOURCES_API_CONTRACT.md §2). */
     roomResourceId?: string | null;
     equipmentResourceId?: string | null;
+    overrideReason?: string | null;
 }
 
 /** PUT /appointments body (güncelleme) — id + status zorunlu. */
@@ -120,6 +124,7 @@ export interface AppointmentUpdateRequestDto {
     /** Oda ve cihaz (ADR-053; APPOINTMENT_RESOURCES_API_CONTRACT.md §2). */
     roomResourceId?: string | null;
     equipmentResourceId?: string | null;
+    overrideReason?: string | null;
 }
 
 /** `POST /appointments/{id}/cancel` yanıtı: "Geri al" bu süre kadar gösterilir (süre sunucuda tek yerde). */

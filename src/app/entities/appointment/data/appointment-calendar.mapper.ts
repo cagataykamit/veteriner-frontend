@@ -1,3 +1,4 @@
+import { appointmentOverrideSummary } from '@/app/entities/appointment/utils/appointment-override.utils';
 import { HttpParams } from '@angular/common/http';
 import {
     formatAppointmentDurationLabel,
@@ -110,7 +111,9 @@ export function mapAppointmentCalendarItemDtoToVm(dto: AppointmentCalendarItemDt
         roomResourceId: dto.roomResourceId?.trim() || null,
         roomResourceName: dto.roomResourceName?.trim() || null,
         equipmentResourceId: dto.equipmentResourceId?.trim() || null,
-        equipmentResourceName: dto.equipmentResourceName?.trim() || null
+        equipmentResourceName: dto.equipmentResourceName?.trim() || null,
+        overrideSummary: appointmentOverrideSummary(dto.overriddenRules),
+        overrideReason: dto.overrideReason?.trim() || null
     };
 }
 

@@ -8,6 +8,8 @@ import { DialogFocusReturnDirective } from '@/app/shared/ui/dialog/dialog-focus-
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
+import { AuthService } from '@/app/core/auth/auth.service';
+import { CLIENTS_ANONYMIZE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { MenuBadgeFeed } from '@/app/core/routing/menu-badge-feed';
 import {
     DATA_REQUEST_RESPONSE_NOTE_MAX,
@@ -128,6 +130,10 @@ type ClosingStatus = Extract<DataRequestStaffStatus, 'Completed' | 'Rejected'>;
                                             <i [class]="busyId() === r.id ? 'pi pi-spin pi-spinner' : 'pi pi-user-edit'"></i>Ele al
                                         </button>
                                     }
+                                    @if (isOpen(r.status) && r.type === 'Erasure' && canAnonymize) {
+                                        <!-- Süreç denetimi bulgu 54: silme talebi müşteri kartındaki anonimleştirme aracıyla, talep seçili tamamlanır (ADR-055 K5). -->
+                                        <a pButton size="small" class="p-button-text" [routerLink]="['/panel/clients', r.clientId]" [queryParams]="{ anonymize: 1, dataRequestId: r.id }" data-testid="data-request-anonymize"><i class="pi pi-eye-slash"></i>Anonimleştir</a>
+                                    }
                                     @if (isOpen(r.status)) {
                                         <button pButton type="button" size="small" class="p-button-text" (click)="startClosing(r, 'Completed')" data-testid="data-request-complete"><i class="pi pi-check"></i>Tamamla</button>
                                         <button pButton type="button" size="small" class="p-button-text p-button-danger" (click)="startClosing(r, 'Rejected')" data-testid="data-request-reject"><i class="pi pi-times"></i>Reddet</button>
@@ -204,6 +210,8 @@ type ClosingStatus = Extract<DataRequestStaffStatus, 'Completed' | 'Rejected'>;
 export class PortalInboxPageComponent implements OnInit {
     readonly statusOptions = DATA_REQUEST_STATUS_FILTER_OPTIONS;
     readonly noteMax = DATA_REQUEST_RESPONSE_NOTE_MAX;
+    /** Silme talebini müşteri kartındaki KVKK anonimleştirme aracıyla tamamlama (ADR-055 K5). */
+    readonly canAnonymize = inject(AuthService).hasOperationClaim(CLIENTS_ANONYMIZE_CLAIM);
 
     private readonly service = inject(PortalInboxService);
     private readonly route = inject(ActivatedRoute);

@@ -31,6 +31,7 @@ import {
     IMPORTS_READ_CLAIM,
     LAB_RESULTS_READ_CLAIM,
     OWNER_PORTAL_MANAGE_CLAIM,
+    PAYMENTS_CREATE_CLAIM,
     PAYMENTS_READ_CLAIM,
     PETS_DELETE_CLAIM,
     PETS_READ_CLAIM,
@@ -68,6 +69,8 @@ export interface NavigationEntry {
     readonly claims?: readonly string[];
     /** `claims` listesindeki izinlerin hepsi birlikte gerekir (ör. çok izne bağlı defterler). */
     readonly requireAllClaims?: boolean;
+    /** `claims`'e ek olarak bunlardan biri de gerekir (ör. para raporlarında `MONEY_HANDLING_CLAIMS`). */
+    readonly alsoAnyOfClaims?: readonly string[];
 }
 
 /**
@@ -178,6 +181,12 @@ export const AI_ADMIN_ROUTE = '/panel/ai-admin';
 export const CLINIC_ADDRESSES_ROUTE = '/panel/clinic-addresses';
 export const CUSTOM_DEVELOPMENT_ADMIN_ROUTE = '/panel/custom-development-requests';
 
+/**
+ * Para raporları (gün sonu, ödeme hareketleri, borç raporu) yalnız parayı yöneten kullanıcıya açıktır: ödeme alma ya da kasa
+ * yetkisi (süreç denetimi bulgu 64). Sunucudaki `FinanceReportAccess` ile aynı liste; hekim varsayılan olarak ikisini de almaz.
+ */
+export const MONEY_HANDLING_CLAIMS: readonly string[] = [PAYMENTS_CREATE_CLAIM, CASH_REGISTERS_READ_CLAIM];
+
 /** Rapor Merkezi kartları; menüde tek "Raporlar" girişi vardır (ADR-003). Yeni rapor buraya kart olarak eklenir. */
 export const REPORT_SECTIONS: readonly CardSection[] = [
     {
@@ -241,6 +250,7 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 icon: 'pi pi-fw pi-moon',
                 route: `${REPORTS_ROUTE}/end-of-day`,
                 claims: [PAYMENTS_READ_CLAIM, VISITS_READ_CLAIM],
+                alsoAnyOfClaims: MONEY_HANDLING_CLAIMS,
                 description: 'Günün ücret, tahsilat ve açık işleri; işlem dökümü ve yazdırma.'
             },
             {
@@ -257,6 +267,7 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 icon: 'pi pi-fw pi-file-export',
                 route: `${REPORTS_ROUTE}/payments`,
                 claims: [PAYMENTS_READ_CLAIM],
+                alsoAnyOfClaims: MONEY_HANDLING_CLAIMS,
                 description: 'Tahsilatlar ve ödeme yöntemine göre toplam.'
             },
             {
@@ -264,6 +275,7 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 icon: 'pi pi-fw pi-wallet',
                 route: `${REPORTS_ROUTE}/outstanding-balances`,
                 claims: [CHARGES_READ_CLAIM],
+                alsoAnyOfClaims: MONEY_HANDLING_CLAIMS,
                 description: 'Müşterilerin şu anki kalan borcu.'
             }
         ]
@@ -776,8 +788,15 @@ export function listLabelForUrl(url: string): string | undefined {
 
 type HasClaim = (claim: string) => boolean;
 
+/** Öğenin izin kuralı tek yerde: menü, kartlar ve rota korumaları bunu kullanır. */
+export function canAccessEntry(e: NavigationEntry, hasClaim: HasClaim): boolean {
+    const base = !e.claims?.length || (e.requireAllClaims ? e.claims.every(hasClaim) : e.claims.some(hasClaim));
+
+    return base && (!e.alsoAnyOfClaims?.length || e.alsoAnyOfClaims.some(hasClaim));
+}
+
 export function visibleEntries<T extends NavigationEntry>(entries: readonly T[], hasClaim: HasClaim): T[] {
-    return entries.filter((e) => !e.claims?.length || (e.requireAllClaims ? e.claims.every(hasClaim) : e.claims.some(hasClaim)));
+    return entries.filter((e) => canAccessEntry(e, hasClaim));
 }
 
 /** İzne göre süzer; hiç girişi kalmayan grup/bölüm düşer. */

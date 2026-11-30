@@ -36,7 +36,10 @@ export interface ClientDataExportPetDto {
     breed: string | null;
     gender: string | null;
     birthDate: string | null;
-    isNeutered: boolean;
+    /** `null` = bilinmiyor (süreç denetimi bulgu 2). */
+    isNeutered: boolean | null;
+    /** Doğum tarihi yaklaşık yaştan hesaplandı. */
+    birthDateIsApproximate?: boolean;
     microchipNumber: string | null;
     passportOrTagNumber: string | null;
     status: string;

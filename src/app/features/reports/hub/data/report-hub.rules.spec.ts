@@ -4,6 +4,7 @@ import {
     CASH_REGISTERS_READ_CLAIM,
     CHARGES_READ_CLAIM,
     EXAMINATIONS_READ_CLAIM,
+    PAYMENTS_CREATE_CLAIM,
     PAYMENTS_READ_CLAIM,
     PRESCRIPTIONS_READ_CLAIM,
     PRODUCTS_READ_CLAIM,
@@ -79,7 +80,7 @@ describe('report-hub.rules (ADR-052, tasarım B)', () => {
     });
 
     it('kart bağlandığı raporun izniyle görünür; raporu açılamayan kart çizilmez', () => {
-        const questions = visibleQuestions(visibleReports(has([PAYMENTS_READ_CLAIM])), summary(), 'week');
+        const questions = visibleQuestions(visibleReports(has([PAYMENTS_READ_CLAIM, PAYMENTS_CREATE_CLAIM])), summary(), 'week');
 
         expect(questions.map((q) => q.id)).toEqual(['cash', 'collections']);
         expect(questions[0].reports.map((r) => r.label)).toEqual(['Gün sonu']);

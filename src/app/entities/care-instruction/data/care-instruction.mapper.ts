@@ -19,7 +19,8 @@ export function mapCareInstructionDtoToVm(dto: CareInstructionDto): CareInstruct
         createdAtUtc: dto.createdAtUtc,
         updatedAtUtc: dto.updatedAtUtc?.trim() || null,
         rowVersion: dto.rowVersion,
-        aiProvenance: mapAiProvenanceDtosToVm(dto.aiProvenance, dto.updatedAtUtc)
+        aiProvenance: mapAiProvenanceDtosToVm(dto.aiProvenance, dto.updatedAtUtc),
+        lastEmailedAtUtc: dto.lastEmailedAtUtc?.trim() || null
     };
 }
 

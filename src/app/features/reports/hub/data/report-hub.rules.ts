@@ -109,11 +109,12 @@ export function attentionRows(summary: ReportHubSummaryDto | null, hasClaim: Has
 
     const c = REPORT_HUB_COPY.attention;
     const oldest = (atUtc: string | null | undefined) => (atUtc ? `${c.oldest(daysSince(atUtc, nowUtc))} · ` : '');
-    const rows: (ReportHubAttentionRow & { claims?: readonly string[]; requireAllClaims?: boolean })[] = [];
+    type AccessRule = Pick<NavigationEntry, 'claims' | 'requireAllClaims' | 'alsoAnyOfClaims'>;
+    const rows: (ReportHubAttentionRow & AccessRule)[] = [];
 
-    const add = (count: number | null | undefined, row: Omit<ReportHubAttentionRow, 'count'>, link: Pick<NavigationEntry, 'claims' | 'requireAllClaims'> | undefined) => {
+    const add = (count: number | null | undefined, row: Omit<ReportHubAttentionRow, 'count'>, link: AccessRule | undefined) => {
         if (count && count > 0 && link) {
-            rows.push({ ...row, count, claims: link.claims, requireAllClaims: link.requireAllClaims });
+            rows.push({ ...row, count, claims: link.claims, requireAllClaims: link.requireAllClaims, alsoAnyOfClaims: link.alsoAnyOfClaims });
         }
     };
 

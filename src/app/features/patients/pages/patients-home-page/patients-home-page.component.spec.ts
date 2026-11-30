@@ -1,3 +1,4 @@
+import { BreedsService } from '@/app/entities/breed/services/breeds.service';
 import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -30,7 +31,8 @@ describe('PatientsHomePageComponent (arama-öncelikli Hastalar girişi)', () => 
                 { provide: VisitsService, useValue: { getVeterinarians: () => ({ subscribe: () => undefined }) } },
                 { provide: ClientsService, useValue: {} },
                 { provide: PetsService, useValue: {} },
-                { provide: SpeciesService, useValue: { getSpeciesList: () => of([]) } }
+                { provide: SpeciesService, useValue: { getSpeciesList: () => of([]) } },
+                { provide: BreedsService, useValue: { getBreedList: () => of([]) } }
             ]
         });
 

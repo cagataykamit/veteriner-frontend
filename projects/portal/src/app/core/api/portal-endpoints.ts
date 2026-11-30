@@ -37,6 +37,8 @@ export const PORTAL_ENDPOINTS = {
     pets: (linkId: string) => `${link(linkId)}/pets`,
     pet: (linkId: string, petId: string) => `${link(linkId)}/pets/${encodeURIComponent(petId)}`,
     petVaccinations: (linkId: string, petId: string) => `${link(linkId)}/pets/${encodeURIComponent(petId)}/vaccinations`,
+    /** Bakım ve taburcu talimatları (süreç denetimi bulgu 41). */
+    petCareInstructions: (linkId: string, petId: string) => `${link(linkId)}/pets/${encodeURIComponent(petId)}/care-instructions`,
     appointments: (linkId: string) => `${link(linkId)}/appointments`,
     // Takvime ekle (TIER-020; APPOINTMENT_OWNER_LINK_API_CONTRACT.md §8.6)
     appointmentCalendar: (linkId: string, appointmentId: string) => `${link(linkId)}/appointments/${encodeURIComponent(appointmentId)}/calendar.ics`,
