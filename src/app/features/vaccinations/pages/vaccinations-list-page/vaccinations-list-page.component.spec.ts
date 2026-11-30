@@ -33,7 +33,7 @@ describe('VaccinationsListPageComponent — karttan gelen süzgeç bağlantısı
 
         fixture.detectChanges();
 
-        return { getVaccinations, navigate, cmp: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
+        return { getVaccinations, navigate, fixture, cmp: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
     };
 
     beforeEach(() => sessionStorage.removeItem(STATE_KEY));
@@ -101,6 +101,23 @@ describe('VaccinationsListPageComponent — karttan gelen süzgeç bağlantısı
         const { el } = setup({ overdue: 'true' });
 
         expect(el.querySelector('[role="status"]')?.textContent).toContain('son 1 ay içinde vadesi geçmiş');
+    });
+
+    it('1 aydan eski gecikmişler istenince gelir (overdueScope=All, ADR-028 eki: 1 ay yalnız uyarılarda)', () => {
+        const { el, getVaccinations, fixture } = setup({ overdue: 'true' });
+        expect(vi.mocked(getVaccinations).mock.lastCall![0].overdueScope).toBeUndefined();
+
+        (el.querySelector('[data-testid="vaccinations-overdue-scope"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+
+        expect(vi.mocked(getVaccinations).mock.lastCall![0].overdueScope).toBe('All');
+        expect(el.querySelector('[role="status"]')?.textContent).toContain('vadesi geçmiş bütün');
+    });
+
+    it('overdue=all bağlantısı bütün gecikmişleri açar', () => {
+        const { getVaccinations } = setup({ overdue: 'all' });
+
+        expect(vi.mocked(getVaccinations).mock.lastCall![0].overdueScope).toBe('All');
     });
 });
 

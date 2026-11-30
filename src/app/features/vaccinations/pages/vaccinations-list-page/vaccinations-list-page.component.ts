@@ -42,6 +42,8 @@ type VaccinationsListFilters = {
     fromDate: string;
     toDate: string;
     overdueOnly?: boolean;
+    /** Gecikmiş listesinde 1 aydan eskiler dahil (ADR-028 eki). */
+    overdueAll?: boolean;
     onlyReceivingCare?: boolean;
     hbsStatus?: string;
 };
@@ -81,9 +83,13 @@ const RECEIVING_CARE_ONLY = 'true';
             @if (activeOverdueOnly()) {
                 <div class="mb-4 border border-amber-200 dark:border-amber-800 rounded-border p-3 bg-amber-50 dark:bg-amber-950/40" role="status">
                     <p class="m-0 text-sm text-amber-950 dark:text-amber-100">
-                        <span class="font-medium">Geciken aşı takipleri</span> gösteriliyor: son 1 ay içinde vadesi geçmiş planlı aşılar ve uygulanmış aşıların sonraki dozu (aynı aşı daha sonra uygulanmadıysa). Vadesi daha eski kayıtlar burada görünmez, durumuyla listede kalır. Tüm listeyi görmek için
+                        <span class="font-medium">Geciken aşı takipleri</span> gösteriliyor: {{ overdueAll() ? 'vadesi geçmiş bütün' : 'son 1 ay içinde vadesi geçmiş' }} planlı aşılar ve uygulanmış aşıların sonraki dozu (aynı aşı daha sonra uygulanmadıysa).
+                        {{ overdueAll() ? 'Pano ve Bugün uyarıları yalnız son 1 ayı sayar.' : 'Daha eski gecikmişler için aşağıdaki düğmeyi kullanın.' }} Tüm listeyi görmek için
                         <span class="font-medium">Temizle</span> kullanın.
                     </p>
+                    <button pButton type="button" size="small" severity="secondary" [outlined]="true" class="mt-2" data-testid="vaccinations-overdue-scope" (click)="toggleOverdueAll()">
+                        {{ overdueAll() ? 'Yalnız son 1 ayı göster' : '1 aydan eski gecikmişleri de göster' }}
+                    </button>
                 </div>
             }
             <div class="flex flex-col gap-4">
@@ -275,6 +281,7 @@ export class VaccinationsListPageComponent implements OnInit {
                 fromDate: this.fromDateInput.trim(),
                 toDate: this.toDateInput.trim(),
                 overdueOnly: this.activeOverdueOnly(),
+                overdueAll: this.activeOverdueOnly() && this.overdueAll(),
                 onlyReceivingCare: this.receivingCareFilter === RECEIVING_CARE_ONLY,
                 hbsStatus: this.hbsStatusFilter ?? undefined
             }),
@@ -291,6 +298,7 @@ export class VaccinationsListPageComponent implements OnInit {
                 this.activeFromDate.set(this.fromDateInput.trim());
                 this.activeToDate.set(this.toDateInput.trim());
                 this.activeOverdueOnly.set(parsed.overdueOnly === true);
+                this.overdueAll.set(parsed.overdueOnly === true && parsed.overdueAll === true);
             }
         }
     });
@@ -322,6 +330,9 @@ export class VaccinationsListPageComponent implements OnInit {
 
     /** Dashboard derin bağlantısı + API `OnlyOverdue`; durum her zaman Planlandı (0) ile birlikte kullanılır. */
     readonly activeOverdueOnly = signal(false);
+
+    /** Gecikmiş listesinde 1 aydan eski vadeler de (API `overdueScope=All`; ADR-028 eki: 1 ay sınırı yalnız uyarılarda). */
+    readonly overdueAll = signal(false);
 
     readonly statusOptions = [
         { label: 'Tümü', value: '' },
@@ -372,11 +383,12 @@ export class VaccinationsListPageComponent implements OnInit {
     readonly statusSeverity = vaccinationStatusSeverity;
 
     ngOnInit(): void {
-        const overdueFromUrl = this.route.snapshot.queryParamMap.get('overdue')?.toLowerCase() === 'true';
+        const overdueParam = this.route.snapshot.queryParamMap.get('overdue')?.toLowerCase();
 
-        if (overdueFromUrl) {
+        if (overdueParam === 'true' || overdueParam === 'all') {
             this.list.clearPersisted();
             this.applyOverdueDashboardDeepLink();
+            this.overdueAll.set(overdueParam === 'all');
         } else {
             const restored = this.list.restore();
             const linked = this.applyLinkFiltersFromQuery();
@@ -424,6 +436,7 @@ export class VaccinationsListPageComponent implements OnInit {
 
     private applyOverdueDashboardDeepLink(): void {
         this.activeOverdueOnly.set(true);
+        this.overdueAll.set(false);
         this.statusFilter = '0';
         this.receivingCareFilter = '';
         this.searchInput = '';
@@ -457,6 +470,13 @@ export class VaccinationsListPageComponent implements OnInit {
             this.activeOverdueOnly.set(false);
         }
 
+        this.syncVaccinationsListQueryParams();
+        this.list.loadFirstPage();
+    }
+
+    /** Gecikmiş listesinde son 1 ay ile bütün gecikmişler arasında geçiş (URL `?overdue=all`). */
+    toggleOverdueAll(): void {
+        this.overdueAll.update((all) => !all);
         this.syncVaccinationsListQueryParams();
         this.list.loadFirstPage();
     }
@@ -499,6 +519,7 @@ export class VaccinationsListPageComponent implements OnInit {
             toDate: this.activeToDate() || undefined,
             status: effectiveStatus || undefined,
             onlyOverdue: overdue ? true : undefined,
+            overdueScope: overdue && this.overdueAll() ? 'All' : undefined,
             onlyReceivingCare: onlyReceivingCare ? true : undefined,
             hbsStatus: this.hbsStatusFilter ?? undefined
         };
@@ -530,7 +551,7 @@ export class VaccinationsListPageComponent implements OnInit {
 
         void this.router.navigate([], {
             relativeTo: this.route,
-            queryParams: { ...CLEAR_VACCINATIONS_LIST_LINK_QUERY, hbsStatus: null, overdue: showOverdue ? 'true' : null },
+            queryParams: { ...CLEAR_VACCINATIONS_LIST_LINK_QUERY, hbsStatus: null, overdue: showOverdue ? (this.overdueAll() ? 'all' : 'true') : null },
             queryParamsHandling: 'merge',
             replaceUrl: true
         });
