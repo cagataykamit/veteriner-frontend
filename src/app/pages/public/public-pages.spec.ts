@@ -265,6 +265,7 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         expect(support).toContain('e-postayla göndermezsiniz');
         // K-12: Kolayvet'ten nelerin gelip nelerin henüz gelmediği ayrı söylenir.
         const kolayvet = root().querySelector('[data-testid="migration-kolayvet-note"]')?.textContent ?? '';
+
         expect(kolayvet).toContain('gecikmiş aşılar');
         expect(kolayvet).toContain('Muayene, ürün ve satış kayıtları');
     });

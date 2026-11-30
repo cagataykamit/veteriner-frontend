@@ -129,6 +129,7 @@ describe('ChargeNewPageComponent', () => {
     /** İlk ücret satırının alanları (çok kalemli form; süreç denetimi 30). */
     const line0 = () => cmp.form.controls.lines.at(0).controls;
     const editor = (i = 0) => fixture.debugElement.queryAll(By.directive(ChargeLineEditorComponent))[i].componentInstance as ChargeLineEditorComponent;
+
     const fill = (over: Record<string, unknown> = {}) => {
         const all: Record<string, unknown> = { clientId: 'cl1', description: 'Genel muayene', quantity: 1, unitPrice: 750, ...over };
 
@@ -381,6 +382,7 @@ describe('ChargeNewPageComponent', () => {
         beforeEach(() => {
             vi.useFakeTimers();
             terms = [];
+
             catalog = (term) => {
                 terms.push(term);
 

@@ -202,6 +202,7 @@ describe('ImportCommitStepComponent', () => {
 
         const el = create(withVaccines, { preview: committedPreview });
         const section = el.querySelector('[data-testid="import-overdue-vaccinations"]')!;
+
         expect(section.textContent).toContain('Eski programdan gelen gecikmiş aşılar');
         (section.querySelector('button') as HTMLButtonElement).click();
         fixture.detectChanges();

@@ -133,6 +133,7 @@ export function createAdministrationBatchPicker(controls: AdministrationBatchPic
                     ? { text: `${head} Seri/lot takipli ürün eksik stokla kaydedilemez; önce mal kabulünü girin.`, warn: true }
                     : { text: `${head} Uyguladıysanız kaydedebilirsiniz; eksik miktar onayınızla "sayım gerekli" olarak işaretlenir.`, warn: true };
             }
+
             default:
                 return null;
         }

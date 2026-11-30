@@ -109,6 +109,7 @@ export function attentionRows(summary: ReportHubSummaryDto | null, hasClaim: Has
 
     const c = REPORT_HUB_COPY.attention;
     const oldest = (atUtc: string | null | undefined) => (atUtc ? `${c.oldest(daysSince(atUtc, nowUtc))} · ` : '');
+
     type AccessRule = Pick<NavigationEntry, 'claims' | 'requireAllClaims' | 'alsoAnyOfClaims'>;
     const rows: (ReportHubAttentionRow & AccessRule)[] = [];
 

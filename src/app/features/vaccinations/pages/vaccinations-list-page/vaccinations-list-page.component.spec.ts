@@ -105,6 +105,7 @@ describe('VaccinationsListPageComponent — karttan gelen süzgeç bağlantısı
 
     it('1 aydan eski gecikmişler istenince gelir (overdueScope=All, ADR-028 eki: 1 ay yalnız uyarılarda)', () => {
         const { el, getVaccinations, fixture } = setup({ overdue: 'true' });
+
         expect(vi.mocked(getVaccinations).mock.lastCall![0].overdueScope).toBeUndefined();
 
         (el.querySelector('[data-testid="vaccinations-overdue-scope"]') as HTMLButtonElement).click();

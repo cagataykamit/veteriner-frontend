@@ -253,7 +253,9 @@ describe('ChargeSuggestionsPageComponent', () => {
 
             return messages;
         };
+
         const el = (h: RouterTestingHarness) => h.routeNativeElement as HTMLElement;
+
         const click = (h: RouterTestingHarness, testId: string) => {
             el(h).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!.click();
             h.detectChanges();
