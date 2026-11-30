@@ -93,6 +93,7 @@ describe('AppointmentRequestsPageComponent', () => {
         expect(rows[0]).toContain('Kendi sitesi');
         expect(rows[1]).toContain('Bilinmiyor');
         expect(rows[1]).toContain('Portal Sahip');
+        expect(rows[0]).toContain('+90 555 123 45 67'); // telefon biçimli (süreç denetimi 58)
         expect(TestBed.inject(MenuBadgeFeed).value('pendingAppointmentRequests')).toBe(2);
     });
 
@@ -160,6 +161,14 @@ describe('AppointmentRequestsPageComponent', () => {
         await create();
         fixture.componentInstance.onDialogClosed(true);
 
+        expect(channelSummary).toHaveBeenCalledTimes(2);
+    });
+
+    it('pencere açıkken karar verilince arkadaki liste hemen yenilenir (süreç denetimi 58)', async () => {
+        await create();
+        fixture.componentInstance.onDecided();
+
+        expect(list).toHaveBeenCalledTimes(2);
         expect(channelSummary).toHaveBeenCalledTimes(2);
     });
 });
