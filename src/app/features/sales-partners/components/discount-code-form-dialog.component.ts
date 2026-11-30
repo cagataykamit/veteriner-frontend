@@ -71,6 +71,19 @@ function istanbulDayStartUtc(date: string): string | null {
                         <p-inputnumber inputId="dcMax" formControlName="maxRedemptions" [min]="1" [useGrouping]="false" [fluid]="true" />
                     </div>
                 </div>
+                <!-- Kurucu klinik (2026-11-30): denemeye ek ücretsiz ay ve kullanım anındaki fiyatların sabit kalacağı süre. -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label for="dcFree" class="text-sm font-medium text-muted-color">Ücretsiz ay</label>
+                        <p-inputnumber inputId="dcFree" formControlName="freeMonths" [min]="0" [max]="12" [useGrouping]="false" [fluid]="true" />
+                        <small class="text-muted-color">Denemeye ek, ödemesiz ay; 0 = yok.</small>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="dcLock" class="text-sm font-medium text-muted-color">Fiyat kilidi (ay)</label>
+                        <p-inputnumber inputId="dcLock" formControlName="priceLockMonths" [min]="0" [max]="60" [useGrouping]="false" [fluid]="true" />
+                        <small class="text-muted-color">Kullanım anındaki paket fiyatları bu süre sabit; abonelik kesilirse düşer. 0 = yok.</small>
+                    </div>
+                </div>
                 <div class="flex flex-wrap justify-end gap-2 pt-2">
                     <button pButton type="button" severity="secondary" (click)="visible.set(false)" [disabled]="submitting()">{{ copy.buttonCancel }}</button>
                     <button pButton type="submit" [disabled]="submitting()"><i class="p-button-icon" [class]="submitting() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"></i>{{ copy.buttonSave }}</button>
@@ -99,7 +112,9 @@ export class DiscountCodeFormDialogComponent {
         commissionPercent: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(100)]),
         validFrom: this.fb.nonNullable.control(''),
         validUntil: this.fb.nonNullable.control(''),
-        maxRedemptions: this.fb.control<number | null>(null, [Validators.min(1)])
+        maxRedemptions: this.fb.control<number | null>(null, [Validators.min(1)]),
+        freeMonths: this.fb.control<number | null>(0, [Validators.min(0), Validators.max(12)]),
+        priceLockMonths: this.fb.control<number | null>(0, [Validators.min(0), Validators.max(60)])
     });
 
     constructor() {
@@ -115,7 +130,9 @@ export class DiscountCodeFormDialogComponent {
                         commissionPercent: c?.commissionPercent ?? null,
                         validFrom: toIstanbulDateInputValue(c?.validFromUtc ?? null),
                         validUntil: toIstanbulDateInputValue(c?.validUntilUtc ?? null),
-                        maxRedemptions: c?.maxRedemptions ?? null
+                        maxRedemptions: c?.maxRedemptions ?? null,
+                        freeMonths: c?.freeMonths ?? 0,
+                        priceLockMonths: c?.priceLockMonths ?? 0
                     });
 
                     if (c) {
@@ -147,7 +164,9 @@ export class DiscountCodeFormDialogComponent {
             commissionPercent: v.commissionPercent ?? 0,
             validFromUtc: istanbulDayStartUtc(v.validFrom),
             validUntilUtc: istanbulDayStartUtc(v.validUntil),
-            maxRedemptions: v.maxRedemptions ?? null
+            maxRedemptions: v.maxRedemptions ?? null,
+            freeMonths: v.freeMonths ?? 0,
+            priceLockMonths: v.priceLockMonths ?? 0
         };
         const existing = this.code();
 

@@ -97,7 +97,7 @@ const TAX_IDENTITY_CODES = new Set(['SignupIdentity.DuplicateTaxIdentity', 'Sign
                         <div class="text-sm mb-4" data-testid="signup-discount-note">
                             Ortak kodu <span class="font-semibold">{{ discount.code }}</span
                             >:
-                            {{ discountNote(discount.discountPercent, discount.discountMonths) }}
+                            {{ discountNote(discount) }}
                         </div>
                     }
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

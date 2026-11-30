@@ -27,6 +27,8 @@ export interface SignupDiscountDto {
     code: string;
     discountPercent: number;
     discountMonths: number;
+    freeMonths?: number | null;
+    priceLockMonths?: number | null;
 }
 
 export interface PublicOwnerSignupResultDto {

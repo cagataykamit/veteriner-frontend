@@ -133,7 +133,7 @@ export class DiscountCodeFieldComponent implements OnInit {
                 this.lastChecked = value;
 
                 if (result.valid && result.discountPercent !== null && result.discountMonths !== null) {
-                    this.note.set(discountNoteText(result.discountPercent, result.discountMonths));
+                    this.note.set(discountNoteText(result));
                     this.status.set('valid');
                     this.validated.emit(result);
                 } else {
