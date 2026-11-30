@@ -5,6 +5,8 @@ import { publicSiteToneClass } from '@/app/features/public/utils/public-site-ton
 import {
     PUBLIC_DATA_EXPORT_PLANS,
     PUBLIC_DATA_EXPORT_POINTS,
+    PUBLIC_HBS_PLANS,
+    PUBLIC_HBS_SECTION,
     PUBLIC_KVKK_NOTE,
     PUBLIC_KVKK_STEPS,
     PUBLIC_RECORD_SAFETY_ITEMS,
@@ -16,7 +18,10 @@ import { PublicCtaComponent } from './components/public-cta.component';
 import { PublicPageHeaderComponent } from './components/public-page-header.component';
 import { PublicScreenshotComponent } from './components/public-screenshot.component';
 
-/** Defterler ve KVKK (tasarım belgesi 5.3): A defterler (tablo değil satır listesi, yanında defter ekranı), B KVKK 4 adım, tüm veriyi dışa aktarma, C erişim ve iz. */
+/**
+ * Defterler ve KVKK (tasarım belgesi 5.3): A defterler (tablo değil satır listesi, yanında defter ekranı), HBS takip listeleri, B KVKK 4 adım,
+ * tüm veriyi dışa aktarma, C erişim ve iz.
+ */
 @Component({
     selector: 'app-public-registers-page',
     standalone: true,
@@ -50,6 +55,34 @@ import { PublicScreenshotComponent } from './components/public-screenshot.compon
                     <app-public-screenshot crop="defterIcerik" phoneCrop="defterDar" />
                 </div>
                 <p class="public-note">{{ registersNote }}</p>
+            </div>
+        </section>
+
+        <!-- A2 HBS takip listeleri: liste ekranı, köşede HBS verisi penceresi -->
+        <section class="ps-section ps-section--tight" aria-labelledby="hbs-title" data-hbs-section>
+            <div class="ps-wrap">
+                <div class="ps-panel ps-tone-sun ps-feature">
+                    <header class="ps-feature-head">
+                        <span class="ps-bubble ps-bubble--big" aria-hidden="true"><i class="pi pi-list-check"></i></span>
+                        <div>
+                            <p class="ps-tagline"><span class="ps-plan" data-hbs-plans>{{ hbsPlans }}</span></p>
+                            <h2 id="hbs-title" class="public-h2">{{ hbs.title }}</h2>
+                            <p class="public-lead">{{ hbs.lead }}</p>
+                        </div>
+                    </header>
+                    <div class="ps-feature-shot">
+                        <app-public-screenshot crop="hbsIcerik" phoneCrop="hbsDar" />
+                        <div class="ps-feature-sticker ps-not-phone">
+                            <app-public-screenshot crop="hbsVerisiPencere" [sticker]="true" [caption]="hbs.stickerLabel" />
+                        </div>
+                    </div>
+                    <ul class="ps-list ps-points ps-points--two" data-hbs-points>
+                        @for (point of hbs.points; track point) {
+                            <li><i class="pi pi-check" aria-hidden="true"></i><span>{{ point }}</span></li>
+                        }
+                    </ul>
+                </div>
+                <p class="public-note">{{ hbs.note }}</p>
             </div>
         </section>
 
@@ -135,6 +168,8 @@ export class PublicRegistersPageComponent implements OnInit {
     readonly dataExportPoints = PUBLIC_DATA_EXPORT_POINTS;
     readonly dataExportPlans = PUBLIC_DATA_EXPORT_PLANS;
     readonly accessItems = PUBLIC_RECORD_SAFETY_ITEMS;
+    readonly hbs = PUBLIC_HBS_SECTION;
+    readonly hbsPlans = PUBLIC_HBS_PLANS;
 
     ngOnInit(): void {
         setPublicPageMeta(this.title, this.meta, PUBLIC_REGISTERS_PAGE_META, this.document);

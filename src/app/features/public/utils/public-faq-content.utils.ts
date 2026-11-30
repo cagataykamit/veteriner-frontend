@@ -7,7 +7,7 @@
 
 import { VETINITY_SUPPORT_PHONE_DISPLAY } from '@/app/core/support/vetinity-support.constants';
 import { planAvailabilityText, planTitlesText, planTitlesWithFeature, PRICING_VAT_NOTE } from '@/app/entities/subscription/utils/pricing-plan.utils';
-import { PUBLIC_MIGRATION_PROGRAMS_TEXT } from './public-migration-content.utils';
+import { PUBLIC_FIRST_WEEK_GUIDE, PUBLIC_MIGRATION_PROGRAMS_TEXT } from './public-migration-content.utils';
 import { PUBLIC_SITE_SHOWCASE } from './public-site-showcase-content.utils';
 
 /** Çok klinik yönetimi olan paketlerin adları ("Kurumsal"), özellik tablosundan. */
@@ -61,6 +61,10 @@ export const PUBLIC_FAQ_CATEGORIES: readonly PublicFaqCategoryDef[] = [
             {
                 question: 'Hasta sahibi randevusunu kendisi iptal edebilir mi?',
                 answer: 'Evet. Hatırlatma e-postasındaki bağlantıyla gelişini onaylar ya da iptal eder; iptal size bildirim olarak düşer. İsterseniz iptal bağlantısını kapatabilirsiniz.'
+            },
+            {
+                question: 'Hasta sahibi portalı nedir?',
+                answer: `Hasta sahibinin davet bağlantısıyla girdiği sayfadır: hayvanının aşılarını, randevularını ve bakiyesini görür, randevu talebi bırakır, verileriyle ilgili talebini iletir. ${planAvailabilityText('ownerPortal')} vardır; hasta sahibi için ücretsizdir.`
             }
         ]
     },
@@ -115,7 +119,15 @@ export const PUBLIC_FAQ_CATEGORIES: readonly PublicFaqCategoryDef[] = [
             },
             {
                 question: 'Yapay zekâ verimi nasıl kullanıyor?',
-                answer: "Yalnız hekim istediğinde ve o an açık olan kayıt için çalışır. Hazırladığı her şey taslaktır; hekim onaylamadan kayda geçmez. Yapay zekâ kliniğinizde kapalı başlar, siz talep etmedikçe kapalı kalır. Ayrıntısı Gizlilik Politikası'nda."
+                answer: "Yapay zekâ işlevleri Claude dil modeliyle çalışır. Yalnız hekim istediğinde ve o an açık olan kayıt için çalışır. Hazırladığı her şey taslaktır; hekim onaylamadan kayda geçmez. Yapay zekâ kliniğinizde kapalı başlar, klinik yöneticiniz açmadıkça kapalı kalır. Ayrıntısı Gizlilik Politikası'nda."
+            },
+            {
+                question: 'Verilerim yedekleniyor mu?',
+                answer: 'Evet. Veritabanınız ve yüklenen dosyalar her gece yedeklenir; yedeğin sağlam olduğu denetlenir, şifreli bir kopyası ayrı bir yerde saklanır.'
+            },
+            {
+                question: 'Yüklenen dosyalar güvenli mi?',
+                answer: 'Lab sonucu, görüntüleme dosyası, klinik sitesi görseli ve içe aktarma dosyası yüklenirken virüs taramasından geçer; zararlı bulunan dosya kabul edilmez.'
             },
             {
                 question: 'Kesinleşen muayene değiştirilebilir mi?',
@@ -159,6 +171,10 @@ export const PUBLIC_FAQ_CATEGORIES: readonly PublicFaqCategoryDef[] = [
                 question: 'Nasıl destek alırım?',
                 answer: `İletişim sayfasından ya da WhatsApp destek hattından (${VETINITY_SUPPORT_PHONE_DISPLAY}) bize ulaşın; demo, geçiş ve kullanım sorularınızı yanıtlarız.`,
                 homepage: true
+            },
+            {
+                question: 'İlk hafta nasıl başlarım?',
+                answer: `${PUBLIC_FIRST_WEEK_GUIDE.lead} Ön büro, hekim ve yönetici için adımlar ayrıdır; rehberi kapatırsanız kullanıcı menüsünden yeniden açarsınız.`
             }
         ]
     }

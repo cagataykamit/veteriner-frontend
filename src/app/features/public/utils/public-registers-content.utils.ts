@@ -25,6 +25,25 @@ export const PUBLIC_REGISTERS: readonly PublicRegisterDef[] = [
 /** Gri not — defterler. */
 export const PUBLIC_REGISTERS_NOTE = 'Defter çıktılarının resmî biçime uygunluğu kliniğinizce kontrol edilir; Vetinity resmî bildirim tavsiyesi vermez.';
 
+/**
+ * HBS takip listeleri (Rapor Merkezi > HBS takibi; reçete ve aşı için ayrı liste, "HBS verisi" penceresi). Vetinity HBS'e veri
+ * göndermez: kayıt elle girilir ve işaretlenir; bu cümle korunur. Paket özellik tablosundan.
+ */
+export const PUBLIC_HBS_SECTION = {
+    title: 'HBS takip listeleri',
+    lead: "HBS'e girilmemiş reçete ve aşılar kendiliğinden listelenir; gün sonunda neyin kaldığını bilirsiniz.",
+    points: [
+        "Reçete ve aşı için ayrı liste; açılışta HBS'e girilmemiş olanlar gelir",
+        'HBS verisi penceresinde alanlar tek tek ya da tümü kopyalanır',
+        "Girdikten sonra \"HBS'e girdim\" ile işaretlersiniz; gerekmeyen kayıt gerekçeyle ayrılır",
+        'Liste PDF, Excel ve CSV olarak dışa aktarılır'
+    ],
+    stickerLabel: 'HBS verisi: alanlar tek tıkla kopyalanır',
+    note: "HBS'e giriş kliniğinizce yapılır; Vetinity HBS'e veri göndermez."
+} as const;
+
+export const PUBLIC_HBS_PLANS = planAvailabilityText('hbsLists');
+
 export interface PublicKvkkStepDef {
     readonly title: string;
     readonly description: string;

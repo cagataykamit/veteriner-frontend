@@ -3,6 +3,7 @@ import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/cor
 import { Meta, Title } from '@angular/platform-browser';
 import { publicFaqsOf } from '@/app/features/public/utils/public-faq-content.utils';
 import {
+    PUBLIC_FIRST_WEEK_GUIDE,
     PUBLIC_MIGRATION_INCLUDED,
     PUBLIC_MIGRATION_STEPS,
     PUBLIC_MIGRATION_SUPPORT_POINTS,
@@ -13,7 +14,7 @@ import { PublicCtaComponent } from './components/public-cta.component';
 import { PublicFaqListComponent } from './components/public-faq-list.component';
 import { PublicPageHeaderComponent } from './components/public-page-header.component';
 
-/** Geçiş (tasarım belgesi 5.4, TIER-021): güneş tonunda dikey adım yolu, aktarılanlar ve geçiş desteği kutuları, sorular, çağrı. */
+/** Geçiş (tasarım belgesi 5.4, TIER-021): güneş tonunda dikey adım yolu, aktarılanlar, geçiş desteği ve ilk hafta rehberi kutuları, sorular, çağrı. */
 @Component({
     selector: 'app-public-migration-page',
     standalone: true,
@@ -59,6 +60,15 @@ import { PublicPageHeaderComponent } from './components/public-page-header.compo
                         </ul>
                         <p class="ps-strong">{{ supportPrice }}</p>
                     </div>
+                    <div class="ps-card ps-tone-sun" data-testid="migration-first-week">
+                        <h2 class="ps-h3"><span class="ps-round ps-round--small" aria-hidden="true"><i class="pi pi-flag"></i></span>{{ firstWeek.title }}</h2>
+                        <p>{{ firstWeek.lead }}</p>
+                        <ul class="ps-list ps-ticklist">
+                            @for (item of firstWeek.roles; track item) {
+                                <li><i class="pi pi-check" aria-hidden="true"></i><span>{{ item }}</span></li>
+                            }
+                        </ul>
+                    </div>
                 </aside>
             </div>
         </div>
@@ -84,6 +94,7 @@ export class PublicMigrationPageComponent implements OnInit {
     readonly included = PUBLIC_MIGRATION_INCLUDED;
     readonly supportPoints = PUBLIC_MIGRATION_SUPPORT_POINTS;
     readonly supportPrice = PUBLIC_MIGRATION_SUPPORT_PRICE;
+    readonly firstWeek = PUBLIC_FIRST_WEEK_GUIDE;
     readonly faqs = publicFaqsOf('gecis');
 
     ngOnInit(): void {
