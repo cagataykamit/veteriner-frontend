@@ -61,4 +61,12 @@ describe('reminders.mapper — hatırlatma günlüğü', () => {
         expect(vm.errorDisplay).toBe('—');
         expect(vm.primaryDateUtc).toBe('2026-10-24T06:01:00Z');
     });
+
+    it('kuyruktaki kayıtta tarih gönderim sırasıdır (aşı tarihi değil), durum "Gönderiliyor" (süreç denetimi 49)', () => {
+        const vm = mapReminderLogItemDtoToVm(logItem({ status: 'Enqueued', createdAtUtc: '2026-10-24T06:00:00Z', scheduledForUtc: '2026-10-27T06:00:00Z' }));
+
+        expect(vm.statusLabel).toBe('Gönderiliyor');
+        expect(vm.primaryDateUtc).toBe('2026-10-24T06:00:00Z');
+        expect(vm.eventDateUtc).toBe('2026-10-27T06:00:00Z');
+    });
 });
