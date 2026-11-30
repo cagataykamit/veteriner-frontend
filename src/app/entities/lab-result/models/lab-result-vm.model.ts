@@ -92,6 +92,8 @@ export interface LabResultEditVm {
     examinationId: string;
     status: LabResultStatus | null;
     resultDateUtc: string | null;
+    /** Ayrı istem varsa sonuç bundan önce olamaz (süreç denetimi 25; backend `LabResults.ResultBeforeRequest`). */
+    requestedAtUtc: string | null;
     testName: string;
     resultText: string;
     interpretation: string;

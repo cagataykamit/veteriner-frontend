@@ -189,6 +189,7 @@ export function mapLabResultDetailDtoToEditVm(dto: LabResultDetailDto): LabResul
         examinationId: canonicalExaminationId(dto) ?? '',
         status: parseLabResultStatus(dto.status),
         resultDateUtc: canonicalResultDate(dto),
+        requestedAtUtc: dto.requestedAtUtc ?? null,
         testName: firstTrimmed(dto.testName, readDtoString(dto, ['TestName'])) ?? '',
         resultText: firstTrimmed(dto.resultText, readDtoString(dto, ['ResultText'])) ?? '',
         interpretation: firstTrimmed(dto.interpretation, readDtoString(dto, ['Interpretation'])) ?? '',

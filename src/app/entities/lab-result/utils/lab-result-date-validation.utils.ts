@@ -59,3 +59,17 @@ export function isLabResultDateTooFarPastBackendMessage(message: string): boolea
 
     return /too far in the past/i.test(m) && /7\s*days?/i.test(m);
 }
+
+/**
+ * Ayrı istemi olan kayıtta sonuç tarihinin en erkeni: istemin dakikası (İstanbul, `yyyy-MM-ddTHH:mm`). Sonuçla birlikte açılmış
+ * kayıtta (istem anı = sonuç tarihi) istem yoktur, sınır yok (backend `LabResult.UpdateDetails`, süreç denetimi 25).
+ */
+export function labResultRequestMinLocal(vm: { status: string | null; requestedAtUtc: string | null; resultDateUtc: string | null }): string | null {
+    if (!vm.requestedAtUtc) {
+        return null;
+    }
+
+    const separateRequest = vm.status === 'Requested' || vm.resultDateUtc !== vm.requestedAtUtc;
+
+    return separateRequest ? toIstanbulDateTimeLocalInputValue(vm.requestedAtUtc) || null : null;
+}
