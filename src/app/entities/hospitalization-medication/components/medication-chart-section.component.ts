@@ -53,7 +53,7 @@ type ReasonAction = { kind: 'skip'; order: MedicationOrderDto; slot: MedicationS
                             <button pButton type="button" size="small" class="p-button-text" (click)="goToday()">Bugün</button>
                         }
                         @if (canManage() && chart()?.isActive) {
-                            <button pButton type="button" size="small" (click)="orderDialogVisible.set(true)" data-testid="medication-order-add"><i class="p-button-icon pi pi-plus"></i>Talimat ekle</button>
+                            <button pButton type="button" size="small" (click)="orderDialogVisible.set(true)" data-testid="medication-order-add"><i class="p-button-icon pi pi-plus"></i>Tedavi ekle</button>
                         }
                     </div>
                 </div>
@@ -64,7 +64,7 @@ type ReasonAction = { kind: 'skip'; order: MedicationOrderDto; slot: MedicationS
                 } @else if (loading() && !chart()) {
                     <app-loading-state message="Çizelge yükleniyor…" />
                 } @else if (rows().length === 0) {
-                    <app-empty-state message="Bu yatış için ilaç/tedavi talimatı yok." />
+                    <app-empty-state message="Bu yatış için ilaç ya da tedavi talimatı yok." />
                 } @else {
                     <div class="flex flex-col gap-3" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
                         @for (row of rows(); track row.order.id) {

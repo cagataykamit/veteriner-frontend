@@ -35,7 +35,7 @@ const NOTES_MAX = 1000;
     imports: [ReactiveFormsModule, ButtonModule, DialogModule, SelectModule, DateInputComponent, DialogUnsavedChangesDirective, DialogFocusReturnDirective, FormSubmitDirective, FormErrorSummaryComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog [appUnsavedChanges]="form.dirty" header="Talimat ekle" [modal]="true" [closable]="!submitting()" [style]="{ width: 'min(36rem, 95vw)' }" [draggable]="false" [(visible)]="visible">
+        <p-dialog [appUnsavedChanges]="form.dirty" header="Tedavi ekle" [modal]="true" [closable]="!submitting()" [style]="{ width: 'min(36rem, 95vw)' }" [draggable]="false" [(visible)]="visible">
             <p class="mt-0 mb-4 text-sm text-muted-color">Planlı dozlar ilk dozdan itibaren aralıkla hesaplanır. Stoklu ürün seçerseniz her uygulanan dozda stoktan düşer.</p>
             <form appFormSubmit [formGroup]="form" (ngSubmit)="onSubmit()" id="medication-order-form">
                 <app-form-error-summary />
