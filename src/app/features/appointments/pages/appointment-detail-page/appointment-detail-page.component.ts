@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input, OnInit, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ToastModule } from 'primeng/toast';
 import { AppointmentNoShowDialogComponent } from '@/app/entities/appointment/components/appointment-no-show-dialog.component';
 import type { AppointmentDetailVm } from '@/app/entities/appointment/models/appointment-vm.model';
 import { AppointmentsService } from '@/app/entities/appointment/services/appointments.service';
@@ -32,16 +34,16 @@ import { APPOINTMENTS_CANCEL_CLAIM, APPOINTMENTS_NOSHOW_CLAIM, APPOINTMENTS_RESC
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { AppDetailSubjectLineComponent } from '@/app/shared/ui/detail-subject-line/app-detail-subject-line.component';
+import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
 @Component({
     selector: 'app-appointment-detail-page',
     standalone: true,
-    imports: [AppDetailSubjectLineComponent, CommonModule, RouterLink, ButtonModule, AppPageHeaderComponent, AppLoadingStateComponent, AppEmptyStateComponent, AppErrorStateComponent, AppStatusTagComponent, AppointmentNoShowDialogComponent, TrDateTimePipe, WaitlistSlotNoticeComponent, AppointmentCancelDialogComponent, AppointmentCancelUndoComponent, VisitArrivalDialogComponent],
+    imports: [AppDetailSubjectLineComponent, CommonModule, RouterLink, ButtonModule, AppPageHeaderComponent, AppLoadingStateComponent, AppEmptyStateComponent, AppErrorStateComponent, AppStatusTagComponent, AppointmentNoShowDialogComponent, TrDateTimePipe, WaitlistSlotNoticeComponent, AppointmentCancelDialogComponent, AppointmentCancelUndoComponent, VisitArrivalDialogComponent, ToastModule],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (showSavedBanner()) {
-            <p class="mb-4 m-0 text-sm font-medium">Randevu kaydedildi.</p>
-        }
+        <p-toast position="top-right" />
 
         <!-- "Geri al" bandı yeniden yüklemede kaybolmasın diye yükleme durumunun dışında (geri sayım baştan başlamaz). -->
         @if (lastCancel(); as c) {
@@ -221,6 +223,7 @@ export class AppointmentDetailPageComponent implements OnInit {
     private readonly related = inject(DetailRelatedSummariesService);
     private readonly auth = inject(AuthService);
     private readonly visitsService = inject(VisitsService);
+    private readonly messages = inject(MessageService);
     readonly ro = inject(TenantReadOnlyContextService);
 
     /** Pencere kipi (takvim): kimlik rotadan değil buradan gelir; geri bağlantısı yok, düzenleme `editRequested` ile pencerede. */
@@ -232,7 +235,6 @@ export class AppointmentDetailPageComponent implements OnInit {
 
     readonly copy = PANEL_COPY;
     readonly emptyMark = '—';
-    readonly showSavedBanner = signal(false);
 
     private readonly loader = new RouteEntityLoader<AppointmentDetailVm>({
         fetch: (id) => this.appointmentsService.getAppointmentById(id),
@@ -282,6 +284,8 @@ export class AppointmentDetailPageComponent implements OnInit {
                   clientId: a.clientId ?? '',
                   clientName: a.clientName,
                   appointmentReasonName: null,
+                  // Detayda boş not "—" yer tutucusudur; geliş nedenine taşınmaz.
+                  appointmentNotes: a.notes && a.notes !== '—' ? a.notes : null,
                   responsibleVeterinarianUserId: a.veterinarianUserId
               }
             : null;
@@ -324,7 +328,11 @@ export class AppointmentDetailPageComponent implements OnInit {
         this.readReturnContext();
 
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
-            this.showSavedBanner.set(true);
+            addTracedToastOnOpen(this.messages, 'AppointmentDetailPage', this.router.url, {
+                severity: 'success',
+                summary: 'Tamam',
+                detail: 'Randevu kaydedildi.'
+            });
             void this.router.navigate([], {
                 relativeTo: this.route,
                 queryParams: { saved: null },
