@@ -83,10 +83,12 @@ describe('PortalBookingApi (online randevu talebi uçları)', () => {
         void firstValueFrom(api.linkAvailability('link-1', null));
         http.expectOne((r) => r.url === '/api/portal/v1/links/link-1/booking/availability' && !r.params.has('reasonId') && r.params.get('days') === '14').flush([]);
 
-        const list = firstValueFrom(api.myRequests('link-1'));
+        const list = firstValueFrom(api.myRequests('link-1', 2));
 
-        http.expectOne('/api/portal/v1/links/link-1/appointment-requests').flush([bookingRequest()]);
-        expect((await list)[0].id).toBe('req-1');
+        http
+            .expectOne((r) => r.url === '/api/portal/v1/links/link-1/appointment-requests' && r.params.get('page') === '2' && r.params.get('pageSize') === '20')
+            .flush({ items: [bookingRequest()], page: 2, pageSize: 20, totalItems: 21, totalPages: 2 });
+        expect((await list).items[0].id).toBe('req-1');
 
         void firstValueFrom(api.cancelRequest('link-1', 'req-1'));
         const cancel = http.expectOne('/api/portal/v1/links/link-1/appointment-requests/req-1/cancel');

@@ -9,6 +9,11 @@ import { buttonByText, problem } from '@portal/app/testing/portal-testing';
 import { PortalAppointmentRequestsComponent } from './portal-appointment-requests.component';
 import { PortalBookingApi } from './portal-booking.api';
 import { BOOKING_PAGE, bookingRequest, SLOT_MON_0930, SLOT_TUE_1400 } from './portal-booking.fixtures';
+import type { PortalAppointmentRequest } from './portal-booking.api';
+
+function requestPage(items: PortalAppointmentRequest[], page = 1, totalItems = items.length, totalPages = 1) {
+    return of({ items, page, pageSize: 20, totalItems, totalPages });
+}
 
 describe('PortalAppointmentRequestsComponent (randevu taleplerim)', () => {
     let fixture: ComponentFixture<PortalAppointmentRequestsComponent>;
@@ -42,7 +47,7 @@ describe('PortalAppointmentRequestsComponent (randevu taleplerim)', () => {
             cancelRequest: vi.fn().mockName('cancelRequest')
         } as unknown as MockedObject<PortalBookingApi>;
         api.linkPage.mockReturnValue(of(BOOKING_PAGE));
-        api.myRequests.mockReturnValue(of([pending, approvedMoved, rejected]));
+        api.myRequests.mockReturnValue(requestPage([pending, approvedMoved, rejected]));
         await TestBed.configureTestingModule({
             imports: [PortalAppointmentRequestsComponent],
             providers: [provideRouter([]), { provide: PortalBookingApi, useValue: api }, { provide: PortalSessionService, useValue: createSessionStub() }]
@@ -54,7 +59,7 @@ describe('PortalAppointmentRequestsComponent (randevu taleplerim)', () => {
     it('durum etiketleri, onaylanan saat, "saat değiştirildi" ve red gerekçesi', async () => {
         await create();
 
-        expect(api.myRequests).toHaveBeenCalledWith('link-1');
+        expect(api.myRequests).toHaveBeenCalledWith('link-1', 1);
         const [first, second, third] = rows();
 
         expect(first.textContent).toContain('Bekliyor');
@@ -110,8 +115,25 @@ describe('PortalAppointmentRequestsComponent (randevu taleplerim)', () => {
         expect(rows()).toHaveLength(3);
     });
 
+    it('sayfalı: "Daha fazla göster" eski talepleri ekler, son sayfada düğme kalkar', async () => {
+        api.myRequests.mockImplementation((_link: string, page: number) =>
+            page === 1 ? requestPage([pending, approvedMoved], 1, 3, 2) : requestPage([rejected], 2, 3, 2)
+        );
+        await create();
+
+        expect(rows()).toHaveLength(2);
+        expect(el.textContent).toContain('3 talepten 2 tanesi gösteriliyor');
+
+        buttonByText(el, 'Daha fazla göster')!.click();
+        await settle();
+
+        expect(api.myRequests).toHaveBeenLastCalledWith('link-1', 2);
+        expect(rows()).toHaveLength(3);
+        expect(buttonByText(el, 'Daha fazla göster')).toBeUndefined();
+    });
+
     it('talep yoksa boş durum yeni talep düğmesini içerir', async () => {
-        api.myRequests.mockReturnValue(of([]));
+        api.myRequests.mockReturnValue(requestPage([]));
         await create();
 
         expect(el.textContent).toContain('Henüz talebiniz yok');
@@ -121,7 +143,7 @@ describe('PortalAppointmentRequestsComponent (randevu taleplerim)', () => {
 
     it('klinik online talep almıyorsa ve talep yoksa tek "kapalı" durumu gösterilir', async () => {
         api.linkPage.mockReturnValue(throwError(() => problem(404, PORTAL_ERROR_CODES.onlineBookingNotFound)));
-        api.myRequests.mockReturnValue(of([]));
+        api.myRequests.mockReturnValue(requestPage([]));
         await create();
 
         expect(el.querySelector('[data-testid=booking-closed]')?.textContent).toContain('Online randevu şu an kapalı');

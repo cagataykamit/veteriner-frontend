@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PORTAL_API_BASE_URL, PortalApiClient, portalApiUrl } from '@portal/app/core/api/portal-api.client';
 import { PORTAL_ENDPOINTS } from '@portal/app/core/api/portal-endpoints';
+import { PortalPage, portalPageParams } from '@portal/app/core/api/portal-page';
 import { PORTAL_ERROR_CODES, portalProblemCode } from '@portal/app/core/errors/portal-errors';
 
 /** Klinik online talep almıyor (404 `OnlineBooking.NotFound`). */
@@ -151,8 +152,9 @@ export class PortalBookingApi {
         return this.api.get<PortalBookingDay[]>(PORTAL_ENDPOINTS.linkBookingAvailability(linkId), availabilityParams(reasonId));
     }
 
-    myRequests(linkId: string): Observable<PortalAppointmentRequest[]> {
-        return this.api.get<PortalAppointmentRequest[]>(PORTAL_ENDPOINTS.appointmentRequests(linkId));
+    /** Taleplerim, yeniden eskiye ve sayfalı (eski "son 50" kesmesi kalktı). */
+    myRequests(linkId: string, page: number, pageSize?: number): Observable<PortalPage<PortalAppointmentRequest>> {
+        return this.api.get<PortalPage<PortalAppointmentRequest>>(PORTAL_ENDPOINTS.appointmentRequests(linkId), portalPageParams(page, pageSize));
     }
 
     createLinkRequest(linkId: string, body: PortalLinkBookingRequest): Observable<PortalAppointmentRequestCreated> {

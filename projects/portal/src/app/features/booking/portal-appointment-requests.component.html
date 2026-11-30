@@ -2,20 +2,20 @@
     <h1 class="portal-title">Randevu taleplerim</h1>
 
     @if (session.activeLink()) {
-        @switch (view.state()) {
+        @switch (state()) {
             @case ('loading') {
                 <portal-skeleton [rows]="3" message="Talepleriniz yükleniyor…" />
             }
             @case ('error') {
-                <portal-error-state [message]="view.error()" (retry)="load()" />
+                <portal-error-state [message]="loadError()" (retry)="retry()" />
             }
             @default {
                 @if (cancelError(); as message) {
                     <p class="portal-field-error" role="alert">{{ message }}</p>
                 }
 
-                @if (requests().length) {
-                    @if (view.data()?.bookingOpen) {
+                @if (list.items().length) {
+                    @if (booking.data()) {
                         <a class="portal-action-link portal-action-link--primary" routerLink="/appointments/requests/new" data-testid="new-request">
                             <i class="fa-solid fa-plus" aria-hidden="true"></i> Yeni randevu talebi
                         </a>
@@ -27,7 +27,7 @@
                         </div>
                     }
                     <ul class="portal-list" data-testid="request-list">
-                        @for (r of requests(); track r.id) {
+                        @for (r of list.items(); track r.id) {
                             <li class="portal-row">
                                 <div class="req-main">
                                     <span class="req-date" [class.req-date--muted]="status(r).tone === 'neutral'" aria-hidden="true">
@@ -76,7 +76,27 @@
                             </li>
                         }
                     </ul>
-                } @else if (view.data()?.bookingOpen) {
+                    @if (list.lastPage(); as page) {
+                        @if (page.totalItems > list.items().length) {
+                            <p class="portal-muted portal-center">{{ page.totalItems }} talepten {{ list.items().length }} tanesi gösteriliyor</p>
+                        }
+                    }
+                    @if (list.moreState() === 'error') {
+                        <p class="portal-field-error portal-center" role="alert">{{ list.error() }}</p>
+                    }
+                    @if (list.hasMore()) {
+                        <button
+                            pButton
+                            type="button"
+                            severity="secondary"
+                            [outlined]="true"
+                            class="portal-button-block"
+                            [disabled]="list.moreState() === 'loading'"
+                            (click)="list.moreState() === 'error' ? list.retry() : list.loadMore()"
+                            data-testid="more-requests"
+                        >@if (list.moreState() === 'loading') {<i class="p-button-icon fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>}{{ list.moreState() === 'error' ? 'Tekrar dene' : 'Daha fazla göster' }}</button>
+                    }
+                } @else if (booking.data()) {
                     <portal-empty-state
                         title="Henüz talebiniz yok"
                         message="Uygun bir saat seçip talep gönderin; klinik onaylayınca kesin randevuya dönüşür."
