@@ -12,7 +12,7 @@ import { PUBLIC_AI_FEATURES, PUBLIC_AI_RULES, PUBLIC_AI_SECTION } from '@/app/fe
 import { PUBLIC_CONTACT_CARD_ROWS, PUBLIC_CONTACT_EMAIL } from '@/app/features/public/utils/public-contact-content.utils';
 import { PUBLIC_EDOCUMENT_SECTION, PUBLIC_EDOCUMENT_STEPS } from '@/app/features/public/utils/public-edocument-content.utils';
 import { PUBLIC_FAQ_CATEGORIES, PUBLIC_HOME_FAQS, PUBLIC_PACKAGES_FAQ_CATEGORY_ID, publicFaqsOf } from '@/app/features/public/utils/public-faq-content.utils';
-import { PUBLIC_FEATURE_GROUPS, PUBLIC_FEATURE_SECTIONS } from '@/app/features/public/utils/public-features-content.utils';
+import { PUBLIC_FEATURE_GROUPS, PUBLIC_FEATURE_RECORDS, PUBLIC_FEATURE_SECTIONS } from '@/app/features/public/utils/public-features-content.utils';
 import {
     PUBLIC_HOME_AUDIENCE,
     PUBLIC_HOME_DAY_FLOW,
@@ -22,11 +22,11 @@ import {
     PUBLIC_HOME_TIMELINE_MARKS,
     PUBLIC_HOME_TRUST
 } from '@/app/features/public/utils/public-home-content.utils';
-import { PUBLIC_MIGRATION_INCLUDED } from '@/app/features/public/utils/public-migration-content.utils';
-import { PUBLIC_HOME_TIMELINE_VISUALS } from '@/app/features/public/utils/public-screenshot-crops.utils';
+import { PUBLIC_FIRST_WEEK_GUIDE, PUBLIC_MIGRATION_INCLUDED } from '@/app/features/public/utils/public-migration-content.utils';
+import { PUBLIC_FEATURE_VISUALS, PUBLIC_HOME_TIMELINE_VISUALS } from '@/app/features/public/utils/public-screenshot-crops.utils';
 import { PUBLIC_PHONE_MEDIA_QUERY } from '@/app/features/public/utils/public-viewport.utils';
 import { PUBLIC_NAV_ITEMS, PUBLIC_PATHS } from '@/app/features/public/utils/public-navigation.utils';
-import { PUBLIC_REGISTERS } from '@/app/features/public/utils/public-registers-content.utils';
+import { PUBLIC_HBS_SECTION, PUBLIC_REGISTERS } from '@/app/features/public/utils/public-registers-content.utils';
 import { PUBLIC_SCREENSHOTS, type PublicScreenshotKey } from '@/app/features/public/utils/public-screenshots.utils';
 import { PUBLIC_SITE_DESIGNS, PUBLIC_SITE_SHOWCASE, publicSiteDesignSrc } from '@/app/features/public/utils/public-site-showcase-content.utils';
 import { SITE_CONCEPTS } from '@site-engine';
@@ -117,6 +117,9 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
             expect(body).not.toContain('AK-6');
             // Tanıtım olmayanı saymaz, bulunanı söyler (kullanıcı kararı 2026-11-23).
             expect(body).not.toMatch(/şu an yok|bugün yok|yapmadığımız|mali belge değildir/i);
+            // Sitede başka firma ya da program adı yazılmaz; sayfa başlığı ve açıklaması dahil (kullanıcı kararı 2026-11-30).
+            expect(body).not.toMatch(/kolayvet|e-vet|vetbis/i);
+            expect(`${page.meta.title} ${page.meta.description}`).not.toMatch(/kolayvet|e-vet|vetbis/i);
         });
     }
 
@@ -136,12 +139,19 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         expect(TestBed.inject(Router).url).toBe(PUBLIC_PATHS.packages);
     });
 
-    it('özellikler: altı bölüm ve ekranlı kart grupları, her birinde gerçek ekran görüntüsü (alt metni, boyut, tembel yükleme)', async () => {
+    it('özellikler: altı bölüm, sekmeli vitrin ve ekranlı kart grupları, her birinde gerçek ekran görüntüsü (alt metni, boyut, tembel yükleme)', async () => {
         await harness.navigateByUrl(PUBLIC_PATHS.features);
         harness.detectChanges();
 
-        expect(texts('section[id] h2')).toEqual([...PUBLIC_FEATURE_SECTIONS, PUBLIC_EDOCUMENT_SECTION, PUBLIC_AI_SECTION, PUBLIC_SITE_SHOWCASE, ...PUBLIC_FEATURE_GROUPS].map((s) => s.title));
-        const shots: PublicScreenshotKey[] = [...PUBLIC_FEATURE_SECTIONS.map((s) => s.screenshot), 'klinikSitesi', ...PUBLIC_FEATURE_GROUPS.flatMap((g) => (g.shot ? [g.shot.screenshot] : []))];
+        expect(texts('section[id] h2')).toEqual(
+            [...PUBLIC_FEATURE_SECTIONS, PUBLIC_FEATURE_RECORDS, PUBLIC_EDOCUMENT_SECTION, PUBLIC_AI_SECTION, PUBLIC_SITE_SHOWCASE, ...PUBLIC_FEATURE_GROUPS].map((s) => s.title)
+        );
+        const shots: PublicScreenshotKey[] = [
+            ...PUBLIC_FEATURE_SECTIONS.map((s) => s.screenshot),
+            PUBLIC_FEATURE_RECORDS.tabs[0].screenshot,
+            'klinikSitesi',
+            ...PUBLIC_FEATURE_GROUPS.flatMap((g) => (g.shot ? [g.shot.screenshot] : []))
+        ];
         const images = Array.from(root().querySelectorAll<HTMLImageElement>('figure.public-shot:not(.public-shot--sticker) img.public-shot-img--light'));
 
         expect(shots.length).toBeGreaterThan(PUBLIC_FEATURE_SECTIONS.length);
@@ -175,7 +185,48 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
 
         const hrefs = Array.from(root().querySelectorAll<HTMLAnchorElement>('nav[aria-label="Bölüm dizini"] a')).map((a) => a.getAttribute('href'));
 
-        expect(hrefs).toEqual([...PUBLIC_FEATURE_SECTIONS, PUBLIC_EDOCUMENT_SECTION, PUBLIC_AI_SECTION, PUBLIC_SITE_SHOWCASE, ...PUBLIC_FEATURE_GROUPS].map((s) => `${PUBLIC_PATHS.features}#${s.id}`));
+        expect(hrefs).toEqual(
+            [...PUBLIC_FEATURE_SECTIONS, PUBLIC_FEATURE_RECORDS, PUBLIC_EDOCUMENT_SECTION, PUBLIC_AI_SECTION, PUBLIC_SITE_SHOWCASE, ...PUBLIC_FEATURE_GROUPS].map((s) => `${PUBLIC_PATHS.features}#${s.id}`)
+        );
+    });
+
+    it('özellikler: sonuçtan taburcuya sekmeleri; seçilen sekmenin başlığı, maddeleri ve ekranı görünür; çalışmayanı yazmaz', async () => {
+        await harness.navigateByUrl(PUBLIC_PATHS.features);
+        harness.detectChanges();
+
+        const section = root().querySelector<HTMLElement>(`section#${PUBLIC_FEATURE_RECORDS.id}`)!;
+        const tabs = Array.from(section.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+        const panel = () => section.querySelector<HTMLElement>('[data-record-panel]')!;
+
+        expect(tabs.map((t) => t.textContent?.trim())).toEqual(PUBLIC_FEATURE_RECORDS.tabs.map((t) => t.label));
+        expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+
+        for (const [i, tab] of PUBLIC_FEATURE_RECORDS.tabs.entries()) {
+            tabs[i].click();
+            harness.detectChanges();
+
+            expect(tabs[i].getAttribute('aria-selected')).toBe('true');
+            expect(panel().querySelector('h3')?.textContent?.trim()).toBe(tab.title);
+            expect(Array.from(panel().querySelectorAll('li')).map((li) => li.textContent?.trim())).toEqual([...tab.bullets]);
+            expect(panel().querySelector('img.public-shot-img--light')?.getAttribute('src')).toBe(`/marketing/screens/${PUBLIC_SCREENSHOTS[tab.screenshot].file}-light.webp`);
+            expect(panel().textContent).not.toMatch(/pacs|dicom|ilaç çizelgesi|online ödeme|yapay zekâ/i);
+        }
+
+        // Portal: paket etiketi özellik tablosundan, hasta sahibine ücretsiz.
+        expect(panel().querySelector('[data-record-plans]')?.textContent?.trim()).toBe('Tüm paketlerde · hasta sahibi için ücretsiz');
+    });
+
+    it('özellikler: muayene, tahsilat ve raporlar bölümünün köşesinde kendi yakın çekimi', async () => {
+        await harness.navigateByUrl(PUBLIC_PATHS.features);
+        harness.detectChanges();
+
+        const sticker = (id: string) => root().querySelector(`section#${id} figure.public-shot--sticker figcaption`)?.textContent?.trim();
+
+        expect(sticker('muayene')).toBe(PUBLIC_FEATURE_VISUALS['muayene'].sticker?.label);
+        expect(sticker('tahsilat')).toBe(PUBLIC_FEATURE_VISUALS['tahsilat'].sticker?.label);
+        expect(sticker('raporlar')).toBe(PUBLIC_FEATURE_VISUALS['raporlar'].sticker?.label);
+        // Ana sayfa gün akışının yakın çekimleri değişmez.
+        expect(PUBLIC_FEATURE_VISUALS['gun-sonu'].sticker).toBeUndefined();
     });
 
     it('özellikler: e-belge bölümü sağlayıcı adı yazmaz, paketi özellik tablosundan okur; üç adım, çift belge kesilmez', async () => {
@@ -194,7 +245,7 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         expect(text).not.toMatch(/en iyi|bir numara|yalnızca bizde|saniyede|dakikada/i);
     });
 
-    it('özellikler: yapay zekâ yardımcısı bölümü dizinde; beş işlev, kurallar ve Paketler bağlantısı; sağlayıcı adı yok', async () => {
+    it('özellikler: yapay zekâ yardımcısı bölümü dizinde; beş işlev, kurallar ve Paketler bağlantısı; Claude adı geçer, logo yok', async () => {
         await harness.navigateByUrl(PUBLIC_PATHS.features);
         harness.detectChanges();
         const section = root().querySelector<HTMLElement>(`section#${PUBLIC_AI_SECTION.id}`)!;
@@ -203,7 +254,11 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         expect(Array.from(section.querySelectorAll('[data-ai-features] h3')).map((el) => el.textContent?.trim())).toEqual(PUBLIC_AI_FEATURES.map((f) => f.title));
         expect(Array.from(section.querySelectorAll('[data-ai-rules] li')).map((el) => el.textContent?.trim())).toEqual([...PUBLIC_AI_RULES]);
         expect(section.querySelector(`a[href="${PUBLIC_PATHS.packages}"]`)).not.toBeNull();
-        expect(section.textContent).not.toMatch(/anthropic|claude|sesle yaz|hemen kullan/i);
+        // Modelin adı yazılır (kullanıcı kararı 2026-11-30); şirket adı ve logo yok.
+        expect(section.textContent).toContain('Claude dil modeli');
+        expect(section.textContent).not.toMatch(/anthropic|sesle yaz|hemen kullan/i);
+        expect(section.querySelector('img')).toBeNull();
+        expect(section.textContent).toContain("klinik yöneticiniz Ayarlar'dan açar");
     });
 
     it('özellikler: klinik web sitesi vitrini kendi bölümünde; dört tasarım, yedi adım, sihirbaz ekranı ve bağlantılar', async () => {
@@ -277,6 +332,39 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
             expect(root().textContent).not.toMatch(/aktarılmaz/i);
             expect(root().textContent).not.toMatch(/alacak \(fazla ödeme\)|alacak bakiyesi/i);
         }
+    });
+
+    it('defterler ve KVKK: HBS takip listeleri bölümü; paket tablodan, girişin klinikçe yapıldığı yazılı', async () => {
+        await harness.navigateByUrl(PUBLIC_PATHS.registersAndKvkk);
+        harness.detectChanges();
+
+        const section = root().querySelector<HTMLElement>('[data-hbs-section]')!;
+
+        expect(text('#hbs-title')).toBe(PUBLIC_HBS_SECTION.title);
+        expect(section.querySelector('[data-hbs-plans]')?.textContent?.trim()).toBe('Tüm paketlerde');
+        expect(texts('[data-hbs-points] li')).toEqual([...PUBLIC_HBS_SECTION.points]);
+        expect(section.textContent).toContain("Vetinity HBS'e veri göndermez");
+        expect(section.querySelector('img.public-shot-img--light')?.getAttribute('src')).toBe(`/marketing/screens/${PUBLIC_SCREENSHOTS.hbsTakip.file}-light.webp`);
+    });
+
+    it('geçiş: ilk hafta rehberi kutusu, üç rol', async () => {
+        await harness.navigateByUrl(PUBLIC_PATHS.migration);
+        harness.detectChanges();
+
+        const box = root().querySelector('[data-testid="migration-first-week"]')!;
+
+        expect(box.querySelector('h2')?.textContent?.trim()).toBe(PUBLIC_FIRST_WEEK_GUIDE.title);
+        expect(Array.from(box.querySelectorAll('li')).map((li) => li.textContent?.trim())).toEqual([...PUBLIC_FIRST_WEEK_GUIDE.roles]);
+    });
+
+    it('sss: yedek ve dosya güvenliği soruları; yalnız işletimde doğrulanan cümle (dakika ya da süre vaadi yok)', () => {
+        const security = publicFaqsOf('guvenlik');
+        const answer = (q: string) => security.find((i) => i.question === q)?.answer ?? '';
+
+        expect(answer('Verilerim yedekleniyor mu?')).toContain('her gece yedeklenir');
+        expect(answer('Yüklenen dosyalar güvenli mi?')).toContain('virüs taramasından geçer');
+        expect(security.map((i) => i.answer).join(' ')).not.toMatch(/dakikada bir|15 dakika|anında geri/i);
+        expect(answer('Yapay zekâ verimi nasıl kullanıyor?')).toContain('Claude');
     });
 
     it('defterler ve KVKK: tüm veriyi dışa aktarma bölümü her pakette', async () => {
@@ -381,7 +469,7 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         const aiRow = Array.from(table.querySelectorAll('tbody tr')).find((tr) => tr.querySelector('th')?.textContent?.includes(PRICING_AI_CREDITS_ROW.label))!;
 
         expect(Array.from(aiRow.querySelectorAll('td')).map((td) => td.textContent?.trim())).toEqual(['Yok', '500', '2.000']);
-        expect(aiRow.textContent).toContain('Talep üzerine açılır');
+        expect(aiRow.textContent).toContain('Klinik yöneticisi açar');
         PRICING_FEATURE_ROWS.forEach((r) => expect(rowHeaders.some((t) => t.startsWith(r.label)), r.label).toBe(true));
         expect(root().querySelector('#packages-not-title')).toBeNull();
     });
@@ -470,15 +558,15 @@ describe('Ana sayfa (PublicHomePage)', () => {
         ]);
     });
 
-    it('yapay zekâ yardımcısı: beş işlev, taslak ve hekim onayı kuralı, talep üzerine açılır; sağlayıcı adı ve ses-yazı yok', () => {
+    it('yapay zekâ yardımcısı: beş işlev, taslak ve hekim onayı kuralı, klinik yöneticisi açar; şirket adı ve ses-yazı yok', () => {
         const section = root().querySelector('section[aria-labelledby="public-home-ai-title"]')!;
         const body = section.textContent ?? '';
 
         expect(Array.from(section.querySelectorAll('[data-ai-features] strong')).map((el) => el.textContent?.trim())).toEqual(PUBLIC_AI_FEATURES.map((f) => f.title));
         expect(texts('section[aria-labelledby="public-home-ai-title"] [data-ai-rules] li')).toEqual([...PUBLIC_AI_RULES]);
         expect(body).toContain('hekim onaylamadan kayda geçmez');
-        expect(body).toContain('talep ettiğinizde Vetinity açar');
-        expect(body).not.toMatch(/anthropic|claude|openai|sesle yaz|ses kayd|hemen kullan/i);
+        expect(body).toContain("klinik yöneticiniz Ayarlar'dan açar");
+        expect(body).not.toMatch(/anthropic|openai|sesle yaz|ses kayd|hemen kullan/i);
         expect(section.querySelector('a.public-btn')?.getAttribute('href')).toBe(`${PUBLIC_PATHS.features}#${PUBLIC_AI_SECTION.id}`);
     });
 

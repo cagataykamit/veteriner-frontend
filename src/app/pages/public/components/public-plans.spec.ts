@@ -159,7 +159,7 @@ describe('Paket verisi (pricing-plan.utils)', () => {
         const row = (state: PricingCatalogState) => pricingFeatureRowsWithCatalog(state).find((r) => r.label === PRICING_AI_CREDITS_ROW.label)!;
 
         expect(row(withCredits).plans).toEqual({ basic: false, pro: '700', premium: '3.000' });
-        expect(row(withCredits).detail).toContain('Talep üzerine açılır');
+        expect(row(withCredits).detail).toContain('Klinik yöneticisi açar');
         expect(decidedFeatureRows(pricingFeatureRowsWithCatalog({ status: 'loading' })).some((r) => r.label === PRICING_AI_CREDITS_ROW.label)).toBe(false);
         expect(decidedFeatureRows(pricingFeatureRowsWithCatalog(READY)).some((r) => r.label === PRICING_AI_CREDITS_ROW.label)).toBe(false);
         const rows = pricingFeatureRowsWithCatalog(withCredits);
