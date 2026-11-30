@@ -23,4 +23,6 @@ export interface TreatmentsListQuery {
      * sort verilmezse en yakın takip önce. Aktiflik istemcide yeniden hesaplanmaz.
      */
     active?: boolean;
+    /** `true`: iptal edilmiş tedaviler de gelir (backend `includeCancelled=true`); varsayılan gizli, veri gizlenmez kuralı. */
+    includeCancelled?: boolean;
 }
