@@ -67,6 +67,13 @@ const RECORD_LIST_ROUTES: Partial<Record<ImportTable, string>> = {
                     </div>
                 }
 
+                @if (openingBalances(); as o) {
+                    <p class="mt-0 mb-4 text-sm" data-testid="import-opening-balances">
+                        <i class="pi pi-wallet mr-1" aria-hidden="true"></i>Devir: {{ o.debtCount }} müşteriye toplam <strong>{{ money(o.debtTotal) }}</strong> borç@if (o.creditCount > 0) {, {{ o.creditCount }} müşteriye toplam
+                        <strong>{{ money(o.creditTotal) }}</strong> alacak} açılacak. Eski programdaki borç listesinin toplamıyla karşılaştırın; devir ciroya ve kasaya girmez.
+                    </p>
+                }
+
                 @if (balanceDifferences(); as d) {
                     <section class="rounded-border border border-surface-200 dark:border-surface-700 p-4 mb-4" aria-labelledby="import-balance-title" data-testid="import-balance-differences">
                         <h6 id="import-balance-title" class="mt-0 mb-1">Bakiye farkı: {{ d.count }} müşteri</h6>
@@ -296,6 +303,13 @@ export class ImportCommitStepComponent {
     protected confirmed = false;
 
     /** Eşleşen müşterilerin bakiye farkları; yoksa (ya da eski sunucu) null. */
+    /** Yeni müşterilere açılacak devir toplamı (K-26); devir yoksa gösterilmez. */
+    protected readonly openingBalances = computed(() => {
+        const o = this.preview()?.openingBalances;
+
+        return o && (o.debtCount > 0 || o.creditCount > 0) ? o : null;
+    });
+
     protected readonly balanceDifferences = computed(() => {
         const d = this.preview()?.balanceDifferences;
 

@@ -106,6 +106,16 @@ describe('ImportCommitStepComponent', () => {
         expect(text).toContain('Yeniden doğrulayın');
     });
 
+    it('K-26: onaydan önce yeni müşterilere açılacak devir toplamını söyler; devir yoksa satır yok', () => {
+        const withBalances = { ...preview, openingBalances: { debtCount: 2, debtTotal: 550.5, creditCount: 1, creditTotal: 120.75 } } as ImportPreviewDto;
+
+        const text = create(batch('Validated'), { preview: withBalances }).querySelector('[data-testid="import-opening-balances"]')?.textContent ?? '';
+
+        expect(text).toContain('2 müşteriye toplam');
+        expect(text).toContain('1 müşteriye toplam');
+        expect(create(batch('Validated')).querySelector('[data-testid="import-opening-balances"]')).toBeNull();
+    });
+
     it('onay işaretlenmeden aktarmayı başlatmaz', () => {
         create(batch('Validated'));
         (
