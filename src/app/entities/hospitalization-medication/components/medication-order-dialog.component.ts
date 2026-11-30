@@ -134,7 +134,7 @@ export class MedicationOrderDialogComponent {
     private readonly medication = inject(HospitalizationMedicationService);
     private readonly productService = inject(ProductService);
 
-    protected readonly routeOptions = ADMINISTRATION_ROUTE_OPTIONS;
+    protected readonly routeOptions = [...ADMINISTRATION_ROUTE_OPTIONS];
     protected readonly nameMax = NAME_MAX;
     protected readonly doseTextMax = DOSE_TEXT_MAX;
     protected readonly notesMax = NOTES_MAX;
