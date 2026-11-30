@@ -18,8 +18,6 @@ import { saveDownload } from '@/app/features/imports/utils/import-download.utils
 import { duplicateBatchId, importErrorMessage, importStatusLabel, isDiscardable } from '@/app/features/imports/utils/import-labels.utils';
 import { IMPORT_CSV_FIELD, IMPORT_CSV_TEMPLATE_FILE, IMPORT_TABLE_LABELS, IMPORT_TABLES, needsClinic, PROGRAM_UPLOAD_FILES, type ProgramUploadFileDef, type ProgramUploadSlot } from '@/app/features/imports/utils/import-schema.utils';
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
-import { AppTrialLimitNoticeComponent } from '@/app/shared/ui/trial-limit-notice/app-trial-limit-notice.component';
-import { isTrialLimitError } from '@/app/shared/utils/api-error.utils';
 import { formatUtcIsoAsLocalDateTimeDisplay } from '@/app/shared/utils/date.utils';
 
 type UploadMode = 'xlsx' | 'csv';
@@ -65,7 +63,7 @@ const REQUIREMENT_TONE: Readonly<Record<ProgramUploadFileDef['requirement'], str
 @Component({
     selector: 'app-import-upload-page',
     standalone: true,
-    imports: [NgTemplateOutlet, FormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressBarModule, SelectModule, ImportDropZoneComponent, AppPageHeaderComponent, AppTrialLimitNoticeComponent],
+    imports: [NgTemplateOutlet, FormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressBarModule, SelectModule, ImportDropZoneComponent, AppPageHeaderComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <app-page-header title="Yeni içe aktarma" [description]="headerDescription()">
@@ -362,11 +360,7 @@ const REQUIREMENT_TONE: Readonly<Record<ProgramUploadFileDef['requirement'], str
                     </div>
 
                     @if (error(); as error) {
-                        @if (trialLimited()) {
-                            <app-trial-limit-notice [message]="error" />
-                        } @else {
-                            <p-message severity="error" class="w-full" role="alert">{{ error }}</p-message>
-                        }
+                        <p-message severity="error" class="w-full" role="alert">{{ error }}</p-message>
                     }
                     @if (duplicateId()) {
                         <p-message severity="info" class="w-full" data-testid="import-duplicate">
@@ -443,8 +437,6 @@ export class ImportUploadPageComponent implements OnInit {
     readonly templateBusy = signal<string | null>(null);
     readonly submitting = signal(false);
     readonly error = signal<string | null>(null);
-    /** Hata deneme kısıtı (`Trial.ImportLimitExceeded`, sözleşme §3.2): mesajın yanında "Aboneliğe geç" eylemi gösterilir. */
-    readonly trialLimited = signal(false);
     readonly duplicateId = signal<string | null>(null);
     /** Gönderim yüzdesi; 100 olunca sunucu dosyayı okuyup dönüştürüyordur. */
     readonly uploadPercent = signal(0);
@@ -665,7 +657,6 @@ export class ImportUploadPageComponent implements OnInit {
         if (profile !== 'Generic') form.append('sourceProfile', profile);
 
         this.error.set(null);
-        this.trialLimited.set(false);
         this.duplicateId.set(null);
         this.uploadPercent.set(0);
         this.submitting.set(true);
@@ -683,7 +674,6 @@ export class ImportUploadPageComponent implements OnInit {
             error: (e: unknown) => {
                 this.submitting.set(false);
                 this.duplicateId.set(duplicateBatchId(e));
-                this.trialLimited.set(isTrialLimitError(e));
                 this.error.set(importErrorMessage(e, 'Dosya yüklenemedi. Tekrar deneyin.'));
             }
         });
@@ -698,7 +688,6 @@ export class ImportUploadPageComponent implements OnInit {
     resetAttempt(): void {
         this.requestId = crypto.randomUUID();
         this.error.set(null);
-        this.trialLimited.set(false);
         this.duplicateId.set(null);
     }
 

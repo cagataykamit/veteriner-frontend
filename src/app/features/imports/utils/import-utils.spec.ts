@@ -220,12 +220,7 @@ describe('import-labels.utils', () => {
         expect(importErrorMessage(problem(409, 'Imports.ValidationStale'), 'x')).toContain('Yeniden doğrulayın');
     });
 
-    it('422 Trial.ImportLimitExceeded: sunucunun detail metni gösterilir ve deneme kısıtı olarak tanınır; ücretli Imports.TooManyRows değişmez (TRIAL-004)', () => {
-        const detail = 'Deneme sürümünde içe aktarma tablo başına en fazla 500 satır sınırı (Müşteriler tablosu aşıyor); abonelikle kalkar.';
-        const trial = problem(422, 'Trial.ImportLimitExceeded', { detail });
-
-        expect(importErrorMessage(trial, 'x')).toBe(detail);
-        expect(isTrialLimitError(trial)).toBe(true);
+    it('satır tavanı deneme kısıtı değildir (deneme kiracısında içe aktarma sınırı yok, 2026-11-30)', () => {
         expect(importErrorMessage(problem(400, 'Imports.TooManyRows'), 'x')).toContain('50.000');
         expect(isTrialLimitError(problem(400, 'Imports.TooManyRows'))).toBe(false);
     });

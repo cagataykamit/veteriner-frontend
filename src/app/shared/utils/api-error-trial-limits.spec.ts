@@ -10,15 +10,9 @@ describe('api-error: deneme kısıtları (TRIAL-004, docs/TRIAL_LIMITS_API_CONTR
         expect(messageFromHttpError(problem('Trial.ExportLimitExceeded'))).toBe(EXPORT_DETAIL);
     });
 
-    it('Trial.ImportLimitExceeded: tablo adını içeren detail korunur', () => {
-        const detail = 'Deneme sürümünde içe aktarma tablo başına en fazla 500 satır sınırı (Müşteriler tablosu aşıyor); abonelikle kalkar.';
-
-        expect(messageFromHttpError(problem('Trial.ImportLimitExceeded', detail))).toBe(detail);
-    });
-
     it('detail yoksa koda göre sözleşme metnine düşer; 422 genel metnine düşmez', () => {
         expect(messageFromHttpError(problem('Trial.ExportLimitExceeded', null))).toContain('1000 satır');
-        expect(messageFromHttpError(problem('Trial.ImportLimitExceeded', ''))).toContain('500 satır');
+        expect(messageFromHttpError(problem('Trial.ClientQuotaExceeded', ''))).toContain('1000 müşteri');
         expect(messageFromHttpError(problem('Trial.BilinmeyenKisit', null))).toContain('abonelikle kalkar');
     });
 
@@ -40,8 +34,8 @@ describe('api-error: deneme kısıtları (TRIAL-004, docs/TRIAL_LIMITS_API_CONTR
     });
 
     it('isTrialLimitError: TrialLimitError ve ham Trial.* HttpErrorResponse için true; diğerleri false', () => {
-        expect(isTrialLimitError(new TrialLimitError('m', 'Trial.ImportLimitExceeded'))).toBe(true);
-        expect(isTrialLimitError(problem('Trial.ImportLimitExceeded'))).toBe(true);
+        expect(isTrialLimitError(new TrialLimitError('m', 'Trial.ExportLimitExceeded'))).toBe(true);
+        expect(isTrialLimitError(problem('Trial.PetQuotaExceeded'))).toBe(true);
         expect(isTrialLimitError(problem('Imports.TooManyRows', 'x', 400))).toBe(false);
         expect(isTrialLimitError(new Error('Trial.ExportLimitExceeded'))).toBe(false);
         expect(isTrialLimitError(null)).toBe(false);
