@@ -49,7 +49,7 @@ describe('WaitlistPageComponent (bekleme listesi, TIER-018)', () => {
     let claims: string[];
 
     async function create(rows: WaitlistEntryDto[]): Promise<void> {
-        api.list.mockReturnValue(of(rows));
+        api.list.mockReturnValue(of({ items: rows, page: 1, pageSize: 50, totalItems: rows.length, totalPages: 1 }));
         await TestBed.configureTestingModule({
             imports: [WaitlistPageComponent],
             providers: [
@@ -84,7 +84,7 @@ describe('WaitlistPageComponent (bekleme listesi, TIER-018)', () => {
     it('seçili kliniğin sıradaki kayıtlarını ister ve satırda tercihleri gösterir', async () => {
         await create([entry()]);
 
-        expect(api.list).toHaveBeenCalledWith({ clinicId: 'c1', veterinarianUserId: null, status: 'Waiting' });
+        expect(api.list).toHaveBeenCalledWith({ clinicId: 'c1', veterinarianUserId: null, status: 'Waiting', page: 1, pageSize: 50 });
 
         const row = el.querySelector('[data-testid="wl-row"]')!;
 
@@ -117,6 +117,18 @@ describe('WaitlistPageComponent (bekleme listesi, TIER-018)', () => {
 
         expect(api.move).toHaveBeenCalledWith('e1', 'Down');
         expect(api.list).toHaveBeenCalledTimes(2);
+    });
+
+    it('sayfalı ister: sonraki sayfaya geçince o sayfayı, filtre değişince ilk sayfayı yükler', async () => {
+        await create([entry()]);
+
+        fixture.componentInstance.onLazyLoad({ first: 50, rows: 50 });
+
+        expect(api.list).toHaveBeenLastCalledWith({ clinicId: 'c1', veterinarianUserId: null, status: 'Waiting', page: 2, pageSize: 50 });
+
+        fixture.componentInstance.onStatusChange('All');
+
+        expect(api.list).toHaveBeenLastCalledWith({ clinicId: 'c1', veterinarianUserId: null, status: null, page: 1, pageSize: 50 });
     });
 
     it('alt pakette "üst pakete geç" kutusu çıkar, ekleme düğmesi gizlenir, kayıtlar okunur', async () => {
