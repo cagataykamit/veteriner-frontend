@@ -4,6 +4,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { publicFaqsOf } from '@/app/features/public/utils/public-faq-content.utils';
 import {
     PUBLIC_MIGRATION_INCLUDED,
+    PUBLIC_MIGRATION_KOLAYVET_NOTE,
     PUBLIC_MIGRATION_STEPS,
     PUBLIC_MIGRATION_SUPPORT_POINTS,
     PUBLIC_MIGRATION_SUPPORT_PRICE
@@ -49,6 +50,7 @@ import { PublicPageHeaderComponent } from './components/public-page-header.compo
                                 <li><i class="pi pi-check" aria-hidden="true"></i><span>{{ item }}</span></li>
                             }
                         </ul>
+                        <p class="ps-small" data-testid="migration-kolayvet-note">{{ kolayvetNote }}</p>
                     </div>
                     <div class="ps-card ps-tone-lilac" data-testid="migration-support">
                         <h2 class="ps-h3"><span class="ps-round ps-round--small" aria-hidden="true"><i class="pi pi-headphones"></i></span>Geçiş desteği</h2>
@@ -82,6 +84,7 @@ export class PublicMigrationPageComponent implements OnInit {
 
     readonly steps = PUBLIC_MIGRATION_STEPS;
     readonly included = PUBLIC_MIGRATION_INCLUDED;
+    readonly kolayvetNote = PUBLIC_MIGRATION_KOLAYVET_NOTE;
     readonly supportPoints = PUBLIC_MIGRATION_SUPPORT_POINTS;
     readonly supportPrice = PUBLIC_MIGRATION_SUPPORT_PRICE;
     readonly faqs = publicFaqsOf('gecis');
