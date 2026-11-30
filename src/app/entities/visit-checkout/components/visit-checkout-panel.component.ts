@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, HostListener, inject, input, output, signal, untracked } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, firstValueFrom, of, switchMap } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
@@ -156,7 +157,12 @@ const CARE_SEVERITY = { Waiting: 'warn', InProgress: 'info', Completed: 'success
                             <p class="mt-3 mb-0 text-sm font-medium">Kalan borç {{ money(t.remaining) }} müşteri hesabında; Bugün satırında görünür.</p>
                         }
                         @if (t.overpaid > 0) {
-                            <p class="mt-3 mb-0 text-sm">Fazla alınan {{ money(t.overpaid) }} müşteri kredisine yazıldı.</p>
+                            @if (overpaidToDebt() > 0) {
+                                <p class="mt-3 mb-0 text-sm">Fazla alınanın {{ money(overpaidToDebt()) }} kısmı açık borca sayıldı.</p>
+                            }
+                            @if (overpaidToCredit() > 0) {
+                                <p class="mt-3 mb-0 text-sm">Fazla alınan {{ money(overpaidToCredit()) }} müşteri kredisine yazıldı.</p>
+                            }
                         }
                     </div>
                     <div class="flex flex-wrap gap-2 mt-4">
@@ -443,8 +449,13 @@ const CARE_SEVERITY = { Waiting: 'warn', InProgress: 'info', Completed: 'success
                                 <dt class="text-muted-color">Alınan</dt>
                                 <dd class="m-0 text-right tabular-nums">{{ money(t.paid) }}</dd>
                             }
+                            <!-- Fazla tutar önce açık borca (en eskiden), kalanı krediye; dağılım sunucudan (süreç denetimi 31). -->
+                            @if (t.overpaid > 0 && overpaidToDebt() > 0) {
+                                <dt class="text-muted-color" data-testid="checkout-overpaid-debt">Önce açık borca sayılacak</dt>
+                                <dd class="m-0 text-right tabular-nums">{{ money(overpaidToDebt()) }}</dd>
+                            }
                             <dt class="font-semibold" [class]="t.remaining > 0 ? 'text-amber-700 dark:text-amber-300' : ''">{{ t.overpaid > 0 ? 'Krediye yazılacak' : 'Kalan' }}</dt>
-                            <dd class="m-0 text-right font-semibold tabular-nums text-base" [class]="t.remaining > 0 ? 'text-amber-700 dark:text-amber-300' : ''">{{ money(t.overpaid > 0 ? t.overpaid : t.remaining) }}</dd>
+                            <dd class="m-0 text-right font-semibold tabular-nums text-base" [class]="t.remaining > 0 ? 'text-amber-700 dark:text-amber-300' : ''">{{ money(t.overpaid > 0 ? overpaidToCredit() : t.remaining) }}</dd>
                         </dl>
                     }
                     <div class="flex flex-wrap items-center gap-2">
@@ -545,6 +556,44 @@ export class VisitCheckoutPanelComponent {
     readonly pendingItems = computed<VisitCheckoutPendingItemDto[]>(() => this.summary()?.charges?.pendingItems ?? []);
     readonly visitOpenCharges = computed<VisitCheckoutChargeDto[]>(() => (this.summary()?.charges?.visitCharges ?? []).filter((c) => c.outstandingAmount > 0));
     readonly otherCharges = computed<VisitCheckoutOtherChargeDto[]>(() => this.summary()?.charges?.otherOpenCharges ?? []);
+
+    /**
+     * Fazla ödemenin sunucu dağılımı (süreç denetimi 31; kural backend `OverpaymentDistribution`): seçilen ücretler tamamen ödendiğinde
+     * fazlası önce müşterinin diğer açık ücretlerine, kalanı krediye. Önizleme gelene kadar tamamı kredi sayılır.
+     */
+    private readonly overpaymentDistribution = signal<{ toDebt: number; toCredit: number } | null>(null);
+    readonly overpaidToDebt = computed(() => (this.totals().overpaid > 0 ? (this.overpaymentDistribution()?.toDebt ?? 0) : 0));
+    readonly overpaidToCredit = computed(() => {
+        const overpaid = this.totals().overpaid;
+
+        return overpaid > 0 ? (this.overpaymentDistribution()?.toCredit ?? overpaid) : 0;
+    });
+    private readonly overpaymentInput = computed(() => {
+        const s = this.summary();
+        const overpaid = this.totals().overpaid;
+
+        if (!s || overpaid <= 0) {
+            return null;
+        }
+
+        const sel = this.selected();
+        const allocations = [...this.visitOpenCharges(), ...this.otherCharges()]
+            .filter((c) => sel.has(c.chargeId))
+            .map((c) => ({ chargeId: c.chargeId, amount: c.outstandingAmount }));
+
+        return { clinicId: s.clinicId, clientId: s.clientId, allocations, creditAmount: overpaid };
+    });
+    private readonly overpaymentSub = toObservable(this.overpaymentInput)
+        .pipe(
+            debounceTime(300),
+            switchMap((input) =>
+                input && input.allocations.length > 0
+                    ? this.payments.previewOverpayment(input).pipe(catchError(() => of(null)))
+                    : of(input ? { added: [], creditAmount: input.creditAmount } : null)
+            ),
+            takeUntilDestroyed()
+        )
+        .subscribe((pv) => this.overpaymentDistribution.set(pv ? { toDebt: sumAmounts(pv.added.map((a) => a.amount)), toCredit: pv.creditAmount } : null));
     readonly creditBalance = computed(() => this.summary()?.charges?.creditBalance ?? 0);
 
     /** Geliş tamamlanmış ve ücretlenecek ya da alınacak bir şey kalmamış: panel yalnız özet ve fiş gösterir. */
@@ -629,7 +678,13 @@ export class VisitCheckoutPanelComponent {
             return 'Gelişi tamamlama yetkiniz yok; geliş açık kalır.';
         }
 
-        return this.totals().overpaid > 0 ? 'Alınan tutar hesaptan fazla; fazlası müşteri kredisine yazılır.' : null;
+        if (this.totals().overpaid <= 0) {
+            return null;
+        }
+
+        return this.overpaidToDebt() > 0
+            ? 'Alınan tutar hesaptan fazla; fazlası önce müşterinin diğer açık borcuna (en eskiden), kalanı kredisine yazılır.'
+            : 'Alınan tutar hesaptan fazla; fazlası müşteri kredisine yazılır.';
     });
 
     readonly doneTitle = computed(() => {
@@ -676,9 +731,10 @@ export class VisitCheckoutPanelComponent {
                 .filter((l) => saved.has(l.id))
                 .map((l) => ({ method: l.method, amount: l.amount ?? 0 })),
             creditUsed: t.credit,
-            creditAdded: t.overpaid,
+            creditAdded: this.overpaidToCredit(),
             remaining: t.remaining,
-            otherDebt: sumAmounts(this.otherCharges().filter((c) => !sel.has(c.chargeId)).map((c) => c.outstandingAmount))
+            // Fazla ödemeyle kapanan diğer borç artık açık değildir.
+            otherDebt: Math.max(0, sumAmounts(this.otherCharges().filter((c) => !sel.has(c.chargeId)).map((c) => c.outstandingAmount)) - this.overpaidToDebt())
         };
     });
 

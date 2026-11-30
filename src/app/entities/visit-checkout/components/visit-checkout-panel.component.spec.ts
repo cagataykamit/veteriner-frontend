@@ -60,7 +60,7 @@ describe('VisitCheckoutPanelComponent (CHECKOUT-001)', () => {
     let claims: Set<string>;
     let checkout: { getSummary: ReturnType<typeof vi.fn> };
     let suggestions: { convert: ReturnType<typeof vi.fn>; waive: ReturnType<typeof vi.fn> };
-    let payments: { createPayment: ReturnType<typeof vi.fn> };
+    let payments: { createPayment: ReturnType<typeof vi.fn>; previewOverpayment: ReturnType<typeof vi.fn> };
     let credits: { applyCredit: ReturnType<typeof vi.fn> };
     let visits: { startVisit: ReturnType<typeof vi.fn>; completeVisit: ReturnType<typeof vi.fn> };
     let eDocuments: { visitCloseSuggestion: ReturnType<typeof vi.fn>; preview: ReturnType<typeof vi.fn> };
@@ -90,7 +90,7 @@ describe('VisitCheckoutPanelComponent (CHECKOUT-001)', () => {
             convert: vi.fn().mockReturnValue(of({ created: true, charge: { id: 'new1', amount: 850, outstandingAmount: 850 } })),
             waive: vi.fn().mockReturnValue(of({}))
         };
-        payments = { createPayment: vi.fn().mockReturnValue(of({ id: 'pay1' })) };
+        payments = { createPayment: vi.fn().mockReturnValue(of({ id: 'pay1' })), previewOverpayment: vi.fn().mockReturnValue(of({ added: [], creditAmount: 0 })) };
         credits = { applyCredit: vi.fn().mockReturnValue(of({})) };
         visits = { startVisit: vi.fn().mockReturnValue(of({})), completeVisit: vi.fn().mockReturnValue(of({})) };
         eDocuments = { visitCloseSuggestion: vi.fn().mockReturnValue(of(null)), preview: vi.fn() };
@@ -270,6 +270,26 @@ describe('VisitCheckoutPanelComponent (CHECKOUT-001)', () => {
                 creditAmount: 50
             })
         );
+    });
+
+    it('fazla ödeme önce müşterinin diğer açık borcuna sayılır; kalan krediye (sunucu dağılımı, süreç denetimi 31)', async () => {
+        payments.previewOverpayment.mockReturnValue(of({ added: [{ chargeId: 'old', description: 'Eski', chargedAtUtc: '2026-11-01T09:00:00Z', outstandingAmount: 30, amount: 30 }], creditAmount: 20 }));
+        const s = summary();
+
+        s.charges!.creditBalance = 500;
+        const f = render(s);
+        const c = f.componentInstance;
+
+        c.useCreditMax();
+        c.addLine('card');
+        c.setLineAmount(c.lines()[0].id, '1000');
+        f.detectChanges();
+        await new Promise((r) => setTimeout(r, 350));
+
+        expect(payments.previewOverpayment).toHaveBeenCalledWith(expect.objectContaining({ clientId: 'cl1', creditAmount: 50 }));
+        expect(c.overpaidToDebt()).toBe(30);
+        expect(c.overpaidToCredit()).toBe(20);
+        expect(c.receipt().creditAdded).toBe(20);
     });
 
     it('ücretlenecek bir şey yoksa bekleyen geliş başlatılıp ücretsiz onayıyla tamamlanır', async () => {
