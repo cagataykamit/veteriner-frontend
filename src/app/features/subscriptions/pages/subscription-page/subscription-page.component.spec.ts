@@ -302,6 +302,8 @@ describe('SubscriptionPageComponent', () => {
             );
             expect(t).not.toContain('Ödeme dönemi');
             expect(t).toContain('Ücretsiz döneminizde üst pakete geçiş ödemesizdir. Dilerseniz şimdi aylık ya da yıllık ödeyebilirsiniz');
+            expect(t).toContain('Ödenen dönem ücretsiz döneminiz bittikten sonra başlar.');
+            expect(t).not.toContain('Aylıktan geçişte kalan günleriniz ücretten düşülür.');
             expect(buttonLabels()).toContain('Bu pakete geç');
             expect(buttonLabels()).not.toContain('Hemen yükselt');
             // Aylık ya da yıllık seçilir.

@@ -124,7 +124,10 @@ export class SubscriptionPlanCardsComponent {
         const plan = this.summary().availablePlans.find((p) => p.monthlyPriceTry && p.yearlyPriceTry);
         const months = plan ? Math.round(plan.yearlyPriceTry! / plan.monthlyPriceTry!) : null;
         const offer = months != null ? yearlyOfferText(months) : null;
-        const switchNote = 'Aylıktan geçişte kalan günleriniz ücretten düşülür.';
+        // Kurucu klinik ücretsiz döneminde düşülecek ödenmiş gün yoktur; ödenen dönem ücretsiz dönem bitince başlar.
+        const switchNote = canPayDuringComplimentary(this.summary())
+            ? 'Ödenen dönem ücretsiz döneminiz bittikten sonra başlar.'
+            : 'Aylıktan geçişte kalan günleriniz ücretten düşülür.';
 
         return offer ? `${offer}: 12 ay için ${months} ay ücreti alınır. ${switchNote}` : switchNote;
     });
