@@ -37,7 +37,7 @@ describe('PaymentDetailPageComponent — iptal', () => {
             providers: [
                 provideRouter([]),
                 { provide: PaymentsService, useValue: payments },
-                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c) } },
+                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c), getClinicName: () => 'Merkez' } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } },
                 { provide: ActivatedRoute, useValue: { paramMap: of({ get: () => 'p1' }), snapshot: { queryParamMap: { get: () => null } } } }
             ]
@@ -107,6 +107,17 @@ describe('PaymentDetailPageComponent — iptal', () => {
         payments.getPaymentById.mockReturnValue(of({ ...payment, creditedAmount: 600 }));
         await setup();
         expect(fixture.nativeElement.querySelector('[data-testid="payment-allocations"]').textContent).toContain('Bu ödeme bir ücrete sayılmadı; tutar müşteri kredisinde.');
+    });
+
+    it('kısmi ödenen ücret satırında kalan yazar; başlık kısmi ödemede de doğru; makbuz yazdırma düğmesi var (süreç denetimi 32)', async () => {
+        payments.getPaymentAllocations.mockReturnValue(of([{ chargeId: 'c1', description: 'Genel muayene', amount: 200, chargeAmount: 500, chargeRemainingAmount: 300 }]));
+        await setup();
+        const section = fixture.nativeElement.querySelector('[data-testid="payment-allocations"]') as HTMLElement;
+
+        expect(section.textContent).toContain('Bu ödemenin sayıldığı ücretler');
+        expect(section.querySelector('[data-testid="payment-allocation-partial"]')?.textContent).toContain('300,00');
+        expect(fixture.nativeElement.querySelector('[data-testid="payment-print-receipt"]')).not.toBeNull();
+        expect(fixture.componentInstance.receipt()?.allocations[0].chargeRemainingAmount).toBe(300);
     });
 
     it('nakit ödemede kasa adı görünür; kasa yoksa (kart, havale) satır yok', async () => {
