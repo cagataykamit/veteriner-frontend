@@ -76,6 +76,8 @@ export interface TodayItemVm {
     isUrgent: boolean;
     /** Randevu nedeni; randevusuz satırda veya nedensiz randevuda `null`. Geliş diyaloğunda geliş nedenine önerilir. */
     appointmentReasonName: string | null;
+    /** Randevu notu; "Geldi"de geliş nedenine nedenle birlikte önerilir. */
+    appointmentNotes?: string | null;
     /** Geliş hazırlığı (yalnız Visit satırı). */
     arrivalReason: string | null;
     preparedExaminationTemplateId: string | null;

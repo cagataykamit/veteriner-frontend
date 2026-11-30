@@ -94,6 +94,7 @@ export function mapTodayItemDtoToVm(dto: TodayItemDto): TodayItemVm {
         petAlerts: mapPetAlertsDtoToVm(dto.petAlerts),
         isUrgent: dto.isUrgent === true,
         appointmentReasonName: trimmedOrNull(dto.appointmentReasonName),
+        appointmentNotes: trimmedOrNull(dto.appointmentNotes),
         arrivalReason: trimmedOrNull(dto.arrivalReason),
         preparedExaminationTemplateId: trimmedOrNull(dto.preparedExaminationTemplateId),
         preparedExaminationTemplateName: trimmedOrNull(dto.preparedExaminationTemplateName),

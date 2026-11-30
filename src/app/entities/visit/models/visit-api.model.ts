@@ -72,6 +72,8 @@ export interface TodayItemDto {
     voidReason?: string | null;
     /** Randevu nedeni (APPT-005); randevusuz satırda veya nedensiz randevuda `null`. */
     appointmentReasonName?: string | null;
+    /** Randevu notu (süreç denetimi 9); randevusuz satırda null. */
+    appointmentNotes?: string | null;
     /** Geliş hazırlığı (madde 4.5); planlı satırda `null`. */
     arrivalReason?: string | null;
     preparedExaminationTemplateId?: string | null;

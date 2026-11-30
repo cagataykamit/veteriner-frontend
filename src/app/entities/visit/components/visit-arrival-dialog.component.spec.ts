@@ -11,7 +11,7 @@ import { ClientsService } from '@/app/entities/client/services/clients.service';
 import { PetsService } from '@/app/entities/pet/services/pets.service';
 import type { TodayItemVm, VisitCreateResultVm } from '@/app/entities/visit/models/visit-vm.model';
 import { VisitsService } from '@/app/entities/visit/services/visits.service';
-import { VisitArrivalDialogComponent } from './visit-arrival-dialog.component';
+import { arrivalReasonFromAppointment, VisitArrivalDialogComponent } from './visit-arrival-dialog.component';
 
 const result = (created: boolean): VisitCreateResultVm => ({
     created,
@@ -484,5 +484,20 @@ describe('VisitArrivalDialogComponent — geliş hazırlığı (CHECKIN-001…00
         fixture.detectChanges();
 
         expect([cmp.arrivalReason(), cmp.preparedTemplateId(), cmp.form.controls.addChargeAfter.value]).toEqual(['', null, false]);
+    });
+});
+
+describe('arrivalReasonFromAppointment (süreç denetimi 9)', () => {
+    const base = { appointmentId: 'a1', petName: 'Pamuk', speciesName: 'Kedi', clientId: 'c1', clientName: 'Ali', responsibleVeterinarianUserId: null };
+
+    it('randevu nedeni ve notu birlikte önerilir; biri yoksa yalnız diğeri', () => {
+        expect(arrivalReasonFromAppointment({ ...base, appointmentReasonName: 'Muayene', appointmentNotes: 'Kusma, iştahsızlık' })).toBe('Muayene — Kusma, iştahsızlık');
+        expect(arrivalReasonFromAppointment({ ...base, appointmentReasonName: null, appointmentNotes: 'Kusma' })).toBe('Kusma');
+        expect(arrivalReasonFromAppointment({ ...base, appointmentReasonName: 'Aşı', appointmentNotes: null })).toBe('Aşı');
+        expect(arrivalReasonFromAppointment(null)).toBe('');
+    });
+
+    it('sunucu sınırında kesilir', () => {
+        expect(arrivalReasonFromAppointment({ ...base, appointmentReasonName: null, appointmentNotes: 'x'.repeat(600) }).length).toBe(500);
     });
 });
