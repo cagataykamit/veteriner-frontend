@@ -89,6 +89,26 @@ describe('PortalAppointmentsComponent (randevularım)', () => {
         expect(el.textContent).toContain('Yaklaşan randevunuz yok.');
     });
 
+    it('geçmişte "Daha eskileri göster" 12 ay sınırını kaldırır (includeOlder=true); yaklaşanda düğme yok', async () => {
+        await create('past');
+        const first = expectList('past', 1);
+
+        expect(first.request.params.has('includeOlder')).toBe(false);
+        first.flush(page([appointment({ appointmentId: 'p-1' })]));
+        await settle();
+
+        buttonByText(el, 'Daha eskileri göster (12 aydan önceki)')!.click();
+        await settle();
+        const older = expectList('past', 1);
+
+        expect(older.request.params.get('includeOlder')).toBe('true');
+        older.flush(page([appointment({ appointmentId: 'p-1' }), appointment({ appointmentId: 'p-old' })]));
+        await settle();
+
+        expect(el.querySelectorAll('[data-testid=appointment-list] li').length).toBe(2);
+        expect(el.querySelector('[data-testid=appointments-show-older]')).toBeNull();
+    });
+
     it('sayfalama: "Daha fazla göster" sonraki sayfayı ekler, son sayfada düğme kalkar', async () => {
         await create();
         const first = Array.from({ length: 20 }, (_, i) => appointment({ appointmentId: `a-${i}` }));
