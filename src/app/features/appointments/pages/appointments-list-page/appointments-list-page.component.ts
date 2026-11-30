@@ -21,7 +21,7 @@ import { AppointmentCancelDialogComponent } from '@/app/features/appointments/co
 import { WaitlistSlotNoticeComponent } from '@/app/entities/waitlist/components/waitlist-slot-notice.component';
 import { AppointmentCancelUndoComponent } from '@/app/features/appointments/components/appointment-cancel-undo.component';
 import type { AppointmentCancelResult } from '@/app/entities/appointment/services/appointments.service';
-import { appointmentStatusLabel, appointmentStatusSeverity, canCancelAppointment } from '@/app/entities/appointment/utils/appointment-status.utils';
+import { appointmentStatusLabel, appointmentStatusSeverity, canCancelAppointment, isAppointmentCancelledStatus } from '@/app/entities/appointment/utils/appointment-status.utils';
 import { appointmentTypeDisplayLabel } from '@/app/entities/appointment/utils/appointment-type.utils';
 import { CLEAR_APPOINTMENTS_LIST_LINK_QUERY, readAppointmentsListLinkFilters } from '@/app/entities/appointment/utils/appointments-list-link.utils';
 import { AppListEmptyStateComponent } from '@/app/shared/ui/empty-state/app-list-empty-state.component';
@@ -140,7 +140,7 @@ const APPOINTMENTS_LIST_STATE_KEY = 'panel:appointments:listState';
                 </div>
                 <!-- İptal bildirimi + "Geri al"; ardından bekleme listesi (TIER-018): "uygun X kişi var", uyan kimse yoksa çizilmez. -->
                 @if (lastCancel(); as c) {
-                    <div class="mb-3"><app-appointment-cancel-undo [appointmentId]="c.id" [undoWindowSeconds]="c.undoWindowSeconds" (reverted)="onCancelReverted()" /></div>
+                    <div class="mb-3"><app-appointment-cancel-undo [appointmentId]="c.id" [undoWindowSeconds]="c.undoWindowSeconds" [ownerNotice]="c.ownerNotice ?? null" (reverted)="onCancelReverted()" /></div>
                 }
                 @if (lastCancelledId(); as cancelledId) {
                     <div class="mb-3"><app-waitlist-slot-notice [appointmentId]="cancelledId" /></div>
@@ -175,6 +175,7 @@ const APPOINTMENTS_LIST_STATE_KEY = 'panel:appointments:listState';
                                         <th>Müşteri</th>
                                         <th>Hasta</th>
                                         <th>Randevu türü</th>
+                                        <th>Hekim</th>
                                         <th>Durum</th>
                                         <th style="width: 8rem">İşlemler</th>
                                     </tr>
@@ -198,13 +199,16 @@ const APPOINTMENTS_LIST_STATE_KEY = 'panel:appointments:listState';
                                             }
                                         </td>
                                         <td>{{ typeDisplay(row.appointmentType, row.appointmentTypeName) }}</td>
+                                        <td class="text-sm">{{ row.veterinarianName || '—' }}</td>
                                         <td>
                                             <app-status-tag [label]="statusLabel(row.status)" [severity]="statusSeverity(row.status)" />
                                         </td>
                                         <td>
                                             <div class="flex items-center gap-1">
                                                 <app-row-action-button action="detail" [link]="['/panel/appointments', row.id]" />
-                                                @if (canRescheduleAppointment && !ro.mutationBlocked()) {
+                                                @if (isCancelled(row.status)) {
+                                                    <!-- İptal edilmiş randevu düzenlenmez. -->
+                                                } @else if (canRescheduleAppointment && !ro.mutationBlocked()) {
                                                     <app-row-action-button action="edit" [link]="['/panel/appointments', row.id, 'edit']" />
                                                 } @else if (canRescheduleAppointment && ro.mutationBlocked()) {
                                                     <app-row-action-button action="edit" label="Düzenle (salt okunur)" [disabled]="true" />
@@ -344,7 +348,7 @@ export class AppointmentsListPageComponent implements OnInit {
             const writable = !this.ro.mutationBlocked();
             const actions: PhoneListAction[] = [];
 
-            if (this.canRescheduleAppointment && writable) {
+            if (this.canRescheduleAppointment && writable && !this.isCancelled(row.status)) {
                 actions.push({ label: 'Düzenle', icon: 'pi pi-pencil', link: ['/panel/appointments', row.id, 'edit'] });
             }
 
@@ -363,7 +367,8 @@ export class AppointmentsListPageComponent implements OnInit {
                 fields: [
                     { label: 'Süre', value: row.durationLabel },
                     { label: 'Müşteri', value: row.clientName },
-                    { label: 'Tür', value: this.typeDisplay(row.appointmentType, row.appointmentTypeName) }
+                    { label: 'Tür', value: this.typeDisplay(row.appointmentType, row.appointmentTypeName) },
+                    ...(row.veterinarianName ? [{ label: 'Hekim', value: row.veterinarianName }] : [])
                 ],
                 detailLink: ['/panel/appointments', row.id],
                 actions
@@ -392,11 +397,12 @@ export class AppointmentsListPageComponent implements OnInit {
     /** İptal simgesi: `Appointments.Cancel`, yalnız Planlandı randevu, salt okunur değil (ADR-026 madde 7). */
     readonly canCancelAppointment = this.auth.hasOperationClaim(APPOINTMENTS_CANCEL_CLAIM);
     readonly isCancellable = canCancelAppointment;
+    readonly isCancelled = isAppointmentCancelledStatus;
     /** İptal diyaloğunun açık olduğu satır. */
     readonly cancelTarget = signal<AppointmentListItemVm | null>(null);
     readonly cancelVisible = signal(false);
     /** Son iptal: "Geri al" bandı. */
-    readonly lastCancel = signal<{ id: string; undoWindowSeconds: number } | null>(null);
+    readonly lastCancel = signal<{ id: string; undoWindowSeconds: number; ownerNotice?: string | null } | null>(null);
     /** Son iptal edilen randevu: bekleme listesi bilgisi gösterilir (iptal geri alınınca kalkar). */
     readonly lastCancelledId = signal<string | null>(null);
 
@@ -469,7 +475,7 @@ export class AppointmentsListPageComponent implements OnInit {
     }
 
     onCancelled(appointmentId: string, result: AppointmentCancelResult): void {
-        this.lastCancel.set({ id: appointmentId, undoWindowSeconds: result.undoWindowSeconds });
+        this.lastCancel.set({ id: appointmentId, undoWindowSeconds: result.undoWindowSeconds, ownerNotice: result.ownerNotice });
         this.lastCancelledId.set(appointmentId);
         this.reload();
     }

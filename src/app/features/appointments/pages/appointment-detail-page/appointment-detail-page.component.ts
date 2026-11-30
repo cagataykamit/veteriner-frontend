@@ -45,7 +45,7 @@ import { AppDetailSubjectLineComponent } from '@/app/shared/ui/detail-subject-li
 
         <!-- "Geri al" bandı yeniden yüklemede kaybolmasın diye yükleme durumunun dışında (geri sayım baştan başlamaz). -->
         @if (lastCancel(); as c) {
-            <div class="mb-4"><app-appointment-cancel-undo [appointmentId]="c.id" [undoWindowSeconds]="c.undoWindowSeconds" (reverted)="onCancelReverted()" /></div>
+            <div class="mb-4"><app-appointment-cancel-undo [appointmentId]="c.id" [undoWindowSeconds]="c.undoWindowSeconds" [ownerNotice]="c.ownerNotice ?? null" (reverted)="onCancelReverted()" /></div>
         }
         @if (loading()) {
             <app-loading-state message="Randevu yükleniyor…" />
@@ -78,6 +78,9 @@ import { AppDetailSubjectLineComponent } from '@/app/shared/ui/detail-subject-li
                             }
                         </div>
                         <p class="m-0 mt-1 text-base font-medium text-surface-900 dark:text-surface-0 tabular-nums" data-testid="appointment-time-line">{{ timeLine(a) }}</p>
+                        @if (a.veterinarianName) {
+                            <p class="m-0 mt-1 text-sm text-surface-900 dark:text-surface-0" data-testid="appointment-veterinarian"><span class="text-muted-color">Hekim:</span> {{ a.veterinarianName }}</p>
+                        }
                         <!-- Kayıt zamanları yalnız varsa (randevu ayrıntı ucu bugün bu alanları taşımıyor; boş satır tire göstermesin). -->
                         @if (a.createdAtUtc || a.updatedAtUtc) {
                             <p class="m-0 mt-1 text-sm text-muted-color" data-testid="appointment-record-times">
@@ -106,7 +109,10 @@ import { AppDetailSubjectLineComponent } from '@/app/shared/ui/detail-subject-li
                         }
                     </div>
                     <div class="flex flex-wrap gap-2 items-center w-full @md:w-auto @md:ml-auto">
-                        @if (canRescheduleAppointment && !ro.mutationBlocked() && embedded()) {
+                        <!-- İptal edilmiş randevu düzenlenmez (süreç denetimi 68); yeniden planlamak için yeni randevu açılır. -->
+                        @if (isCancelledForExam(a.status)) {
+                            <!-- Düzenle yok -->
+                        } @else if (canRescheduleAppointment && !ro.mutationBlocked() && embedded()) {
                             <button pButton type="button" class="p-button-outlined p-button-secondary" (click)="editRequested.emit(a.id)" data-testid="appointment-edit-inline"><i class="pi pi-pencil"></i>Düzenle</button>
                         } @else if (canRescheduleAppointment && !ro.mutationBlocked()) {
                             <a [routerLink]="['/panel/appointments', a.id, 'edit']" [queryParams]="returnContextQueryParams() ?? undefined" pButton type="button" class="p-button-outlined p-button-secondary"><i class="pi pi-pencil"></i>Düzenle</a>
@@ -291,7 +297,7 @@ export class AppointmentDetailPageComponent implements OnInit {
     readonly canCancel = this.auth.hasOperationClaim(APPOINTMENTS_CANCEL_CLAIM);
     readonly isCancellable = canCancelAppointment;
     readonly cancelOpen = signal(false);
-    readonly lastCancel = signal<{ id: string; undoWindowSeconds: number } | null>(null);
+    readonly lastCancel = signal<{ id: string; undoWindowSeconds: number; ownerNotice?: string | null } | null>(null);
     readonly cancelTarget = computed<AppointmentCancelTarget | null>(() => {
         const a = this.appt();
 
@@ -380,7 +386,7 @@ export class AppointmentDetailPageComponent implements OnInit {
     }
 
     onCancelled(appointmentId: string, result: AppointmentCancelResult): void {
-        this.lastCancel.set({ id: appointmentId, undoWindowSeconds: result.undoWindowSeconds });
+        this.lastCancel.set({ id: appointmentId, undoWindowSeconds: result.undoWindowSeconds, ownerNotice: result.ownerNotice });
         this.reload();
         this.changed.emit();
     }
