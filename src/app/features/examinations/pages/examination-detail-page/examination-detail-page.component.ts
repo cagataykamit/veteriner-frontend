@@ -502,7 +502,7 @@ export class ExaminationDetailPageComponent implements OnInit, HasUnsavedChanges
         const rows: { label: string; key: VitalSignKey; value: number | null }[] = [
             { label: 'Kilo', key: 'weightKg', value: e.weightKg },
             { label: 'Sıcaklık', key: 'temperatureC', value: e.temperatureC },
-            { label: 'Kalp', key: 'heartRateBpm', value: e.heartRateBpm },
+            { label: 'Nabız', key: 'heartRateBpm', value: e.heartRateBpm },
             { label: 'Solunum', key: 'respiratoryRatePerMin', value: e.respiratoryRatePerMin }
         ];
 
