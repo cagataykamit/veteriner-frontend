@@ -72,6 +72,17 @@ describe('PortalBalanceComponent (bakiye ve ödemeler)', () => {
         expect(strip(el.querySelector('[data-testid=balance-summary]')?.textContent)).toContain('Kalan₺500,00');
     });
 
+    it('borcun dökümü: açık ücretler tarih, hayvan, kalan ve ödenenle listelenir (süreç denetimi 57)', async () => {
+        respond({ ...BALANCE, openCharges: [{ chargedAtUtc: '2026-11-20T09:00:00Z', petName: 'Pamuk', amount: 500, paidAmount: 200, remainingAmount: 300 }] });
+        await settle();
+
+        const text = strip(el.querySelector('[data-testid=balance-open-charges]')?.textContent);
+
+        expect(text).toContain('Pamuk');
+        expect(text).toContain('₺300,00');
+        expect(text).toContain('ödenen₺200,00');
+    });
+
     it('kredi sıfırsa ya da alan yoksa kredi satırı çizilmez', async () => {
         respond({ ...BALANCE, creditBalance: 0 });
         await settle();

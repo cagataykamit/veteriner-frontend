@@ -18,6 +18,17 @@ export interface PortalBalance {
     readonly lastPaymentAtUtc: string | null;
     /** Kalan müşteri kredisi (fazla ya da peşin ödeme; FIN-005); kalan tutardan düşülmez. Eski yanıtta yoksa 0 sayılır. */
     readonly creditBalance?: number;
+    /** Borcun dökümü: ödenmemiş ya da kısmi ödenmiş ücretler, en eski önce (süreç denetimi 57). Eski yanıtta yoksa boş. */
+    readonly openCharges?: readonly PortalOpenCharge[];
+}
+
+/** Açık ücret satırı: tarih, hayvan ve tutarlar; kalem açıklaması portala çıkmaz (sözleşme §6.5). */
+export interface PortalOpenCharge {
+    readonly chargedAtUtc: string;
+    readonly petName: string | null;
+    readonly amount: number;
+    readonly paidAmount: number;
+    readonly remainingAmount: number;
 }
 
 export type PortalPaymentMethod = 'Cash' | 'Card' | 'Transfer';
