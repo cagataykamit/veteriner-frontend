@@ -41,6 +41,8 @@ export interface CashCountDayDto {
     current: CashCountDto | null;
     expectedChangedSinceCount: boolean;
     previous: { businessDate: string; countedAmount: number } | null;
+    /** Kasanın gün başı defter bakiyesi (Kasa hareketleri raporundaki devreden); açılış önerisi önceki sayım yoksa bu. */
+    registerOpeningBalance?: number | null;
     history: CashCountDto[];
 }
 

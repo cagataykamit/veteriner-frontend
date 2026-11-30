@@ -213,8 +213,17 @@ const HISTORY_DAYS = 30;
                                     styleClass="w-full"
                                     inputStyleClass="w-full"
                                 />
-                                @if (d.previous && mode() === 'view') {
-                                    <small class="text-muted-color">Önceki sayım {{ dayLabel(d.previous.businessDate) }}: {{ d.previous.countedAmount | money }}</small>
+                                <!-- Açılışın kaynağı ve kasa defteriyle bağı açık (süreç denetimi 42). -->
+                                @if (d.previous) {
+                                    <small class="block text-muted-color" data-testid="cash-count-opening-source">Önceki sayım {{ dayLabel(d.previous.businessDate) }}: {{ d.previous.countedAmount | money }}</small>
+                                }
+                                @if (d.registerOpeningBalance != null) {
+                                    <small class="block text-muted-color" data-testid="cash-count-register-balance">
+                                        {{ d.cashRegisterName }} defter bakiyesi gün başında: {{ d.registerOpeningBalance | money }}
+                                        @if (d.previous && d.previous.countedAmount !== d.registerOpeningBalance) {
+                                            <span class="text-amber-700 dark:text-amber-300">(önceki sayımla fark {{ d.previous.countedAmount - d.registerOpeningBalance | money }})</span>
+                                        }
+                                    </small>
                                 }
                             </div>
                             <div class="col-span-12 sm:col-span-6 lg:col-span-3">
@@ -570,9 +579,12 @@ export class CashCountPanelComponent {
         });
     }
 
-    /** Yeni sayımda açılış önerisi önceki günün sayılan nakdidir; personel değiştirebilir. */
+    /**
+     * Yeni sayımda açılış önerisi önceki sayımın sayılan nakdidir; önceki sayım yoksa kasanın gün başı defter bakiyesi (süreç denetimi 42).
+     * Personel değiştirebilir.
+     */
     private resetForm(d: CashCountDayDto | null): void {
-        this.opening.set(d?.previous?.countedAmount ?? null);
+        this.opening.set(d?.previous?.countedAmount ?? d?.registerOpeningBalance ?? null);
         this.counted.set(null);
         this.note.set('');
         this.reason.set('');

@@ -126,6 +126,23 @@ describe('CashCountPanelComponent', () => {
         expect(c.canSubmit()).toBe(true);
     });
 
+    it('önceki sayım yoksa açılış kasanın gün başı defter bakiyesiyle önerilir; bağ ekranda yazar (süreç denetimi 42)', () => {
+        day = { ...day, previous: null, registerOpeningBalance: 350 };
+        const f = create();
+
+        expect(f.componentInstance.opening()).toBe(350);
+        expect(byId(f, 'cash-count-register-balance')?.textContent).toContain('Ana kasa defter bakiyesi gün başında');
+        expect(byId(f, 'cash-count-register-balance')?.textContent).toContain('350,00');
+    });
+
+    it('önceki sayım defter bakiyesinden farklıysa fark gösterilir', () => {
+        day = { ...day, registerOpeningBalance: 180 };
+        const f = create();
+
+        expect(f.componentInstance.opening()).toBe(200);
+        expect(byId(f, 'cash-count-register-balance')?.textContent).toContain('önceki sayımla fark');
+    });
+
     it('kaydederken ekrandaki beklenen nakdi ve tek kliniği gönderir, sonra günü yeniden okur', () => {
         const f = create();
         const c = f.componentInstance;
