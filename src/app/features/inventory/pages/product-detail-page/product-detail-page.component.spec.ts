@@ -62,6 +62,7 @@ const stock = (over: Partial<ProductStockVm> = {}): ProductStockVm => ({
     minimumStockLevel: 5,
     minimumStockLevelText: '5 Adet',
     isBelowMinimum: false,
+    countRequired: false,
     statusLabel: 'Yeterli',
     statusSeverity: 'success',
     updatedAtText: '20.10.2026 10:00',

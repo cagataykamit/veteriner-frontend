@@ -66,6 +66,10 @@ export function productStocksQueryToHttpParams(query: ProductStocksListQuery): H
         p = p.set('ProductCategoryId', query.productCategoryId.trim());
     }
 
+    if (query.countRequired === true) {
+        p = p.set('CountRequired', 'true');
+    }
+
     if (query.isBelowMinimum === true) {
         p = p.set('IsBelowMinimum', 'true');
     } else if (query.isBelowMinimum === false) {
@@ -87,14 +91,20 @@ export function mapPagedProductStocksToVm(res: ProductStockDtoPagedResult): Prod
     };
 }
 
+/** Stok durumu etiketi (tek yer; liste ve dışa aktarma): sayım gerekli, düşük stok, yeterli. */
+export function productStockStatusLabel(countRequired: boolean, isBelowMinimum: boolean): string {
+    return countRequired ? 'Sayım gerekli' : isBelowMinimum ? 'Düşük stok' : 'Yeterli';
+}
+
 export function mapProductStockDtoToVm(dto: ProductStockDto): ProductStockVm {
     const qoh = num(dto.quantityOnHand);
     const minLvl = num(dto.minimumStockLevel);
     const expired = num(dto.expiredQuantity) ?? 0;
     const available = num(dto.availableQuantity) ?? qoh ?? 0;
     const below = dto.isBelowMinimum === true;
-    const statusLabel = below ? 'Düşük stok' : 'Yeterli';
-    const statusSeverity: StatusTagSeverity = below ? 'warn' : 'success';
+    const countRequired = dto.countRequired === true;
+    const statusLabel = productStockStatusLabel(countRequired, below);
+    const statusSeverity: StatusTagSeverity = countRequired ? 'danger' : below ? 'warn' : 'success';
     const clinicName = dto.clinicName?.trim() ? dto.clinicName.trim() : EM;
     const productName = dto.productName?.trim() ? dto.productName.trim() : EM;
     const skuRaw = dto.productSku?.trim();
@@ -119,6 +129,7 @@ export function mapProductStockDtoToVm(dto: ProductStockDto): ProductStockVm {
         minimumStockLevel: minLvl ?? 0,
         minimumStockLevelText: formatStockQuantityDisplay(minLvl),
         isBelowMinimum: below,
+        countRequired,
         statusLabel,
         statusSeverity,
         updatedAtText: dto.updatedAtUtc?.trim()

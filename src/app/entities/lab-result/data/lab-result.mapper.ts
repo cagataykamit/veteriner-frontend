@@ -200,7 +200,8 @@ export function mapLabResultDetailDtoToEditVm(dto: LabResultDetailDto): LabResul
             unit: firstTrimmed(l.unit),
             referenceLow: l.referenceLow ?? null,
             referenceHigh: l.referenceHigh ?? null
-        }))
+        })),
+        labTestDefinitionId: dto.labTestDefinitionId?.trim() || null
     };
 }
 
@@ -316,6 +317,12 @@ export function mapCreateLabResultToApiBody(req: CreateLabResultRequest): LabRes
         dto.examinationId = ex;
     }
 
+    const definitionId = req.labTestDefinitionId?.trim();
+
+    if (definitionId) {
+        dto.labTestDefinitionId = definitionId;
+    }
+
     const rowVersion = req.rowVersion?.trim();
 
     if (rowVersion) {
@@ -346,6 +353,7 @@ export interface LabResultUpsertFormAdapterInput {
     examinationId?: string | null;
     rowVersion?: string;
     lines?: LabResultLineInput[];
+    labTestDefinitionId?: string | null;
 }
 
 export function mapLabResultUpsertFormToCreateRequest(input: LabResultUpsertFormAdapterInput): CreateLabResultRequest {
@@ -359,7 +367,8 @@ export function mapLabResultUpsertFormToCreateRequest(input: LabResultUpsertForm
         interpretation: input.interpretation?.trim() ? input.interpretation.trim() : null,
         notes: input.notes?.trim() ? input.notes.trim() : null,
         examinationId: input.examinationId?.trim() ? input.examinationId.trim() : null,
-        rowVersion: input.rowVersion
+        rowVersion: input.rowVersion,
+        labTestDefinitionId: input.labTestDefinitionId?.trim() || null
     };
 }
 

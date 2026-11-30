@@ -4,15 +4,14 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { injectReturnTarget } from '@/app/shared/utils/return-target.utils';
-import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap, type Subscription } from 'rxjs';
+import { map, startWith, type Observable, type Subscription } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { EXAMINATIONS_READ_CLAIM, PAYMENTS_CREATE_CLAIM, VISITS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
-import { ChargeTaxFieldsComponent } from '@/app/features/charges/components/charge-tax-fields.component';
+import { ChargeLineEditorComponent, chargeLinesTotal, createChargeLineGroup } from '@/app/features/charges/components/charge-line-editor.component';
 import { ChargesService } from '@/app/features/charges/services/charges.service';
-import { CHARGE_DESCRIPTION_MAX_LENGTH, CHARGE_QUANTITY_MAX, CHARGE_QUANTITY_MAX_DECIMALS, CHARGE_UNIT_PRICE_MAX, CHARGE_UNIT_PRICE_MAX_DECIMALS, chargeNumberValidator, computeChargeAmount } from '@/app/entities/charge/utils/charge-amount.utils';
-import type { ChargeLineKind } from '@/app/entities/charge/utils/charge-tax.utils';
+import type { ChargeVm } from '@/app/entities/charge/models/charge-vm.model';
 import { prefillPetFromRoute } from '@/app/shared/panel/examination-create-route-context.utils';
 import { ExaminationsService } from '@/app/entities/examination/services/examinations.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
@@ -32,19 +31,17 @@ import { FormErrorSummaryComponent } from '@/app/shared/forms/form-field/form-er
 import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.directive';
 import { FormFieldComponent } from '@/app/shared/forms/form-field/form-field.component';
 import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-only-reason.directive';
-import { ProductService } from '@/app/entities/inventory/services/product.service';
-import type { ChargeCatalogItemVm } from '@/app/entities/inventory/models/product-vm.model';
 
-/** Açıklama önerisi bu kadar harften sonra aranır. */
-const CATALOG_SEARCH_MIN_LENGTH = 2;
+/** Çok kalemli ücretin satır üst sınırı (sözleşme: POST /charges/batch en çok 50). */
+const MAX_LINES = 50;
 
 @Component({
     selector: 'app-charge-new-page',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule, ButtonModule, SelectModule, ClientSearchComponent, PetSearchComponent, AppPageHeaderComponent, ChargeTaxFieldsComponent, FocusFirstFieldDirective, FormFieldComponent, FormSubmitDirective, FormErrorSummaryComponent, ReadOnlyReasonDirective],
+    imports: [CommonModule, ReactiveFormsModule, ButtonModule, SelectModule, ClientSearchComponent, PetSearchComponent, AppPageHeaderComponent, ChargeLineEditorComponent, FocusFirstFieldDirective, FormFieldComponent, FormSubmitDirective, FormErrorSummaryComponent, ReadOnlyReasonDirective],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <app-page-header categoryLink="/panel/charges" categoryLinkLabel="Ücret listesine dön" title="Yeni ücret" description="Müşteriye ücret satırı ekleyin. Ücret ödeme sayılmaz." />
+        <app-page-header categoryLink="/panel/charges" categoryLinkLabel="Ücret listesine dön" title="Yeni ücret" description="Müşteriye bir ya da birden çok ücret satırı ekleyin. Ücret ödeme sayılmaz." />
 
         <div class="card">
             @if (ro.mutationBlocked()) {
@@ -97,63 +94,20 @@ const CATALOG_SEARCH_MIN_LENGTH = 2;
                             />
                         </div>
                     }
-                    <div class="col-span-12">
-                        <label for="chargeDescription" class="block text-sm font-medium text-muted-color mb-2">Açıklama *</label>
-                        <input
-                            id="chargeDescription"
-                            type="text"
-                            class="w-full p-inputtext p-component"
-                            formControlName="description"
-                            [attr.maxlength]="descriptionMaxLength"
-                            autocomplete="off"
-                            placeholder="Hizmet ya da ürün adı yazın; örn. Genel muayene"
-                            [attr.aria-describedby]="catalogSuggestions().length ? 'chargeCatalogHint' : null"
-                        />
-                        @if (catalogSuggestions().length > 0) {
-                            <ul class="list-none m-0 mt-1 p-0 rounded-border border border-surface overflow-hidden" aria-label="Hizmet ve ürün önerileri" data-testid="charge-catalog-suggestions">
-                                @for (item of catalogSuggestions(); track item.id) {
-                                    <li class="border-b border-surface last:border-b-0">
-                                        <button
-                                            type="button"
-                                            class="w-full flex items-center gap-3 px-3 py-2 min-h-(--touch-target) text-left text-color bg-transparent border-0 cursor-pointer hover:bg-emphasis"
-                                            (click)="pickCatalogItem(item)"
-                                            data-testid="charge-catalog-item"
-                                        >
-                                            <span class="truncate">{{ item.name }}</span>
-                                            <span class="shrink-0 text-xs text-muted-color">{{ item.kind === 'Service' ? 'Hizmet' : 'Ürün' }}</span>
-                                            <span class="ml-auto shrink-0 font-medium tabular-nums">{{ item.unitPriceText }}</span>
-                                        </button>
-                                    </li>
-                                }
-                            </ul>
-                            <small id="chargeCatalogHint" class="block text-muted-color mt-1">Seçince fiyat ve KDV dolar; listede yoksa yazdığınız metin kalır.</small>
+                    @for (line of form.controls.lines.controls; track line; let i = $index) {
+                        @if (i > 0) {
+                            <hr class="col-span-12 m-0 border-0 border-t border-surface" />
                         }
-                        @if (form.controls.description.invalid && form.controls.description.touched) {
-                            <small class="text-danger">Açıklama zorunludur (en fazla {{ descriptionMaxLength }} karakter).</small>
+                        <app-charge-line-editor [group]="line" [index]="i" [count]="form.controls.lines.length" (remove)="removeLine(i)" />
+                    }
+                    <div class="col-span-12 flex flex-wrap items-center justify-between gap-3">
+                        <button pButton type="button" size="small" severity="secondary" [outlined]="true" [disabled]="form.controls.lines.length >= maxLines" (click)="addLine()" data-testid="charge-add-line">
+                            <i class="p-button-icon pi pi-plus"></i>Kalem ekle
+                        </button>
+                        @if (form.controls.lines.length > 1) {
+                            <span class="font-semibold" aria-live="polite" data-testid="charge-total">Toplam: {{ totalDisplay() }}</span>
                         }
                     </div>
-                    <div class="col-span-12 md:col-span-4">
-                        <label for="chargeQuantity" class="block text-sm font-medium text-muted-color mb-2">Miktar *</label>
-                        <input id="chargeQuantity" type="number" step="any" min="0" class="w-full p-inputtext p-component" formControlName="quantity" />
-                        @if (form.controls.quantity.invalid && form.controls.quantity.touched) {
-                            <small class="text-danger">0'dan büyük, en fazla {{ quantityDecimals }} ondalıklı ve {{ quantityMax }} üstünde olmayan bir miktar girin.</small>
-                        }
-                    </div>
-                    <div class="col-span-12 md:col-span-4">
-                        <label for="chargeUnitPrice" class="block text-sm font-medium text-muted-color mb-2">Birim fiyat (₺) *</label>
-                        <input id="chargeUnitPrice" type="number" step="any" min="0" class="w-full p-inputtext p-component" formControlName="unitPrice" />
-                        @if (form.controls.unitPrice.invalid && form.controls.unitPrice.touched) {
-                            <small class="text-danger">0'dan büyük, en fazla {{ unitPriceDecimals }} ondalıklı ve {{ unitPriceMax }} üstünde olmayan bir fiyat girin.</small>
-                        }
-                    </div>
-                    <div class="col-span-12 md:col-span-4">
-                        <span class="block text-sm font-medium text-muted-color mb-2">Tutar</span>
-                        <div class="p-inputtext p-component w-full font-semibold" aria-live="polite">{{ amountDisplay() }}</div>
-                        @if (amountRoundsToZero()) {
-                            <small class="text-danger">Tutar sıfıra yuvarlanıyor; miktar veya birim fiyatı artırın.</small>
-                        }
-                    </div>
-                    <app-charge-tax-fields [lineKind]="form.controls.lineKind" [vatRate]="form.controls.vatRate" [currentVatRate]="pickedVatRate()" idPrefix="charge" />
                 </div>
 
                 @if (submitError()) {
@@ -177,17 +131,12 @@ const CATALOG_SEARCH_MIN_LENGTH = 2;
 })
 export class ChargeNewPageComponent implements OnInit, HasUnsavedChanges {
     readonly copy = PANEL_COPY;
-    protected readonly descriptionMaxLength = CHARGE_DESCRIPTION_MAX_LENGTH;
-    protected readonly quantityMax = CHARGE_QUANTITY_MAX;
-    protected readonly quantityDecimals = CHARGE_QUANTITY_MAX_DECIMALS;
-    protected readonly unitPriceMax = CHARGE_UNIT_PRICE_MAX;
-    protected readonly unitPriceDecimals = CHARGE_UNIT_PRICE_MAX_DECIMALS;
+    protected readonly maxLines = MAX_LINES;
 
     private readonly fb = inject(FormBuilder);
     private readonly chargesService = inject(ChargesService);
     private readonly examinationsService = inject(ExaminationsService);
     private readonly visitsService = inject(VisitsService);
-    private readonly productService = inject(ProductService);
     private readonly router = inject(Router);
     /** İptal ve kayıt sonrası: geldiği yer (`returnUrl`, önceki sayfa, bağlamdaki kart), yoksa ücret listesi. */
     private readonly returnTarget = injectReturnTarget('/panel/charges');
@@ -223,34 +172,24 @@ export class ChargeNewPageComponent implements OnInit, HasUnsavedChanges {
         petId: [''],
         visitId: [''],
         examinationId: [''],
-        description: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(CHARGE_DESCRIPTION_MAX_LENGTH)]],
-        quantity: [1 as number | null, [Validators.required, chargeNumberValidator(CHARGE_QUANTITY_MAX, CHARGE_QUANTITY_MAX_DECIMALS)]],
-        unitPrice: [null as number | null, [Validators.required, chargeNumberValidator(CHARGE_UNIT_PRICE_MAX, CHARGE_UNIT_PRICE_MAX_DECIMALS)]],
-        lineKind: ['Service' as ChargeLineKind],
-        vatRate: [null as number | null]
+        /** Ücret satırları (süreç denetimi 30): tek satırda tekli ücret, birden çokta tek istekte atomik çok kalemli ücret. */
+        lines: this.fb.array([createChargeLineGroup(this.fb)])
     });
 
     private readonly formValue = toSignal(this.form.valueChanges.pipe(startWith(this.form.getRawValue())), {
         initialValue: this.form.getRawValue()
     });
 
-    /** Açıklama yazıldıkça hizmet ve ürün önerileri (O10); seçilince ya da metin kısalınca boşalır. */
-    readonly catalogSuggestions = signal<ChargeCatalogItemVm[]>([]);
-    /** Seçilen kalemin KDV'si listede olmayan bir oransa seçenek olarak eklenir. */
-    readonly pickedVatRate = signal<number | null>(null);
-    /** Seçilen kalemin adı: aynı metin için yeniden öneri açılmaz. */
-    private pickedCatalogName: string | null = null;
     /** Bugünkü tek gelişin otomatik seçildiği müşteri/hasta; kullanıcı kaldırırsa aynı seçim için yeniden seçilmez. */
     private autoVisitKey: string | null = null;
 
-    readonly amountPreview = computed(() => computeChargeAmount(this.formValue().quantity ?? null, this.formValue().unitPrice ?? null));
-    readonly amountDisplay = computed(() => formatMoney(this.amountPreview(), 'TRY'));
-    /** Alanlar tek tek geçerli ama çarpım sıfıra yuvarlanıyor (ör. 0,001 × 1). */
-    readonly amountRoundsToZero = computed(() => {
-        const { quantity, unitPrice } = this.formValue(); // önce oku: sinyal bağımlılığı kısa devreyle kaybolmasın
+    /** Satırların toplamı; bir satırın tutarı yoksa (eksik ya da sıfıra yuvarlanıyor) `null`: kayıt yapılmaz. */
+    readonly totalAmount = computed(() => {
+        this.formValue();
 
-        return quantity != null && unitPrice != null && this.form.controls.quantity.valid && this.form.controls.unitPrice.valid && this.amountPreview() === null;
+        return chargeLinesTotal(this.form.controls.lines.controls);
     });
+    readonly totalDisplay = computed(() => formatMoney(this.totalAmount(), 'TRY'));
 
     /** Seçili müşterinin bugünkü (yanlış işaretlenmemiş) gelişleri; hayvan seçiliyse yalnız o hayvanın. */
     readonly visitOptions = computed<SelectOption[]>(() => {
@@ -282,18 +221,6 @@ export class ChargeNewPageComponent implements OnInit, HasUnsavedChanges {
             }
         });
 
-        this.form.controls.description.valueChanges
-            .pipe(
-                debounceTime(250),
-                map((v) => v.trim()),
-                distinctUntilChanged(),
-                switchMap((term) =>
-                    term.length < CATALOG_SEARCH_MIN_LENGTH || term === this.pickedCatalogName ? of([]) : this.productService.searchChargeCatalog(term).pipe(catchError(() => of([])))
-                ),
-                takeUntilDestroyed()
-            )
-            .subscribe((items) => this.catalogSuggestions.set(items));
-
         // Seçili müşteri/hastanın bugün tek gelişi varsa ücret o gelişe bağlanır (O10); birden çoksa seçim kullanıcıdadır.
         effect(() => {
             const options = this.visitOptions();
@@ -309,18 +236,20 @@ export class ChargeNewPageComponent implements OnInit, HasUnsavedChanges {
         });
     }
 
-    /** Öneriden seçim: açıklama, birim fiyat, KDV ve satır türü dolar; miktar ve diğer alanlar kalır. */
-    pickCatalogItem(item: ChargeCatalogItemVm): void {
-        this.pickedCatalogName = item.name;
-        this.pickedVatRate.set(item.vatRate);
-        this.form.patchValue({
-            description: item.name.slice(0, CHARGE_DESCRIPTION_MAX_LENGTH),
-            lineKind: item.kind === 'Service' ? 'Service' : 'Product',
-            vatRate: item.vatRate,
-            ...(item.unitPrice != null ? { unitPrice: item.unitPrice } : {})
-        });
+    addLine(): void {
+        if (this.form.controls.lines.length >= MAX_LINES) {
+            return;
+        }
+
+        this.form.controls.lines.push(createChargeLineGroup(this.fb));
         this.form.markAsDirty();
-        this.catalogSuggestions.set([]);
+    }
+
+    removeLine(index: number): void {
+        if (this.form.controls.lines.length > 1) {
+            this.form.controls.lines.removeAt(index);
+            this.form.markAsDirty();
+        }
     }
 
     ngOnInit(): void {
@@ -448,34 +377,30 @@ export class ChargeNewPageComponent implements OnInit, HasUnsavedChanges {
 
         const v = this.form.getRawValue();
 
-        if (v.quantity == null || v.unitPrice == null || this.amountPreview() === null) {
+        if (this.totalAmount() === null) {
             return;
         }
 
+        const lines = v.lines.map((l) => ({ description: l.description, quantity: l.quantity!, unitPrice: l.unitPrice!, lineKind: l.lineKind, vatRate: l.vatRate }));
+        const context = { clientId: v.clientId, petId: v.petId, visitId: v.visitId, examinationId: v.examinationId, requestId: this.requestId };
+        // Tek satır tekli ücret ucuna, birden çok satır tek istekte atomik çok kalemli uca gider (ADR-056 K2).
+        const save$: Observable<ChargeVm[]> =
+            lines.length === 1
+                ? this.chargesService.createCharge({ ...context, ...lines[0] }).pipe(map((r) => [r.charge]))
+                : this.chargesService.createCharges({ ...context, lines }).pipe(map((r) => r.charges));
+
         this.submitting.set(true);
-        this.chargesService
-            .createCharge({
-                clientId: v.clientId,
-                petId: v.petId,
-                visitId: v.visitId,
-                examinationId: v.examinationId,
-                description: v.description,
-                quantity: v.quantity,
-                unitPrice: v.unitPrice,
-                requestId: this.requestId,
-                lineKind: v.lineKind,
-                vatRate: v.vatRate
-            })
-            .subscribe({
-                next: (r) => {
+        save$.subscribe({
+                next: (charges) => {
                     // Başarıda düğme kilitli kalır (sayfadan çıkılır); aynı requestId ile tekrar kayıt zaten oluşmaz.
-                    const { id: chargeId, clientId, visitId, examinationId } = r.charge;
+                    const { id: chargeId, clientId, visitId, examinationId } = charges[0];
 
                     this.form.markAsPristine();
 
                     if (thenCollectPayment) {
+                        // Tek ücret ödemede seçili gelir; birden çok ücrette müşteri ve geliş bağlamı yeter (açık ücretler listelenir).
                         void this.router.navigate(['/panel/payments/new'], {
-                            queryParams: { clientId, chargeId, ...(visitId ? { visitId } : {}), ...(examinationId ? { examinationId } : {}) }
+                            queryParams: { clientId, ...(charges.length === 1 ? { chargeId } : {}), ...(visitId ? { visitId } : {}), ...(examinationId ? { examinationId } : {}) }
                         });
 
                         return;

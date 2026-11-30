@@ -77,3 +77,21 @@ export interface ChargeCreateRequestDto {
     requestId: string | null;
     tax?: ChargeTaxDto;
 }
+
+/** POST /charges/batch gövdesi (ADR-056 K2). */
+export interface ChargesBatchCreateRequestDto {
+    clinicId: string;
+    clientId: string;
+    petId: string | null;
+    visitId: string | null;
+    examinationId: string | null;
+    requestId: string;
+    lines: { description: string; quantity: number; unitPrice: number; tax?: ChargeTaxDto }[];
+}
+
+/** POST /charges/batch yanıtı. */
+export interface ChargesBatchCreateResultDto {
+    created: boolean;
+    charges: ChargeDto[];
+    totalAmount: number;
+}

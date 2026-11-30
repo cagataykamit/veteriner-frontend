@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { merge, startWith } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+import { MessageModule } from 'primeng/message';
 import { DialogUnsavedChangesDirective } from '@/app/shared/ui/unsaved-changes/dialog-unsaved-changes.directive';
 import { DialogFocusReturnDirective } from '@/app/shared/ui/dialog/dialog-focus-return.directive';
 import { SelectModule } from 'primeng/select';
@@ -13,6 +14,7 @@ import { createAdministrationBatchPicker } from '@/app/entities/administration/u
 import { AdministrationRouteSiteFieldsComponent } from '@/app/entities/administration/components/administration-route-site-fields.component';
 import { ADMINISTRATION_SITE_MAX, type AdministrationRouteApi } from '@/app/entities/administration/utils/administration-route.utils';
 import { AdministrationsService } from '@/app/entities/administration/services/administrations.service';
+import { StockShortageConfirmationError } from '@/app/entities/administration/utils/administration-error.utils';
 import type { AdministrationCreateResultVm } from '@/app/entities/administration/models/administration-vm.model';
 import type { AdministrationCopyDraft } from '@/app/entities/administration/utils/administration-copy.utils';
 import { CHARGE_QUANTITY_MAX, CHARGE_QUANTITY_MAX_DECIMALS, chargeNumberValidator } from '@/app/entities/charge/utils/charge-amount.utils';
@@ -33,7 +35,8 @@ import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.d
 const NOTES_MAX_LENGTH = 2000;
 
 /**
- * Hastaya uygulanan ürünün kaydı (`Administrations.Create`): stok aynı işlemde düşer, yetersiz stok kaydı engeller.
+ * Hastaya uygulanan ürünün kaydı (`Administrations.Create`): stok aynı işlemde düşer. Kullanılabilir stok yetmezse sunucu onay ister;
+ * kullanıcı onaylarsa kayıt eksik stokla yapılır ve ürün "sayım gerekli" olur (ADR-056 K6). Seri/lot takipli üründe engel sürer.
  * Miktar ürünün stok birimindedir (birim dönüşümü yok). Yetki denetimi çağıran bileşende yapılır.
  * `lateEntry` (bağlı muayene kesinleşmiş, ADR-013): gerekçe zorunlu alanı görünür ve `lateEntryReason` olarak gider; taslakta gerekçe sorulmaz.
  * `prefill` (RECORD-004 "Tekrar uygula"): form önceki uygulamanın ürün, miktar, yol ve bölgesiyle açılır; parti yeniden seçilir.
@@ -41,7 +44,7 @@ const NOTES_MAX_LENGTH = 2000;
 @Component({
     selector: 'app-administration-create-dialog',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule, DialogModule, DialogUnsavedChangesDirective, DialogFocusReturnDirective, ButtonModule, SelectModule, DateInputComponent, AdministrationBatchFieldComponent, AdministrationRouteSiteFieldsComponent, InlineCreateDirective, InlineCreateOptionComponent, FormSubmitDirective, FormErrorSummaryComponent, ProductDrugInfoNoteComponent],
+    imports: [CommonModule, ReactiveFormsModule, DialogModule, MessageModule, DialogUnsavedChangesDirective, DialogFocusReturnDirective, ButtonModule, SelectModule, DateInputComponent, AdministrationBatchFieldComponent, AdministrationRouteSiteFieldsComponent, InlineCreateDirective, InlineCreateOptionComponent, FormSubmitDirective, FormErrorSummaryComponent, ProductDrugInfoNoteComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <p-dialog [appUnsavedChanges]="form.dirty" [header]="(prefill() ? 'Tekrar uygula' : 'Uygulama kaydet') + (lateEntry() ? ' (sonradan ekleme)' : '')" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(560px, 95vw)' }" [(visible)]="visible">
@@ -139,10 +142,17 @@ const NOTES_MAX_LENGTH = 2000;
                 @if (submitError()) {
                     <p class="text-danger mt-3 mb-0" role="alert">{{ submitError() }}</p>
                 }
+                @if (shortageMessage(); as message) {
+                    <p-message severity="warn" class="w-full mt-3" role="alert" data-testid="administration-shortage">{{ message }}</p-message>
+                }
             </form>
             <ng-template #footer>
                 <button pButton type="button" severity="secondary" (click)="close()" [disabled]="submitting()"><i class="p-button-icon pi pi-times"></i>Vazgeç</button>
-                <button pButton type="submit" form="administration-create-form" [disabled]="submitting()"><i class="p-button-icon" [class]="submitting() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"></i>Kaydet ve stoktan düş</button>
+                @if (shortageMessage()) {
+                    <button pButton type="button" severity="warn" (click)="onSubmit(true)" [disabled]="submitting()" data-testid="administration-accept-shortage"><i class="p-button-icon" [class]="submitting() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"></i>Eksik stokla kaydet</button>
+                } @else {
+                    <button pButton type="submit" form="administration-create-form" [disabled]="submitting()"><i class="p-button-icon" [class]="submitting() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"></i>Kaydet ve stoktan düş</button>
+                }
             </ng-template>
         </p-dialog>
     `
@@ -172,6 +182,8 @@ export class AdministrationCreateDialogComponent {
 
     readonly submitting = signal(false);
     readonly submitError = signal<string | null>(null);
+    /** Sunucunun eksik stok onayı isteği; doluyken birincil düğme "Eksik stokla kaydet" olur. */
+    readonly shortageMessage = signal<string | null>(null);
     readonly loadingProducts = signal(false);
     readonly productsError = signal<string | null>(null);
     private readonly products = signal<ProductListItemVm[]>([]);
@@ -210,7 +222,10 @@ export class AdministrationCreateDialogComponent {
         return this.products().find((p) => p.id === id)?.unit ?? '';
     });
 
-    readonly batchPicker = createAdministrationBatchPicker(this.form.controls);
+    readonly batchPicker = createAdministrationBatchPicker(
+        this.form.controls,
+        () => this.products().find((p) => p.id === this.form.controls.productId.value)?.requiresLotAndExpiry ?? false
+    );
     readonly batchInfo = this.batchPicker.info;
     readonly batchOptions = this.batchPicker.options;
     readonly batchGuide = this.batchPicker.guide;
@@ -221,11 +236,15 @@ export class AdministrationCreateDialogComponent {
         // Sunucudan dönen hata (ör. yetersiz stok) ürün, parti veya miktar değişince eskimiş olur.
         merge(this.form.controls.productId.valueChanges, this.form.controls.batchId.valueChanges, this.form.controls.quantity.valueChanges)
             .pipe(takeUntilDestroyed())
-            .subscribe(() => this.submitError.set(null));
+            .subscribe(() => {
+                this.submitError.set(null);
+                this.shortageMessage.set(null);
+            });
         effect(() => {
             if (this.visible()) {
                 untracked(() => {
                     this.submitError.set(null);
+                    this.shortageMessage.set(null);
                     const p = this.prefill();
 
                     this.form.reset({ productId: p?.productId ?? '', batchId: '', quantity: p?.quantity ?? null, administeredAtLocal: '', notes: '', lateEntryReason: '', route: p?.route ?? null, site: p?.site ?? '' });
@@ -242,7 +261,8 @@ export class AdministrationCreateDialogComponent {
         this.visible.set(false);
     }
 
-    onSubmit(): void {
+    /** `acceptShortage`: kullanıcı eksik stok uyarısını onayladı; aynı istek (aynı requestId) onayla yinelenir. */
+    onSubmit(acceptShortage = false): void {
         if (this.submitting()) {
             return;
         }
@@ -278,7 +298,8 @@ export class AdministrationCreateDialogComponent {
                 requestId: this.requestId,
                 batchId: v.batchId || null,
                 route: v.route,
-                site: v.site
+                site: v.site,
+                acceptStockShortage: acceptShortage
             })
             .subscribe({
                 next: (result) => {
@@ -289,6 +310,13 @@ export class AdministrationCreateDialogComponent {
                 },
                 error: (e: unknown) => {
                     this.submitting.set(false);
+
+                    if (e instanceof StockShortageConfirmationError && !acceptShortage) {
+                        this.shortageMessage.set(e.message);
+
+                        return;
+                    }
+
                     this.submitError.set(panelHttpFailureMessage(e, 'Uygulama kaydedilemedi.'));
                 }
             });

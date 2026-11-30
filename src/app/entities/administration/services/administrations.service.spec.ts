@@ -1,3 +1,4 @@
+import { StockShortageConfirmationError } from '@/app/entities/administration/utils/administration-error.utils';
 import { HttpErrorResponse, provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -89,6 +90,29 @@ describe('AdministrationsService', () => {
                 requestId: 'rid-1'
             });
             req.flush({ created: true, administration: dto, stock: { quantityOnHand: 1, minimumStockLevel: 5, isBelowMinimum: true } }, { status: 201, statusText: 'Created' });
+        }));
+
+    it('eksik stok: 409 onay isteği StockShortageConfirmationError olur; onaylı istek acceptStockShortage gönderir (ADR-056 K6)', () =>
+        new Promise<void>((done) => {
+            service.createAdministration(request).subscribe({
+                error: (e: unknown) => {
+                    expect(e).toBeInstanceOf(StockShortageConfirmationError);
+                    expect((e as Error).message).toBe('Yetersiz bakiye: kullanılabilir 4. Ürünü uyguladıysanız yine de kaydedebilirsiniz.');
+
+                    service.createAdministration({ ...request, acceptStockShortage: true }).subscribe((r) => {
+                        expect(r.stock.countRequired).toBe(true);
+                        done();
+                    });
+                    const accepted = http.expectOne('http://api.test/api/v1/administrations');
+
+                    expect(accepted.request.body.acceptStockShortage).toBe(true);
+                    accepted.flush({ created: true, administration: dto, stock: { quantityOnHand: -2, minimumStockLevel: 0, isBelowMinimum: true, countRequired: true } });
+                }
+            });
+            http.expectOne('http://api.test/api/v1/administrations').flush(
+                { code: 'Administrations.StockShortageConfirmationRequired', detail: 'Yetersiz bakiye: kullanılabilir 4. Ürünü uyguladıysanız yine de kaydedebilirsiniz.' },
+                { status: 409, statusText: 'Conflict' }
+            );
         }));
 
     it('ekleme 200 (aynı requestId): created false, hata değildir', () =>

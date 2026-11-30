@@ -115,7 +115,7 @@ describe('panel-navigation', () => {
             ['e-Belgeler', '/panel/e-documents'],
             ['Kasa', '/panel/cash-registers']
         ]);
-        expect(tabs('Stok').map(([l]) => l)).toEqual(['Ürünler', 'Stok durumu', 'Stok hareketleri', 'Mal kabul', 'İlaç rehberi']);
+        expect(tabs('Stok').map(([l]) => l)).toEqual(['Ürünler', 'Stok durumu', 'Stok hareketleri', 'Mal kabul', 'Stok sayımı', 'İlaç rehberi']);
         expect(tabs('Kayıtlar').map(([l]) => l)).toEqual(['Muayeneler', 'Tedaviler', 'Reçeteler', 'Aşılar', 'Lab sonuçları', 'Görüntüleme', 'Yatışlar', 'Uygulamalar']);
     });
 
@@ -331,7 +331,7 @@ describe('panel-navigation', () => {
 
         it('yetkisiz sekme görünmez; tek sekme kalırsa çubuk çıkmaz', () => {
             expect(tabs('/panel/stocks', only('Products.Read'))?.tabs.map((t) => t.label)).toEqual(['Ürünler', 'Stok durumu']);
-            expect(tabs('/panel/stocks', only('Products.Read', 'StockMovements.Create'))?.tabs.map((t) => t.label)).toEqual(['Ürünler', 'Stok durumu', 'Mal kabul']);
+            expect(tabs('/panel/stocks', only('Products.Read', 'StockMovements.Create'))?.tabs.map((t) => t.label)).toEqual(['Ürünler', 'Stok durumu', 'Mal kabul', 'Stok sayımı']);
             expect(tabs('/panel/clients', only('Clients.Read'))?.tabs.map((t) => t.label)).toEqual(['Ara', 'Müşteriler']);
             expect(tabs('/panel/patients', only('Pets.Read'))?.tabs.map((t) => t.label)).toEqual(['Ara', 'Hastalar']);
             // Silinenler (ADR-054 K8) yalnız silme izniyle; sekme silinen kaydın türüne göre değil, izinlerden herhangi biriyle görünür.

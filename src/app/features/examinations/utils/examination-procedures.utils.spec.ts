@@ -15,6 +15,7 @@ const summary = (over: Partial<ExaminationRelatedSummaryVm> = {}): ExaminationRe
     imaging: [],
     payments: [],
     pendingChargeCount: null,
+    chargeCount: null,
     ...over
 });
 
@@ -200,6 +201,16 @@ describe('finalizeWarnings', () => {
 });
 
 describe('finalizeChecklist', () => {
+    it('ne ücret ne bekleyen kalem varsa "ücret yazılmadı" uyarısı verir; sayı bilinmiyorsa madde yok (süreç denetimi 29)', () => {
+        const done = { assessment: 'x', plan: 'y' };
+        const key = (s: ExaminationRelatedSummaryVm) => finalizeChecklist(done, s).find((i) => i.key === 'charged');
+
+        expect(key(summary({ pendingChargeCount: 0, chargeCount: 0 }))).toEqual(expect.objectContaining({ ok: false, warning: 'Muayeneye ücret yazılmadı; muayene ücreti ve işlemler ücretlendirilmedi.' }));
+        expect(key(summary({ pendingChargeCount: 1, chargeCount: 0 }))?.ok).toBe(true);
+        expect(key(summary({ pendingChargeCount: 0, chargeCount: 2 }))?.ok).toBe(true);
+        expect(key(summary({ pendingChargeCount: 0, chargeCount: null }))).toBeUndefined();
+    });
+
     it('tamam ve eksik maddeleri birlikte döner; uyarılar eksik maddelerle aynıdır', () => {
         const items = finalizeChecklist({ assessment: 'Gastrit', plan: '—' }, summary({ pendingChargeCount: 1 }));
 

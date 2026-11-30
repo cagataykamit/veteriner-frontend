@@ -77,7 +77,8 @@ export function mapAdministrationCreateResultDtoToVm(dto: AdministrationCreateRe
             quantityOnHand: dto.stock.quantityOnHand,
             availableQuantity: dto.stock.availableQuantity ?? dto.stock.quantityOnHand,
             minimumStockLevel: dto.stock.minimumStockLevel,
-            isBelowMinimum: dto.stock.isBelowMinimum
+            isBelowMinimum: dto.stock.isBelowMinimum,
+            countRequired: dto.stock.countRequired === true
         }
     };
 }
@@ -115,6 +116,7 @@ export function mapCreateAdministrationToApiBody(clinicId: string, req: CreateAd
         requestId: trimmedOrNull(req.requestId),
         ...(trimmedOrNull(req.batchId) ? { batchId: req.batchId!.trim() } : {}),
         ...(req.route ? { route: req.route } : {}),
-        ...(trimmedOrNull(req.site) ? { site: req.site!.trim() } : {})
+        ...(trimmedOrNull(req.site) ? { site: req.site!.trim() } : {}),
+        ...(req.acceptStockShortage ? { acceptStockShortage: true } : {})
     };
 }
