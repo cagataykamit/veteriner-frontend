@@ -613,10 +613,14 @@ export class ExaminationDetailPageComponent implements OnInit, HasUnsavedChanges
         this.loader.reload();
     }
 
-    /** İşlem yan panelinden kayıt eklendi: aynı muayenede kalınır, yalnız ilgili kayıt özeti yenilenir. */
+    /**
+     * İşlem yan panelinden kayıt eklendi: aynı muayenede kalınır; ilgili kayıt özeti (ücret bekleyen sayısı dahil) ve uygulanan ürünler
+     * yenilenir (süreç denetimi 21: aşı/uygulama stoktan düşünce liste sayfa yenilenmeden güncellenir).
+     */
     onProcedureAdded(): void {
         if (this.loader.id) {
             this.loadRelatedSummary(this.loader.id);
+            this.administrations()?.reload();
         }
     }
 
