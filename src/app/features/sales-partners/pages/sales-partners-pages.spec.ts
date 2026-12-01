@@ -164,6 +164,8 @@ describe('Satış ortakları ekranları (ADR-037)', () => {
             const host = fixture.nativeElement as HTMLElement;
 
             expect(host.querySelector('[data-testid="sp-code-row"]')?.textContent).toContain('ISIK10');
+            // İndirim süresi koddan; alan yoksa sunucu varsayılanı 12 ay (2026-12-01).
+            expect(host.querySelector('[data-testid="sp-code-months"]')?.textContent?.trim()).toBe('12 ay');
             expect(host.querySelector('[data-testid="sp-redemption"]')?.textContent).toContain('Pati Klinik');
             expect(host.querySelector('[data-testid="sp-collection-row"]')?.textContent).toContain('Tahakkuk');
             expect(host.querySelector<HTMLButtonElement>('button[data-testid="sp-mark-paid"]')?.disabled).toBe(true);

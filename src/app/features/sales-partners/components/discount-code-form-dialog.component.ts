@@ -20,6 +20,9 @@ function istanbulDayStartUtc(date: string): string | null {
     return date ? fromIstanbulDateAndTimeToUtcIso(date, '00:00') : null;
 }
 
+/** İndirim süresi sunucu varsayılanı (`DiscountCode.DefaultDiscountMonths`). */
+const DEFAULT_DISCOUNT_MONTHS = 12;
+
 /**
  * Kod ekle/düzenle (ADR-037 madde 2): indirim ve komisyon yüzdesi kod başına zorunlu (varsayılan yok). Kod metni sonradan değişmez;
  * yüzde değişikliği yalnız yeni kullanımları etkiler. Geçerlilik tarihleri İstanbul günü; bitiş günü dahil değildir.
@@ -57,6 +60,12 @@ function istanbulDayStartUtc(date: string): string | null {
                 @if ((form.controls.discountPercent.invalid || form.controls.commissionPercent.invalid) && form.touched) {
                     <small class="text-danger">İndirim 0–99,99, komisyon 0–100 arasında girilmeli.</small>
                 }
+                <!-- İndirim süresi koda özel (2026-12-01): ilk ödemeden itibaren; komisyon aynı süreyle. -->
+                <div class="flex flex-col gap-1">
+                    <label for="dcMonths" class="text-sm font-medium text-muted-color">İndirim süresi (ay) *</label>
+                    <p-inputnumber inputId="dcMonths" formControlName="discountMonths" [min]="1" [max]="36" [useGrouping]="false" [fluid]="true" />
+                    <small [class]="form.controls.discountMonths.invalid && form.touched ? 'text-danger' : 'text-muted-color'">İlk ödemeden itibaren 1–36 ay; komisyon da bu süre boyunca işler.</small>
+                </div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="flex flex-col gap-1">
                         <label for="dcFrom" class="text-sm font-medium text-muted-color">Başlangıç</label>
@@ -114,7 +123,8 @@ export class DiscountCodeFormDialogComponent {
         validUntil: this.fb.nonNullable.control(''),
         maxRedemptions: this.fb.control<number | null>(null, [Validators.min(1)]),
         freeMonths: this.fb.control<number | null>(0, [Validators.min(0), Validators.max(12)]),
-        priceLockMonths: this.fb.control<number | null>(0, [Validators.min(0), Validators.max(60)])
+        priceLockMonths: this.fb.control<number | null>(0, [Validators.min(0), Validators.max(60)]),
+        discountMonths: this.fb.control<number | null>(DEFAULT_DISCOUNT_MONTHS, [Validators.required, Validators.min(1), Validators.max(36)])
     });
 
     constructor() {
@@ -132,7 +142,8 @@ export class DiscountCodeFormDialogComponent {
                         validUntil: toIstanbulDateInputValue(c?.validUntilUtc ?? null),
                         maxRedemptions: c?.maxRedemptions ?? null,
                         freeMonths: c?.freeMonths ?? 0,
-                        priceLockMonths: c?.priceLockMonths ?? 0
+                        priceLockMonths: c?.priceLockMonths ?? 0,
+                        discountMonths: c?.discountMonths ?? DEFAULT_DISCOUNT_MONTHS
                     });
 
                     if (c) {
@@ -166,7 +177,8 @@ export class DiscountCodeFormDialogComponent {
             validUntilUtc: istanbulDayStartUtc(v.validUntil),
             maxRedemptions: v.maxRedemptions ?? null,
             freeMonths: v.freeMonths ?? 0,
-            priceLockMonths: v.priceLockMonths ?? 0
+            priceLockMonths: v.priceLockMonths ?? 0,
+            discountMonths: v.discountMonths ?? DEFAULT_DISCOUNT_MONTHS
         };
         const existing = this.code();
 

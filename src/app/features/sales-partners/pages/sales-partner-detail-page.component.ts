@@ -126,7 +126,12 @@ const STATUS_SEVERITY: Readonly<Record<CommissionStatus, StatusTagSeverity>> = {
                                             <span class="block text-xs text-muted-color" data-testid="sp-code-founder">{{ terms }}</span>
                                         }
                                     </td>
-                                    <td class="text-right">%{{ percent(c.discountPercent) }}</td>
+                                    <td class="text-right">
+                                        %{{ percent(c.discountPercent) }}
+                                        @if (c.discountPercent > 0) {
+                                            <span class="block text-xs text-muted-color" data-testid="sp-code-months">{{ c.discountMonths ?? 12 }} ay</span>
+                                        }
+                                    </td>
                                     <td class="text-right">%{{ percent(c.commissionPercent) }}</td>
                                     <td class="text-sm">{{ validityText(c) }}</td>
                                     <td class="text-right">{{ c.redemptionCount }}{{ c.maxRedemptions ? ' / ' + c.maxRedemptions : '' }}</td>
