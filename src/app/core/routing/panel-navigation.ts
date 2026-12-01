@@ -155,6 +155,8 @@ export const APPOINTMENT_REQUESTS_ROUTE = '/panel/appointments/requests';
 
 /** Bekleme listesi (TIER-018): Randevular'ın sekmesi. */
 export const WAITLIST_ROUTE = '/panel/appointments/waitlist';
+/** WhatsApp'tan tek tıkla hatırlatma: Randevular'ın sekmesi (randevu ve aşı hatırlatması bir arada). */
+export const WHATSAPP_REMINDERS_ROUTE = '/panel/appointments/reminders';
 export const NOTIFICATIONS_ROUTE = '/panel/notifications';
 export const PORTAL_INBOX_ROUTE = '/panel/portal-inbox';
 /** Silinen müşteri ve hastalar (ADR-054 K6): Müşteri ve Hasta'nın sekmesi, geri yükleme buradan. */
@@ -383,7 +385,15 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
                         badge: 'pendingAppointmentRequests'
                     },
                     // Bekleme listesi (TIER-018): boşalan saat randevu işinin parçası; Randevular'ın sekmesi (ADR-004).
-                    { label: 'Bekleme listesi', route: WAITLIST_ROUTE, claims: [APPOINTMENTS_READ_CLAIM], planFeature: 'Waitlist' }
+                    { label: 'Bekleme listesi', route: WAITLIST_ROUTE, claims: [APPOINTMENTS_READ_CLAIM], planFeature: 'Waitlist' },
+                    // WhatsApp hatırlatmaları: uç Clients.Read ister, sekme Randevular'da olduğu için randevu okuma da gerekir (Sekreter ikisine de sahip).
+                    {
+                        label: 'Hatırlatmalar',
+                        listLabel: 'WhatsApp hatırlatmaları',
+                        route: WHATSAPP_REMINDERS_ROUTE,
+                        claims: [APPOINTMENTS_READ_CLAIM],
+                        alsoAnyOfClaims: [CLIENTS_READ_CLAIM]
+                    }
                 ],
                 { badge: 'pendingAppointmentRequests', badgeText: 'bekleyen online randevu talebi' }
             )
