@@ -819,6 +819,21 @@ export const ApiEndpoints = {
         /** GET CSV; Query `partnerId` (yoksa tüm ortaklar). */
         exportCsv: () => `/api/v1/admin/sales-partners/export.csv`
     },
+    /** Platform yöneticisi: klinik hesabı kapatma ve kalıcı silme talebi (ADR-058; Veteriner `docs/TENANT_CLOSURE_AND_DELETION_API_CONTRACT.md`). */
+    adminTenants: {
+        /** GET `?search=&page=&pageSize=`. */
+        list: () => `/api/v1/admin/tenants`,
+        /** GET: tamamlanmış silmeler (silme izi). */
+        deleted: () => `/api/v1/admin/tenants/deleted`,
+        byId: (tenantId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}`,
+        close: (tenantId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/close`,
+        reopen: (tenantId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/reopen`,
+        deletionRequests: (tenantId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/deletion-requests`,
+        approveDeletion: (tenantId: string, requestId: string) =>
+            `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/deletion-requests/${encodeURIComponent(requestId)}/approve`,
+        cancelDeletion: (tenantId: string, requestId: string) =>
+            `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/deletion-requests/${encodeURIComponent(requestId)}/cancel`
+    },
     /** Platform yöneticisi: deneme aktivasyon özeti (`TRIAL_ACTIVATION_METRICS_API_CONTRACT.md` §3); Query `fromUtc`/`toUtc`. */
     trialMetrics: {
         summary: () => `/api/v1/admin/trial-metrics`
