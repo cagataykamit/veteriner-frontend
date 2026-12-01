@@ -183,6 +183,8 @@ export const DUPLICATE_PAYMENTS_ROUTE = '/panel/duplicate-payments';
 export const AI_ADMIN_ROUTE = '/panel/ai-admin';
 export const CLINIC_ADDRESSES_ROUTE = '/panel/clinic-addresses';
 export const CUSTOM_DEVELOPMENT_ADMIN_ROUTE = '/panel/custom-development-requests';
+/** Klinik hesabı kapatma ve kalıcı silme talebi (ADR-058): yalnız platform yöneticisi. */
+export const TENANT_ACCOUNTS_ROUTE = '/panel/tenant-accounts';
 
 /**
  * Para raporları (gün sonu, ödeme hareketleri, borç raporu) yalnız parayı yöneten kullanıcıya açıktır: ödeme alma ya da kasa
@@ -483,6 +485,7 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
             { label: 'Yapay zekâ', icon: 'fa-solid fa-fw fa-wand-magic-sparkles', route: AI_ADMIN_ROUTE, claims: [PLATFORM_ADMIN_CLAIM] },
             { label: 'Klinik adresleri', icon: 'fa-solid fa-fw fa-link', route: CLINIC_ADDRESSES_ROUTE, claims: [PLATFORM_ADMIN_CLAIM] },
             { label: 'Özel geliştirme talepleri', icon: 'fa-solid fa-fw fa-screwdriver-wrench', route: CUSTOM_DEVELOPMENT_ADMIN_ROUTE, claims: [PLATFORM_ADMIN_CLAIM] },
+            { label: 'Klinik hesapları', icon: 'fa-solid fa-fw fa-building-circle-xmark', route: TENANT_ACCOUNTS_ROUTE, claims: [PLATFORM_ADMIN_CLAIM] },
             { label: 'Ayarlar', icon: 'fa-solid fa-fw fa-gear', route: SETTINGS_ROUTE }
         ]
     }

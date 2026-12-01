@@ -1,0 +1,199 @@
+import type { MockedObject } from 'vitest';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import type { TenantAccountDetailDto, TenantDeletionRequestDto } from '@/app/features/tenant-accounts/models/tenant-account.model';
+import { TenantAccountsService } from '@/app/features/tenant-accounts/services/tenant-accounts.service';
+import { TenantAccountDetailPageComponent } from './tenant-account-detail-page.component';
+import { TenantAccountsListPageComponent } from './tenant-accounts-list-page.component';
+
+const request = (patch: Partial<TenantDeletionRequestDto> = {}): TenantDeletionRequestDto => ({
+    id: 'r1',
+    tenantId: 't1',
+    tenantName: 'Pati Kliniği',
+    status: 'PendingApproval',
+    reason: 'Sözleşme feshi sonrası',
+    requestedAtUtc: '2026-12-01T09:00:00Z',
+    requestedByName: 'Kurucu Yönetici',
+    tenantClosedAtUtc: '2026-10-20T09:00:00Z',
+    approval: null,
+    approvalRule: { canApprove: false, blocker: 'ApprovalTooEarly', earliestAtUtc: '2026-12-08T09:00:00Z' },
+    cancellation: null,
+    backup: null,
+    completion: null,
+    executeCommand: null,
+    ...patch
+});
+
+const detail = (patch: Partial<TenantAccountDetailDto> = {}): TenantAccountDetailDto => ({
+    id: 't1',
+    name: 'Pati Kliniği',
+    status: 'Closed',
+    createdAtUtc: '2025-12-01T09:00:00Z',
+    closure: { closedAtUtc: '2026-10-20T09:00:00Z', closedByName: 'Kurucu Yönetici', reason: 'Sözleşme feshi' },
+    lastActivityAtUtc: null,
+    memberCount: 3,
+    clinicCount: 1,
+    deletionEligibility: { canRequest: true, blockers: [], earliestRequestAtUtc: null },
+    openRequest: null,
+    history: [],
+    ...patch
+});
+
+function mockService(): MockedObject<TenantAccountsService> {
+    return {
+        list: vi.fn(),
+        deleted: vi.fn(),
+        detail: vi.fn(),
+        close: vi.fn(),
+        reopen: vi.fn(),
+        requestDeletion: vi.fn(),
+        approveDeletion: vi.fn(),
+        cancelDeletion: vi.fn()
+    } as unknown as MockedObject<TenantAccountsService>;
+}
+
+describe('Klinik hesabı ayrıntısı (ADR-058)', () => {
+    let service: MockedObject<TenantAccountsService>;
+    let fixture: ComponentFixture<TenantAccountDetailPageComponent>;
+    const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const byId = (id: string): HTMLElement | null => document.querySelector(`[data-testid="${id}"]`);
+
+    const create = async (d: TenantAccountDetailDto): Promise<void> => {
+        service.detail.mockReturnValue(of(d));
+        TestBed.configureTestingModule({
+            imports: [TenantAccountDetailPageComponent],
+            providers: [provideRouter([]), { provide: TenantAccountsService, useValue: service }, { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 't1' }) } } }]
+        });
+        fixture = TestBed.createComponent(TenantAccountDetailPageComponent);
+        await fixture.whenStable();
+    };
+
+    const type = async (testId: string, value: string): Promise<void> => {
+        const input = byId(testId) as HTMLInputElement | HTMLTextAreaElement;
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+    };
+
+    beforeEach(() => {
+        service = mockService();
+    });
+
+    it('açık hesapta yalnız kapatma düğmesi görünür; kapatma adı birebir yazılmadan gönderilmez', async () => {
+        await create(detail({ status: 'Active', closure: null, deletionEligibility: { canRequest: false, blockers: ['NotClosed'], earliestRequestAtUtc: null } }));
+        service.close.mockReturnValue(of(detail()));
+
+        expect(el().querySelector('[data-testid="ta-request"]')).toBeNull();
+        expect(el().querySelector('[data-testid="ta-conditions"]')).toBeNull();
+
+        (el().querySelector('[data-testid="ta-close"]') as HTMLButtonElement).click();
+        await fixture.whenStable();
+        await type('tenant-action-reason', 'Sözleşme feshi, e-posta');
+        await type('tenant-action-confirm', 'pati kliniği');
+        expect((byId('tenant-action-submit') as HTMLButtonElement).disabled).toBe(true);
+
+        await type('tenant-action-confirm', 'Pati Kliniği');
+        (byId('tenant-action-submit') as HTMLButtonElement).click();
+        await fixture.whenStable();
+
+        expect(service.close).toHaveBeenCalledWith('t1', 'Pati Kliniği', 'Sözleşme feshi, e-posta');
+        expect(el().querySelector('[data-testid="ta-status"]')?.textContent).toContain('Kapalı');
+    });
+
+    it('kapalı hesapta koşulları olumlu dille listeler; 30 gün dolmadıysa talep düğmesi pasif kalır', async () => {
+        await create(
+            detail({
+                lastActivityAtUtc: '2026-11-28T10:00:00Z',
+                deletionEligibility: { canRequest: false, blockers: ['ClosedTooRecently', 'RecentActivity'], earliestRequestAtUtc: '2026-12-20T09:00:00Z' }
+            })
+        );
+
+        expect((el().querySelector('[data-testid="ta-request"]') as HTMLButtonElement).disabled).toBe(true);
+        expect(el().querySelector('[data-testid="ta-condition-NotClosed"]')?.textContent).toContain('Hesap kapalı.');
+        expect(el().querySelector('[data-testid="ta-condition-ClosedTooRecently"]')?.textContent).toContain('en erken 20.12.2026');
+        expect(el().querySelector('[data-testid="ta-condition-RecentActivity"]')?.textContent).toContain('Son 30 günde kullanım var');
+        expect(el().querySelector('[data-testid="ta-condition-RequestAlreadyOpen"]')?.textContent).toContain('Açık silme talebi yok.');
+    });
+
+    it('silme talebi penceresi geri alınamaz uyarısını gösterir ve adı ister', async () => {
+        await create(detail());
+        service.requestDeletion.mockReturnValue(of(detail({ openRequest: request(), deletionEligibility: { canRequest: false, blockers: ['RequestAlreadyOpen'], earliestRequestAtUtc: null } })));
+
+        (el().querySelector('[data-testid="ta-request"]') as HTMLButtonElement).click();
+        await fixture.whenStable();
+
+        expect(byId('tenant-action-warning')?.textContent).toContain('geri alınamaz');
+        await type('tenant-action-reason', 'Sözleşme feshi sonrası');
+        await type('tenant-action-confirm', 'Pati Kliniği');
+        (byId('tenant-action-submit') as HTMLButtonElement).click();
+        await fixture.whenStable();
+
+        expect(service.requestDeletion).toHaveBeenCalledWith('t1', 'Pati Kliniği', 'Sözleşme feshi sonrası');
+        expect(el().querySelector('[data-testid="ta-approval-rule"]')?.textContent).toContain('Tek platform yöneticisi olduğunuz için');
+        expect((el().querySelector('[data-testid="ta-approve"]') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('onaylı talepte sunucu komutunu gösterir; sunucu hatası pencerede kalır', async () => {
+        await create(
+            detail({
+                openRequest: request({
+                    status: 'Approved',
+                    approvalRule: null,
+                    approval: { approvedAtUtc: '2026-12-02T09:00:00Z', approvedByName: 'İkinci Yönetici', mode: 'SecondAdmin', expiresAtUtc: '2027-01-01T09:00:00Z', isExpired: false },
+                    executeCommand: 'purge-tenant --request r1 --confirm "Pati Kliniği" --by kurucu@example.com'
+                })
+            })
+        );
+        service.cancelDeletion.mockReturnValue(throwError(() => new Error('Talep zaten iptal edilmiş ya da tamamlanmış.')));
+
+        expect(el().querySelector('[data-testid="ta-command"]')?.textContent).toContain('purge-tenant --request r1');
+        expect(el().querySelector('[data-testid="ta-open-request"]')?.textContent).toContain('ikinci yönetici onayı');
+
+        (el().querySelector('[data-testid="ta-cancel"]') as HTMLButtonElement).click();
+        await fixture.whenStable();
+        await type('tenant-action-reason', 'Klinik vazgeçti, devam');
+        (byId('tenant-action-submit') as HTMLButtonElement).click();
+        await fixture.whenStable();
+
+        expect(byId('tenant-action-error')?.textContent).toContain('zaten iptal edilmiş');
+    });
+});
+
+describe('Klinik hesapları listesi (ADR-058)', () => {
+    it('hesapları durumla, silinenleri izle listeler ve ada göre arar', async () => {
+        const service = mockService();
+        service.list.mockReturnValue(
+            of({
+                items: [
+                    { id: 't1', name: 'Pati Kliniği', status: 'Closed', createdAtUtc: '2025-12-01T09:00:00Z', closedAtUtc: '2026-10-20T09:00:00Z', openDeletionStatus: 'PendingApproval' },
+                    { id: 't2', name: 'Işık Veteriner', status: 'Active', createdAtUtc: '2026-01-01T09:00:00Z', closedAtUtc: null, openDeletionStatus: null }
+                ],
+                page: 1,
+                pageSize: 200,
+                totalItems: 2,
+                totalPages: 1
+            })
+        );
+        service.deleted.mockReturnValue(
+            of({ items: [request({ id: 'r9', tenantName: 'Eski Klinik', status: 'Completed', backup: { takenAtUtc: '2026-11-23T09:35:00Z', directory: '/yedek/eski' } })], page: 1, pageSize: 200, totalItems: 1, totalPages: 1 })
+        );
+        TestBed.configureTestingModule({ imports: [TenantAccountsListPageComponent], providers: [provideRouter([]), { provide: TenantAccountsService, useValue: service }] });
+        const fixture = TestBed.createComponent(TenantAccountsListPageComponent);
+        await fixture.whenStable();
+        const el = fixture.nativeElement as HTMLElement;
+
+        const rows = Array.from(el.querySelectorAll('[data-testid="ta-row"]'));
+        expect(rows.length).toBe(2);
+        expect(rows[0].textContent).toContain('Kapalı');
+        expect(rows[0].textContent).toContain('Silme onay bekliyor');
+        expect(el.querySelector('[data-testid="ta-deleted"]')?.textContent).toContain('/yedek/eski');
+
+        const search = el.querySelector('[data-testid="ta-search"]') as HTMLInputElement;
+        search.value = 'ışık';
+        search.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+
+        expect(Array.from(el.querySelectorAll('[data-testid="ta-row"]')).map((r) => r.textContent)).toEqual([expect.stringContaining('Işık Veteriner')]);
+    });
+});

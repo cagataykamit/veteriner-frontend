@@ -36,6 +36,7 @@ export default [
     { path: 'ai-admin', loadChildren: () => import('../ai-admin/routes/ai-admin.routes') },
     { path: 'clinic-addresses', loadChildren: () => import('../clinic-addresses/routes/clinic-addresses.routes') },
     { path: 'custom-development-requests', loadChildren: () => import('../custom-development-admin/routes/custom-development-admin.routes') },
+    { path: 'tenant-accounts', loadChildren: () => import('../tenant-accounts/routes/tenant-accounts.routes') },
     {
         path: 'settings',
         pathMatch: 'full',
