@@ -103,7 +103,7 @@ import { PublicSiteShowcaseComponent } from './components/public-site-showcase.c
                             <p class="public-lead">{{ records.lead }}</p>
                         </div>
                     </header>
-                    <div class="ps-tabs" role="tablist" [attr.aria-label]="records.indexTitle">
+                    <div class="ps-tabs mt-4" role="tablist" [attr.aria-label]="records.indexTitle">
                         @for (tab of records.tabs; track tab.id; let t = $index) {
                             <button
                                 type="button"
@@ -135,7 +135,7 @@ import { PublicSiteShowcaseComponent } from './components/public-site-showcase.c
                             <p class="ps-stagepanel-text mt-3">{{ tab.lead }}</p>
                         </div>
                         <div [class.ps-records-phone]="tab.phone">
-                            <app-public-screenshot [shot]="tab.screenshot" [crop]="tab.crop ?? null" />
+                            <app-public-screenshot [shot]="tab.screenshot" [crop]="tab.crop ?? null" [phoneCrop]="tab.phoneCrop ?? null" />
                         </div>
                         <ul class="ps-list ps-points ps-points--two">
                             @for (bullet of tab.bullets; track bullet) {

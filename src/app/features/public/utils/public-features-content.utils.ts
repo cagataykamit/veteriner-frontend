@@ -105,6 +105,8 @@ export interface PublicFeatureRecordTabDef {
     readonly screenshot: PublicScreenshotKey;
     /** Varsa görüntünün yalnız bu parçası (panel menüsü kırpılmış sayfa alanı). */
     readonly crop?: PublicScreenshotCropKey;
+    /** Telefon genişliğinde büyük görüntünün yerine geçen dar parça (aynı ekrandan). */
+    readonly phoneCrop?: PublicScreenshotCropKey;
     /** Telefon ekranı: dar çerçevede gösterilir. */
     readonly phone?: boolean;
     /** Varsa paket etiketi bu satırdan yazılır. */
@@ -143,7 +145,8 @@ export const PUBLIC_FEATURE_RECORDS: {
                 "Sonucun PDF'i ya da fotoğrafı lab kaydına eklenir"
             ],
             screenshot: 'labSonucu',
-            crop: 'labIcerik'
+            crop: 'labIcerik',
+            phoneCrop: 'labDar'
         },
         {
             id: 'goruntuleme',
@@ -171,7 +174,8 @@ export const PUBLIC_FEATURE_RECORDS: {
                 'Taburcuda not yazılır, hasta sahibine evde bakım talimatı verilir; ardından geliş tamamlanır'
             ],
             screenshot: 'yatis',
-            crop: 'yatisIcerik'
+            crop: 'yatisIcerik',
+            phoneCrop: 'yatisDar'
         },
         {
             id: 'hasta-sahibi-portali',

@@ -46,6 +46,8 @@ export const PUBLIC_SCREENSHOT_CROPS = {
     labIcerik: { shot: 'labSonucu', x: 250, y: 56, w: 1176, h: 770 },
     goruntulemeIcerik: { shot: 'goruntuleme', x: 250, y: 56, w: 1176, h: 770 },
     yatisIcerik: { shot: 'yatis', x: 250, y: 62, w: 1176, h: 820 },
+    yatisDar: { shot: 'yatis', x: 280, y: 400, w: 560, h: 470 },
+    labDar: { shot: 'labSonucu', x: 285, y: 110, w: 540, h: 280 },
     dozPencere: { shot: 'dozHesaplayici', x: 453, y: 251, w: 520, h: 397 },
     hesabiKapatPanel: { shot: 'hesabiKapat', x: 921, y: 140, w: 504, h: 392 },
     performansKartlar: { shot: 'isletmePerformansi', x: 262, y: 318, w: 1140, h: 280 },
