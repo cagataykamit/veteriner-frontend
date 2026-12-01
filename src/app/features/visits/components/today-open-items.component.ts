@@ -88,6 +88,21 @@ const CHIP_CALM = `${CHIP_BASE} bg-surface-0 border-surface-300 text-color dark:
                         <span class="inline-flex items-center gap-1 text-sm text-muted-color"><i class="pi pi-check" aria-hidden="true"></i>Açık iş yok</span>
                     }
                 }
+                @if (showOlderUncharged()) {
+                    <app-today-open-visits-chip
+                        kind="Uncharged"
+                        label="Eski ücretsiz kalmış gelişler"
+                        value=""
+                        title="Son 30 günde ücret kaydı olmayan geliş yok; daha eski gelişlere buradan bakabilirsiniz"
+                        initialPeriod="all"
+                        [chipClass]="quietLinkClass"
+                        [canAddCharge]="canAddCharge()"
+                        [canCompleteVisit]="canCompleteVisit()"
+                        [canCorrectVisit]="canCorrectVisit()"
+                        (markNoCharge)="markNoCharge.emit($event)"
+                        data-testid="open-items-older-uncharged"
+                    />
+                }
                 @if (backlogCount() > 0) {
                     <a
                         [routerLink]="reportsRoute"
@@ -204,6 +219,13 @@ ull, toplam 0 ise bağlantı yok.
 
         return s ? (s.hbsNotEnteredPrescriptionCount ?? 0) + (s.hbsNotEnteredVaccinationCount ?? 0) + (s.overdueAppointmentCount ?? 0) : 0;
     });
+    /**
+     * Son 30 günde ücret yok sayısı 0 iken çip çıkmaz; daha eski ücretsiz kalmış gelişlere ulaşım kaybolmasın diye sessiz bir bağlantı
+     * görünür (veri gizlenmez kuralı). Yetki yoksa (`null`) görünmez.
+     */
+    readonly showOlderUncharged = computed(() => this.summary()?.unchargedVisitCount === 0);
+    readonly quietLinkClass =
+        'inline-flex items-center gap-1 text-sm text-muted-color bg-transparent border-0 p-0 cursor-pointer hover:underline touch:min-h-(--touch-target) sm:ml-1';
     /** Özet satırındaki sayı: çipler ve yansıtılan talep çipi. */
     readonly total = computed(() => this.entries().length + (this.hasLeadingItem() ? 1 : 0));
     /** Özet satırında yazılı kalan iş: ilk sıcak iş, yoksa ilk iş (yalnız talep çipi varsa yazı yok). */

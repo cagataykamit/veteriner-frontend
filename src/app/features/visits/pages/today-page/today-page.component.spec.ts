@@ -515,6 +515,20 @@ describe('TodayPageComponent', () => {
 
             expect(backlog?.textContent?.trim()).toBe("Birikmiş 9 iş Raporlar'da →");
             expect(backlog?.getAttribute('href')).toBe('/panel/reports');
+            // Veri gizlenmez: son 30 günde ücret yok sayısı 0 olsa da eski gelişlere sessiz bağlantı kalır.
+            expect(strip.querySelector('[data-testid="open-items-older-uncharged"]')?.textContent).toContain('Eski ücretsiz kalmış gelişler');
+            expect(strip.querySelector('button[data-testid="open-items-chip-Uncharged"]')).not.toBeNull();
+        });
+
+        it('ücret yok yetkisi yoksa (null) eski gelişler bağlantısı da görünmez', async () => {
+            const f = await create(['Visits.Read'], {
+                date: 'd',
+                activeHospitalizations: [],
+                items: [],
+                openItems: { unchargedVisitCount: null, outstandingVisitCount: 0, outstandingAmount: 0, awaitingLabCount: 0, incompleteVisitCount: 0 }
+            });
+
+            expect((f.nativeElement as HTMLElement).querySelector('[data-testid="open-items-older-uncharged"]')).toBeNull();
         });
 
         it('B-02 A: birikmiş iş yoksa ya da alanlar izinsiz (null) ise Raporlar bağlantısı çizilmez', async () => {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -67,7 +67,13 @@ export function chargeLinkParams(row: OpenItemVisitVm): Record<string, string> {
             (click)="panel.toggle($event)"
             [attr.data-testid]="'open-items-chip-' + kind()"
         >
-            <i [class]="icon()" aria-hidden="true"></i>{{ label() }} <b class="tabular-nums">{{ value() }}</b>
+            @if (icon()) {
+                <i [class]="icon()" aria-hidden="true"></i>
+            }
+            {{ label() }}
+            @if (value()) {
+                <b class="tabular-nums">{{ value() }}</b>
+            }
             <i class="pi text-[0.65rem]" [class]="open() ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
         </button>
 
@@ -162,6 +168,8 @@ export class TodayOpenVisitsChipComponent {
     readonly canCompleteVisit = input(false);
     /** Hiç başlamamış gelişi düzeltme (`Visits.Correct`) ve işletme salt okunur değil. */
     readonly canCorrectVisit = input(false);
+    /** Ücret yok listesinin açılış dönemi (son 30 günde kayıt yokken eski gelişler doğrudan "Tüm tarihler" ile açılır). */
+    readonly initialPeriod = input<UnchargedPeriod>('last30');
     /** Devam eden açık gelişi tamamla (Bugün'deki Tamamla ile aynı akış). */
     readonly complete = output<OpenItemVisitVm>();
     /** Hiç başlamamış açık gelişi düzeltme diyaloğunda kapat (Tamamlandı ya da yanlış geliş). */
@@ -179,7 +187,7 @@ export class TodayOpenVisitsChipComponent {
     readonly moreError = signal<string | null>(null);
     readonly periods = UNCHARGED_PERIODS;
     /** Yalnız ücret yok listesinde; panel kapanıp açılınca seçim korunur. */
-    readonly period = signal<UnchargedPeriod>('last30');
+    readonly period = linkedSignal<UnchargedPeriod>(() => this.initialPeriod());
     private loadSub?: Subscription;
 
     readonly titleId = computed(() => `openItemsPanelTitle-${this.kind()}`);
