@@ -21,7 +21,7 @@ import { TrDatePipe } from '@/app/shared/pipes/tr-date.pipe';
         @if (state(); as s) {
             @if (s.applied) {
                 <div class="card mb-0" data-testid="subscription-discount-applied">
-                    <h5 class="mt-0 mb-3">{{ s.freeMonths ? 'Kurucu klinik' : 'Ortak kodu' }}</h5>
+                    <h5 class="mt-0 mb-3">{{ s.freeMonths ? 'Açılış teklifi' : 'Ortak kodu' }}</h5>
                     <p class="m-0 text-sm">
                         <span class="font-semibold">{{ s.code }}</span
                         >: {{ note(s) }}.
