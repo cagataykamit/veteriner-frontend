@@ -10,7 +10,9 @@ const CODE: DiscountCodeDto = {
     salesPartnerId: 'p1',
     code: 'ONCU10',
     discountPercent: 20,
-    commissionPercent: 0,
+    basicCommissionPercent: 0,
+    proCommissionPercent: 0,
+    premiumCommissionPercent: 0,
     validFromUtc: null,
     validUntilUtc: null,
     maxRedemptions: 10,
@@ -23,7 +25,7 @@ const CODE: DiscountCodeDto = {
     discountMonths: 24
 };
 
-describe('DiscountCodeFormDialogComponent: indirim süresi (2026-12-01)', () => {
+describe('DiscountCodeFormDialogComponent: indirim süresi ve paket başına komisyon (2026-12-01)', () => {
     let partners: MockedObject<SalesPartnersService>;
 
     const create = (code: DiscountCodeDto | null) => {
@@ -45,15 +47,33 @@ describe('DiscountCodeFormDialogComponent: indirim süresi (2026-12-01)', () => 
         return fixture.componentInstance;
     };
 
-    it('yeni kodda süre 12 ay gelir ve gövdeye yazılır', () => {
+    it('yeni kodda süre 12 ay ve komisyon Temel %20, Profesyonel %15, Kurumsal %10 gelir ve gövdeye yazılır', () => {
         const c = create(null);
 
         expect(c.form.controls.discountMonths.value).toBe(12);
+        expect(c.form.controls.basicCommissionPercent.value).toBe(20);
+        expect(c.form.controls.proCommissionPercent.value).toBe(15);
+        expect(c.form.controls.premiumCommissionPercent.value).toBe(10);
 
-        c.form.patchValue({ code: 'ISIK10', discountPercent: 10, commissionPercent: 20 });
+        c.form.patchValue({ code: 'ISIK10', discountPercent: 10, proCommissionPercent: 17.5 });
         c.submit();
 
-        expect(partners.createCode).toHaveBeenCalledWith('p1', expect.objectContaining({ code: 'ISIK10', discountMonths: 12 }));
+        expect(partners.createCode).toHaveBeenCalledWith(
+            'p1',
+            expect.objectContaining({ code: 'ISIK10', discountMonths: 12, basicCommissionPercent: 20, proCommissionPercent: 17.5, premiumCommissionPercent: 10 })
+        );
+    });
+
+    it('üç oran alanı paket adlarıyla görünür; 100 üstü oran geçersiz', () => {
+        const c = create(null);
+        const labels = Array.from(document.querySelectorAll('[data-testid="dc-commission-rates"] label')).map((l) => l.textContent?.trim());
+
+        expect(labels).toEqual(['Temel', 'Profesyonel', 'Kurumsal']);
+
+        c.form.controls.premiumCommissionPercent.setValue(100.5);
+        expect(c.commissionInvalid()).toBe(true);
+        c.submit();
+        expect(partners.createCode).not.toHaveBeenCalled();
     });
 
     it('düzenlemede koddaki süre gelir; 1–36 dışı geçersiz', () => {
@@ -69,6 +89,10 @@ describe('DiscountCodeFormDialogComponent: indirim süresi (2026-12-01)', () => 
         c.form.controls.discountMonths.setValue(24);
         c.submit();
 
-        expect(partners.updateCode).toHaveBeenCalledWith('p1', 'c1', expect.objectContaining({ discountMonths: 24, priceLockMonths: 0, freeMonths: 3 }));
+        expect(partners.updateCode).toHaveBeenCalledWith(
+            'p1',
+            'c1',
+            expect.objectContaining({ discountMonths: 24, priceLockMonths: 0, freeMonths: 3, basicCommissionPercent: 0, proCommissionPercent: 0, premiumCommissionPercent: 0 })
+        );
     });
 });

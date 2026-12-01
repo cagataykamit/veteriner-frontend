@@ -40,7 +40,9 @@ const DETAIL: SalesPartnerDetailDto = {
             salesPartnerId: 'p1',
             code: 'ISIK10',
             discountPercent: 10,
-            commissionPercent: 20,
+            basicCommissionPercent: 20,
+            proCommissionPercent: 15,
+            premiumCommissionPercent: 10,
             validFromUtc: null,
             validUntilUtc: null,
             maxRedemptions: null,
@@ -59,7 +61,9 @@ const REDEMPTIONS: DiscountRedemptionRowDto[] = [
         tenantName: 'Pati Klinik',
         code: 'ISIK10',
         discountPercent: 10,
-        commissionPercent: 20,
+        basicCommissionPercent: 20,
+        proCommissionPercent: 15,
+        premiumCommissionPercent: 10,
         redeemedAtUtc: '2026-10-22T09:00:00Z',
         windowStartsAtUtc: '2026-11-05T09:00:00Z',
         windowEndsAtUtc: '2027-11-05T09:00:00Z',
@@ -69,6 +73,8 @@ const REDEMPTIONS: DiscountRedemptionRowDto[] = [
                 id: 'x1',
                 checkoutSessionId: 's1',
                 billingPeriod: 'Monthly',
+                planCode: 'Pro',
+                commissionPercent: 15,
                 collectedAtUtc: '2026-11-05T09:00:00Z',
                 grossAmountMinor: 99900,
                 discountAmountMinor: 9990,
@@ -168,6 +174,10 @@ describe('Satış ortakları ekranları (ADR-037)', () => {
             expect(host.querySelector('[data-testid="sp-code-months"]')?.textContent?.trim()).toBe('12 ay');
             expect(host.querySelector('[data-testid="sp-redemption"]')?.textContent).toContain('Pati Klinik');
             expect(host.querySelector('[data-testid="sp-collection-row"]')?.textContent).toContain('Tahakkuk');
+            expect(host.querySelector('[data-testid="sp-code-commission"]')?.textContent?.replace(/\s+/g, '')).toBe('Temel%20Profesyonel%15Kurumsal%10');
+            expect(host.querySelector('[data-testid="sp-redemption"]')?.textContent).toContain('komisyon Temel %20 · Profesyonel %15 · Kurumsal %10');
+            expect(host.querySelector('[data-testid="sp-collection-plan"]')?.textContent?.trim()).toBe('Profesyonel');
+            expect(host.querySelector('[data-testid="sp-collection-rate"]')?.textContent?.trim()).toBe('%15');
             expect(host.querySelector<HTMLButtonElement>('button[data-testid="sp-mark-paid"]')?.disabled).toBe(true);
         });
 

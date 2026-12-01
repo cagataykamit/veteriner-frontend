@@ -7,7 +7,8 @@ import { DialogFocusReturnDirective } from '@/app/shared/ui/dialog/dialog-focus-
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
-import type { DiscountCodeDto } from '@/app/entities/sales-partner/models/sales-partner.model';
+import { DEFAULT_PLAN_COMMISSION_RATES, PLAN_COMMISSION_FIELDS, type DiscountCodeDto } from '@/app/entities/sales-partner/models/sales-partner.model';
+import { subscriptionPlanLabel } from '@/app/entities/subscription/utils/subscription-plan.utils';
 import { SalesPartnersService } from '@/app/features/sales-partners/services/sales-partners.service';
 import { normalizeDiscountCodeInput } from '@/app/entities/sales-partner/utils/discount-code.utils';
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
@@ -23,9 +24,11 @@ function istanbulDayStartUtc(date: string): string | null {
 /** İndirim süresi sunucu varsayılanı (`DiscountCode.DefaultDiscountMonths`). */
 const DEFAULT_DISCOUNT_MONTHS = 12;
 
+const COMMISSION_VALIDATORS = [Validators.required, Validators.min(0), Validators.max(100)];
+
 /**
- * Kod ekle/düzenle (ADR-037 madde 2): indirim ve komisyon yüzdesi kod başına zorunlu (varsayılan yok). Kod metni sonradan değişmez;
- * yüzde değişikliği yalnız yeni kullanımları etkiler. Geçerlilik tarihleri İstanbul günü; bitiş günü dahil değildir.
+ * Kod ekle/düzenle (ADR-037 madde 2): indirim yüzdesi kod başına; komisyon paket başına, yeni kodda Temel %20, Profesyonel %15,
+ * Kurumsal %10 dolu gelir (2026-12-01). Kod metni sonradan değişmez; yüzde değişikliği yalnız yeni kullanımları etkiler. Geçerlilik tarihleri İstanbul günü; bitiş günü dahil değildir.
  */
 @Component({
     selector: 'app-discount-code-form-dialog',
@@ -47,25 +50,36 @@ const DEFAULT_DISCOUNT_MONTHS = 12;
                         <small class="text-muted-color">Kod metni değiştirilemez; var olan kullanımlar eski yüzdelerle sürer.</small>
                     }
                 </div>
+                <!-- İndirim süresi koda özel (2026-12-01): ilk ödemeden itibaren. -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="flex flex-col gap-1">
                         <label for="dcDiscount" class="text-sm font-medium text-muted-color">Müşteriye indirim (%) *</label>
                         <p-inputnumber inputId="dcDiscount" formControlName="discountPercent" [min]="0" [max]="99.99" [maxFractionDigits]="2" locale="tr-TR" [fluid]="true" />
+                        @if (form.controls.discountPercent.invalid && form.touched) {
+                            <small class="text-danger">0–99,99 arasında girilmeli.</small>
+                        }
                     </div>
                     <div class="flex flex-col gap-1">
-                        <label for="dcCommission" class="text-sm font-medium text-muted-color">Ortağa komisyon (%) *</label>
-                        <p-inputnumber inputId="dcCommission" formControlName="commissionPercent" [min]="0" [max]="100" [maxFractionDigits]="2" locale="tr-TR" [fluid]="true" />
+                        <label for="dcMonths" class="text-sm font-medium text-muted-color">İndirim süresi (ay) *</label>
+                        <p-inputnumber inputId="dcMonths" formControlName="discountMonths" [min]="1" [max]="36" [useGrouping]="false" [fluid]="true" />
+                        <small [class]="form.controls.discountMonths.invalid && form.touched ? 'text-danger' : 'text-muted-color'">İlk ödemeden itibaren 1–36 ay.</small>
                     </div>
                 </div>
-                @if ((form.controls.discountPercent.invalid || form.controls.commissionPercent.invalid) && form.touched) {
-                    <small class="text-danger">İndirim 0–99,99, komisyon 0–100 arasında girilmeli.</small>
-                }
-                <!-- İndirim süresi koda özel (2026-12-01): ilk ödemeden itibaren; komisyon aynı süreyle. -->
-                <div class="flex flex-col gap-1">
-                    <label for="dcMonths" class="text-sm font-medium text-muted-color">İndirim süresi (ay) *</label>
-                    <p-inputnumber inputId="dcMonths" formControlName="discountMonths" [min]="1" [max]="36" [useGrouping]="false" [fluid]="true" />
-                    <small [class]="form.controls.discountMonths.invalid && form.touched ? 'text-danger' : 'text-muted-color'">İlk ödemeden itibaren 1–36 ay; komisyon da bu süre boyunca işler.</small>
-                </div>
+                <!-- Komisyon paket başına (2026-12-01): her tahsilat kendi paketinin oranıyla, ilk ödemeden itibaren 12 ay. -->
+                <fieldset class="flex flex-col gap-2 border-0 p-0 m-0" data-testid="dc-commission-rates">
+                    <legend class="text-sm font-medium text-muted-color mb-1">Ortağa komisyon (%) *</legend>
+                    <div class="grid grid-cols-3 gap-3">
+                        @for (f of commissionFields; track f.field) {
+                            <div class="flex flex-col gap-1 min-w-0">
+                                <label [for]="'dc-' + f.field" class="text-sm text-muted-color">{{ f.label }}</label>
+                                <p-inputnumber [inputId]="'dc-' + f.field" [formControlName]="f.field" [min]="0" [max]="100" [maxFractionDigits]="2" locale="tr-TR" prefix="%" [fluid]="true" />
+                            </div>
+                        }
+                    </div>
+                    <small [class]="commissionInvalid() && form.touched ? 'text-danger' : 'text-muted-color'">
+                        Her tahsilat kendi paketinin oranıyla, ilk ödemeden itibaren 12 ay; 0–100 arası.
+                    </small>
+                </fieldset>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="flex flex-col gap-1">
                         <label for="dcFrom" class="text-sm font-medium text-muted-color">Başlangıç</label>
@@ -109,6 +123,7 @@ export class DiscountCodeFormDialogComponent {
     readonly saved = output<DiscountCodeDto>();
 
     readonly copy = PANEL_COPY;
+    readonly commissionFields = PLAN_COMMISSION_FIELDS.map((f) => ({ field: f.field, label: subscriptionPlanLabel(f.planCode, null) }));
     readonly submitting = signal(false);
     readonly error = signal<string | null>(null);
 
@@ -118,7 +133,9 @@ export class DiscountCodeFormDialogComponent {
     readonly form = this.fb.group({
         code: this.fb.nonNullable.control('', [Validators.required, Validators.pattern(/^[A-Z0-9-]{3,32}$/)]),
         discountPercent: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(99.99)]),
-        commissionPercent: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(100)]),
+        basicCommissionPercent: this.fb.control<number | null>(DEFAULT_PLAN_COMMISSION_RATES.basicCommissionPercent, COMMISSION_VALIDATORS),
+        proCommissionPercent: this.fb.control<number | null>(DEFAULT_PLAN_COMMISSION_RATES.proCommissionPercent, COMMISSION_VALIDATORS),
+        premiumCommissionPercent: this.fb.control<number | null>(DEFAULT_PLAN_COMMISSION_RATES.premiumCommissionPercent, COMMISSION_VALIDATORS),
         validFrom: this.fb.nonNullable.control(''),
         validUntil: this.fb.nonNullable.control(''),
         maxRedemptions: this.fb.control<number | null>(null, [Validators.min(1)]),
@@ -137,7 +154,9 @@ export class DiscountCodeFormDialogComponent {
                     this.form.reset({
                         code: c?.code ?? '',
                         discountPercent: c?.discountPercent ?? null,
-                        commissionPercent: c?.commissionPercent ?? null,
+                        basicCommissionPercent: c?.basicCommissionPercent ?? DEFAULT_PLAN_COMMISSION_RATES.basicCommissionPercent,
+                        proCommissionPercent: c?.proCommissionPercent ?? DEFAULT_PLAN_COMMISSION_RATES.proCommissionPercent,
+                        premiumCommissionPercent: c?.premiumCommissionPercent ?? DEFAULT_PLAN_COMMISSION_RATES.premiumCommissionPercent,
                         validFrom: toIstanbulDateInputValue(c?.validFromUtc ?? null),
                         validUntil: toIstanbulDateInputValue(c?.validUntilUtc ?? null),
                         maxRedemptions: c?.maxRedemptions ?? null,
@@ -156,6 +175,10 @@ export class DiscountCodeFormDialogComponent {
         });
     }
 
+    commissionInvalid(): boolean {
+        return PLAN_COMMISSION_FIELDS.some((f) => this.form.controls[f.field].invalid);
+    }
+
     normalizeCode(): void {
         const control = this.form.controls.code;
 
@@ -172,7 +195,9 @@ export class DiscountCodeFormDialogComponent {
         const v = this.form.getRawValue();
         const terms = {
             discountPercent: v.discountPercent ?? 0,
-            commissionPercent: v.commissionPercent ?? 0,
+            basicCommissionPercent: v.basicCommissionPercent ?? 0,
+            proCommissionPercent: v.proCommissionPercent ?? 0,
+            premiumCommissionPercent: v.premiumCommissionPercent ?? 0,
             validFromUtc: istanbulDayStartUtc(v.validFrom),
             validUntilUtc: istanbulDayStartUtc(v.validUntil),
             maxRedemptions: v.maxRedemptions ?? null,

@@ -1,3 +1,5 @@
+import type { PricingPlanApiCode } from '@/app/entities/subscription/utils/pricing-plan.utils';
+
 /** Satış ortağı ve indirim kodu sözleşme modelleri (`SALES_PARTNER_DISCOUNT_API_CONTRACT.md`); tutarlar kuruş. */
 
 export interface DiscountCodeValidationDto {
@@ -46,12 +48,32 @@ export interface SalesPartnerDto {
     readonly summary: SalesPartnerSummaryDto;
 }
 
-export interface DiscountCodeDto {
+/** Paket başına komisyon yüzdeleri (ADR-037 2026-12-01 ikinci eki). Her tahsilat kendi paketinin oranıyla hesaplanır. */
+export interface PlanCommissionRates {
+    readonly basicCommissionPercent: number;
+    readonly proCommissionPercent: number;
+    readonly premiumCommissionPercent: number;
+}
+
+/** Yeni kodda gelen oranlar (sunucu varsayılanıyla aynı: `PlanCommissionRates.Default`). */
+export const DEFAULT_PLAN_COMMISSION_RATES: PlanCommissionRates = {
+    basicCommissionPercent: 20,
+    proCommissionPercent: 15,
+    premiumCommissionPercent: 10
+};
+
+/** Oran alanı ↔ paket API kodu; sıra Temel, Profesyonel, Kurumsal. */
+export const PLAN_COMMISSION_FIELDS: readonly { readonly field: keyof PlanCommissionRates; readonly planCode: PricingPlanApiCode }[] = [
+    { field: 'basicCommissionPercent', planCode: 'Basic' },
+    { field: 'proCommissionPercent', planCode: 'Pro' },
+    { field: 'premiumCommissionPercent', planCode: 'Premium' }
+];
+
+export interface DiscountCodeDto extends PlanCommissionRates {
     readonly id: string;
     readonly salesPartnerId: string;
     readonly code: string;
     readonly discountPercent: number;
-    readonly commissionPercent: number;
     readonly validFromUtc: string | null;
     readonly validUntilUtc: string | null;
     readonly maxRedemptions: number | null;
@@ -78,6 +100,10 @@ export interface DiscountCollectionDto {
     readonly id: string;
     readonly checkoutSessionId: string;
     readonly billingPeriod: 'Monthly' | 'Yearly';
+    /** Tahsilatın paketi (yükseltme farkında yeni paket). */
+    readonly planCode: PricingPlanApiCode;
+    /** Bu tahsilata uygulanan komisyon yüzdesi (komisyon süresi dışında 0). */
+    readonly commissionPercent: number;
     readonly collectedAtUtc: string;
     readonly grossAmountMinor: number;
     readonly discountAmountMinor: number;
@@ -90,13 +116,12 @@ export interface DiscountCollectionDto {
     readonly cancelReason: string | null;
 }
 
-export interface DiscountRedemptionRowDto {
+export interface DiscountRedemptionRowDto extends PlanCommissionRates {
     readonly redemptionId: string;
     readonly tenantId: string;
     readonly tenantName: string | null;
     readonly code: string;
     readonly discountPercent: number;
-    readonly commissionPercent: number;
     readonly redeemedAtUtc: string;
     readonly windowStartsAtUtc: string | null;
     readonly windowEndsAtUtc: string | null;
@@ -112,10 +137,9 @@ export interface SalesPartnerInput {
     readonly isActive: boolean;
 }
 
-export interface DiscountCodeTermsInput {
+export interface DiscountCodeTermsInput extends PlanCommissionRates {
     readonly code?: string;
     readonly discountPercent: number;
-    readonly commissionPercent: number;
     readonly validFromUtc: string | null;
     readonly validUntilUtc: string | null;
     readonly maxRedemptions: number | null;
@@ -123,7 +147,7 @@ export interface DiscountCodeTermsInput {
     readonly freeMonths?: number;
     /** Kurucu klinik: fiyat kilidi ayı (verilmezse 0). */
     readonly priceLockMonths?: number;
-    /** İndirim süresi, ay (verilmezse 12; 1–36). */
+    /** İndirim süresi, ay (verilmezse 12; 1–36). Komisyon süresi bundan bağımsız 12 aydır. */
     readonly discountMonths?: number;
 }
 

@@ -24,7 +24,7 @@ describe('SalesPartnersService ve DiscountCodesService (ADR-037)', () => {
         partners.list().subscribe();
         http.expectOne('http://api.test/api/v1/admin/sales-partners').flush([]);
 
-        partners.createCode('p1', { code: 'ISIK10', discountPercent: 10, commissionPercent: 20, validFromUtc: null, validUntilUtc: null, maxRedemptions: null }).subscribe();
+        partners.createCode('p1', { code: 'ISIK10', discountPercent: 10, basicCommissionPercent: 20, proCommissionPercent: 15, premiumCommissionPercent: 10, validFromUtc: null, validUntilUtc: null, maxRedemptions: null }).subscribe();
         const create = http.expectOne('http://api.test/api/v1/admin/sales-partners/p1/codes');
 
         expect(create.request.method).toBe('POST');
@@ -55,7 +55,7 @@ describe('SalesPartnersService ve DiscountCodesService (ADR-037)', () => {
     it('çakışma kodlarını Türkçe mesaja çevirir', () => {
         let message = '';
 
-        partners.createCode('p1', { code: 'ISIK10', discountPercent: 10, commissionPercent: 20, validFromUtc: null, validUntilUtc: null, maxRedemptions: null }).subscribe({
+        partners.createCode('p1', { code: 'ISIK10', discountPercent: 10, basicCommissionPercent: 20, proCommissionPercent: 15, premiumCommissionPercent: 10, validFromUtc: null, validUntilUtc: null, maxRedemptions: null }).subscribe({
             error: (e: Error) => (message = e.message)
         });
         http.expectOne('http://api.test/api/v1/admin/sales-partners/p1/codes').flush({ status: 409, extensions: { code: 'DiscountCodes.DuplicateCode' } }, { status: 409, statusText: 'Conflict' });

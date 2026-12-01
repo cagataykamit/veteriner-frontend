@@ -9,9 +9,10 @@ import { TableModule } from 'primeng/table';
 import { forkJoin, type Observable } from 'rxjs';
 import { DiscountCodeFormDialogComponent } from '@/app/features/sales-partners/components/discount-code-form-dialog.component';
 import { SalesPartnerFormDialogComponent } from '@/app/features/sales-partners/components/sales-partner-form-dialog.component';
-import { COMMISSION_STATUS_LABELS, minorToAmount, type CommissionStatus, type DiscountCodeDto, type DiscountCollectionDto, type DiscountRedemptionRowDto, type SalesPartnerDto } from '@/app/entities/sales-partner/models/sales-partner.model';
+import { COMMISSION_STATUS_LABELS, minorToAmount, PLAN_COMMISSION_FIELDS, type CommissionStatus, type PlanCommissionRates, type DiscountCodeDto, type DiscountCollectionDto, type DiscountRedemptionRowDto, type SalesPartnerDto } from '@/app/entities/sales-partner/models/sales-partner.model';
 import { SalesPartnersService } from '@/app/features/sales-partners/services/sales-partners.service';
 import { formatPercent } from '@/app/entities/sales-partner/utils/discount-code.utils';
+import { subscriptionPlanLabel } from '@/app/entities/subscription/utils/subscription-plan.utils';
 import { downloadSalesPartnerCsv } from '@/app/features/sales-partners/utils/sales-partner-csv.utils';
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-state.component';
@@ -132,7 +133,11 @@ const STATUS_SEVERITY: Readonly<Record<CommissionStatus, StatusTagSeverity>> = {
                                             <span class="block text-xs text-muted-color" data-testid="sp-code-months">{{ c.discountMonths ?? 12 }} ay</span>
                                         }
                                     </td>
-                                    <td class="text-right">%{{ percent(c.commissionPercent) }}</td>
+                                    <td class="text-right" data-testid="sp-code-commission">
+                                        @for (l of commissionLines(c); track l.label) {
+                                            <span class="block text-sm whitespace-nowrap"><span class="text-muted-color">{{ l.label }}</span> %{{ percent(l.percent) }}</span>
+                                        }
+                                    </td>
                                     <td class="text-sm">{{ validityText(c) }}</td>
                                     <td class="text-right">{{ c.redemptionCount }}{{ c.maxRedemptions ? ' / ' + c.maxRedemptions : '' }}</td>
                                     <td><app-status-tag [label]="c.isActive ? 'Açık' : 'Kapalı'" [severity]="c.isActive ? 'success' : 'secondary'" /></td>
@@ -165,7 +170,7 @@ const STATUS_SEVERITY: Readonly<Record<CommissionStatus, StatusTagSeverity>> = {
                         <div class="border border-surface-200 dark:border-surface-700 rounded-lg p-4 mb-4" data-testid="sp-redemption">
                             <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3">
                                 <span class="font-medium">{{ r.tenantName || r.tenantId }}</span>
-                                <span class="text-sm text-muted-color min-w-0 break-words">Kod {{ r.code }} · %{{ percent(r.discountPercent) }} indirim · %{{ percent(r.commissionPercent) }} komisyon</span>
+                                <span class="text-sm text-muted-color min-w-0 break-words">Kod {{ r.code }} · %{{ percent(r.discountPercent) }} indirim · komisyon {{ commissionText(r) }}</span>
                                 <span class="text-sm text-muted-color">Kullanım: {{ date(r.redeemedAtUtc) }}</span>
                                 @if (r.windowEndsAtUtc) {
                                     <span class="text-sm text-muted-color">Pencere: {{ date(r.windowStartsAtUtc) }} – {{ date(r.windowEndsAtUtc) }}</span>
@@ -176,15 +181,17 @@ const STATUS_SEVERITY: Readonly<Record<CommissionStatus, StatusTagSeverity>> = {
                                 <p class="text-sm text-muted-color m-0">Henüz tahsilat yok.</p>
                             } @else {
                                 <div class="overflow-x-auto">
-                                    <p-table [value]="r.collections" [tableStyle]="{ 'min-width': '56rem' }" tableStyleClass="table-fixed" size="small">
+                                    <p-table [value]="r.collections" [tableStyle]="{ 'min-width': '64rem' }" tableStyleClass="table-fixed" size="small">
                                         <ng-template #header>
                                             <tr>
                                                 <th style="width: 3rem"><span class="sr-only">Seç</span></th>
                                                 <th>Tahsilat</th>
                                                 <th>Dönem</th>
+                                                <th>Paket</th>
                                                 <th class="text-right">Brüt</th>
                                                 <th class="text-right">İndirim</th>
                                                 <th class="text-right">Net</th>
+                                                <th class="text-right">Oran</th>
                                                 <th class="text-right">Komisyon</th>
                                                 <th>Durum</th>
                                                 <th style="width: 4rem"><span class="sr-only">İşlem</span></th>
@@ -199,9 +206,11 @@ const STATUS_SEVERITY: Readonly<Record<CommissionStatus, StatusTagSeverity>> = {
                                                 </td>
                                                 <td>{{ date(c.collectedAtUtc) }}</td>
                                                 <td>{{ c.billingPeriod === 'Yearly' ? 'Yıllık' : 'Aylık' }}</td>
+                                                <td data-testid="sp-collection-plan">{{ planLabel(c.planCode) }}</td>
                                                 <td class="text-right">{{ money(c.grossAmountMinor) }}</td>
                                                 <td class="text-right">{{ money(c.discountAmountMinor) }}</td>
                                                 <td class="text-right">{{ money(c.netAmountMinor) }}</td>
+                                                <td class="text-right" data-testid="sp-collection-rate">%{{ percent(c.commissionPercent) }}</td>
                                                 <td class="text-right font-medium">{{ money(c.commissionAmountMinor) }}</td>
                                                 <td>
                                                     <app-status-tag [label]="statusLabel(c)" [severity]="statusSeverity(c)" />
@@ -431,6 +440,22 @@ export class SalesPartnerDetailPageComponent implements OnInit {
         const parts = [c.freeMonths ? `${c.freeMonths} ay ücretsiz` : null, c.priceLockMonths ? `${c.priceLockMonths} ay fiyat kilidi` : null].filter((p): p is string => p !== null);
 
         return parts.length > 0 ? parts.join(" · ") : null;
+    }
+
+    /** Paket başına oranlar, sıra Temel, Profesyonel, Kurumsal (2026-12-01). */
+    commissionLines(rates: PlanCommissionRates): { label: string; percent: number }[] {
+        return PLAN_COMMISSION_FIELDS.map((f) => ({ label: this.planLabel(f.planCode), percent: rates[f.field] }));
+    }
+
+    /** "Temel %20 · Profesyonel %15 · Kurumsal %10". */
+    commissionText(rates: PlanCommissionRates): string {
+        return this.commissionLines(rates)
+            .map((l) => `${l.label} %${this.percent(l.percent)}`)
+            .join(' · ');
+    }
+
+    planLabel(planCode: string): string {
+        return subscriptionPlanLabel(planCode, null);
     }
 
     validityText(c: DiscountCodeDto): string {
