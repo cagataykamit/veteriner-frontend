@@ -2,7 +2,6 @@ import type { MockedObject } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
@@ -46,7 +45,6 @@ describe('ClientWhatsAppConsentPageComponent', () => {
             imports: [ClientWhatsAppConsentPageComponent],
             providers: [
                 provideRouter([]),
-                MessageService,
                 { provide: ClientsService, useValue: clients },
                 { provide: AuthService, useValue: { hasOperationClaim: () => canUpdate } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }

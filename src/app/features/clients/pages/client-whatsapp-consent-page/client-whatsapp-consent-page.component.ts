@@ -8,6 +8,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { Paginator, type PaginatorState } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
+import { ToastModule } from 'primeng/toast';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { CLIENTS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
@@ -42,6 +43,8 @@ const PAGE_SIZE = 50;
     selector: 'app-client-whatsapp-consent-page',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
+    // Sayfa kendi bildirimini gösterir (WhatsApp ayar ve hatırlatma sayfalarıyla aynı desen).
+    providers: [MessageService],
     imports: [
         FormsModule,
         RouterLink,
@@ -50,6 +53,7 @@ const PAGE_SIZE = 50;
         DialogModule,
         Paginator,
         SelectModule,
+        ToastModule,
         AppListHeaderComponent,
         FilterFieldComponent,
         SearchInputComponent,
@@ -61,6 +65,7 @@ const PAGE_SIZE = 50;
         TrDatePipe
     ],
     template: `
+        <p-toast position="top-right" />
         <div class="card">
             <div class="flex flex-col gap-4">
                 <app-list-header class="pb-3 border-b border-surface-200 dark:border-surface-700" title="WhatsApp hatırlatma izni" [count]="totalItems()">
