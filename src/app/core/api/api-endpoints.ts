@@ -277,7 +277,11 @@ export const ApiEndpoints = {
         clinicRules: (clinicId: string) => `/api/v1/reminders/clinics/${encodeURIComponent(clinicId)}/rules`,
         /** Ticari ileti kapısı (ADR-046); PUT { isEnabled, iysDeclarationAccepted }. */
         marketingGate: (clinicId: string) => `/api/v1/reminders/clinics/${encodeURIComponent(clinicId)}/marketing-gate`,
-        logs: () => `/api/v1/reminders/logs`
+        logs: () => `/api/v1/reminders/logs`,
+        /** WhatsApp hatırlatma listesi (Veteriner `docs/WHATSAPP_REMINDERS_API_CONTRACT.md` §2). */
+        whatsapp: () => `/api/v1/reminders/whatsapp`,
+        /** POST: hazır metinli WhatsApp bağlantısı + "gönderildi" kaydı (§3). */
+        whatsappSends: () => `/api/v1/reminders/whatsapp/sends`
     },
     examinations: {
         /** Query: `Page`, `PageSize`, `Search`, `dateFromUtc`, `dateToUtc`, `Sort`, `Order` (+ `clinicId`, `PetId`, `ClientId`, `appointmentId`); `FromDate`/`ToDate` yok. */
