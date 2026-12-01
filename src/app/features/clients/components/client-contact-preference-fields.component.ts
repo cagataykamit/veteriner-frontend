@@ -5,7 +5,10 @@ import { SelectModule } from 'primeng/select';
 import type { ClientUpsertFormGroup } from '@/app/entities/client/forms/client-upsert-form.factory';
 import { CLIENT_CONTACT_CHANNEL_OPTIONS } from '@/app/entities/client/utils/client-contact-preference.utils';
 
-/** Müşteri yeni/düzenle formunun "İletişim tercihi" bölümü: tercih edilen kanal (yalnız bilgi) ve otomatik hatırlatma istememe. */
+/**
+ * Müşteri yeni/düzenle formunun "İletişim tercihi" bölümü: tercih edilen kanal (yalnız bilgi), otomatik hatırlatma istememe ve WhatsApp'tan
+ * hatırlatma izni (ADR-057 K7; WhatsApp hatırlatması yalnız izinli müşteriye gider).
+ */
 @Component({
     selector: 'app-client-contact-preference-fields',
     standalone: true,
@@ -26,7 +29,15 @@ import { CLIENT_CONTACT_CHANNEL_OPTIONS } from '@/app/entities/client/utils/clie
                     <p-checkbox inputId="remindersOptedOut" [binary]="true" [formControl]="form().controls.remindersOptedOut" />
                     <span class="text-color">Otomatik hatırlatma istemiyor</span>
                 </label>
-                <small class="text-muted-color">İşaretliyse otomatik aşı ve randevu hatırlatma e-postaları bu müşteriye gönderilmez.</small>
+                <small class="text-muted-color">İşaretliyse otomatik aşı ve randevu hatırlatmaları (e-posta ve WhatsApp) bu müşteriye gönderilmez.</small>
+            </div>
+            <div class="col-span-12 md:col-span-6 md:col-start-7">
+                <span class="block text-sm font-medium text-muted-color mb-2">WhatsApp</span>
+                <label for="whatsAppRemindersAllowed" class="flex items-center gap-2 min-h-[2.3rem] cursor-pointer mb-0">
+                    <p-checkbox inputId="whatsAppRemindersAllowed" [binary]="true" [formControl]="form().controls.whatsAppRemindersAllowed" data-testid="client-whatsapp-consent" />
+                    <span class="text-color">WhatsApp'tan hatırlatma izni var</span>
+                </label>
+                <small class="text-muted-color">Hasta sahibi kliniğin WhatsApp'ından hatırlatma almayı kabul ettiyse işaretleyin. Hatırlatma yalnız izinli müşteriye gider.</small>
             </div>
         </fieldset>
     `

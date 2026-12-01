@@ -1,3 +1,4 @@
+import { mapClientWhatsAppConsentDtoToVm } from '@/app/entities/client/models/client-whatsapp-consent.model';
 import { HttpParams } from '@angular/common/http';
 import {
     formatAppointmentDurationLabel,
@@ -126,6 +127,7 @@ export function mapClientUpsertFormValueToCreateRequest(value: ClientUpsertFormV
         address: value.address.trim() || undefined,
         preferredContactChannel: value.preferredContactChannel,
         remindersOptedOut: value.remindersOptedOut,
+        whatsAppRemindersAllowed: value.whatsAppRemindersAllowed,
         notes: value.notes.trim()
     };
 }
@@ -147,7 +149,8 @@ export function mapCreateClientToApiBody(req: CreateClientRequest): ClientUpsert
         ...(req.preferredContactChannel !== undefined ? { preferredContactChannel: req.preferredContactChannel } : {}),
         ...(req.remindersOptedOut !== undefined ? { remindersOptedOut: req.remindersOptedOut } : {}),
         ...(req.invoicingIdentity !== undefined ? { invoicingIdentity: req.invoicingIdentity } : {}),
-        ...(req.notes !== undefined ? { notes: req.notes.trim() } : {})
+        ...(req.notes !== undefined ? { notes: req.notes.trim() } : {}),
+        ...(req.whatsAppRemindersAllowed !== undefined ? { whatsAppRemindersAllowed: req.whatsAppRemindersAllowed } : {})
     };
 }
 
@@ -287,6 +290,7 @@ export function mapClientDetailDtoToVm(dto: ClientDetailDto): ClientDetailVm {
         deletedAtUtc: dto.deletedAtUtc ?? null,
         deletedByUserName: dto.deletedByUserName?.trim() || null,
         anonymizedAtUtc: dto.anonymizedAtUtc ?? null,
+        whatsAppConsent: mapClientWhatsAppConsentDtoToVm(dto.whatsAppConsent),
         ...mapClientKvkkConsentDtoToVm(dto)
     };
 }
@@ -373,7 +377,7 @@ export function clientsQueryToHttpParams(query: ClientsListQuery): HttpParams {
  * (yıl + ay) doğum tarihi boşsa aya çevrilir; ikisi birlikte gönderilmez (süreç denetimi bulgu 2, 47).
  */
 export function mapQuickRegisterFormsToRequest(
-    client: Pick<ClientUpsertFormValue, 'fullName' | 'phone' | 'email'>,
+    client: Pick<ClientUpsertFormValue, 'fullName' | 'phone' | 'email'> & Partial<Pick<ClientUpsertFormValue, 'whatsAppRemindersAllowed'>>,
     pet: Pick<PetUpsertFormValue, 'name' | 'speciesId' | 'microchipNumber' | 'breedId' | 'gender' | 'birthDate' | 'isNeutered'>,
     approximateAge?: { years: number | null; months: number | null }
 ): QuickRegisterRequest {
@@ -392,7 +396,8 @@ export function mapQuickRegisterFormsToRequest(
         gender: gender ?? undefined,
         birthDate: birthDate || undefined,
         approximateAgeMonths: !birthDate && (approximateAge?.years != null || approximateAge?.months != null) ? ageMonths : undefined,
-        isNeutered: pet.isNeutered
+        isNeutered: pet.isNeutered,
+        whatsAppRemindersAllowed: client.whatsAppRemindersAllowed === true ? true : undefined
     };
 }
 
@@ -419,6 +424,10 @@ export function mapQuickRegisterToApiBody(req: QuickRegisterRequest): QuickRegis
 
     if (req.gender != null) {
         body.gender = req.gender;
+    }
+
+    if (req.whatsAppRemindersAllowed) {
+        body.whatsAppRemindersAllowed = true;
     }
 
     if (req.approximateAgeMonths != null) {

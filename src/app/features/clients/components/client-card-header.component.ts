@@ -6,6 +6,7 @@ import type { ClientBalanceVm } from '@/app/entities/client/models/client-balanc
 import type { ClientDetailVm } from '@/app/entities/client/models/client-vm.model';
 import { pendingChargesSummary } from '@/app/features/clients/utils/client-card.utils';
 import { clientContactChannelLabel } from '@/app/entities/client/utils/client-contact-preference.utils';
+import { clientWhatsAppConsentSourceLabel } from '@/app/entities/client/models/client-whatsapp-consent.model';
 import { formatClientInvoicingSummary } from '@/app/entities/client/utils/client-invoicing.utils';
 import { kvkkConsentStatusLabel } from '@/app/entities/client/utils/client-kvkk-consent.utils';
 import type { ExaminationListItemVm } from '@/app/entities/examination/models/examination-vm.model';
@@ -100,7 +101,7 @@ const KVKK_CHIP_CLASS: Record<'Accepted' | 'Declined' | 'None', string> = {
                             <span
                                 class="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 font-medium whitespace-nowrap text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
                                 role="note"
-                                title="Aşı ve randevu hatırlatma e-postaları gönderilmez."
+                                title="Aşı ve randevu hatırlatmaları (e-posta ve WhatsApp) gönderilmez."
                                 data-testid="client-reminders-opted-out"
                                 ><i class="pi pi-bell-slash text-xs" aria-hidden="true"></i>Otomatik hatırlatma istemiyor</span
                             >
@@ -112,6 +113,14 @@ const KVKK_CHIP_CLASS: Record<'Accepted' | 'Declined' | 'None', string> = {
                                 ><i class="pi pi-bell text-xs" aria-hidden="true"></i>Hatırlatmalar açık</span
                             >
                         }
+                        <!-- ADR-057 K7: WhatsApp hatırlatması yalnız izinli müşteriye gider; izin formdan, toplu beyandan, portaldan ya da "İPTAL" yanıtıyla değişir. -->
+                        <span
+                            class="inline-flex items-center gap-1.5 rounded-full border border-surface-300 bg-surface-50 px-2.5 py-0.5 font-medium whitespace-nowrap dark:border-surface-600 dark:bg-surface-800"
+                            [class.text-muted-color]="!whatsAppAllowed()"
+                            [attr.title]="whatsAppConsentTitle()"
+                            [attr.data-testid]="whatsAppAllowed() ? 'client-whatsapp-consent-on' : 'client-whatsapp-consent-off'"
+                            ><i class="pi pi-whatsapp text-xs" aria-hidden="true"></i>{{ whatsAppAllowed() ? 'WhatsApp izni var' : 'WhatsApp izni yok' }}</span
+                        >
                     </div>
                     @if (invoicingSummary(); as summary) {
                         <p class="m-0 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" aria-label="Fatura bilgileri" data-testid="client-invoicing">
@@ -226,6 +235,20 @@ export class ClientCardHeaderComponent {
     readonly phone = computed(() => formatClientPhoneForDisplay(this.client().phone));
     readonly phoneHref = computed(() => clientPhoneTelHref(this.client().phone));
     readonly channelLabel = computed(() => clientContactChannelLabel(this.client().preferredContactChannel));
+    readonly whatsAppAllowed = computed(() => this.client().whatsAppConsent?.allowed === true);
+    /** Rozet ipucu: son değişikliğin kaynağı, zamanı ve kişisi; hiç değişmediyse açıklama. */
+    readonly whatsAppConsentTitle = computed(() => {
+        const consent = this.client().whatsAppConsent;
+        const source = clientWhatsAppConsentSourceLabel(consent?.source);
+
+        if (!consent?.changedAtUtc || !source) {
+            return 'WhatsApp hatırlatması yalnız izni işaretli müşteriye gider.';
+        }
+
+        const by = consent.changedByName ? `, ${consent.changedByName}` : '';
+
+        return `${consent.allowed ? 'İzin verildi' : 'İzin kapatıldı'}: ${formatUtcIsoAsLocalDateTimeDisplay(consent.changedAtUtc)} (${source}${by})`;
+    });
     readonly kvkkLabel = computed(() => kvkkConsentStatusLabel(this.client().kvkkConsent.status));
     readonly kvkkChipClass = computed(() => KVKK_CHIP_CLASS[this.client().kvkkConsent.status]);
     readonly kvkkTextVersion = computed(() => kvkkTextVersionLabel(this.client().kvkkConsent.templateVersion));

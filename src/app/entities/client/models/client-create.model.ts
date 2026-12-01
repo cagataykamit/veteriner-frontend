@@ -17,6 +17,8 @@ export interface CreateClientRequest {
     invoicingIdentity?: ClientInvoicingIdentityDto;
     /** İç not; verilmezse gövdeye girmez (PUT'ta değer korunur), `""` temizler. */
     notes?: string;
+    /** WhatsApp'tan hatırlatma izni (ADR-057 K7); verilmezse gövdeye girmez. */
+    whatsAppRemindersAllowed?: boolean;
 }
 
 /**
@@ -41,6 +43,8 @@ export interface QuickRegisterRequest {
     approximateAgeMonths?: number;
     /** `null` ya da gönderilmez = bilinmiyor. */
     isNeutered?: boolean | null;
+    /** WhatsApp'tan hatırlatma izni (ADR-057 K7); yalnız işaretliyse gönderilir. */
+    whatsAppRemindersAllowed?: boolean;
 }
 
 export interface QuickRegisterResult {

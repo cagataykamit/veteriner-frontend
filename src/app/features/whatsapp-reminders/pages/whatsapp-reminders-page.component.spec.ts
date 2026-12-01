@@ -88,6 +88,31 @@ describe('WhatsAppRemindersPageComponent (Randevular > Hatırlatmalar)', () => {
         expect(el.querySelector('[data-testid="wa-appointments"]')!.textContent).toContain('2 gönderilemez');
     });
 
+    it('otomatik gönderilen satırda "Otomatik gönderildi · saat · durum" yazar ve elle gönderim kapalıdır; başarısızsa açık kalır (ADR-057)', async () => {
+        await create(
+            list({
+                appointments: [
+                    item({ blocked: 'AutoSent', autoSent: { atUtc: '2026-12-01T07:00:00Z', status: 'Delivered', errorMessage: null } }),
+                    item({ targetId: 'a2', blocked: null, autoSent: { atUtc: '2026-12-01T07:00:00Z', status: 'Failed', errorMessage: 'Alıcı WhatsApp kullanmıyor.' } }),
+                    item({ targetId: 'a3', blocked: 'AutoSent', autoSent: { atUtc: '2026-12-01T07:00:00Z', status: 'Pending', errorMessage: null } })
+                ],
+                vaccinations: []
+            })
+        );
+
+        const [delivered, failed, pending] = rows();
+
+        expect(delivered.querySelector('[data-testid="wa-auto-sent"]')!.textContent).toContain('Otomatik gönderildi · 01.12.2026 10:00 · Teslim edildi');
+        expect(sendButton(delivered).disabled).toBe(true);
+        expect(delivered.querySelector('[data-testid="wa-blocked"]')).toBeNull();
+        expect(failed.querySelector('[data-testid="wa-auto-sent"]')!.textContent).toContain('Otomatik gönderilemedi · 01.12.2026 10:00 · Alıcı WhatsApp kullanmıyor.');
+        expect(sendButton(failed).disabled).toBe(false);
+        expect(pending.querySelector('[data-testid="wa-auto-sent"]')!.textContent).toContain('Otomatik gönderim sırada');
+        expect(sendButton(pending).disabled).toBe(true);
+        expect(el.querySelector('[data-testid="wa-appointments"]')!.textContent).toContain('2 otomatik');
+        expect(el.querySelector('[data-testid="wa-appointments"]')!.textContent).not.toContain('gönderilemez');
+    });
+
     it('önceden gönderilmiş satırda kim ve ne zaman yazar, düğme "Yeniden gönder" olur', async () => {
         await create(list({ appointments: [item({ lastSent: { sentAtUtc: '2026-12-01T11:05:00Z', sentByName: 'Sekreter Ayşe' } })], vaccinations: [] }));
 

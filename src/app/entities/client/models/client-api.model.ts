@@ -1,3 +1,4 @@
+import type { ClientWhatsAppConsentDto } from '@/app/entities/client/models/client-whatsapp-consent.model';
 import type { ClientContactChannel } from '@/app/entities/client/utils/client-contact-preference.utils';
 
 /**
@@ -58,6 +59,8 @@ export interface ClientDetailDto {
     deletedByUserName?: string | null;
     /** Doluysa müşteri KVKK talebiyle anonimleştirildi (ADR-055); geri yükleme yok. */
     anonymizedAtUtc?: string | null;
+    /** WhatsApp'tan hatırlatma izni (ADR-057 K7, `WHATSAPP_API_CONTRACT.md` §8.1); eski yanıtta yok → izinsiz. */
+    whatsAppConsent?: ClientWhatsAppConsentDto | null;
 }
 
 /** Fatura alıcısı türü; `null` = belirtilmemiş. */
@@ -128,6 +131,8 @@ export interface ClientUpsertRequestDto {
     invoicingIdentity?: ClientInvoicingIdentityDto;
     /** PUT'ta alan yok (`null`) = dokunma, `""` = temizle; POST'ta boş metin `null` sayılır. */
     notes?: string;
+    /** WhatsApp'tan hatırlatma izni (ADR-057 K7); alan yok = dokunma (PUT) / kapalı (POST). Değişirse kaynak personel. */
+    whatsAppRemindersAllowed?: boolean;
 }
 
 /** GET /clients/{id}/recent-summary — panel müşteri detay özeti. */

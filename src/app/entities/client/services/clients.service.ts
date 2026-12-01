@@ -28,6 +28,11 @@ import type {
 import type { CreateClientRequest, QuickRegisterRequest, QuickRegisterResult } from '@/app/entities/client/models/client-create.model';
 import type { ClientsListQuery } from '@/app/entities/client/models/client-query.model';
 import type {
+    ClientWhatsAppConsentBulkResult,
+    ClientWhatsAppConsentPage,
+    ClientWhatsAppConsentListQuery
+} from '@/app/entities/client/models/client-whatsapp-consent.model';
+import type {
     ClientDetailVm,
     ClientKvkkConsentUpdateRequest,
     ClientKvkkConsentUpdateResult,
@@ -65,6 +70,32 @@ export class ClientsService {
                 throwError(() => new Error(messageFromHttpError(err, 'Müşteri listesi yüklenemedi.')))
             )
         );
+    }
+
+    /** WhatsApp izni toplu işaretleme listesi (`WHATSAPP_API_CONTRACT.md` §8.2); tercihi WhatsApp olanlar önce gelir. */
+    getWhatsAppConsentList(query: ClientWhatsAppConsentListQuery): Observable<ClientWhatsAppConsentPage> {
+        let params = new HttpParams().set('page', String(query.page)).set('pageSize', String(query.pageSize));
+
+        if (query.search?.trim()) {
+            params = params.set('search', query.search.trim());
+        }
+
+        if (query.allowed != null) {
+            params = params.set('allowed', String(query.allowed));
+        }
+
+        if (query.preferredWhatsAppOnly) {
+            params = params.set('preferredWhatsAppOnly', 'true');
+        }
+
+        return this.api.get<ClientWhatsAppConsentPage>(ApiEndpoints.clients.whatsAppConsent(), params).pipe(
+            catchError((err: HttpErrorResponse) => throwError(() => new Error(messageFromHttpError(err, 'Müşteri listesi yüklenemedi.'))))
+        );
+    }
+
+    /** Seçilen müşterilerde WhatsApp iznini açar; beyan onayı zorunlu (§8.3). Hata ham iletilir (bileşen Türkçe metni gösterir). */
+    grantWhatsAppConsent(clientIds: string[]): Observable<ClientWhatsAppConsentBulkResult> {
+        return this.api.post<ClientWhatsAppConsentBulkResult>(ApiEndpoints.clients.whatsAppConsentBulk(), { clientIds, declarationAccepted: true });
     }
 
     getClientById(id: string): Observable<ClientDetailVm> {

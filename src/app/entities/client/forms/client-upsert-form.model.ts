@@ -11,6 +11,8 @@ export interface ClientUpsertFormValue {
     address: string;
     preferredContactChannel: ClientContactChannel;
     remindersOptedOut: boolean;
+    /** WhatsApp'tan hatırlatma izni (ADR-057 K7); yeni müşteride kapalı başlar. */
+    whatsAppRemindersAllowed: boolean;
     /** Kliniğin iç notu; portala açılmaz. */
     notes: string;
 }

@@ -24,12 +24,17 @@ export interface PortalLinkNotificationPreferences {
     readonly marketingConsentedAtUtc: string | null;
     /** Bu bağın kliniği ticari ileti gönderimini açtı mı (ADR-046, klinik başına; varsayılan kapalı). Onay her durumda kaydedilir. */
     readonly marketingSendingEnabled: boolean;
+    /** WhatsApp'tan hatırlatma izni (ADR-057 K7, `WHATSAPP_API_CONTRACT.md` §8.4); eski yanıtta yok → kapalı. */
+    readonly whatsAppRemindersAllowed?: boolean;
+    /** Kliniği WhatsApp'tan otomatik hatırlatma gönderiyor mu; kapalıyken seçenek yalnız izin açıksa (kapatabilsin diye) görünür. */
+    readonly whatsAppSendingEnabled?: boolean;
 }
 
 /** Kısmi güncelleme: verilmeyen alana dokunulmaz. */
 export interface PortalLinkNotificationPreferencesPatch {
     readonly remindersOptedOut?: boolean;
     readonly marketingConsented?: boolean;
+    readonly whatsAppRemindersAllowed?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

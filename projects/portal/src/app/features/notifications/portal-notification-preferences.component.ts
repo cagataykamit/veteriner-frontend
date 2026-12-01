@@ -16,11 +16,11 @@ import {
     PortalNotificationPreferencesApi
 } from './portal-notification-preferences.api';
 
-type PreferenceKey = 'push' | 'reminders' | 'marketing';
+type PreferenceKey = 'push' | 'reminders' | 'whatsapp' | 'marketing';
 
 /**
  * Bildirim tercihleri (PORTAL-007, sözleşme §10): hesap düzeyi anlık bildirim (push, MOBILE-003 §14) ve seçili klinikteki hatırlatma
- * (§5.11 ile aynı alan) ile ticari ileti onayı. Anahtar değişince hemen kaydedilir; kayıt sürerken anahtarlar kilitlenir, hata
+ * (§5.11 ile aynı alan), WhatsApp'tan hatırlatma izni (ADR-057 K7) ile ticari ileti onayı. Anahtar değişince hemen kaydedilir; kayıt sürerken anahtarlar kilitlenir, hata
  * olursa sunucudaki değer korunur. İşlem iletileri tercihle kapanmaz. Push sağlayıcısı yokken anlık bildirim seçeneği gösterilmez;
  * ticari gönderim kapalıyken onay yine saklanır. Cihaz jetonu `PortalPushDevice`'tan gelir (tarayıcıda yok; mağaza paketinde MOBILE-002).
  */
@@ -103,6 +103,26 @@ type PreferenceKey = 'push' | 'reminders' | 'marketing';
                                 <p class="portal-muted" data-testid="reminders-kvkk-note">Klinikteki KVKK açık rıza kaydınız "Ret" olduğu için hatırlatmalar kapalı. Açmak için kliniğinizle görüşün.</p>
                             }
 
+                            <!-- Klinik WhatsApp göndermiyorsa seçenek yalnız izin açıksa görünür (sahip kapatabilsin). -->
+                            @if (p.whatsAppSendingEnabled || p.whatsAppRemindersAllowed) {
+                                <label class="portal-check">
+                                    <input
+                                        type="checkbox"
+                                        role="switch"
+                                        data-testid="whatsapp-switch"
+                                        [checked]="!!p.whatsAppRemindersAllowed"
+                                        [disabled]="saving() !== null"
+                                        [attr.aria-checked]="!!p.whatsAppRemindersAllowed"
+                                        aria-describedby="account-whatsapp-hint"
+                                        (change)="toggleWhatsApp($any($event.target))"
+                                    />
+                                    <span>
+                                        Hatırlatmalar WhatsApp'tan da gelsin
+                                        <span id="account-whatsapp-hint" class="portal-field-hint">{{ whatsAppHint() }}</span>
+                                    </span>
+                                </label>
+                            }
+
                             <label class="portal-check">
                                 <input
                                     type="checkbox"
@@ -162,6 +182,12 @@ export class PortalNotificationPreferencesComponent {
 
     readonly remindersHint = computed(() =>
         this.link.data()?.remindersOptedOut ? `${this.clinicName()} size otomatik hatırlatma göndermiyor.` : `${this.clinicName()} yaklaşan aşı ve randevularınızı size hatırlatır.`
+    );
+
+    readonly whatsAppHint = computed(() =>
+        this.link.data()?.remindersOptedOut
+            ? 'Hatırlatmalar kapalıyken WhatsApp’tan da gönderilmez.'
+            : `${this.clinicName()} hatırlatmayı kendi WhatsApp numarasından gönderir. İletiye "İPTAL" yazarak da kapatabilirsiniz.`
     );
 
     readonly marketingHint = computed(() => {
@@ -253,6 +279,12 @@ export class PortalNotificationPreferencesComponent {
     toggleReminders(input: HTMLInputElement): void {
         this.saveLink('reminders', input, (p) => !p.remindersOptedOut, { remindersOptedOut: !input.checked }, (saved) =>
             saved.remindersOptedOut ? 'Hatırlatmalar kapatıldı.' : 'Hatırlatmalar açıldı.'
+        );
+    }
+
+    toggleWhatsApp(input: HTMLInputElement): void {
+        this.saveLink('whatsapp', input, (p) => !!p.whatsAppRemindersAllowed, { whatsAppRemindersAllowed: input.checked }, (saved) =>
+            saved.whatsAppRemindersAllowed ? 'WhatsApp hatırlatması açıldı.' : 'WhatsApp hatırlatması kapatıldı.'
         );
     }
 

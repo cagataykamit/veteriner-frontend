@@ -73,6 +73,9 @@ const CLIENTS_LIST_STATE_KEY = 'panel:clients:listState';
                         <app-search-input inputId="clientSearch" hint="Ad, e-posta, telefon" [(value)]="searchInput" (searchRequested)="applySearch()" />
                     </app-filter-field>
                     <button pButton type="button" actions severity="secondary" (click)="resetFilters()" [disabled]="loading()"><i class="p-button-icon pi pi-times"></i>{{ copy.buttonClear }}</button>
+                    @if (canUpdateClient) {
+                        <a actions routerLink="/panel/clients/whatsapp-consent" pButton type="button" severity="secondary" data-testid="clients-whatsapp-consent-link"><i class="pi pi-whatsapp"></i>WhatsApp izni</a>
+                    }
                     @if (canCreateClient && !ro.mutationBlocked()) {
                         <a actions routerLink="/panel/clients/new" pButton type="button" class="p-button-primary"><i class="pi pi-plus"></i>Yeni müşteri</a>
                     } @else if (canCreateClient && ro.mutationBlocked()) {
