@@ -61,6 +61,8 @@ export interface AdministrationStockDto {
     availableQuantity?: number;
     minimumStockLevel: number;
     isBelowMinimum: boolean;
+    /** Onaylı stoktan fazla uygulamadan sonra sayım bekliyor (ADR-056 K6); `quantityOnHand` eksi olabilir. */
+    countRequired?: boolean;
 }
 
 export interface AdministrationCreateResultDto {
@@ -92,4 +94,6 @@ export interface AdministrationCreateRequestDto {
     batchId?: string | null;
     route?: string | null;
     site?: string | null;
+    /** Stoktan fazla uygulamayı onaylar (ADR-056 K6). */
+    acceptStockShortage?: boolean;
 }

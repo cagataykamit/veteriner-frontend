@@ -74,7 +74,7 @@ export class SubscriptionDiscountCardComponent implements OnInit {
     }
 
     note(s: SubscriptionDiscountDto): string {
-        return discountNoteText(s.discountPercent ?? 0, s.discountMonths ?? 12);
+        return discountNoteText(s);
     }
 
     apply(): void {

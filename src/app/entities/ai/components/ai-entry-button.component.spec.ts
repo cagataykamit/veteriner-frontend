@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AiEntryButtonComponent } from '@/app/entities/ai/components/ai-entry-button.component';
 import type { AiEntryState } from '@/app/entities/ai/models/ai-vm.model';
 import { AiStatusService } from '@/app/entities/ai/services/ai-status.service';
@@ -16,7 +17,7 @@ describe('AiEntryButtonComponent', () => {
         ensureLoaded = vi.fn();
         await TestBed.configureTestingModule({
             imports: [AiEntryButtonComponent],
-            providers: [{ provide: AiStatusService, useValue: { entry, ensureLoaded } }]
+            providers: [provideRouter([]), { provide: AiStatusService, useValue: { entry, ensureLoaded } }]
         }).compileComponents();
         fixture = TestBed.createComponent(AiEntryButtonComponent);
         fixture.componentRef.setInput('label', 'Geçmişi özetle');
@@ -52,5 +53,16 @@ describe('AiEntryButtonComponent', () => {
 
         expect((box.querySelector('button') as HTMLButtonElement).disabled).toBe(true);
         expect(box.textContent).toContain("Bu ayın AI kotası doldu · 1 Aralık'ta yenilenir");
+    });
+
+    it('klinikte kapalı ve ayar yetkisi var: düğme yok, Ayarlar > Yapay zekâ bağlantısı', () => {
+        entry.set({ kind: 'enable-hint' });
+        fixture.detectChanges();
+
+        expect(q('ai-entry-button')).toBeNull();
+        const hint = q('ai-entry-enable-hint')!;
+
+        expect(hint.textContent).toContain('Yapay zekâ kapalı');
+        expect(hint.querySelector('a')?.getAttribute('href')).toBe('/panel/settings/ai');
     });
 });

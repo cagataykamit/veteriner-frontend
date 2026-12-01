@@ -260,10 +260,6 @@ export function mapCreateTreatmentToApiBody(req: CreateTreatmentRequest): Treatm
         throw new Error('TREATMENT_WRITE_TITLE_REQUIRED');
     }
 
-    if (!description) {
-        throw new Error('TREATMENT_WRITE_DESCRIPTION_REQUIRED');
-    }
-
     const dto: TreatmentWriteRequestDto = {
         clinicId,
         petId,
@@ -287,6 +283,13 @@ export function mapCreateTreatmentToApiBody(req: CreateTreatmentRequest): Treatm
 
     if (lateEntryReason) {
         dto.lateEntryReason = lateEntryReason;
+    }
+
+    const serviceProductId = req.serviceProductId?.trim();
+
+    if (serviceProductId) {
+        dto.serviceProductId = serviceProductId;
+        dto.serviceQuantity = req.serviceQuantity && req.serviceQuantity > 0 ? req.serviceQuantity : 1;
     }
 
     return dto;

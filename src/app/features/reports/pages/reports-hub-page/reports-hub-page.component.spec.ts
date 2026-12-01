@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
-import { APPOINTMENTS_READ_CLAIM, PAYMENTS_READ_CLAIM, PRESCRIPTIONS_READ_CLAIM, VISITS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { APPOINTMENTS_READ_CLAIM, PAYMENTS_CREATE_CLAIM, PAYMENTS_READ_CLAIM, PRESCRIPTIONS_READ_CLAIM, VISITS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import type { ReportHubSummaryDto } from '@/app/features/reports/hub/models/report-hub-summary.model';
 import { ReportHubSummaryService } from '@/app/features/reports/hub/services/report-hub-summary.service';
 import { ReportPreferencesService } from '@/app/entities/report-preference/services/report-preferences.service';
@@ -56,7 +56,7 @@ describe('ReportsHubPageComponent — tasarım B (ADR-052) ve favoriler (REPORT-
     const questionIds = (root: HTMLElement) => Array.from(root.querySelectorAll('section[data-testid^="question-"]')).map((n) => n.getAttribute('data-testid'));
 
     beforeEach(() => {
-        claims = new Set([PAYMENTS_READ_CLAIM, APPOINTMENTS_READ_CLAIM]);
+        claims = new Set([PAYMENTS_READ_CLAIM, PAYMENTS_CREATE_CLAIM, APPOINTMENTS_READ_CLAIM]);
         preferences = {
             listFavoriteKeys: vi.fn().mockName('listFavoriteKeys'),
             addFavorite: vi.fn().mockName('addFavorite'),

@@ -23,7 +23,6 @@ import { messageFromClinicResolutionHttpError } from '@/app/features/appointment
 import { APPOINTMENT_TYPE_WRITE_OPTIONS } from '@/app/entities/appointment/utils/appointment-type.utils';
 import { appointmentStatusLabel, appointmentStatusSeverity } from '@/app/entities/appointment/utils/appointment-status.utils';
 import { APPOINTMENT_NOTES_MAX_LENGTH, appointmentLatestDateYmd } from '@/app/features/appointments/utils/appointment-schedule-validation.utils';
-import { panelBookingHours } from '@/app/entities/clinic/data/clinic-working-hours.mapper';
 import type { ClinicWorkingHourVm } from '@/app/entities/clinic/models/clinic-working-hours-vm.model';
 import { trimClientIdControlValue, type SelectOption } from '@/app/shared/forms/client-pet-selection.utils';
 import { messageFromHttpError, panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
@@ -40,6 +39,10 @@ import { FormErrorSummaryComponent } from '@/app/shared/forms/form-field/form-er
 import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.directive';
 import { FormFieldComponent } from '@/app/shared/forms/form-field/form-field.component';
 import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-only-reason.directive';
+import { AppointmentOverridePromptComponent } from '@/app/features/appointments/components/appointment-override-prompt.component';
+import { isOverridableAppointmentError } from '@/app/features/appointments/utils/appointment-upsert-error.utils';
+import { bookingDayForUser, markOutOfHoursOptions } from '@/app/features/appointments/utils/appointment-override-hours.utils';
+import { APPOINTMENTS_OVERRIDE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 
 @Component({
     selector: 'app-appointment-edit-page',
@@ -61,7 +64,8 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
         AppointmentResourceFieldsComponent,
         FormFieldComponent, FormSubmitDirective,
         FormErrorSummaryComponent,
-        ReadOnlyReasonDirective
+        ReadOnlyReasonDirective,
+        AppointmentOverridePromptComponent
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
@@ -154,7 +158,9 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                         </div>
                     </div>
 
-                    @if (submitError()) {
+                    @if (overridePrompt(); as overrideMessage) {
+                        <app-appointment-override-prompt [message]="overrideMessage" [busy]="submitting()" (confirmed)="onSubmit($event)" (dismissed)="overridePrompt.set(null)" />
+                    } @else if (submitError()) {
                         <p class="text-danger mt-4 mb-0" role="alert">{{ submitError() }}</p>
                     }
 
@@ -199,6 +205,9 @@ export class AppointmentEditPageComponent implements OnInit, HasUnsavedChanges {
     readonly loadError = signal<string | null>(null);
     readonly submitting = signal(false);
     readonly submitError = signal<string | null>(null);
+    /** Aşılabilir kural hatası ve `Appointments.Override` izni: "Yine de kaydet" (bulgu 5/52). */
+    readonly overridePrompt = signal<string | null>(null);
+    private readonly canOverride = this.auth.hasOperationClaim(APPOINTMENTS_OVERRIDE_CLAIM);
     readonly selectionError = signal<string | null>(null);
     readonly apiFieldErrors = signal<AppointmentUpsertFieldErrors>({});
     readonly activeClinicLabel = signal<string>('Belirlenmedi');
@@ -350,7 +359,9 @@ export class AppointmentEditPageComponent implements OnInit, HasUnsavedChanges {
         });
     }
 
-    onSubmit(): void {
+    /** `overrideReason`: aşılabilir kural hatasından sonra "Yine de kaydet" gerekçesi (bulgu 5/52). */
+    onSubmit(overrideReason?: string): void {
+        this.overridePrompt.set(null);
         this.submitError.set(null);
         this.apiFieldErrors.set({});
 
@@ -414,7 +425,8 @@ export class AppointmentEditPageComponent implements OnInit, HasUnsavedChanges {
             reasonId: v.reasonId,
             veterinarianUserId: v.veterinarianUserId,
             roomResourceId: v.roomResourceId,
-            equipmentResourceId: v.equipmentResourceId
+            equipmentResourceId: v.equipmentResourceId,
+            overrideReason
         });
 
         this.submitting.set(true);
@@ -451,6 +463,13 @@ export class AppointmentEditPageComponent implements OnInit, HasUnsavedChanges {
                     const parsed = parseAppointmentUpsertHttpError(e);
 
                     this.apiFieldErrors.set(parsed.fieldErrors);
+
+                    if (this.canOverride && isOverridableAppointmentError(e)) {
+                        this.overridePrompt.set(parsed.summaryMessage ?? 'Randevu planlama kuralına takıldı.');
+
+                        return;
+                    }
+
                     this.submitError.set(parsed.summaryMessage);
 
                     return;
@@ -572,7 +591,8 @@ export class AppointmentEditPageComponent implements OnInit, HasUnsavedChanges {
             return;
         }
 
-        const options = this.buildTimeOptions(day, duration, interval);
+        // Yetkili kullanıcıda liste tüm gündür; tanımlı günün dışındaki saatler etiketlenir (bulgu 5/52).
+        const options = markOutOfHoursOptions(this.buildTimeOptions(day, duration, interval), this.resolveWorkingDay(date, false), duration, this.enforceWorkingHours);
         let selected = this.form.controls.scheduledTime.value.trim();
 
         if (!selected && legacy) {
@@ -592,7 +612,8 @@ export class AppointmentEditPageComponent implements OnInit, HasUnsavedChanges {
         }
     }
 
-    private resolveWorkingDay(dateYmd: string): ClinicWorkingHourVm | null {
+    /** `forUser`: yetkili kullanıcıda kısıtsız gün (seçim listesi); `false`: kliniğin tanımlı günü. */
+    private resolveWorkingDay(dateYmd: string, forUser = true): ClinicWorkingHourVm | null {
         const date = new Date(`${dateYmd}T00:00:00`);
 
         if (Number.isNaN(date.getTime())) {
@@ -601,7 +622,7 @@ export class AppointmentEditPageComponent implements OnInit, HasUnsavedChanges {
 
         const dow = date.getDay();
 
-        return panelBookingHours(this.workingHours, this.enforceWorkingHours).find((x) => x.dayOfWeek === dow) ?? null;
+        return bookingDayForUser(this.workingHours, this.enforceWorkingHours, forUser && this.canOverride, dow);
     }
 
     private buildTimeOptions(day: ClinicWorkingHourVm, durationMinutes: number, intervalMinutes: number): SelectOption[] {

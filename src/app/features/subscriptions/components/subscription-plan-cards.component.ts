@@ -5,7 +5,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import type { SubscriptionBillingPeriod, SubscriptionCheckoutSessionVm, SubscriptionPlanVm, SubscriptionSummaryVm } from '@/app/entities/subscription/models/subscription-vm.model';
 import { defByPlanKey, formatPlanPrice, formatUserLimit, planCardFeatures, yearlyOfferText, type PlanCardFeatures } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { SUBSCRIPTION_BILLING_PERIOD_LABELS, subscriptionPlanLabel } from '@/app/entities/subscription/utils/subscription-plan.utils';
-import { isActiveTrialingSubscription, isExpiredReadOnlySubscription } from '@/app/features/subscriptions/utils/subscription-access.utils';
+import { canPayDuringComplimentary, isActiveTrialingSubscription, isExpiredReadOnlySubscription } from '@/app/features/subscriptions/utils/subscription-access.utils';
 import { canChooseBillingPeriod, isSwitchToYearly } from '@/app/features/subscriptions/utils/subscription-billing-period.utils';
 import { hasOpenCheckoutForPlan, isCurrentPlan, isDowngradePlan, isUpgradePlan } from '@/app/features/subscriptions/utils/subscription-plan-change.utils';
 import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-state.component';
@@ -124,7 +124,10 @@ export class SubscriptionPlanCardsComponent {
         const plan = this.summary().availablePlans.find((p) => p.monthlyPriceTry && p.yearlyPriceTry);
         const months = plan ? Math.round(plan.yearlyPriceTry! / plan.monthlyPriceTry!) : null;
         const offer = months != null ? yearlyOfferText(months) : null;
-        const switchNote = 'Aylıktan geçişte kalan günleriniz ücretten düşülür.';
+        // Kurucu klinik ücretsiz döneminde düşülecek ödenmiş gün yoktur; ödenen dönem ücretsiz dönem bitince başlar.
+        const switchNote = canPayDuringComplimentary(this.summary())
+            ? 'Ödenen dönem ücretsiz döneminiz bittikten sonra başlar.'
+            : 'Aylıktan geçişte kalan günleriniz ücretten düşülür.';
 
         return offer ? `${offer}: 12 ay için ${months} ay ücreti alınır. ${switchNote}` : switchNote;
     });
@@ -161,6 +164,11 @@ export class SubscriptionPlanCardsComponent {
                 return isCurrentPlan(plan, summary) ? 'Aboneliği yenile' : 'Bu paketle devam et';
             }
 
+            // Kurucu klinik: ücretsiz dönemde isterse öder; ödenen dönem ücretsiz dönem bitince başlar (2026-11-29).
+            if (isCurrentPlan(plan, summary) && canPayDuringComplimentary(summary)) {
+                return 'Şimdi öde';
+            }
+
             if (isCurrentPlan(plan, summary) && isSwitchToYearly(summary, this.billingPeriod())) {
                 return 'Yıllığa geç';
             }
@@ -171,7 +179,7 @@ export class SubscriptionPlanCardsComponent {
 
             if (isUpgradePlan(plan, summary)) {
                 // Denemede üst pakete geçiş ödemesiz ve hemen uygulanır (backend `ApplyTrialPlanChange`); "yükselt" ödeme çağrıştırır.
-                return isActiveTrialingSubscription(summary) ? 'Bu pakete geç' : 'Hemen yükselt';
+                return isActiveTrialingSubscription(summary) || canPayDuringComplimentary(summary) ? 'Bu pakete geç' : 'Hemen yükselt';
             }
 
             return 'Bu paketi aktifleştir';
@@ -187,7 +195,7 @@ export class SubscriptionPlanCardsComponent {
             return true;
         }
 
-        return !isCurrentPlan(plan, summary) || isSwitchToYearly(summary, this.billingPeriod());
+        return !isCurrentPlan(plan, summary) || isSwitchToYearly(summary, this.billingPeriod()) || canPayDuringComplimentary(summary);
     }
 
     /**

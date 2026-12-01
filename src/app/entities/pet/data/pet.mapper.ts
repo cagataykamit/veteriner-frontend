@@ -27,7 +27,7 @@ import type {
 } from '@/app/entities/pet/models/pet-vm.model';
 import { PET_HISTORY_BLOCK_KEYS } from '@/app/entities/pet/models/pet-vm.model';
 import { mapPetAlertsDtoToVm, petAlertsFormToWrite } from '@/app/shared/pet-alerts/pet-alerts.utils';
-import { normalizePetGender, parsePetLifeStatus, resolvePetGenderFormValue } from '@/app/entities/pet/utils/pet-status.utils';
+import { formatPetNeutered, normalizePetGender, parsePetLifeStatus, resolvePetGenderFormValue } from '@/app/entities/pet/utils/pet-status.utils';
 
 const EM = '—';
 
@@ -95,18 +95,6 @@ function readDtoBoolean(dto: PetDetailDto, keys: string[]): boolean | null {
     }
 
     return null;
-}
-
-function formatBooleanYesNo(v: boolean | null | undefined): string {
-    if (v === true) {
-        return 'Evet';
-    }
-
-    if (v === false) {
-        return 'Hayır';
-    }
-
-    return EM;
 }
 
 function canonicalPetIdentityString(dto: PetDetailDto, camelKey: keyof PetDetailDto, pascalKey: string): string {
@@ -302,7 +290,7 @@ export function mapPetUpsertFormToCreateRequest(
 }
 
 /** Form canonical (`male` / `female`) → API `PetGender` sayısı (Male=1, Female=2). Bilinmeyen/boş → gönderilmez. */
-function petGenderFormToApiEnum(gender: string | null | undefined): 1 | 2 | null {
+export function petGenderFormToApiEnum(gender: string | null | undefined): 1 | 2 | null {
     const t = gender?.trim();
 
     if (!t) {
@@ -352,6 +340,8 @@ export function mapCreatePetToApiBody(req: CreatePetRequest): PetCreateRequestDt
 
     if (birthIn) {
         body.birthDate = birthIn;
+    } else if (req.approximateAgeMonths != null) {
+        body.approximateAgeMonths = req.approximateAgeMonths;
     }
 
     const colorId = req.colorId?.trim();
@@ -406,7 +396,7 @@ export function mapCreatePetToApiBody(req: CreatePetRequest): PetCreateRequestDt
         body.alertNote = req.alertNote;
     }
 
-    body.isNeutered = req.isNeutered ?? false;
+    body.isNeutered = req.isNeutered ?? null;
 
     return body;
 }
@@ -486,6 +476,7 @@ export function mapPetDetailDtoToVm(dto: PetDetailDto): PetDetailVm {
         breed: canonicalBreedDisplay(dto),
         gender: canonicalGenderRaw(dto),
         birthDate: canonicalPetBirthDateRead(dto),
+        birthDateIsApproximate: dto.birthDateIsApproximate === true,
         colorName: canonicalColorDisplayName(dto),
         patternName: str(firstTrimmed(dto.patternName, readDtoString(dto, ['PatternName']))),
         weight: weightStr,
@@ -493,7 +484,7 @@ export function mapPetDetailDtoToVm(dto: PetDetailDto): PetDetailVm {
         passportOrTagNumber: str(canonicalPetIdentityString(dto, 'passportOrTagNumber', 'PassportOrTagNumber')),
         specialProtocolNumber: str(canonicalPetIdentityString(dto, 'specialProtocolNumber', 'SpecialProtocolNumber')),
         hbsAnimalId: str(dto.hbsAnimalId),
-        isNeutered: formatBooleanYesNo(canonicalPetIsNeutered(dto)),
+        isNeutered: formatPetNeutered(canonicalPetIsNeutered(dto)),
         notes: dto.notes != null && dto.notes.trim().length > 0 ? dto.notes : EM,
         ownerId: canonicalPetDetailOwnerNavId(dto),
         clientName: canonicalPetDetailOwnerName(dto),
@@ -572,7 +563,7 @@ export function mapPetDetailDtoToEditVm(dto: PetDetailDto): PetEditVm {
         passportOrTagNumber: canonicalPetIdentityString(dto, 'passportOrTagNumber', 'PassportOrTagNumber'),
         specialProtocolNumber: canonicalPetIdentityString(dto, 'specialProtocolNumber', 'SpecialProtocolNumber'),
         hbsAnimalId: dto.hbsAnimalId?.trim() ?? '',
-        isNeutered: canonicalPetIsNeutered(dto) ?? false,
+        isNeutered: canonicalPetIsNeutered(dto),
         notes: dto.notes?.trim() ?? '',
         petAlerts: dto.petAlerts ? mapPetAlertsDtoToVm(dto.petAlerts) : null
     };

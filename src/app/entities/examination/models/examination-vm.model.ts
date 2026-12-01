@@ -157,6 +157,8 @@ export interface ExaminationRelatedSummaryVm {
     payments: ExaminationRelatedPaymentItemVm[];
     /** Ücret bekleyen kalem sayısı. `null`: yetki yok ("yok" anlamına gelmez). */
     pendingChargeCount: number | null;
+    /** Yazılmış ücret sayısı (ADR-056 K4). `null`: yetki yok ya da eski sunucu. */
+    chargeCount: number | null;
 }
 
 /** Çalışma alanı formunu dolduran okuma modeli. Boş metin `''`; ölçülmeyen vital `null`. */

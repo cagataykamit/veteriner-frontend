@@ -25,6 +25,8 @@ export interface VaccinationsListQuery {
      * Backend desteklemiyorsa yok sayılabilir; entegrasyon notlarına bakın.
      */
     onlyOverdue?: boolean;
+    /** `All`: gecikmiş listesinde 1 aydan eski vadeler de (backend `overdueScope`; varsayılan son 1 ay, ADR-028 eki). */
+    overdueScope?: 'Recent' | 'All';
     /** Yalnız bakımdaki (vefat etmemiş) hastaların aşıları (pano yaklaşan aşılar); verilmezse tümü. */
     onlyReceivingCare?: boolean;
     /** Backend beyaz listesi: `dueAtUtc` | `appliedAtUtc`; başka değer 400. */

@@ -33,6 +33,8 @@ export interface ClientDetailVm {
     deletedAtUtc: string | null;
     /** Silen kullanıcının adı; bilinmiyorsa `null` (bant yalnız tarihi yazar). */
     deletedByUserName: string | null;
+    /** Anonimleştirme anı (ADR-055); `null` = anonim değil. */
+    anonymizedAtUtc?: string | null;
 }
 
 /** Müşteri kartındaki "Fatura bilgileri" satırı; TCKN/VKN yalnız maskeli gelir. */

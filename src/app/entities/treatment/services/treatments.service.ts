@@ -86,10 +86,6 @@ export class TreatmentsService {
                 return throwError(() => new Error('Başlık zorunludur.'));
             }
 
-            if (e instanceof Error && e.message === 'TREATMENT_WRITE_DESCRIPTION_REQUIRED') {
-                return throwError(() => new Error('Açıklama zorunludur.'));
-            }
-
             return throwError(() => (e instanceof Error ? e : new Error('Tedavi oluşturulamadı.')));
         }
 
@@ -143,10 +139,6 @@ export class TreatmentsService {
 
             if (e instanceof Error && e.message === 'TREATMENT_WRITE_TITLE_REQUIRED') {
                 return throwError(() => new Error('Başlık zorunludur.'));
-            }
-
-            if (e instanceof Error && e.message === 'TREATMENT_WRITE_DESCRIPTION_REQUIRED') {
-                return throwError(() => new Error('Açıklama zorunludur.'));
             }
 
             return throwError(() => (e instanceof Error ? e : new Error('Tedavi güncellenemedi.')));

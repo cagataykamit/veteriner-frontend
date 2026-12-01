@@ -22,15 +22,20 @@ import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
         <div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-border border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-700 dark:bg-amber-900/25" role="status" data-testid="deleted-record-banner">
             <i class="pi pi-trash text-amber-700 dark:text-amber-300" aria-hidden="true"></i>
             <div class="min-w-0 flex-1 basis-64 text-sm">
-                <p class="m-0 font-semibold text-surface-900 dark:text-surface-0" data-testid="deleted-record-when">
-                    Bu kayıt silindi · {{ deletedAtUtc() | trDateTime }}
-                    @if (deletedByName(); as by) {
-                        · <span data-testid="deleted-record-by">{{ by }}</span>
-                    }
-                </p>
-                <p class="m-0 mt-0.5 text-muted-color">
-                    {{ deletedWithClient() ? 'Müşterisiyle birlikte silindi. ' : '' }}Listelerde ve hatırlatmalarda görünmez; geçmiş kayıtları korunur. Yeni işlem yapılamaz.
-                </p>
+                @if (anonymizedAtUtc(); as anonymizedAt) {
+                    <p class="m-0 font-semibold text-surface-900 dark:text-surface-0" data-testid="deleted-record-anonymized">KVKK talebiyle anonimleştirildi · {{ anonymizedAt | trDateTime }}</p>
+                    <p class="m-0 mt-0.5 text-muted-color">Kişisel veriler silindi; klinik ve mali kayıtlar kişisel bilgi olmadan saklanıyor. Geri yüklenemez.</p>
+                } @else {
+                    <p class="m-0 font-semibold text-surface-900 dark:text-surface-0" data-testid="deleted-record-when">
+                        Bu kayıt silindi · {{ deletedAtUtc() | trDateTime }}
+                        @if (deletedByName(); as by) {
+                            · <span data-testid="deleted-record-by">{{ by }}</span>
+                        }
+                    </p>
+                    <p class="m-0 mt-0.5 text-muted-color">
+                        {{ deletedWithClient() ? 'Müşterisiyle birlikte silindi. ' : '' }}Listelerde ve hatırlatmalarda görünmez; geçmiş kayıtları korunur. Yeni işlem yapılamaz.
+                    </p>
+                }
                 @if (error(); as e) {
                     <p class="m-0 mt-2 text-danger" role="alert" data-testid="deleted-record-restore-error">
                         {{ e.message }}
@@ -58,6 +63,8 @@ export class DeletedRecordBannerComponent {
     readonly deletedAtUtc = input.required<string>();
     /** Silen kullanıcının adı; bilinmiyorsa yalnız tarih yazılır. */
     readonly deletedByName = input<string | null>(null);
+    /** Doluysa KVKK anonimleştirmesi (ADR-055): bant bunu söyler; geri yükleme yoktur. */
+    readonly anonymizedAtUtc = input<string | null>(null);
     /** `Clients.Delete` / `Pets.Delete` ve yazılabilir kiracı; çağıran belirler. */
     readonly canRestore = input(false);
     readonly deletedWithClient = input(false);

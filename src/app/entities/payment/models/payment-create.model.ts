@@ -16,6 +16,12 @@ export interface UpdatePaymentRequest {
     notes?: string | null;
 }
 
+/** Fazla ödeme önizlemesi (süreç denetimi 31): fazlası önce açık ücretlere (en eskiden), kalanı krediye; kural backend'de. */
+export interface OverpaymentPreview {
+    added: Array<{ chargeId: string; description: string; chargedAtUtc: string; outstandingAmount: number; amount: number }>;
+    creditAmount: number;
+}
+
 export interface PaymentAllocationInput {
     chargeId: string;
     amount: number;

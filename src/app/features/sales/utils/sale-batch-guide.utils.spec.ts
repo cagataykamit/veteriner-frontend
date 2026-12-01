@@ -53,11 +53,11 @@ describe('sale-batch-guide.utils', () => {
         const guide = saleBatchGuide(info(), '', 50);
 
         expect(guide.warn).toBe(true);
-        expect(guide.hintText).toContain('tek başına karşılamıyor');
+        expect(guide.hintText).toContain('Kullanılabilir stok bu miktara yetmiyor');
     });
 
     it('yeterli stok yalnız süresi geçmiş partideyse satış yapılamayacağını söyler', () => {
-        const onlyExpired = mapProductStockBatchesDtoToVm(dto({ batches: [dto().batches![0]], availableQuantity: 0 }));
+        const onlyExpired = mapProductStockBatchesDtoToVm(dto({ batches: [dto().batches![0]], quantityOnHand: 5, availableQuantity: 0 }));
         const guide = saleBatchGuide(onlyExpired, '', 4);
 
         expect(guide.warn).toBe(true);

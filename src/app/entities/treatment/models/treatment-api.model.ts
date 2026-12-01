@@ -68,4 +68,7 @@ export interface TreatmentWriteRequestDto {
     rowVersion?: string;
     /** Bağlı muayene kesinleşmişse zorunlu (5–500, sonradan ekleme, §4); yalnız POST. */
     lateEntryReason?: string | null;
+    /** Yalnız POST: hizmet kataloğu (ADR-056 K3). */
+    serviceProductId?: string | null;
+    serviceQuantity?: number | null;
 }

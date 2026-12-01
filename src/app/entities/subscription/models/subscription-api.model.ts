@@ -31,6 +31,12 @@ export interface SubscriptionSummaryDto {
     availablePlans?: SubscriptionPlanDto[] | null;
     /** BILL-001: `Monthly` | `Yearly`; hiç ödeme yoksa `Monthly`. */
     billingPeriod?: string | null;
+    /** Kurucu klinik: ödemesiz etkin dönemin sonu; dönem yoksa `null`. */
+    complimentaryUntilUtc?: string | null;
+    /** Kurucu klinik: paket fiyatlarının sabit kaldığı son an; kilit yoksa ya da düştüyse `null`. */
+    priceLockedUntilUtc?: string | null;
+    /** Kurucu klinik: ücretsiz dönemde ödeme alındıysa ödenen dönemin başlangıcı (= ücretsiz dönemin sonu); yoksa `null`. */
+    paidPeriodStartsAtUtc?: string | null;
 }
 
 export interface PendingPlanChangeDto {

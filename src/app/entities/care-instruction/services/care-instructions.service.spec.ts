@@ -35,7 +35,7 @@ describe('CareInstructionsService', () => {
     it('liste: yatış ve aktif klinik süzgeciyle istenir, rowVersion taşınır', () =>
         new Promise<void>((done) => {
             service.getCareInstructions({ hospitalizationId: 'h1' }).subscribe((rows) => {
-                expect(rows).toEqual([{ id: 'ci1', text: 'Günde iki kez yemek', createdAtUtc: dto.createdAtUtc, updatedAtUtc: null, rowVersion: 'AAAAAAAAB9E=', aiProvenance: [] }]);
+                expect(rows).toEqual([{ id: 'ci1', text: 'Günde iki kez yemek', createdAtUtc: dto.createdAtUtc, updatedAtUtc: null, rowVersion: 'AAAAAAAAB9E=', aiProvenance: [], lastEmailedAtUtc: null }]);
                 done();
             });
             const req = http.expectOne((r) => r.url === 'http://api.test/api/v1/care-instructions');
@@ -83,5 +83,19 @@ describe('CareInstructionsService', () => {
             expect(req.request.method).toBe('PUT');
             expect(req.request.body).toEqual({ text: 'Yeni metin', rowVersion: 'AAAAAAAAB9E=' });
             req.flush({ extensions: { code: 'CareInstructions.ConcurrencyConflict' } }, { status: 409, statusText: 'Conflict' });
+        }));
+
+    it('e-posta: POST send-email; kayıtlı e-posta yoksa yönlendiren mesaj (bulgu 41)', () =>
+        new Promise<void>((done) => {
+            service.sendCareInstructionEmail('ci1').subscribe({
+                error: (e: Error) => {
+                    expect(e.message).toContain('kayıtlı e-postası yok');
+                    done();
+                }
+            });
+            const req = http.expectOne('http://api.test/api/v1/care-instructions/ci1/send-email');
+
+            expect(req.request.method).toBe('POST');
+            req.flush({ extensions: { code: 'CareInstructions.ClientEmailMissing' } }, { status: 400, statusText: 'Bad Request' });
         }));
 });

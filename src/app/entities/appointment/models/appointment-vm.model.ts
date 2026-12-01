@@ -54,6 +54,9 @@ export interface AppointmentDetailVm {
     veterinarianName: string | null;
     roomResourceId: string | null;
     equipmentResourceId: string | null;
+    /** Aşılan kuralların özeti ve gerekçe (bulgu 5/52); kurallara uyan randevuda `null`. */
+    overrideSummary?: string | null;
+    overrideReason?: string | null;
     /** Sahip hatırlatma bağlantısıyla geleceğini onayladı (TIER-019). */
     ownerConfirmedAtUtc: string | null;
 }

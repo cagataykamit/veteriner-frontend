@@ -120,7 +120,6 @@ const TRIAL_LIMIT_CODE_PREFIX = 'Trial.';
 
 const TRIAL_LIMIT_FALLBACK_MESSAGES: Record<string, string> = {
     'Trial.ExportLimitExceeded': 'Deneme sürümünde dışa aktarma en fazla 1000 satır sınırı; abonelikle kalkar. Filtreyi daraltın.',
-    'Trial.ImportLimitExceeded': 'Deneme sürümünde içe aktarma tablo başına en fazla 500 satır sınırı; abonelikle kalkar.',
     /** Kullanım kotası (TRIAL-006, §3.4): mevcut kayıtlar okunur/düzenlenir, yalnız yeni kayıt/dosya engellenir. */
     'Trial.ClientQuotaExceeded': 'Deneme sürümünde en fazla 1000 müşteri kaydı sınırı doldu; abonelikle kalkar.',
     'Trial.PetQuotaExceeded': 'Deneme sürümünde en fazla 2000 hasta kaydı sınırı doldu; abonelikle kalkar.',

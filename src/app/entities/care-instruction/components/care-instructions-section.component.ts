@@ -28,11 +28,12 @@ import { AI_FEATURE_DISCHARGE_INSTRUCTIONS } from '@/app/entities/ai/models/ai-v
 import { AiService } from '@/app/entities/ai/services/ai.service';
 import { injectAiDraftFlow } from '@/app/entities/ai/services/ai-draft-flow';
 import { AiPanelService } from '@/app/entities/ai/services/ai-panel.service';
+import { printElement } from '@/app/shared/utils/print.utils';
 
 const CONCURRENCY_CONFLICT_CODE = 'CareInstructions.ConcurrencyConflict';
 
 /**
- * Yatışa bağlı hasta sahibi bakım talimatları: liste, ekleme ve metin düzenleme.
+ * Yatışa bağlı hasta sahibi bakım talimatları: liste, ekleme, metin düzenleme; hasta sahibine Yazdır ve E-postayla gönder (bulgu 41).
  * Okuma izni yoksa hiçbir şey çizilmez; ekle/düzenle düğmeleri izne ve salt okunur kiracı durumuna göre gizlenir.
  * "Taslak hazırla" (AI-004, `AI_DRAFTS_API_CONTRACT.md` §7.3): yatıştan taburcu / evde bakım talimatı taslağı yan panelde; kabulde talimat oluşur.
  */
@@ -64,22 +65,43 @@ const CONCURRENCY_CONFLICT_CODE = 'CareInstructions.ConcurrencyConflict';
                 } @else {
                     <ul class="list-none m-0 p-0" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
                         @for (row of rows(); track row.id) {
-                            <li class="mb-4 last:mb-0 pb-4 last:pb-0 border-b last:border-b-0 border-surface-200 dark:border-surface-700" data-testid="care-instruction-row">
+                            <li #item class="mb-4 last:mb-0 pb-4 last:pb-0 border-b last:border-b-0 border-surface-200 dark:border-surface-700" data-testid="care-instruction-row">
                                 <p class="mt-0 mb-2 whitespace-pre-wrap break-words">{{ row.text }}</p>
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span class="text-sm text-muted-color">
+                                <div class="flex flex-wrap items-center gap-2 print-hidden">
+                                    <span class="text-sm text-muted-color mr-auto">
                                         {{ row.createdAtUtc | trDateTime }}
                                         @if (row.updatedAtUtc) {
                                             · güncellendi {{ row.updatedAtUtc | trDateTime }}
+                                        }
+                                        @if (row.lastEmailedAtUtc) {
+                                            <span data-testid="care-instruction-emailed"> · e-postayla gönderildi {{ row.lastEmailedAtUtc | trDateTime }}</span>
                                         }
                                         @for (p of row.aiProvenance ?? []; track p.draftId) {
                                             <app-ai-provenance-chip [edited]="p.edited" [acceptedByName]="p.acceptedByName" [acceptedAtUtc]="p.acceptedAtUtc" />
                                         }
                                     </span>
+                                    <button pButton type="button" size="small" class="p-button-text p-button-secondary" (click)="print(item)" data-testid="care-instruction-print"><i class="pi pi-print"></i>Yazdır</button>
+                                    <button
+                                        pButton
+                                        type="button"
+                                        size="small"
+                                        class="p-button-text p-button-secondary"
+                                        [disabled]="ro.mutationBlocked() || sendingEmailId() !== null"
+                                        appReadOnlyReason
+                                        (click)="sendEmail(row)"
+                                        data-testid="care-instruction-email"
+                                    >
+                                        <i class="pi" [class]="sendingEmailId() === row.id ? 'pi-spin pi-spinner' : 'pi-envelope'"></i>E-postayla gönder
+                                    </button>
                                     @if (canEdit()) {
                                         <app-row-action-button action="edit" testId="care-instruction-edit" (pressed)="openEdit(row)" />
                                     }
                                 </div>
+                                @if (emailNotice(); as n) {
+                                    @if (n.id === row.id) {
+                                        <p class="text-sm mt-2 mb-0 print-hidden" [class.text-danger]="n.error" [class.text-muted-color]="!n.error" role="status" data-testid="care-instruction-email-notice">{{ n.text }}</p>
+                                    }
+                                }
                             </li>
                         }
                     </ul>
@@ -163,6 +185,8 @@ export class CareInstructionsSectionComponent {
     readonly submitting = signal(false);
     readonly submitError = signal<string | null>(null);
     readonly conflict = signal(false);
+    readonly sendingEmailId = signal<string | null>(null);
+    readonly emailNotice = signal<{ id: string; text: string; error: boolean } | null>(null);
 
     readonly form = this.fb.nonNullable.group({
         text: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(CARE_INSTRUCTION_TEXT_MAX)]]
@@ -279,6 +303,31 @@ export class CareInstructionsSectionComponent {
                 }
 
                 this.submitError.set(e instanceof Error ? e.message : 'Bakım talimatı kaydedilemedi.');
+            }
+        });
+    }
+
+    print(el: HTMLElement): void {
+        printElement(el);
+    }
+
+    /** Hasta sahibinin kayıtlı e-postasına gönderir; sonuç (maskeli adres ya da e-posta yok) satırın altında yazar. */
+    sendEmail(row: CareInstructionVm): void {
+        if (this.sendingEmailId() !== null || this.ro.mutationBlocked()) {
+            return;
+        }
+
+        this.sendingEmailId.set(row.id);
+        this.emailNotice.set(null);
+        this.careInstructionsService.sendCareInstructionEmail(row.id).subscribe({
+            next: (r) => {
+                this.sendingEmailId.set(null);
+                this.emailNotice.set({ id: row.id, text: `Talimat ${r.maskedEmail} adresine gönderildi.`, error: false });
+                this.rows.update((rows) => rows.map((x) => (x.id === row.id ? { ...x, lastEmailedAtUtc: r.sentAtUtc } : x)));
+            },
+            error: (e: unknown) => {
+                this.sendingEmailId.set(null);
+                this.emailNotice.set({ id: row.id, text: panelHttpFailureMessage(e, 'Bakım talimatı e-postayla gönderilemedi.'), error: true });
             }
         });
     }

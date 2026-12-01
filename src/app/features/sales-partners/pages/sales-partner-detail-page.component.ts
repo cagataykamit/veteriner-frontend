@@ -120,7 +120,12 @@ const STATUS_SEVERITY: Readonly<Record<CommissionStatus, StatusTagSeverity>> = {
                             </ng-template>
                             <ng-template #body let-c>
                                 <tr data-testid="sp-code-row">
-                                    <td class="font-mono font-medium">{{ c.code }}</td>
+                                    <td>
+                                        <span class="font-mono font-medium">{{ c.code }}</span>
+                                        @if (founderTermsText(c); as terms) {
+                                            <span class="block text-xs text-muted-color" data-testid="sp-code-founder">{{ terms }}</span>
+                                        }
+                                    </td>
                                     <td class="text-right">%{{ percent(c.discountPercent) }}</td>
                                     <td class="text-right">%{{ percent(c.commissionPercent) }}</td>
                                     <td class="text-sm">{{ validityText(c) }}</td>
@@ -414,6 +419,13 @@ export class SalesPartnerDetailPageComponent implements OnInit {
         const parts = [p.email, p.phone, p.isActive ? 'Aktif' : 'Pasif'].filter((x): x is string => !!x);
 
         return parts.join(' · ');
+    }
+
+    /** Kurucu klinik koşulları (2026-11-30): "3 ay ücretsiz · 24 ay fiyat kilidi"; yoksa `null`. */
+    founderTermsText(c: DiscountCodeDto): string | null {
+        const parts = [c.freeMonths ? `${c.freeMonths} ay ücretsiz` : null, c.priceLockMonths ? `${c.priceLockMonths} ay fiyat kilidi` : null].filter((p): p is string => p !== null);
+
+        return parts.length > 0 ? parts.join(" · ") : null;
     }
 
     validityText(c: DiscountCodeDto): string {

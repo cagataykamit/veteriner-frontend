@@ -32,6 +32,8 @@ export interface DeletedClientDto {
     deletedAtUtc: string;
     deletedByUserId?: string | null;
     deletedByUserName?: string | null;
+    /** KVKK talebiyle anonimleştirildi (ADR-055); geri yüklenemez. */
+    isAnonymized?: boolean;
 }
 
 export interface DeletedPetDto {
@@ -63,6 +65,8 @@ export interface DeletedRecordRowVm {
     readonly deletedWithClient: boolean;
     readonly deletedAtUtc: string;
     readonly deletedByUserName: string | null;
+    /** Anonimleştirilmiş müşteri: geri yükleme yok (ADR-055 K1). */
+    readonly anonymized?: boolean;
 }
 
 export interface DeletedRecordsPagedVm {
@@ -77,4 +81,71 @@ export interface DeletedRecordsQuery {
     readonly page: number;
     readonly pageSize: number;
     readonly search?: string;
+}
+
+/** Silme ön kontrolündeki ek bilgiler (süreç denetimi bulgu 53): borç tutarı ve en yakın randevu. */
+export interface DeleteBlockedDetailsVm extends DeleteBlockedVm {
+    readonly outstandingAmount?: number;
+    readonly nextAppointmentAtUtc?: string | null;
+}
+
+/** `GET /clients/{id}/deletion-check` (`CLIENT_PET_DELETION_API_CONTRACT.md` §2). */
+export interface ClientDeletionCheckDto {
+    canDelete: boolean;
+    reasons?: string[] | null;
+    activeHospitalizationCount?: number;
+    openVisitCount?: number;
+    futureAppointmentCount?: number;
+    outstandingAmount?: number;
+    nextAppointmentAtUtc?: string | null;
+    openErasureRequestId?: string | null;
+}
+
+export interface ClientDeletionCheckVm {
+    readonly canDelete: boolean;
+    readonly blocked: DeleteBlockedDetailsVm | null;
+    readonly openErasureRequestId: string | null;
+}
+
+/** `GET /clients/{id}/anonymization-preview` (ADR-055 K4; `CLIENT_ANONYMIZATION_API_CONTRACT.md` §2). */
+export interface ClientAnonymizationPreviewDto {
+    clientId: string;
+    fullName: string;
+    isAnonymized: boolean;
+    anonymizedAtUtc?: string | null;
+    canAnonymize: boolean;
+    blockReasons?: string[] | null;
+    activeHospitalizationCount?: number;
+    openVisitCount?: number;
+    futureAppointmentCount?: number;
+    petCount: number;
+    clinicalRecordCount: number;
+    financialRecordCount: number;
+    eDocumentCount: number;
+    activePortalLinkCount: number;
+    openDataRequests?: { id: string; type: string; createdAtUtc: string; dueAtUtc: string }[] | null;
+    rowVersion: string;
+}
+
+export interface ClientAnonymizationPreviewVm {
+    readonly clientId: string;
+    readonly fullName: string;
+    readonly isAnonymized: boolean;
+    readonly canAnonymize: boolean;
+    readonly blocked: DeleteBlockedVm | null;
+    readonly petCount: number;
+    readonly clinicalRecordCount: number;
+    readonly financialRecordCount: number;
+    readonly eDocumentCount: number;
+    readonly activePortalLinkCount: number;
+    readonly openDataRequests: readonly { readonly id: string; readonly type: string; readonly dueAtUtc: string }[];
+    readonly rowVersion: string;
+}
+
+/** `POST /clients/{id}/anonymize` gövdesi; talep verilirse yanıt notu zorunlu (ADR-055 K5). */
+export interface AnonymizeClientRequest {
+    confirmationName: string;
+    rowVersion: string;
+    dataRequestId?: string;
+    responseNote?: string;
 }

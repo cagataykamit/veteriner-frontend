@@ -242,7 +242,7 @@ describe('AdministrationsSectionComponent', () => {
         fixture.componentInstance.onSaved({
             created: true,
             administration: row,
-            stock: { quantityOnHand: 4, availableQuantity: 1, minimumStockLevel: 5, isBelowMinimum: true }
+            stock: { quantityOnHand: 4, availableQuantity: 1, minimumStockLevel: 5, isBelowMinimum: true, countRequired: false }
         });
         fixture.detectChanges();
         expect(text()).toContain('minimum düzeyin altına indi');
@@ -254,7 +254,7 @@ describe('AdministrationsSectionComponent', () => {
         fixture.componentInstance.onSaved({
             created: false,
             administration: row,
-            stock: { quantityOnHand: 9, availableQuantity: 9, minimumStockLevel: 5, isBelowMinimum: false }
+            stock: { quantityOnHand: 9, availableQuantity: 9, minimumStockLevel: 5, isBelowMinimum: false, countRequired: false }
         });
         fixture.detectChanges();
         expect(text()).toContain('stok tekrar düşülmedi');

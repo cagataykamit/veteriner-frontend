@@ -142,12 +142,10 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                             }
                         </div>
                         <div class="col-span-12">
-                            <label for="description" class="block text-sm font-medium text-muted-color mb-2">Açıklama *</label>
+                            <label for="description" class="block text-sm font-medium text-muted-color mb-2">Açıklama</label>
                             <textarea id="description" rows="4" class="w-full p-inputtext p-component" formControlName="description"></textarea>
                             @if (apiFieldErrors().description) {
                                 <small class="text-danger">{{ apiFieldErrors().description }}</small>
-                            } @else if (form.controls.description.invalid && form.controls.description.touched) {
-                                <small class="text-danger">Açıklama zorunludur.</small>
                             }
                         </div>
                         <div class="col-span-12">
@@ -219,7 +217,7 @@ export class TreatmentEditPageComponent implements OnInit, HasUnsavedChanges {
         examinationId: [''],
         followUpDate: ['', dateYearRangeValidator()],
         title: ['', Validators.required],
-        description: ['', Validators.required],
+        description: [''],
         notes: ['']
     });
 

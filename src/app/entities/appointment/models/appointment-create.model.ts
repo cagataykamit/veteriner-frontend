@@ -17,6 +17,8 @@ export interface CreateAppointmentRequest {
     /** Oda ve cihaz (ADR-053; APPOINTMENT_RESOURCES_API_CONTRACT.md §2). */
     roomResourceId?: string | null;
     equipmentResourceId?: string | null;
+    /** Gerekçeli "yine de kaydet" (izin `Appointments.Override`; süreç denetimi bulgu 5/52). */
+    overrideReason?: string | null;
 }
 
 export interface UpdateAppointmentRequest {
@@ -35,4 +37,6 @@ export interface UpdateAppointmentRequest {
     /** Oda ve cihaz (ADR-053; APPOINTMENT_RESOURCES_API_CONTRACT.md §2). */
     roomResourceId?: string | null;
     equipmentResourceId?: string | null;
+    /** Gerekçeli "yine de kaydet" (izin `Appointments.Override`; süreç denetimi bulgu 5/52). */
+    overrideReason?: string | null;
 }

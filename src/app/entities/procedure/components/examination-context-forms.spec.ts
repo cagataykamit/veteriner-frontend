@@ -12,6 +12,7 @@ import type { ExaminationDetailVm } from '@/app/entities/examination/models/exam
 import { ExaminationsService } from '@/app/entities/examination/services/examinations.service';
 import { ProductService } from '@/app/entities/inventory/services/product.service';
 import { LabResultsService } from '@/app/entities/lab-result/services/lab-results.service';
+import { LabTestCatalogService, type LabTestDefinition } from '@/app/entities/lab-result/services/lab-test-catalog.service';
 import { PetAlertBannerComponent } from '@/app/entities/pet/components/pet-alert-banner.component';
 import { PetSearchComponent } from '@/app/entities/pet/components/pet-search.component';
 import { PetsService } from '@/app/entities/pet/services/pets.service';
@@ -82,6 +83,7 @@ const examinationContext = convertToParamMap({ clientId: 'client-1', petId: 'pet
 
 describe('Muayeneden hızlı lab istemi ve reçete (EXAM-010)', () => {
     let createLab: Mock;
+    let catalog: LabTestDefinition[] = [];
     let createPrescription: Mock;
     let getExaminationById: Mock;
 
@@ -93,6 +95,7 @@ describe('Muayeneden hızlı lab istemi ve reçete (EXAM-010)', () => {
             providers: [
                 provideRouter([]),
                 { provide: LabResultsService, useValue: { createLabResult: createLab } },
+                { provide: LabTestCatalogService, useValue: { list: () => of(catalog) } },
                 { provide: PrescriptionsService, useValue: { createPrescription } },
                 { provide: ExaminationsService, useValue: { getExaminationById, getExaminations: () => of({ items: [] }) } },
                 { provide: TreatmentsService, useValue: { getTreatments: () => of({ items: [] }) } },
@@ -135,6 +138,25 @@ describe('Muayeneden hızlı lab istemi ve reçete (EXAM-010)', () => {
         expect(createLab).toHaveBeenCalledTimes(1);
         expect(createLab.mock.lastCall![0]).toEqual(expect.objectContaining({ clinicId: 'clinic-1', petId: 'pet-1', examinationId: 'e1', testName: 'Hemogram' }));
         expect(saved).toEqual(['lab-1']);
+    });
+
+    it('lab istemi katalogdan seçilince test adı dolar ve tanım kimliği gider (ADR-056 K5)', () => {
+        catalog = [{ id: 'def-1', name: 'Biyokimya paneli', category: 'Biyokimya', isSystem: true, isActive: true, serviceProductId: null, parameters: [] }];
+        configure();
+        const fixture = TestBed.createComponent(LabResultFormComponent);
+
+        fixture.componentRef.setInput('contextParams', examinationContext);
+        fixture.componentRef.setInput('embedded', true);
+        fixture.detectChanges();
+        const c = fixture.componentInstance;
+
+        expect(c.testOptions()).toEqual([{ label: 'Biyokimya', items: [{ value: 'def-1', label: 'Biyokimya paneli (hazır şablon)' }] }]);
+        c.form.controls.labTestDefinitionId.setValue('def-1');
+        expect(c.form.controls.testName.value).toBe('Biyokimya paneli');
+        c.onSubmit();
+
+        expect(createLab.mock.lastCall![0]).toEqual(expect.objectContaining({ testName: 'Biyokimya paneli', labTestDefinitionId: 'def-1' }));
+        catalog = [];
     });
 
     it('reçete: muayene bağlamı dolu ve kilitli gelir; kayıt muayene kimliğiyle gider', () => {

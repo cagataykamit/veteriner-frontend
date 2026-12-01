@@ -11,6 +11,7 @@ import {
 } from '@/app/entities/care-instruction/data/care-instruction.mapper';
 import type {
     CareInstructionPagedResultDto,
+    CareInstructionSendEmailResultDto,
     CareInstructionWriteResultDto
 } from '@/app/entities/care-instruction/models/care-instruction-api.model';
 import type {
@@ -18,7 +19,14 @@ import type {
     CareInstructionVm,
     CreateCareInstructionRequest
 } from '@/app/entities/care-instruction/models/care-instruction-vm.model';
-import { toUserError } from '@/app/shared/utils/api-error.utils';
+import { type ProblemMessages, toUserError } from '@/app/shared/utils/api-error.utils';
+
+/** E-postayla gönderim hataları (`HOSPITALIZATION_MODEL_API_CONTRACT.md` §13). */
+const CARE_INSTRUCTION_EMAIL_PROBLEM_MESSAGES: ProblemMessages = {
+    'CareInstructions.ClientEmailMissing': 'Hasta sahibinin kayıtlı e-postası yok. Müşteri kartına e-posta ekleyin ya da talimatı yazdırın.',
+    'CareInstructions.NotFound': 'Bakım talimatı bulunamadı.',
+    'Clients.Deleted': 'Müşteri silinmiş; e-posta gönderilemez.'
+};
 
 @Injectable({ providedIn: 'root' })
 export class CareInstructionsService {
@@ -58,5 +66,10 @@ export class CareInstructionsService {
             ApiEndpoints.careInstructions.byId(id),
             mapUpdateCareInstructionToApiBody(text, rowVersion)
         );
+    }
+
+    /** Talimatı hasta sahibinin kayıtlı e-postasına gönderir (süreç denetimi bulgu 41); yanıt maskeli adresle döner. */
+    sendCareInstructionEmail(id: string): Observable<CareInstructionSendEmailResultDto> {
+        return this.api.post<CareInstructionSendEmailResultDto>(ApiEndpoints.careInstructions.sendEmail(id), {}).pipe(toUserError('Bakım talimatı e-postayla gönderilemedi.', CARE_INSTRUCTION_EMAIL_PROBLEM_MESSAGES));
     }
 }
