@@ -17,7 +17,7 @@ import type {
     WhatsAppReminderSentDto
 } from '@/app/entities/whatsapp-reminder/models/whatsapp-reminder.model';
 import { WhatsAppReminderService } from '@/app/entities/whatsapp-reminder/services/whatsapp-reminder.service';
-import { whatsAppReminderBlockLabel, whatsAppReminderSentText } from '@/app/entities/whatsapp-reminder/utils/whatsapp-reminder.utils';
+import { whatsAppReminderAutoSentText, whatsAppReminderBlockLabel, whatsAppReminderSentText } from '@/app/entities/whatsapp-reminder/utils/whatsapp-reminder.utils';
 import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
 import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-state.component';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
@@ -156,7 +156,20 @@ const OVERDUE_OPTIONS: { label: string; value: OverdueFilter }[] = [
                     <div class="text-sm text-muted-color break-words">{{ subject(row) }}</div>
                 </div>
                 <div class="flex flex-col items-stretch sm:items-end gap-1 w-full sm:w-auto sm:ml-auto">
-                    @if (blockReason(row); as reason) {
+                    <!-- ADR-057: otomatik gönderilen satır elle ikinci kez gönderilmez; başarısızsa elle gönderilebilir. -->
+                    @if (autoText(row.autoSent); as auto) {
+                        <span
+                            class="text-sm"
+                            [class.text-green-700]="row.autoSent?.status !== 'Failed'"
+                            [class.dark:text-green-400]="row.autoSent?.status !== 'Failed'"
+                            [class.text-orange-600]="row.autoSent?.status === 'Failed'"
+                            data-testid="wa-auto-sent"
+                            ><i class="pi pi-whatsapp mr-1" aria-hidden="true"></i>{{ auto }}</span
+                        >
+                    }
+                    @if (row.blocked === 'AutoSent') {
+                        <!-- Neden yukarıdaki otomatik gönderim satırında yazılı. -->
+                    } @else if (blockReason(row); as reason) {
                         <span class="text-sm text-muted-color" data-testid="wa-blocked"><i class="pi pi-info-circle mr-1" aria-hidden="true"></i>{{ reason }}</span>
                     } @else if (sentText(row.lastSent); as sent) {
                         <span class="text-sm text-green-700 dark:text-green-400" data-testid="wa-sent"><i class="pi pi-check-circle mr-1" aria-hidden="true"></i>{{ sent }}</span>
@@ -191,6 +204,7 @@ export class WhatsAppRemindersPageComponent implements OnInit {
     protected readonly overdueOptions = OVERDUE_OPTIONS;
     protected readonly blockReason = (row: WhatsAppReminderItemDto) => whatsAppReminderBlockLabel(row.blocked);
     protected readonly sentText = whatsAppReminderSentText;
+    protected readonly autoText = whatsAppReminderAutoSentText;
     protected readonly dayTitle = formatWeekdayDayMonthDisplay;
 
     readonly data = signal<WhatsAppReminderListDto | null>(null);
@@ -258,12 +272,15 @@ export class WhatsAppRemindersPageComponent implements OnInit {
         return row.targetType === 'Vaccination' ? `${row.title ?? 'Aşı'} aşısı` : appointmentTypeLabel(row.appointmentType);
     }
 
-    /** "5 randevu · 2 gönderildi · 1 gönderilemez"; sıfır olan kısım yazılmaz. */
+    /** "5 randevu · 2 otomatik · 2 gönderildi · 1 gönderilemez"; sıfır olan kısım yazılmaz. */
     summary(rows: readonly WhatsAppReminderItemDto[], noun: string): string {
-        const sent = rows.filter((r) => r.lastSent).length;
-        const blocked = rows.filter((r) => r.blocked).length;
+        const auto = rows.filter((r) => r.blocked === 'AutoSent').length;
+        const sent = rows.filter((r) => r.lastSent && r.blocked !== 'AutoSent').length;
+        const blocked = rows.filter((r) => r.blocked && r.blocked !== 'AutoSent').length;
 
-        return [`${rows.length} ${noun}`, sent ? `${sent} gönderildi` : '', blocked ? `${blocked} gönderilemez` : ''].filter(Boolean).join(' · ');
+        return [`${rows.length} ${noun}`, auto ? `${auto} otomatik` : '', sent ? `${sent} gönderildi` : '', blocked ? `${blocked} gönderilemez` : '']
+            .filter(Boolean)
+            .join(' · ');
     }
 
     send(row: WhatsAppReminderItemDto): void {
