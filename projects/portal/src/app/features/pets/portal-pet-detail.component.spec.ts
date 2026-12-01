@@ -40,8 +40,34 @@ describe('PortalPetDetailComponent (hayvan detayı ve aşılar)', () => {
     });
 
     afterEach(() => {
+        // Bakım talimatı isteği her açılışta gider; ona özel test kendisi yanıtlar (süreç denetimi bulgu 41).
+        http.match((r) => r.url.endsWith('/care-instructions')).filter((r) => !r.cancelled).forEach((r) => r.flush([]));
         http.verify();
         fixture.destroy();
+    });
+
+    it('bakım talimatlarını gösterir; bilinmeyen kısırlaştırma satırı yazılmaz (bulgu 2, 41)', async () => {
+        await open(PET_PAMUK_DETAIL.petId);
+
+        http.expectOne(petUrl(PET_PAMUK_DETAIL.petId)).flush({ ...PET_PAMUK_DETAIL, isNeutered: null });
+        http.expectOne(`${petUrl(PET_PAMUK_DETAIL.petId)}/vaccinations`).flush(VACCINATIONS_PAMUK);
+        http.expectOne(`${petUrl(PET_PAMUK_DETAIL.petId)}/care-instructions`).flush([
+            {
+                id: 'c1',
+                text: 'Günde iki kez yara bakımı',
+                createdAtUtc: '2026-11-28T09:00:00Z',
+                updatedAtUtc: null,
+                hospitalizationAdmittedAtUtc: '2026-11-26T09:00:00Z',
+                hospitalizationDischargedAtUtc: '2026-11-28T09:00:00Z'
+            }
+        ]);
+        await settle();
+
+        const care = el.querySelector('[data-testid=pet-care-instructions]')!.textContent!;
+
+        expect(care).toContain('Günde iki kez yara bakımı');
+        expect(care).toContain('Taburcu: 28.11.2026');
+        expect(el.querySelector('.portal-dl')!.textContent).not.toContain('Kısırlaştırılmış');
     });
 
     it('temel bilgileri Türkçe biçimle gösterir; boş alan satırı yazılmaz', async () => {

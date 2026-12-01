@@ -165,4 +165,13 @@ describe('vaccination.mapper — liste parametreleri', () => {
         expect(vaccinationsQueryToHttpParams({}).has('onlyReceivingCare')).toBe(false);
         expect(vaccinationsQueryToHttpParams({ onlyReceivingCare: false }).has('onlyReceivingCare')).toBe(false);
     });
+
+    it('gecikmiş kapsamı yalnız gecikmiş filtresiyle ve All iken gider (ADR-028 eki: 1 ay yalnız uyarılarda)', () => {
+        const all = vaccinationsQueryToHttpParams({ onlyOverdue: true, overdueScope: 'All' });
+
+        expect(all.get('OnlyOverdue')).toBe('true');
+        expect(all.get('overdueScope')).toBe('All');
+        expect(vaccinationsQueryToHttpParams({ onlyOverdue: true }).has('overdueScope')).toBe(false);
+        expect(vaccinationsQueryToHttpParams({ overdueScope: 'All' }).has('overdueScope')).toBe(false);
+    });
 });

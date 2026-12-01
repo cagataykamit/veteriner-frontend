@@ -104,6 +104,31 @@
                         }
                     </section>
                 }
+
+                <!-- Bakım ve taburcu talimatları (süreç denetimi bulgu 41): kliniğin yazdığı metin olduğu gibi, en yeni önce. -->
+                @if (careInstructions.data(); as care) {
+                    @if (care.length) {
+                        <section class="portal-stack" aria-labelledby="pet-care-title" data-testid="pet-care-instructions">
+                            <h2 id="pet-care-title" class="portal-subtitle">Bakım talimatları</h2>
+                            <ul class="portal-list">
+                                @for (item of care; track item.id) {
+                                    <li class="portal-row">
+                                        <p class="portal-muted">
+                                            @if (item.hospitalizationDischargedAtUtc) {
+                                                Taburcu: {{ day(item.hospitalizationDischargedAtUtc) }}
+                                            } @else if (item.hospitalizationAdmittedAtUtc) {
+                                                Yatış: {{ day(item.hospitalizationAdmittedAtUtc) }}
+                                            } @else {
+                                                {{ day(item.updatedAtUtc ?? item.createdAtUtc) }}
+                                            }
+                                        </p>
+                                        <p class="portal-prewrap">{{ item.text }}</p>
+                                    </li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                }
             }
         }
     }

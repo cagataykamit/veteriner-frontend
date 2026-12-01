@@ -53,8 +53,10 @@ export function saleBatchGuide(info: ProductStockBatchesVm, batchId: string, qua
             return { stockText, hintText: 'Yeterli parti yok; partisiz (devir) bakiyeden düşülecek, fişte seri no ve SKT olmayacak.', warn: false };
         case 'expiredOnly':
             return { stockText, hintText: 'Yeterli stok yalnız süresi geçmiş partide; süresi geçmiş partiden satış yapılamaz.', warn: true };
+        case 'split':
+            return { stockText, hintText: 'Kullanılabilir stok yeterli ama tek bir parti bu miktarı karşılamıyor; miktarı partilere bölüp ayrı satırlar ekleyin.', warn: true };
         case 'insufficient':
-            return { stockText, hintText: 'Hiçbir parti bu miktarı tek başına karşılamıyor; miktarı azaltın ya da ayrı satırlar ekleyin.', warn: true };
+            return { stockText, hintText: 'Kullanılabilir stok bu miktara yetmiyor; miktarı azaltın.', warn: true };
         default:
             return { stockText, hintText: '', warn: false };
     }

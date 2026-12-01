@@ -1,5 +1,6 @@
 import type { MockedObject } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { type Observable, of, Subject, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
@@ -15,6 +16,7 @@ import type { TodayItemVm } from '@/app/entities/visit/models/visit-vm.model';
 import { VisitsService } from '@/app/entities/visit/services/visits.service';
 import type { ChargeCatalogItemVm } from '@/app/entities/inventory/models/product-vm.model';
 import { ProductService } from '@/app/entities/inventory/services/product.service';
+import { ChargeLineEditorComponent } from '@/app/features/charges/components/charge-line-editor.component';
 import { ChargeNewPageComponent } from './charge-new-page.component';
 
 const created: ChargeVm = {
@@ -123,14 +125,23 @@ describe('ChargeNewPageComponent', () => {
         fixture.detectChanges();
     };
 
+    const LINE_KEYS = ['description', 'quantity', 'unitPrice', 'lineKind', 'vatRate'];
+    /** İlk ücret satırının alanları (çok kalemli form; süreç denetimi 30). */
+    const line0 = () => cmp.form.controls.lines.at(0).controls;
+    const editor = (i = 0) => fixture.debugElement.queryAll(By.directive(ChargeLineEditorComponent))[i].componentInstance as ChargeLineEditorComponent;
+
     const fill = (over: Record<string, unknown> = {}) => {
-        cmp.form.patchValue({ clientId: 'cl1', description: 'Genel muayene', quantity: 1, unitPrice: 750, ...over });
+        const all: Record<string, unknown> = { clientId: 'cl1', description: 'Genel muayene', quantity: 1, unitPrice: 750, ...over };
+
+        cmp.form.patchValue(Object.fromEntries(Object.entries(all).filter(([k]) => !LINE_KEYS.includes(k))));
+        cmp.form.controls.lines.at(0).patchValue(Object.fromEntries(Object.entries(all).filter(([k]) => LINE_KEYS.includes(k))));
         fixture.detectChanges();
     };
 
     beforeEach(() => {
         charges = {
-            createCharge: vi.fn().mockName('ChargesService.createCharge')
+            createCharge: vi.fn().mockName('ChargesService.createCharge'),
+            createCharges: vi.fn().mockName('ChargesService.createCharges')
         } as unknown as MockedObject<ChargesService>;
         claims = new Set(['Visits.Read', 'Examinations.Read']);
         mutationBlocked = false;
@@ -144,15 +155,15 @@ describe('ChargeNewPageComponent', () => {
     it('tutar önizlemesi miktar × birim fiyattan hesaplanır ve 2 haneye yuvarlanır', async () => {
         await setup();
         fill({ quantity: 2.5, unitPrice: 19.99 });
-        expect(cmp.amountPreview()).toBe(49.98);
+        expect(cmp.totalAmount()).toBe(49.98);
         expect(fixture.nativeElement.textContent).toContain('49,98');
     });
 
     it('tutar sıfıra yuvarlanıyorsa uyarı gösterir ve kaydetmeye izin vermez', async () => {
         await setup();
         fill({ quantity: 0.001, unitPrice: 1 });
-        expect(cmp.amountPreview()).toBeNull();
-        expect(cmp.amountRoundsToZero()).toBe(true);
+        expect(cmp.totalAmount()).toBeNull();
+        expect(editor().amountRoundsToZero()).toBe(true);
         cmp.onSubmit();
         expect(charges.createCharge).not.toHaveBeenCalled();
     });
@@ -161,15 +172,15 @@ describe('ChargeNewPageComponent', () => {
         await setup();
         expect(cmp.form.valid).toBe(false);
         fill({ description: '   ' });
-        expect(cmp.form.controls.description.invalid).toBe(true);
+        expect(line0().description.invalid).toBe(true);
         fill({ description: 'a'.repeat(501) });
-        expect(cmp.form.controls.description.hasError('maxlength')).toBe(true);
+        expect(line0().description.hasError('maxlength')).toBe(true);
         fill({ description: 'ok', quantity: 0 });
-        expect(cmp.form.controls.quantity.invalid).toBe(true);
+        expect(line0().quantity.invalid).toBe(true);
         fill({ quantity: 1.2345 });
-        expect(cmp.form.controls.quantity.invalid).toBe(true);
+        expect(line0().quantity.invalid).toBe(true);
         fill({ quantity: 1, unitPrice: 10.123 });
-        expect(cmp.form.controls.unitPrice.invalid).toBe(true);
+        expect(line0().unitPrice.invalid).toBe(true);
         fill({ unitPrice: 10.12 });
         expect(cmp.form.valid).toBe(true);
     });
@@ -371,6 +382,7 @@ describe('ChargeNewPageComponent', () => {
         beforeEach(() => {
             vi.useFakeTimers();
             terms = [];
+
             catalog = (term) => {
                 terms.push(term);
 
@@ -384,7 +396,7 @@ describe('ChargeNewPageComponent', () => {
         });
 
         const type = (text: string) => {
-            cmp.form.controls.description.setValue(text);
+            line0().description.setValue(text);
             vi.advanceTimersByTime(300);
             fixture.detectChanges();
         };
@@ -402,8 +414,8 @@ describe('ChargeNewPageComponent', () => {
 
             items[0].click();
             fixture.detectChanges();
-            expect(cmp.form.getRawValue()).toEqual(expect.objectContaining({ description: 'Genel muayene', unitPrice: 900, vatRate: 8, lineKind: 'Service', quantity: 1 }));
-            expect(cmp.pickedVatRate()).toBe(8);
+            expect(cmp.form.getRawValue().lines[0]).toEqual(expect.objectContaining({ description: 'Genel muayene', unitPrice: 900, vatRate: 8, lineKind: 'Service', quantity: 1 }));
+            expect(editor().pickedVatRate()).toBe(8);
             expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="charge-catalog-suggestions"]')).toBeNull();
             expect(cmp.form.dirty).toBe(true);
 
@@ -414,15 +426,75 @@ describe('ChargeNewPageComponent', () => {
         it('ürün seçilince satır türü Ürün olur; serbest metin önerisiz de kaydedilebilir kalır', async () => {
             await setup();
             type('kedi');
-            cmp.pickCatalogItem(mama);
+            editor().pickCatalogItem(mama);
 
-            expect(cmp.form.controls.lineKind.value).toBe('Product');
-            expect(cmp.form.controls.vatRate.value).toBeNull();
+            expect(line0().lineKind.value).toBe('Product');
+            expect(line0().vatRate.value).toBeNull();
 
             catalog = () => of([]);
             type('Özel pansuman');
-            expect(cmp.catalogSuggestions()).toEqual([]);
-            expect(cmp.form.controls.description.value).toBe('Özel pansuman');
+            expect(editor().catalogSuggestions()).toEqual([]);
+            expect(line0().description.value).toBe('Özel pansuman');
+        });
+
+        it('her satırın kendi önerisi vardır; ikinci satırda seçim yalnız o satırı doldurur', async () => {
+            await setup();
+            cmp.addLine();
+            fixture.detectChanges();
+            cmp.form.controls.lines.at(1).controls.description.setValue('mua');
+            vi.advanceTimersByTime(300);
+            fixture.detectChanges();
+
+            expect(editor(0).catalogSuggestions()).toEqual([]);
+            editor(1).pickCatalogItem(muayene);
+            expect(cmp.form.getRawValue().lines.map((l) => l.unitPrice)).toEqual([null, 900]);
+        });
+    });
+
+    describe('çok kalemli ücret (süreç denetimi 30)', () => {
+        it('kalem ekle ve kaldır; toplam satırların toplamıdır', async () => {
+            await setup();
+            fill({ quantity: 2, unitPrice: 100 });
+            (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="charge-add-line"]')!.click();
+            fixture.detectChanges();
+            cmp.form.controls.lines.at(1).patchValue({ description: 'Serum', quantity: 1, unitPrice: 50.5 });
+            fixture.detectChanges();
+
+            expect(cmp.totalAmount()).toBe(250.5);
+            expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="charge-total"]')?.textContent).toContain('250,50');
+
+            cmp.removeLine(0);
+            fixture.detectChanges();
+            expect(cmp.form.controls.lines.length).toBe(1);
+            expect(cmp.totalAmount()).toBe(50.5);
+            expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="charge-line-remove"]')).toBeNull();
+        });
+
+        it('birden çok satır tek istekte çok kalemli uca gider; ödemeye müşteri ve geliş bağlamıyla geçer', async () => {
+            claims.add('Payments.Create');
+            charges.createCharges.mockReturnValue(of({ created: true, charges: [{ ...created, visitId: 'v1' }, { ...created, id: 'ch2', visitId: 'v1' }], totalAmount: 800 }));
+            await setup();
+            fill();
+            cmp.addLine();
+            cmp.form.controls.lines.at(1).patchValue({ description: 'Serum', quantity: 1, unitPrice: 50 });
+            cmp.onSubmit(true);
+
+            const req = vi.mocked(charges.createCharges).mock.lastCall![0];
+
+            expect(charges.createCharge).not.toHaveBeenCalled();
+            expect(req.lines.map((l) => l.description)).toEqual(['Genel muayene', 'Serum']);
+            expect(req.requestId).toMatch(/^[0-9a-f-]{36}$/);
+            expect(router.navigate).toHaveBeenCalledWith(['/panel/payments/new'], { queryParams: { clientId: 'cl1', visitId: 'v1' } });
+        });
+
+        it('satırlardan biri geçersizse istek atılmaz', async () => {
+            await setup();
+            fill();
+            cmp.addLine();
+            cmp.onSubmit();
+
+            expect(charges.createCharges).not.toHaveBeenCalled();
+            expect(cmp.form.controls.lines.at(1).controls.description.touched).toBe(true);
         });
     });
 

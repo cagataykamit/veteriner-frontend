@@ -31,6 +31,7 @@ import {
     IMPORTS_READ_CLAIM,
     LAB_RESULTS_READ_CLAIM,
     OWNER_PORTAL_MANAGE_CLAIM,
+    PAYMENTS_CREATE_CLAIM,
     PAYMENTS_READ_CLAIM,
     PETS_DELETE_CLAIM,
     PETS_READ_CLAIM,
@@ -68,6 +69,8 @@ export interface NavigationEntry {
     readonly claims?: readonly string[];
     /** `claims` listesindeki izinlerin hepsi birlikte gerekir (ör. çok izne bağlı defterler). */
     readonly requireAllClaims?: boolean;
+    /** `claims`'e ek olarak bunlardan biri de gerekir (ör. para raporlarında `MONEY_HANDLING_CLAIMS`). */
+    readonly alsoAnyOfClaims?: readonly string[];
 }
 
 /**
@@ -138,6 +141,10 @@ export const EXAMINATION_TEMPLATES_ROUTE = `${DEFINITIONS_ROUTE}/examination-tem
 export const HOSPITALIZATION_WARDS_ROUTE = `${DEFINITIONS_ROUTE}/hospitalization-wards`;
 export const APPOINTMENT_REASONS_ROUTE = `${DEFINITIONS_ROUTE}/appointment-reasons`;
 export const APPOINTMENT_RESOURCES_ROUTE = `${DEFINITIONS_ROUTE}/appointment-resources`;
+/** Muayene ücreti kuralı (ADR-056 K4). */
+export const EXAMINATION_FEES_ROUTE = `${DEFINITIONS_ROUTE}/examination-fees`;
+/** Lab test kataloğu (ADR-056 K5). */
+export const LAB_TESTS_ROUTE = `${DEFINITIONS_ROUTE}/lab-tests`;
 export const VACCINATION_SCHEDULE_ROUTE = `${DEFINITIONS_ROUTE}/vaccination-schedule`;
 /** Kasa ve gelir/gider türü tanımları (S-05): Raporlar › Kasa sayfasından Tanımlar'a taşındı. */
 export const CASH_REGISTER_DEFINITIONS_ROUTE = `${DEFINITIONS_ROUTE}/cash-registers`;
@@ -173,6 +180,12 @@ export const DUPLICATE_PAYMENTS_ROUTE = '/panel/duplicate-payments';
 export const AI_ADMIN_ROUTE = '/panel/ai-admin';
 export const CLINIC_ADDRESSES_ROUTE = '/panel/clinic-addresses';
 export const CUSTOM_DEVELOPMENT_ADMIN_ROUTE = '/panel/custom-development-requests';
+
+/**
+ * Para raporları (gün sonu, ödeme hareketleri, borç raporu) yalnız parayı yöneten kullanıcıya açıktır: ödeme alma ya da kasa
+ * yetkisi (süreç denetimi bulgu 64). Sunucudaki `FinanceReportAccess` ile aynı liste; hekim varsayılan olarak ikisini de almaz.
+ */
+export const MONEY_HANDLING_CLAIMS: readonly string[] = [PAYMENTS_CREATE_CLAIM, CASH_REGISTERS_READ_CLAIM];
 
 /** Rapor Merkezi kartları; menüde tek "Raporlar" girişi vardır (ADR-003). Yeni rapor buraya kart olarak eklenir. */
 export const REPORT_SECTIONS: readonly CardSection[] = [
@@ -237,6 +250,7 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 icon: 'pi pi-fw pi-moon',
                 route: `${REPORTS_ROUTE}/end-of-day`,
                 claims: [PAYMENTS_READ_CLAIM, VISITS_READ_CLAIM],
+                alsoAnyOfClaims: MONEY_HANDLING_CLAIMS,
                 description: 'Günün ücret, tahsilat ve açık işleri; işlem dökümü ve yazdırma.'
             },
             {
@@ -253,6 +267,7 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 icon: 'pi pi-fw pi-file-export',
                 route: `${REPORTS_ROUTE}/payments`,
                 claims: [PAYMENTS_READ_CLAIM],
+                alsoAnyOfClaims: MONEY_HANDLING_CLAIMS,
                 description: 'Tahsilatlar ve ödeme yöntemine göre toplam.'
             },
             {
@@ -260,6 +275,7 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 icon: 'pi pi-fw pi-wallet',
                 route: `${REPORTS_ROUTE}/outstanding-balances`,
                 claims: [CHARGES_READ_CLAIM],
+                alsoAnyOfClaims: MONEY_HANDLING_CLAIMS,
                 description: 'Müşterilerin şu anki kalan borcu.'
             }
         ]
@@ -429,6 +445,8 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
                 { label: 'Stok durumu', route: '/panel/stocks', claims: [PRODUCTS_READ_CLAIM] },
                 { label: 'Stok hareketleri', route: '/panel/stock-movements', claims: [STOCK_MOVEMENTS_READ_CLAIM] },
                 { label: 'Mal kabul', route: '/panel/goods-receipts', claims: [STOCK_MOVEMENTS_CREATE_CLAIM] },
+                // Sayım farkı düzeltme hareketi olarak yazılır (ADR-056 K7): Mal kabul gibi stok işlemi izniyle görünür.
+                { label: 'Stok sayımı', route: '/panel/stock-counts', claims: [STOCK_MOVEMENTS_CREATE_CLAIM] },
                 // İlaç rehberi Stok grubunda (ADR-049 açık karar 6 A); her rol okur.
                 { label: 'İlaç rehberi', route: '/panel/drug-guide', claims: [DRUG_GUIDE_READ_CLAIM] }
             ])
@@ -520,6 +538,22 @@ export const DEFINITION_ENTRIES: readonly CardEntry[] = [
         // Okuma randevu planlama yetkisiyle (sözleşme §2); düzenleme sayfa içinde `Clinics.Update`'e bağlıdır.
         claims: [CLINICS_UPDATE_CLAIM, CLINICS_READ_CLAIM, APPOINTMENTS_CREATE_CLAIM, APPOINTMENTS_RESCHEDULE_CLAIM],
         description: 'Randevu formunda ve online talepte seçilen nedenler; süre önerisi ve uygun hekimler.'
+    },
+    {
+        label: 'Lab testleri',
+        icon: 'pi pi-fw pi-filter',
+        route: LAB_TESTS_ROUTE,
+        // İstemde katalogdan seçim herkesin (LabResults.Read); kart testleri yönetebilene görünür.
+        claims: [CLINICS_UPDATE_CLAIM],
+        description: 'Hemogram, biyokimya ve kliniğin testleri; parametreler ve türe göre referans aralıkları, ücret bağlantısı.'
+    },
+    {
+        label: 'Muayene ücretleri',
+        icon: 'pi pi-fw pi-wallet',
+        route: EXAMINATION_FEES_ROUTE,
+        // Kuralı klinik yöneticisi yazar; okuma klinik okuma iznine açık (sayfa düzenlemeyi Clinics.Update'e bağlar).
+        claims: [CLINICS_UPDATE_CLAIM, CLINICS_READ_CLAIM],
+        description: 'Yeni muayenede önerilen ücret: varsayılan ve randevu nedenine göre; ücret bekleyenlere düşer.'
     },
     {
         label: 'Oda ve cihazlar',
@@ -754,8 +788,15 @@ export function listLabelForUrl(url: string): string | undefined {
 
 type HasClaim = (claim: string) => boolean;
 
+/** Öğenin izin kuralı tek yerde: menü, kartlar ve rota korumaları bunu kullanır. */
+export function canAccessEntry(e: NavigationEntry, hasClaim: HasClaim): boolean {
+    const base = !e.claims?.length || (e.requireAllClaims ? e.claims.every(hasClaim) : e.claims.some(hasClaim));
+
+    return base && (!e.alsoAnyOfClaims?.length || e.alsoAnyOfClaims.some(hasClaim));
+}
+
 export function visibleEntries<T extends NavigationEntry>(entries: readonly T[], hasClaim: HasClaim): T[] {
-    return entries.filter((e) => !e.claims?.length || (e.requireAllClaims ? e.claims.every(hasClaim) : e.claims.some(hasClaim)));
+    return entries.filter((e) => canAccessEntry(e, hasClaim));
 }
 
 /** İzne göre süzer; hiç girişi kalmayan grup/bölüm düşer. */

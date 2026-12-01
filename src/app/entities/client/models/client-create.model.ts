@@ -20,15 +20,27 @@ export interface CreateClientRequest {
 }
 
 /**
- * Hızlı kayıt (randevusuz gelişte yeni müşteri + hasta): tek istekte, tek işlemde. E-posta/adres bu yolda yoktur.
+ * Hızlı kayıt (randevusuz gelişte yeni müşteri + hasta): tek istekte, tek işlemde. Adres bu yolda yoktur.
+ * E-posta isteğe bağlıdır; yoksa hatırlatma ve portal daveti gönderilemez (süreç denetimi bulgu 47).
+ * "Daha fazla bilgi" alanları isteğe bağlıdır (bulgu 2); doğum tarihi ile yaklaşık yaş birlikte gönderilmez.
  */
 export interface QuickRegisterRequest {
     fullName: string;
     /** Zorunlu (Türkiye cep telefonu); sunucu normalleştirir. */
     phone: string;
+    email?: string;
     petName: string;
     speciesId: string;
     microchipNumber?: string;
+    breedId?: string;
+    /** API `PetGender` (1 = erkek, 2 = dişi). */
+    gender?: 1 | 2;
+    /** `yyyy-MM-dd`. */
+    birthDate?: string;
+    /** Doğum tarihi bilinmiyorsa yaklaşık yaş (ay); sunucu doğum tarihini hesaplar ve "yaklaşık" işaretler. */
+    approximateAgeMonths?: number;
+    /** `null` ya da gönderilmez = bilinmiyor. */
+    isNeutered?: boolean | null;
 }
 
 export interface QuickRegisterResult {

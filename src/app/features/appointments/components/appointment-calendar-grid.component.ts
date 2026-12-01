@@ -234,6 +234,17 @@ const MANY_COLUMNS = 4;
                                                         {{ kind(b) }}</span
                                                     >
                                                 }
+                                                @if (b.item.overrideSummary; as overridden) {
+                                                    <!-- Gerekçeyle kaydedilen randevu (bulgu 5/52): hangi kural aşıldı ve neden. -->
+                                                    <span
+                                                        class="shrink-0 inline-flex items-center gap-1 rounded px-1 bg-amber-500 text-white text-[10px] leading-4"
+                                                        [class.ml-auto]="!conflicts().has(b.item.id)"
+                                                        [attr.title]="'Gerekçeyle kaydedildi (' + overridden + '): ' + (b.item.overrideReason ?? '')"
+                                                        [attr.aria-label]="'Gerekçeyle kaydedildi: ' + overridden"
+                                                        data-testid="calendar-override-badge"
+                                                        ><i class="pi pi-flag !text-[10px]" aria-hidden="true"></i>{{ overridden }}</span
+                                                    >
+                                                }
                                                 @if (conflicts().has(b.item.id)) {
                                                     <span class="ml-auto shrink-0 inline-flex items-center gap-1 rounded px-1 bg-red-600 text-white text-[10px] leading-4"
                                                         ><i class="pi pi-exclamation-triangle !text-[10px]" aria-hidden="true"></i>Çakışma</span

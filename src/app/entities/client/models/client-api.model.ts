@@ -56,6 +56,8 @@ export interface ClientDetailDto {
     deletedAtUtc?: string | null;
     /** Silen kullanıcının görünen adı ("Silinenler" listesiyle aynı çözüm); aktif kayıtta ya da bulunamazsa `null`. */
     deletedByUserName?: string | null;
+    /** Doluysa müşteri KVKK talebiyle anonimleştirildi (ADR-055); geri yükleme yok. */
+    anonymizedAtUtc?: string | null;
 }
 
 /** Fatura alıcısı türü; `null` = belirtilmemiş. */

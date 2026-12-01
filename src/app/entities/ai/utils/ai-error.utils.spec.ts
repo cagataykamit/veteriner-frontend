@@ -20,8 +20,14 @@ describe('ai-error.utils', () => {
             expect(aiEntryState(status({ isAvailable: false, unavailableCode: 'Ai.ClinicNotEnabled' }), true).kind).toBe('hidden');
         });
 
+        it('klinikte kapalı: ayarı açabilene bağlantı, yapılandırılmamışsa ona da görünmez', () => {
+            expect(aiEntryState(status({ isAvailable: false, unavailableCode: 'Ai.ClinicNotEnabled' }), true, true)).toEqual({ kind: 'enable-hint' });
+            expect(aiEntryState(status({ isAvailable: false, unavailableCode: 'Ai.NotConfigured' }), true, true).kind).toBe('hidden');
+            expect(aiEntryState(status({ isAvailable: false, unavailableCode: 'Ai.ClinicNotEnabled' }), false, true).kind).toBe('hidden');
+        });
+
         it('kota doldu, sistem bütçesi ve klinik seçimi: soluk, nedeni yazılı', () => {
-            expect(aiEntryState(status({ isAvailable: false, unavailableCode: 'Ai.ClinicQuotaExceeded' }), true, NOV_19)).toEqual({
+            expect(aiEntryState(status({ isAvailable: false, unavailableCode: 'Ai.ClinicQuotaExceeded' }), true, false, NOV_19)).toEqual({
                 kind: 'disabled',
                 reason: "Bu ayın AI kredisi bitti · 1 Aralık'ta yenilenir"
             });
@@ -46,7 +52,7 @@ describe('ai-error.utils', () => {
         expect(aiStatusResetLabel(status({ quotaResetsAtUtc: '2026-12-31T21:00:00Z' }), NOV_19)).toBe("1 Ocak'ta yenilenir");
         expect(aiStatusResetLabel(status({ quotaResetsAtUtc: 'bozuk' }), NOV_19)).toBe("1 Aralık'ta yenilenir");
         expect(aiStatusResetLabel(null, NOV_19)).toBe("1 Aralık'ta yenilenir");
-        expect(aiEntryState(status({ isAvailable: false, unavailableCode: 'Ai.ClinicQuotaExceeded', quotaResetsAtUtc: '2026-12-31T21:00:00Z' }), true, NOV_19)).toEqual({
+        expect(aiEntryState(status({ isAvailable: false, unavailableCode: 'Ai.ClinicQuotaExceeded', quotaResetsAtUtc: '2026-12-31T21:00:00Z' }), true, false, NOV_19)).toEqual({
             kind: 'disabled',
             reason: "Bu ayın AI kredisi bitti · 1 Ocak'ta yenilenir"
         });

@@ -5,6 +5,10 @@ export interface DiscountCodeValidationDto {
     readonly code: string | null;
     readonly discountPercent: number | null;
     readonly discountMonths: number | null;
+    /** Kurucu klinik: denemeye ek ücretsiz ay (yoksa 0 ya da `null`). */
+    readonly freeMonths?: number | null;
+    /** Kurucu klinik: fiyat kilidi süresi, ay (yoksa 0 ya da `null`). */
+    readonly priceLockMonths?: number | null;
 }
 
 export interface SubscriptionDiscountDto {
@@ -15,6 +19,8 @@ export interface SubscriptionDiscountDto {
     readonly windowStartsAtUtc: string | null;
     readonly windowEndsAtUtc: string | null;
     readonly canApply: boolean;
+    readonly freeMonths?: number | null;
+    readonly priceLockMonths?: number | null;
 }
 
 export interface SalesPartnerSummaryDto {
@@ -53,6 +59,10 @@ export interface DiscountCodeDto {
     readonly isActive: boolean;
     readonly createdAtUtc: string;
     readonly deactivatedAtUtc: string | null;
+    /** Kurucu klinik: denemeye ek ücretsiz ay (0 = yok). */
+    readonly freeMonths?: number;
+    /** Kurucu klinik: fiyat kilidi süresi, ay (0 = yok). */
+    readonly priceLockMonths?: number;
 }
 
 export interface SalesPartnerDetailDto {
@@ -107,6 +117,10 @@ export interface DiscountCodeTermsInput {
     readonly validFromUtc: string | null;
     readonly validUntilUtc: string | null;
     readonly maxRedemptions: number | null;
+    /** Kurucu klinik: ücretsiz ay (verilmezse 0). */
+    readonly freeMonths?: number;
+    /** Kurucu klinik: fiyat kilidi ayı (verilmezse 0). */
+    readonly priceLockMonths?: number;
 }
 
 export const COMMISSION_STATUS_LABELS: Readonly<Record<CommissionStatus, string>> = {

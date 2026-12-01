@@ -42,9 +42,11 @@ export function aiStatusResetLabel(status: Pick<AiStatusVm, 'quotaResetsAtUtc'> 
 
 /**
  * Giriş düğmesi: izin yoksa, durum okunamadıysa, yapılandırılmamış ya da klinikte kapalıysa hiç görünmez (UX ilkesi 11, 13);
- * kota/bütçe/klinik seçimi gibi geçici engellerde soluk ve nedeni yazılı.
+ * kota/bütçe/klinik seçimi gibi geçici engellerde soluk ve nedeni yazılı. Klinikte kapalıyken ayarı açabilen kullanıcıya
+ * (`canEnable` = `Clinics.Update`) düğme yerine "Ayarlar > Yapay zekâ" bağlantısı çıkar (süreç denetimi bulgu 15); hekim gibi
+ * ayarı açamayan kullanıcı hiçbir şey görmez.
  */
-export function aiEntryState(status: AiStatusVm | null, canUse: boolean, now: Date = new Date()): AiEntryState {
+export function aiEntryState(status: AiStatusVm | null, canUse: boolean, canEnable = false, now: Date = new Date()): AiEntryState {
     if (!canUse || !status) {
         return { kind: 'hidden' };
     }
@@ -54,8 +56,9 @@ export function aiEntryState(status: AiStatusVm | null, canUse: boolean, now: Da
     }
 
     switch (status.unavailableCode) {
-        case 'Ai.NotConfigured':
         case 'Ai.ClinicNotEnabled':
+            return canEnable ? { kind: 'enable-hint' } : { kind: 'hidden' };
+        case 'Ai.NotConfigured':
             return { kind: 'hidden' };
         case 'Ai.ClinicQuotaExceeded':
             return { kind: 'disabled', reason: aiQuotaExceededReason(status, now) };

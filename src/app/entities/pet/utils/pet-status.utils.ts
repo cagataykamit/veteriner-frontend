@@ -206,3 +206,15 @@ export function resolvePetGenderFormValue(raw: string | number | null | undefine
 
     return '';
 }
+
+/** Kısırlaştırma üç durumludur (süreç denetimi bulgu 2): `null` = bilinmiyor. Form seçenekleri ve görüntü metni tek yerde. */
+export const PET_NEUTERED_FORM_OPTIONS: ReadonlyArray<{ label: string; value: boolean }> = [
+    { label: 'Evet', value: true },
+    { label: 'Hayır', value: false }
+];
+
+export const PET_NEUTERED_UNKNOWN_LABEL = 'Bilinmiyor';
+
+export function formatPetNeutered(value: boolean | null | undefined): string {
+    return value === true ? 'Evet' : value === false ? 'Hayır' : PET_NEUTERED_UNKNOWN_LABEL;
+}

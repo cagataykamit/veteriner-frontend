@@ -19,6 +19,7 @@ import { ExaminationPatientHeaderComponent } from '@/app/features/examinations/c
 import { ExaminationPatientContextComponent } from '@/app/features/examinations/components/examination-patient-context.component';
 import { ExaminationProceduresSectionComponent } from '@/app/features/examinations/components/examination-procedures-section.component';
 import { finalizeChecklist, finalizeWarnings } from '@/app/features/examinations/utils/examination-procedures.utils';
+import { ExaminationFeeCardComponent } from '@/app/features/examinations/components/examination-fee-card.component';
 import { ExaminationFinalizeChecklistComponent } from '@/app/features/examinations/components/examination-finalize-checklist.component';
 import { ExaminationFinalizeDialogComponent } from '@/app/features/examinations/components/examination-finalize-dialog.component';
 import { ExaminationsService } from '@/app/entities/examination/services/examinations.service';
@@ -85,6 +86,7 @@ const RECORD_TEXT_SECTIONS: readonly {
     selector: 'app-examination-detail-page',
     standalone: true,
     imports: [
+        ExaminationFeeCardComponent,
         AppDetailRowLinkComponent, AppDetailSeeAllLinkComponent, ClientOpenBalanceNoticeComponent, CommonModule,
         RouterLink,
         ButtonModule,
@@ -320,6 +322,7 @@ const RECORD_TEXT_SECTIONS: readonly {
 
                     <!-- Geniş alanda sabit: üst çubuk (4rem) + 1rem, soldaki menünün üst hizası (_menu.scss top: 5rem). -->
                     <aside class="col-span-12 @4xl:col-span-4 @4xl:sticky @4xl:top-20 min-w-0 flex flex-col gap-4" data-testid="finalize-aside">
+                        <app-examination-fee-card [examinationId]="e.id" [canEdit]="canUpdateExamination && !ro.mutationBlocked()" (changed)="onProcedureAdded()" />
                         <app-examination-finalize-checklist [exam]="e" [items]="finalizeChecklist()" [canFinalize]="canFinalizeNow()" (finalizeRequested)="finalizeDialogVisible.set(true)" />
                         <app-examination-patient-context [petId]="e.petId" [excludeExaminationId]="e.id" />
                     </aside>

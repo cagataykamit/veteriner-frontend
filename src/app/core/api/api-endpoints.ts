@@ -84,7 +84,9 @@ export const ApiEndpoints = {
         /** GET; PUT = düzeltme (`Charges.Correct`, gerekçe zorunlu). */
         byId: (id: string) => `/api/v1/charges/${encodeURIComponent(id)}`,
         /** POST `{ reason }`; 204. */
-        void: (id: string) => `/api/v1/charges/${encodeURIComponent(id)}/void`
+        void: (id: string) => `/api/v1/charges/${encodeURIComponent(id)}/void`,
+        /** POST (`Charges.Create`) çok kalemli ücret `{ clientId, …, requestId, lines[] }`; 200 `{ created, charges, totalAmount }` (ADR-056 K2). */
+        batch: () => `/api/v1/charges/batch`
     },
     /** Günlük kasa kontrolü (TIER-008, `CASH_COUNT_API_CONTRACT.md`): tek klinik zorunlu. */
     cashCounts: {
@@ -166,7 +168,9 @@ export const ApiEndpoints = {
         /** POST (`Charges.Create`); gövde opsiyonel `{ description, quantity, unitPrice, requestId }`; 201 yeni ücret, 200 aynı `requestId`. */
         convert: (id: string) => `/api/v1/charge-suggestions/${encodeURIComponent(id)}/convert`,
         /** POST (`Charges.Create`) `{ reason }` (5–500); 200 kalem. */
-        waive: (id: string) => `/api/v1/charge-suggestions/${encodeURIComponent(id)}/waive`
+        waive: (id: string) => `/api/v1/charge-suggestions/${encodeURIComponent(id)}/waive`,
+        /** POST (`Charges.Create`) `{ ids, requestId }` (1–200); atomik toplu çevirme, 200 `{ charges, totalAmount }` (ADR-056 K1). */
+        convertBatch: () => `/api/v1/charge-suggestions/convert-batch`
     },
     clients: {
         /** Query: `Page`, `PageSize`, `Search`, `Sort`, `Order` (canonical — @see docs/BACKEND-INTEGRATION.md). */
@@ -177,6 +181,12 @@ export const ApiEndpoints = {
         restore: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/restore`,
         /** GET `Clients.Delete`; `page`, `pageSize`, `search`; en son silinen önce (§2). */
         deleted: () => `/api/v1/clients/deleted`,
+        /** GET `Clients.Delete`: silme penceresinin ön kontrolü (engeller, borç, en yakın randevu, açık KVKK talebi; süreç denetimi bulgu 53). */
+        deletionCheck: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/deletion-check`,
+        /** GET `Clients.Anonymize`: KVKK anonimleştirme önizlemesi (ADR-055 K4, birinci adım). */
+        anonymizationPreview: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/anonymization-preview`,
+        /** POST `Clients.Anonymize`: geri alınamaz anonimleştirme (ikinci adım; `CLIENT_ANONYMIZATION_API_CONTRACT.md`). */
+        anonymize: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/anonymize`,
         /** POST: müşteri + hayvan tek işlemde (`Clients.Create` ve `Pets.Create`); Visit açmaz. */
         quickRegister: () => `/api/v1/clients/quick-register`,
         recentSummary: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/recent-summary`,
@@ -274,6 +284,9 @@ export const ApiEndpoints = {
         list: () => `/api/v1/examinations`,
         byId: (id: string) => `/api/v1/examinations/${encodeURIComponent(id)}`,
         relatedSummary: (id: string) => `/api/v1/examinations/${encodeURIComponent(id)}/related-summary`,
+        /** Muayene ücreti (ADR-056 K4): GET varsayılan (`clinicId`, `appointmentId`, `visitId`), GET/PUT muayenenin ücreti. */
+        feeDefault: () => `/api/v1/examinations/fee-default`,
+        fee: (id: string) => `/api/v1/examinations/${encodeURIComponent(id)}/fee`,
         finalize: (id: string) => `/api/v1/examinations/${encodeURIComponent(id)}/finalize`,
         addenda: (id: string) => `/api/v1/examinations/${encodeURIComponent(id)}/addenda`,
         /** POST `{ templateId, rowVersion }` (muayenenin sürümü). */
@@ -314,6 +327,8 @@ export const ApiEndpoints = {
         rows: (id: string) => `/api/v1/imports/batches/${encodeURIComponent(id)}/rows`,
         /** GET: `format=xlsx|csv` hata raporu dosyası. */
         errors: (id: string) => `/api/v1/imports/batches/${encodeURIComponent(id)}/errors`,
+        /** GET: `format=xlsx|csv` eski programdan gelen gecikmiş aşılar (sözleşme 7.16). */
+        overdueVaccinations: (id: string) => `/api/v1/imports/batches/${encodeURIComponent(id)}/overdue-vaccinations`,
         /** POST (B4): uygulamayı başlatır; 202 yeni iş, 200 tekrar. */
         commit: (id: string) => `/api/v1/imports/batches/${encodeURIComponent(id)}/commit`,
         /** GET (B4): uygulama ilerlemesi (hafif yoklama, no-store). */
@@ -449,6 +464,13 @@ export const ApiEndpoints = {
         /** POST (`Administrations.Correct`, gerekçe zorunlu); stok ters hareketle geri verilir. */
         void: (id: string) => `/api/v1/administrations/${encodeURIComponent(id)}/void`
     },
+    /** Lab test kataloğu (ADR-056 K5, `LAB_TEST_CATALOG_API_CONTRACT.md`). */
+    labTestDefinitions: {
+        list: () => `/api/v1/lab-test-definitions`,
+        byId: (id: string) => `/api/v1/lab-test-definitions/${encodeURIComponent(id)}`,
+        template: (id: string) => `/api/v1/lab-test-definitions/${encodeURIComponent(id)}/template`,
+        copy: (id: string) => `/api/v1/lab-test-definitions/${encodeURIComponent(id)}/copy`
+    },
     labResults: {
         /** Query: `Page`, `PageSize`, `Search`, `Status`, `dateFromUtc`, `dateToUtc` (iki uç dahil, istem zamanı), `Sort`, `Order` (+ `clinicId`, `PetId`). */
         list: () => `/api/v1/lab-results`,
@@ -480,10 +502,18 @@ export const ApiEndpoints = {
         byId: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}`,
         discharge: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/discharge`,
         /** Gerekçeli iptal (ADR-043 AK-5; HOSPITALIZATION_MODEL_API_CONTRACT.md §11). */
-        cancel: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/cancel`
+        cancel: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/cancel`,
+        /** Günlük uygulama çizelgesi (§12): GET `?date=YYYY-MM-DD` (İstanbul günü). */
+        medicationChart: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-chart`,
+        medicationOrders: (id: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-orders`,
+        stopMedicationOrder: (id: string, orderId: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-orders/${encodeURIComponent(orderId)}/stop`,
+        medicationDoses: (id: string, orderId: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-orders/${encodeURIComponent(orderId)}/doses`,
+        voidMedicationDose: (id: string, doseId: string) => `/api/v1/hospitalizations/${encodeURIComponent(id)}/medication-doses/${encodeURIComponent(doseId)}/void`
     },
     /** Klinik tanımlı yatış bölümleri ve altındaki oda/kafesler (HOSPITALIZATION_MODEL_API_CONTRACT.md §10.2). */
     /** Randevu nedenleri (ADR-042 K2; Veteriner `docs/ONLINE_APPOINTMENT_API_CONTRACT.md` §2): GET randevu planlama yetkisi, yazma `Clinics.Update`. */
+    /** Klinik ücret kuralı: varsayılan ve randevu nedenine göre muayene ücreti (ADR-056 K4; `Clinics.Update` ile yazılır). */
+    clinicChargeSettings: (clinicId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/charge-settings`,
     appointmentReasons: {
         list: (clinicId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-reasons`,
         byId: (clinicId: string, reasonId: string) =>
@@ -585,7 +615,9 @@ export const ApiEndpoints = {
         /** GET (Query: `Page`, `PageSize`, `clinicId`, `petId`, `hospitalizationId`, `examinationId`, `visitId`; en yeni üstte) ve POST. */
         list: () => `/api/v1/care-instructions`,
         /** GET; PUT = metin düzeltme (`rowVersion` zorunlu). */
-        byId: (id: string) => `/api/v1/care-instructions/${encodeURIComponent(id)}`
+        byId: (id: string) => `/api/v1/care-instructions/${encodeURIComponent(id)}`,
+        /** POST; hasta sahibinin kayıtlı e-postasına gönderir (`HOSPITALIZATION_MODEL_API_CONTRACT.md` §13). */
+        sendEmail: (id: string) => `/api/v1/care-instructions/${encodeURIComponent(id)}/send-email`
     },
     vitalMeasurements: {
         /** GET (Query: `petId` zorunlu, `clinicId`, `hospitalizationId`, `examinationId`, `dateFromUtc`, `dateToUtc`, `includeCancelled`, `page`, `pageSize`; en yeni üstte) ve POST. */
@@ -691,6 +723,16 @@ export const ApiEndpoints = {
     stockMovements: {
         list: () => `/api/v1/stock-movements`,
         create: () => `/api/v1/stock-movements`
+    },
+    /** Stok sayım oturumu (ADR-056 K7, `STOCK_COUNT_API_CONTRACT.md`). */
+    stockCounts: {
+        list: () => `/api/v1/stock-counts`,
+        byId: (id: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}`,
+        lines: (id: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}/lines`,
+        foundBatches: (id: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}/found-batches`,
+        foundBatch: (id: string, lineId: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}/found-batches/${encodeURIComponent(lineId)}`,
+        complete: (id: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}/complete`,
+        cancel: (id: string) => `/api/v1/stock-counts/${encodeURIComponent(id)}/cancel`
     },
     goodsReceipts: {
         /** POST — çok satırlı mal kabul, hepsi ya da hiçbiri; 201 yeni, 200 aynı `requestId` tekrarı (`GOODS_RECEIPT_API_CONTRACT.md`). */

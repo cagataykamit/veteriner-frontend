@@ -226,7 +226,7 @@ export class ExaminationPatientContextComponent {
             this.load(seq, this.summary, this.petsService.getPetSummary(petId));
 
             if (this.canReadVaccinations) {
-                this.load(seq, this.overdue, this.vaccinationsService.getVaccinations({ petId, onlyOverdue: true, page: 1, pageSize: OVERDUE_LIMIT }), (r) => ({ items: r.items, total: r.totalItems }));
+                this.load(seq, this.overdue, this.vaccinationsService.getVaccinations({ petId, onlyOverdue: true, overdueScope: 'All', page: 1, pageSize: OVERDUE_LIMIT }), (r) => ({ items: r.items, total: r.totalItems }));
             }
 
             if (this.canReadTreatments) {

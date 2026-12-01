@@ -119,6 +119,11 @@ export class ImportsService {
         return this.api.getBlob(ApiEndpoints.imports.errors(id), params);
     }
 
+    /** Eski programdan gelen gecikmiş aşılar (müşteri, telefon, hasta, aşı, vade; sözleşme 7.16). */
+    downloadOverdueVaccinations(id: string, format: ImportFileFormat): Observable<HttpResponse<Blob>> {
+        return this.api.getBlob(ApiEndpoints.imports.overdueVaccinations(id), new HttpParams().set('format', format));
+    }
+
     downloadTemplate(format: ImportFileFormat, table?: ImportTable): Observable<HttpResponse<Blob>> {
         let params = new HttpParams().set('format', format);
 

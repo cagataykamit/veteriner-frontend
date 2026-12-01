@@ -1,8 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, OnInit, output, signal, ChangeDetectionStrategy } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Component, computed, DestroyRef, inject, input, OnInit, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { tap } from 'rxjs';
+import { BreedsService } from '@/app/entities/breed/services/breeds.service';
+import { PET_GENDER_FORM_OPTIONS, PET_NEUTERED_FORM_OPTIONS, PET_NEUTERED_UNKNOWN_LABEL } from '@/app/entities/pet/utils/pet-status.utils';
+import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DATE_INPUT_MIN } from '@/app/shared/utils/date-input-validation.utils';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { SPECIES_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
@@ -45,7 +50,18 @@ const DUPLICATE_CLIENT_MESSAGE = 'Bu ad ve telefonla kayıtlı müşteri var. Ar
 @Component({
     selector: 'app-visit-quick-registration',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, AppTrialLimitNoticeComponent, PhoneFormatDirective, InlineCreateDirective, InlineCreateOptionComponent],
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        ButtonModule,
+        InputTextModule,
+        SelectModule,
+        DateInputComponent,
+        AppTrialLimitNoticeComponent,
+        PhoneFormatDirective,
+        InlineCreateDirective,
+        InlineCreateOptionComponent
+    ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <section class="rounded-lg border border-surface-200 dark:border-surface-700 p-4" aria-label="Hızlı kayıt" (keydown.enter)="onEnter($event)">
@@ -68,6 +84,16 @@ const DUPLICATE_CLIENT_MESSAGE = 'Bu ad ve telefonla kayıtlı müşteri var. Ar
                         <input appPhoneFormat id="vr-phone" pInputText class="w-full" inputmode="tel" autocomplete="off" [formControl]="clientForm.controls.phone" />
                         @if (clientMessage('phone'); as msg) {
                             <small class="text-danger">{{ msg }}</small>
+                        }
+                    </div>
+                    <div class="col-span-12 md:col-span-6">
+                        <label for="vr-email" class="block text-sm font-medium text-muted-color mb-2">E-posta (isteğe bağlı)</label>
+                        <input id="vr-email" pInputText class="w-full" type="email" inputmode="email" autocomplete="off" [formControl]="clientForm.controls.email" />
+                        @if (clientMessage('email'); as msg) {
+                            <small class="text-danger">{{ msg }}</small>
+                        } @else if (!hasEmail()) {
+                            <!-- Süreç denetimi bulgu 47: hatırlatmalar ve portal daveti e-postayla gider. -->
+                            <small class="block text-muted-color" data-testid="vr-email-missing"><i class="pi pi-info-circle mr-1" aria-hidden="true"></i>E-posta yoksa aşı ve randevu hatırlatması ile portal daveti gönderilemez.</small>
                         }
                     </div>
                 }
@@ -109,6 +135,59 @@ const DUPLICATE_CLIENT_MESSAGE = 'Bu ad ve telefonla kayıtlı müşteri var. Ar
                         <small class="text-danger">En fazla 50 karakter olabilir.</small>
                     }
                 </div>
+                <div class="col-span-12">
+                    <button pButton type="button" [text]="true" class="p-0" [attr.aria-expanded]="moreOpen()" aria-controls="vr-more" (click)="moreOpen.set(!moreOpen())">
+                        <i class="p-button-icon pi" [class.pi-chevron-down]="!moreOpen()" [class.pi-chevron-up]="moreOpen()"></i>Daha fazla bilgi
+                    </button>
+                </div>
+                <!-- Süreç denetimi bulgu 2: cinsiyet, doğum tarihi ya da yaklaşık yaş, ırk ve kısırlaştırma; hepsi isteğe bağlı. -->
+                @if (moreOpen()) {
+                    <div id="vr-more" class="col-span-12 grid grid-cols-12 gap-3" data-testid="vr-more">
+                        <div class="col-span-12 md:col-span-6">
+                            <label for="vr-gender" class="block text-sm font-medium text-muted-color mb-2">Cinsiyet</label>
+                            <p-select inputId="vr-gender" [formControl]="petForm.controls.gender" [options]="genderOptions" optionLabel="label" optionValue="value" placeholder="Seçin" [showClear]="true" class="w-full" appendTo="body" />
+                        </div>
+                        <div class="col-span-12 md:col-span-6">
+                            <label for="vr-breed" class="block text-sm font-medium text-muted-color mb-2">Irk</label>
+                            <p-select
+                                inputId="vr-breed"
+                                [formControl]="petForm.controls.breedId"
+                                [options]="breedOptions()"
+                                optionLabel="label"
+                                optionValue="value"
+                                [placeholder]="petForm.controls.speciesId.value ? 'Irk seçin' : 'Önce tür seçin'"
+                                [loading]="loadingBreeds()"
+                                [showClear]="true"
+                                [filter]="true"
+                                filterBy="label"
+                                filterPlaceholder="Ara…"
+                                class="w-full"
+                                appendTo="body"
+                            />
+                        </div>
+                        <div class="col-span-12 md:col-span-6">
+                            <label for="vr-birthDate" class="block text-sm font-medium text-muted-color mb-2">Doğum tarihi</label>
+                            <app-date-input inputId="vr-birthDate" type="date" [formControl]="petForm.controls.birthDate" [min]="dateInputMin" limit="past" />
+                            @if (petForm.controls.birthDate.invalid && petForm.controls.birthDate.touched) {
+                                <small class="text-danger">Doğum tarihi geçerli değil.</small>
+                            }
+                        </div>
+                        <fieldset class="col-span-12 md:col-span-6 border-0 p-0 m-0" [disabled]="!!birthDate()">
+                            <legend class="block text-sm font-medium text-muted-color mb-2">Yaklaşık yaş (tarih bilinmiyorsa)</legend>
+                            <div class="flex gap-2">
+                                <input pInputText class="w-full" type="number" min="0" max="50" inputmode="numeric" aria-label="Yaklaşık yaş, yıl" placeholder="Yıl" [formControl]="ageYears" />
+                                <input pInputText class="w-full" type="number" min="0" max="11" inputmode="numeric" aria-label="Yaklaşık yaş, ay" placeholder="Ay" [formControl]="ageMonths" />
+                            </div>
+                            @if (ageYears.invalid || ageMonths.invalid) {
+                                <small class="text-danger">Yıl 0-50, ay 0-11 olmalıdır.</small>
+                            }
+                        </fieldset>
+                        <div class="col-span-12 md:col-span-6">
+                            <label for="vr-neutered" class="block text-sm font-medium text-muted-color mb-2">Kısırlaştırılmış mı?</label>
+                            <p-select inputId="vr-neutered" [formControl]="petForm.controls.isNeutered" [options]="neuteredOptions" optionLabel="label" optionValue="value" [placeholder]="neuteredUnknownLabel" [showClear]="true" class="w-full" appendTo="body" />
+                        </div>
+                    </div>
+                }
             </div>
             @if (stepError()) {
                 <p class="text-danger mt-3 mb-0" role="alert">{{ stepError() }}</p>
@@ -138,9 +217,25 @@ export class VisitQuickRegistrationComponent implements OnInit {
     private readonly speciesService = inject(SpeciesService);
     private readonly auth = inject(AuthService);
     private readonly ro = inject(TenantReadOnlyContextService);
+    private readonly breedsService = inject(BreedsService);
+    private readonly destroyRef = inject(DestroyRef);
 
     readonly clientForm = createClientUpsertFormGroup(this.fb);
     readonly petForm = createPetUpsertFormGroup(this.fb);
+    /** Yaklaşık yaş: doğum tarihi boşsa sunucu tarihi hesaplar (`approximateAgeMonths`). */
+    readonly ageYears = this.fb.control<number | null>(null, [Validators.min(0), Validators.max(50)]);
+    readonly ageMonths = this.fb.control<number | null>(null, [Validators.min(0), Validators.max(11)]);
+
+    readonly moreOpen = signal(false);
+    readonly breedOptions = signal<SelectOption[]>([]);
+    readonly loadingBreeds = signal(false);
+    readonly genderOptions = [...PET_GENDER_FORM_OPTIONS];
+    readonly neuteredOptions = [...PET_NEUTERED_FORM_OPTIONS];
+    readonly neuteredUnknownLabel = PET_NEUTERED_UNKNOWN_LABEL;
+    protected readonly dateInputMin = DATE_INPUT_MIN;
+    readonly birthDate = toSignal(this.petForm.controls.birthDate.valueChanges, { initialValue: '' });
+    private readonly email = toSignal(this.clientForm.controls.email.valueChanges, { initialValue: '' });
+    readonly hasEmail = computed(() => !!this.email()?.trim());
 
     readonly owner = signal<RegistrationOwner | null>(null);
     readonly submitting = signal(false);
@@ -164,9 +259,13 @@ export class VisitQuickRegistrationComponent implements OnInit {
 
         this.clientForm.patchValue({ fullName, phone });
         this.loadSpecies();
+        this.petForm.controls.speciesId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((speciesId) => {
+            this.petForm.controls.breedId.setValue('');
+            this.loadBreeds(speciesId);
+        });
     }
 
-    clientMessage(field: 'fullName' | 'phone'): string | null {
+    clientMessage(field: 'fullName' | 'phone' | 'email'): string | null {
         const api = this.apiClientErrors()[field];
 
         if (api) {
@@ -179,9 +278,11 @@ export class VisitQuickRegistrationComponent implements OnInit {
     }
 
     canSubmit(): boolean {
-        const petOk = this.petForm.controls.name.valid && this.petForm.controls.speciesId.valid && this.petForm.controls.microchipNumber.valid;
+        const pet = this.petForm.controls;
+        const petOk = pet.name.valid && pet.speciesId.valid && pet.microchipNumber.valid && pet.birthDate.valid && this.ageYears.valid && this.ageMonths.valid;
+        const client = this.clientForm.controls;
 
-        return petOk && (!!this.owner() || (this.clientForm.controls.fullName.valid && this.clientForm.controls.phone.valid));
+        return petOk && (!!this.owner() || (client.fullName.valid && client.phone.valid && client.email.valid));
     }
 
     /** Metin alanında Enter bu bölümü kaydeder; üstteki geliş formunu göndermez (bölümün kendi formu yok, geliş formunun içinde). */
@@ -224,7 +325,7 @@ export class VisitQuickRegistrationComponent implements OnInit {
         const client = this.clientForm.getRawValue();
         const pet = getPetUpsertFormValue(this.petForm);
 
-        this.clientsService.quickRegister(mapQuickRegisterFormsToRequest(client, pet)).subscribe({
+        this.clientsService.quickRegister(mapQuickRegisterFormsToRequest(client, pet, this.approximateAge())).subscribe({
             next: ({ clientId, petId }) => this.finish(petId, pet.name, pet.speciesId, { id: clientId, name: client.fullName.trim() }),
             error: (e: unknown) => this.failQuickRegister(e)
         });
@@ -232,7 +333,13 @@ export class VisitQuickRegistrationComponent implements OnInit {
 
     private addPetToOwner(owner: RegistrationOwner): void {
         this.petForm.controls.clientId.setValue(owner.id);
-        const payload = mapPetUpsertFormToCreateRequest(getPetUpsertFormValue(this.petForm), []);
+        const value = getPetUpsertFormValue(this.petForm);
+        const age = this.approximateAge();
+        const payload = {
+            ...mapPetUpsertFormToCreateRequest(value, this.breedOptions()),
+            // Hızlı kayıtla aynı kural: tarih boşsa yaklaşık yaş (ay) gönderilir.
+            approximateAgeMonths: !value.birthDate.trim() && (age.years != null || age.months != null) ? (age.years ?? 0) * 12 + (age.months ?? 0) : undefined
+        };
 
         this.petsService.createPet(payload).subscribe({
             next: ({ id }) => this.finish(id, payload.name, payload.speciesId, owner),
@@ -288,6 +395,30 @@ export class VisitQuickRegistrationComponent implements OnInit {
         }
 
         this.stepError.set(e instanceof HttpErrorResponse ? (parsePetCreateHttpError(e).summaryMessage ?? 'Hasta kaydedilemedi. Bilgileri kontrol edin.') : panelHttpFailureMessage(e, 'Hasta kaydedilemedi.'));
+    }
+
+    private approximateAge(): { years: number | null; months: number | null } {
+        const toNumber = (v: number | string | null): number | null => (v === null || v === '' ? null : Number(v));
+
+        return { years: toNumber(this.ageYears.value), months: toNumber(this.ageMonths.value) };
+    }
+
+    private loadBreeds(speciesId: string): void {
+        this.breedOptions.set([]);
+
+        if (!speciesId?.trim()) {
+            return;
+        }
+
+        this.loadingBreeds.set(true);
+        this.breedsService.getBreedList({ activeOnly: true, speciesId }).subscribe({
+            next: (items) => {
+                this.breedOptions.set(items.map((x) => ({ value: x.id, label: x.name })));
+                this.loadingBreeds.set(false);
+            },
+            // Irk isteğe bağlı: liste gelmezse kayıt ırksız yapılabilir.
+            error: () => this.loadingBreeds.set(false)
+        });
     }
 
     private loadSpecies(): void {

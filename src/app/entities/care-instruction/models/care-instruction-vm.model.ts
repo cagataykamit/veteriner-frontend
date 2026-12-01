@@ -12,6 +12,8 @@ export interface CareInstructionVm {
     rowVersion: string;
     /** "AI taslağından" izi (AI-004); kabulden sonra metin düzeltildiyse "düzenlendi". */
     aiProvenance?: AiProvenanceVm[];
+    /** Hasta sahibine son e-postayla gönderim; yoksa `null`. */
+    lastEmailedAtUtc?: string | null;
 }
 
 export interface CareInstructionsListQuery {

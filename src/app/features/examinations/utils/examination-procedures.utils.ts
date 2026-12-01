@@ -170,7 +170,7 @@ function isBlank(value: string | null | undefined): boolean {
     return v === '' || v === EMPTY_TEXT_MARK;
 }
 
-export type FinalizeCheckKey = 'assessment' | 'plan' | 'procedures' | 'pendingCharges';
+export type FinalizeCheckKey = 'assessment' | 'plan' | 'procedures' | 'charged' | 'pendingCharges';
 
 /** Kesinleştirme kontrol listesi maddesi: `ok` değilse `warning` metni gösterilir (engel değil). */
 export interface FinalizeCheckItem {
@@ -205,6 +205,17 @@ export function finalizeChecklist(
     }
 
     const pending = summary?.pendingChargeCount;
+    const charged = summary?.chargeCount;
+
+    // Unutulan ücret (süreç denetimi 29): ne yazılmış ücret ne bekleyen kalem varsa uyarı (engel değil).
+    if (pending != null && charged != null) {
+        items.push({
+            key: 'charged',
+            ok: pending + charged > 0,
+            okLabel: 'Muayeneye ücret yazıldı',
+            warning: 'Muayeneye ücret yazılmadı; muayene ücreti ve işlemler ücretlendirilmedi.'
+        });
+    }
 
     if (pending !== null && pending !== undefined) {
         items.push({

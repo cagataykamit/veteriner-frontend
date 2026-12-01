@@ -2,7 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import type { Params } from '@angular/router';
 import { catchError, type MonoTypeOperatorFunction, throwError } from 'rxjs';
 import { TODAY_ROUTE } from '@/app/core/routing/panel-navigation';
-import type { DeletableRecordKind, DeleteBlockedVm, DeleteBlockReason } from '@/app/entities/record-deletion/models/record-deletion.model';
+import type { DeletableRecordKind, DeleteBlockedDetailsVm, DeleteBlockedVm, DeleteBlockReason } from '@/app/entities/record-deletion/models/record-deletion.model';
+import { formatUtcIsoAsLocalDateTimeDisplay } from '@/app/shared/utils/date.utils';
+import { formatMoney } from '@/app/shared/utils/money.utils';
 import { messageFromHttpError, problemCodeFromHttpError, type ProblemMessages } from '@/app/shared/utils/api-error.utils';
 
 /**
@@ -15,7 +17,11 @@ export const RECORD_DELETION_PROBLEM_MESSAGES: ProblemMessages = {
     'Pets.Deleted': 'Bu hasta silinmiş; yeni işlem yapılamaz. Yönetici "Silinenler"den geri yükleyebilir.',
     'Pets.ClientDeleted': 'Hastanın müşterisi silinmiş; önce müşteriyi geri yükleyin.',
     'Clients.RestoreConflict': 'Aynı bilgilerle aktif bir müşteri var; o kaydı kullanın ya da bilgileri düzenleyin.',
-    'Pets.DuplicatePet': 'Bu müşteride aynı ad ve türde aktif bir hasta var; geri yüklenemez.'
+    'Pets.DuplicatePet': 'Bu müşteride aynı ad ve türde aktif bir hasta var; geri yüklenemez.',
+    // KVKK anonimleştirme (ADR-055).
+    'Clients.Anonymized': 'Bu müşteri KVKK talebiyle anonimleştirildi; geri yüklenemez.',
+    'Clients.AnonymizeConfirmationMismatch': 'Yazdığınız ad müşterinin adıyla aynı değil; kartta görünen adı yazın.',
+    'Clients.AnonymizeBlocked': 'Müşteri şu an anonimleştirilemez; aşağıdaki açık işleri kapatın.'
 };
 
 /** Yalnız silme isteğinde geçerli metinler: aynı kod satışta "düzenlenemez" anlamında başka tabloda da var. */
@@ -23,7 +29,7 @@ const RECORD_DELETE_OVERRIDES: ProblemMessages = {
     'Clients.WalkInReadOnly': 'Peşin müşteri (doğrudan satış kaydı) silinemez.'
 };
 
-const DELETE_BLOCK_REASONS: readonly DeleteBlockReason[] = ['OpenAccount', 'ActiveHospitalization', 'OpenVisit', 'FutureAppointments'];
+export const DELETE_BLOCK_REASONS: readonly DeleteBlockReason[] = ['OpenAccount', 'ActiveHospitalization', 'OpenVisit', 'FutureAppointments'];
 
 /** Silme / geri yükleme hatası: kullanıcı metni ve ekranın bağlantı kurduğu ekler (engel nedenleri, çakışan müşteri). */
 export class RecordDeletionError extends Error {
@@ -75,7 +81,7 @@ function countExtension(err: HttpErrorResponse, key: string): number {
 }
 
 function deleteBlockedFromHttp(err: HttpErrorResponse, code: string | null): DeleteBlockedVm | null {
-    if (!code?.endsWith('.DeleteBlocked')) {
+    if (!code?.endsWith('.DeleteBlocked') && code !== 'Clients.AnonymizeBlocked') {
         return null;
     }
 
@@ -130,15 +136,21 @@ export interface DeleteBlockItem {
  * Onay penceresindeki engel maddeleri, sunucu sırasıyla. Metinler sözleşme §4 anahtarlarıdır; bağlantı sorunun çözüldüğü yere gider:
  * açık hesap → müşterinin ücretleri, yatış → yatışlar, randevular → müşterinin/hastanın randevuları, açık geliş → Bugün.
  */
-export function deleteBlockReasonItems(blocked: DeleteBlockedVm, ctx: { readonly kind: DeletableRecordKind; readonly clientId: string | null; readonly petId: string | null }): DeleteBlockItem[] {
+export function deleteBlockReasonItems(
+    blocked: DeleteBlockedDetailsVm,
+    ctx: { readonly kind: DeletableRecordKind; readonly clientId: string | null; readonly petId: string | null }
+): DeleteBlockItem[] {
     const scope: Params = ctx.kind === 'pet' && ctx.petId ? { petId: ctx.petId } : ctx.clientId ? { clientId: ctx.clientId } : {};
+    // Ön kontrol (süreç denetimi bulgu 53) tutarı ve en yakın randevuyu da verir; 409 yanıtında yoktur.
+    const debt = blocked.outstandingAmount ? ` ${formatMoney(blocked.outstandingAmount, 'TRY')} borcu var.` : '';
+    const next = blocked.nextAppointmentAtUtc ? ` En yakını: ${formatUtcIsoAsLocalDateTimeDisplay(blocked.nextAppointmentAtUtc)}.` : '';
 
     return blocked.reasons.map((reason): DeleteBlockItem => {
         switch (reason) {
             case 'OpenAccount':
                 return {
                     reason,
-                    text: 'Açık hesabı var (borç, tahsis edilmemiş ödeme ya da kredi); önce hesabı kapatın.',
+                    text: `Açık hesabı var (borç, tahsis edilmemiş ödeme ya da kredi); önce hesabı kapatın.${debt}`,
                     link: { label: 'Müşteri hesabı', route: ['/panel/charges'], queryParams: ctx.clientId ? { clientId: ctx.clientId } : undefined }
                 };
             case 'ActiveHospitalization':
@@ -157,11 +169,16 @@ export function deleteBlockReasonItems(blocked: DeleteBlockedVm, ctx: { readonly
                 return {
                     reason,
                     text:
-                        blocked.futureAppointmentCount > 0
+                        (blocked.futureAppointmentCount > 0
                             ? `${blocked.futureAppointmentCount} gelecek randevusu var; önce randevuları iptal edin.`
-                            : 'Gelecek randevusu var; önce randevuları iptal edin.',
+                            : 'Gelecek randevusu var; önce randevuları iptal edin.') + next,
                     link: { label: 'Randevular', route: ['/panel/appointments'], queryParams: scope }
                 };
         }
     });
+}
+
+/** Sunucunun `reasons` listesi (silme ön kontrolü ve anonimleştirme önizlemesi) → bilinen nedenler, sunucu sırasıyla. */
+export function parseDeleteBlockReasons(raw: readonly string[] | null | undefined): DeleteBlockReason[] {
+    return DELETE_BLOCK_REASONS.filter((r) => raw?.includes(r));
 }

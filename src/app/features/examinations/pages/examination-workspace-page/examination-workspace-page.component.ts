@@ -56,6 +56,7 @@ import { formatVitalReading, vitalUsualRangeWarning } from '@/app/entities/vital
 import { VITAL_SIGNS } from '@/app/entities/vital-measurement/models/vital-measurement-vm.model';
 import { revealField } from '@/app/shared/forms/form-field/form-field.utils';
 import { examNoteAcceptSummary, type ExamNoteFieldKey, type ExamNoteFormValues, parseExamNoteDraftContent } from '@/app/entities/ai/utils/exam-note-draft.utils';
+import { ExaminationFeePickerComponent, type ExaminationFeeChoice } from '@/app/features/examinations/components/examination-fee-picker.component';
 
 /** Tarayıcı taslağı (B3): muayene formu, serbest oluşturmada hasta seçimi ve düzenlemede taslağın alındığı kayıt sürümü. */
 interface ExaminationDraftData {
@@ -102,6 +103,7 @@ const VITAL_KEYS: readonly VitalKey[] = ['weightKg', 'temperatureC', 'heartRateB
     selector: 'app-examination-workspace-page',
     standalone: true,
     imports: [
+        ExaminationFeePickerComponent,
         CommonModule,
         ReactiveFormsModule,
         RouterLink,
@@ -208,6 +210,9 @@ export class ExaminationWorkspacePageComponent implements OnInit, HasUnsavedChan
     readonly appointmentContextId = signal<string | null>(null);
     /** Bugün'den açıldıysa doğrulanmış geliş kimliği; doluyken hasta seçimi gösterilmez. */
     readonly visitContextId = signal<string | null>(null);
+    /** Yeni muayenenin ücret seçimi; dokunulmazsa sunucu kliniğin kuralını uygular (ADR-056 K4). */
+    readonly feeChoice = signal<ExaminationFeeChoice>(undefined);
+    readonly activeClinicId = signal<string | null>(null);
     readonly cancelledAppointmentBlocked = signal(false);
     readonly blockedAppointmentId = signal<string | null>(null);
 
@@ -342,6 +347,7 @@ export class ExaminationWorkspacePageComponent implements OnInit, HasUnsavedChan
 
     ngOnInit(): void {
         this.activeClinicLabel.set(this.auth.getClinicName() ?? this.auth.getClinicId() ?? 'Belirlenmedi');
+        this.activeClinicId.set(this.auth.getClinicId()?.trim() || null);
         const id = this.route.snapshot.paramMap.get('id')?.trim() ?? '';
 
         this.isEdit = this.route.snapshot.routeConfig?.path?.includes(':id') === true;
@@ -569,6 +575,10 @@ export class ExaminationWorkspacePageComponent implements OnInit, HasUnsavedChan
             appointmentId: this.appointmentContextId(),
             visitId: this.visitContextId()
         });
+
+        if (payload && this.feeChoice()) {
+            payload.examinationFee = this.feeChoice();
+        }
 
         if (!payload) {
             this.submitError.set('Geçerli bir muayene tarihi ve saati seçin.');

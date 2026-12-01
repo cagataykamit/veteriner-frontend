@@ -46,6 +46,8 @@ export interface PetDetailDto {
     gender?: string | number | null;
     birthDate?: string | null;
     birthDateUtc?: string | null;
+    /** Doğum tarihi yaklaşık yaştan hesaplandı (süreç denetimi bulgu 2). */
+    birthDateIsApproximate?: boolean | null;
     colorId?: string | null;
     colorName?: string | null;
     /** Eski okuma yedeği. */
@@ -213,6 +215,8 @@ export interface PetCreateRequestDto {
     gender?: number | null;
     /** DateOnly (yyyy-MM-dd) */
     birthDate?: string | null;
+    /** Doğum tarihi yerine yaklaşık yaş (ay); sunucu tarihi hesaplar (süreç denetimi bulgu 2). */
+    approximateAgeMonths?: number | null;
     colorId?: string | null;
     patternId?: string | null;
     weight?: number | null;

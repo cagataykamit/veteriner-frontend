@@ -20,7 +20,8 @@ export interface PetUpsertFormValue {
     specialProtocolNumber: string;
     /** HBS hayvan kimlik no (ADR-036); boş = temizle. */
     hbsAnimalId: string;
-    isNeutered: boolean;
+    /** `null` = bilinmiyor (süreç denetimi bulgu 2). */
+    isNeutered: boolean | null;
     notes: string;
     alertFlags: PetAlertFlag[];
     alertNote: string;

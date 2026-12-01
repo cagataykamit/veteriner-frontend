@@ -36,9 +36,10 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { CHARGES_READ_CLAIM, CLIENTS_DELETE_CLAIM, CLIENTS_UPDATE_CLAIM, OWNER_PORTAL_MANAGE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { CHARGES_READ_CLAIM, CLIENTS_ANONYMIZE_CLAIM, CLIENTS_DELETE_CLAIM, CLIENTS_UPDATE_CLAIM, OWNER_PORTAL_MANAGE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { DeletedRecordBannerComponent } from '@/app/entities/record-deletion/components/deleted-record-banner.component';
 import { RecordDeleteDialogComponent } from '@/app/entities/record-deletion/components/record-delete-dialog.component';
+import { ClientAnonymizeDialogComponent } from '@/app/entities/record-deletion/components/client-anonymize-dialog.component';
 import { RecentDeletionService } from '@/app/entities/record-deletion/services/recent-deletion.service';
 import { isRecordDeleted } from '@/app/entities/record-deletion/utils/record-deletion.utils';
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
@@ -65,6 +66,7 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
         ButtonModule,
         MenuModule,
         RecordDeleteDialogComponent,
+        ClientAnonymizeDialogComponent,
         DeletedRecordBannerComponent,
         ToastModule,
         AppPageHeaderComponent,
@@ -100,7 +102,10 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
 
             <!-- Silinen kart (ADR-054): bant ve geri yükleme; düzenleme ve yeni işlem eylemleri çizilmez. -->
             @if (c.deletedAtUtc; as deletedAt) {
-                <app-deleted-record-banner kind="client" [recordId]="c.id" [deletedAtUtc]="deletedAt" [deletedByName]="c.deletedByUserName" [canRestore]="canDeleteClient && !ro.mutationBlocked()" (restored)="reload()" />
+                <app-deleted-record-banner kind="client" [recordId]="c.id" [deletedAtUtc]="deletedAt" [deletedByName]="c.deletedByUserName" [anonymizedAtUtc]="c.anonymizedAtUtc ?? null" [canRestore]="canDeleteClient && !ro.mutationBlocked() && !c.anonymizedAtUtc" (restored)="reload()" />
+                @if (canAnonymize && !c.anonymizedAtUtc && !ro.mutationBlocked()) {
+                    <div class="-mt-2 mb-4"><button pButton type="button" [text]="true" class="p-0" (click)="openAnonymize(null)" data-testid="client-anonymize-deleted"><i class="p-button-icon pi pi-eye-slash"></i>KVKK: anonimleştir</button></div>
+                }
             }
 
             <app-client-card-header [client]="c" [balance]="balance()" [pendingCharges]="pendingCharges()" [lastExamination]="lastExamination()" [nextAppointment]="nextAppointment()" [portalChip]="portalChip()">
@@ -132,7 +137,11 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                 <app-client-kvkk-consent-dialog [(visible)]="kvkkDialogOpen" [client]="c" (changed)="onKvkkChanged($event)" (stale)="refreshClient()" />
             }
             @if (canDeleteClient && !ro.mutationBlocked() && !deleted()) {
-                <app-record-delete-dialog kind="client" [(visible)]="deleteDialogOpen" [recordId]="c.id" [recordName]="c.fullName" [clientId]="c.id" [petCount]="petCount()" (deleted)="onDeleted(c)" />
+                <app-record-delete-dialog kind="client" [(visible)]="deleteDialogOpen" [recordId]="c.id" [recordName]="c.fullName" [clientId]="c.id" [petCount]="petCount()" (deleted)="onDeleted(c)" (anonymizeRequested)="openAnonymize($event)" />
+            }
+            <!-- KVKK anonimleştirme (ADR-055): kart menüsünden, silme penceresinden ya da gelen kutusundaki talepten (?anonymize=1) açılır. -->
+            @if (canAnonymize && !ro.mutationBlocked() && !c.anonymizedAtUtc) {
+                <app-client-anonymize-dialog [(visible)]="anonymizeOpen" [clientId]="c.id" [dataRequestId]="anonymizeRequestId()" (anonymized)="onAnonymized()" />
             }
 
             @if (!deleted()) {
@@ -400,10 +409,28 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     /** Silinen kart salt okunur açılır: düzenleme ve yeni işlem eylemleri çizilmez (K3). */
     readonly deleted = computed(() => isRecordDeleted(this.client()));
     readonly deleteDialogOpen = signal(false);
-    /** "…" menüsü: yalnız seyrek eylemler (silme). */
-    readonly moreMenuItems = computed<MenuItem[]>(() =>
-        this.canDeleteClient && !this.ro.mutationBlocked() ? [{ label: 'Sil', icon: 'pi pi-trash', id: 'client-delete-action', command: () => this.deleteDialogOpen.set(true) }] : []
-    );
+    /** KVKK anonimleştirme (ADR-055 K7). */
+    readonly canAnonymize = this.auth.hasOperationClaim(CLIENTS_ANONYMIZE_CLAIM);
+    readonly anonymizeOpen = signal(false);
+    readonly anonymizeRequestId = signal<string | null>(null);
+    /** "…" menüsü: yalnız seyrek eylemler (silme, KVKK anonimleştirme). */
+    readonly moreMenuItems = computed<MenuItem[]>(() => {
+        if (this.ro.mutationBlocked()) {
+            return [];
+        }
+
+        const items: MenuItem[] = [];
+
+        if (this.canDeleteClient) {
+            items.push({ label: 'Sil', icon: 'pi pi-trash', id: 'client-delete-action', command: () => this.deleteDialogOpen.set(true) });
+        }
+
+        if (this.canAnonymize) {
+            items.push({ label: 'KVKK: anonimleştir', icon: 'pi pi-eye-slash', id: 'client-anonymize-action', command: () => this.openAnonymize(null) });
+        }
+
+        return items;
+    });
     /** Onay penceresinde "ve N hastası silinecek"; hasta okuma yetkisi yoksa ya da yüklenmediyse bilinmez. */
     readonly petCount = computed(() => okData(this.pets())?.length ?? null);
 
@@ -486,6 +513,17 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
         }
     }
 
+    openAnonymize(dataRequestId: string | null): void {
+        this.anonymizeRequestId.set(dataRequestId);
+        this.anonymizeOpen.set(true);
+    }
+
+    /** Anonimleştirildi: kart yeniden okunur ("Anonimleştirildi" bandı, geri yükleme yok). */
+    onAnonymized(): void {
+        this.messages.add({ severity: 'success', summary: 'Müşteri anonimleştirildi', detail: 'Kişisel veriler silindi; klinik ve mali kayıtlar korundu.', life: 6000 });
+        this.reload();
+    }
+
     /** Silindi: listeye dönülür, liste "Silindi · Geri al" bildirimini gösterir. */
     onDeleted(c: ClientDetailVm): void {
         this.recentDeletion.remember({ kind: 'client', id: c.id, name: c.fullName });
@@ -526,6 +564,13 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     }
 
     private onClientLoaded(c: ClientDetailVm): void {
+        // Portal gelen kutusundaki KVKK talebinden gelindi (`?anonymize=1&dataRequestId=…`; ADR-055 K5): araç talep seçili açılır.
+        const query = this.route.snapshot.queryParamMap;
+
+        if (query.get('anonymize') === '1' && this.canAnonymize && !c.anonymizedAtUtc) {
+            this.openAnonymize(query.get('dataRequestId'));
+        }
+
         // Telefon, aynı adlı müşterileri global aramada ayırt eder.
         this.recentlyViewed.record({ kind: 'client', id: c.id, title: c.fullName, subtitle: recentlyViewedSubtitle(formatClientPhoneForDisplay(c.phone)) });
         this.loadRecentSummary(c.id);

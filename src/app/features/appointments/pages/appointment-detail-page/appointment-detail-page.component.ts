@@ -78,6 +78,12 @@ import { AppDetailSubjectLineComponent } from '@/app/shared/ui/detail-subject-li
                             }
                         </div>
                         <p class="m-0 mt-1 text-base font-medium text-surface-900 dark:text-surface-0 tabular-nums" data-testid="appointment-time-line">{{ timeLine(a) }}</p>
+                        @if (a.overrideSummary) {
+                            <!-- Gerekçeyle kaydedildi (bulgu 5/52): aşılan kural ve gerekçe. -->
+                            <p class="m-0 mt-1 text-sm text-amber-700 dark:text-amber-300" data-testid="appointment-override">
+                                <i class="pi pi-flag mr-1" aria-hidden="true"></i>Gerekçeyle kaydedildi ({{ a.overrideSummary }}): {{ a.overrideReason }}
+                            </p>
+                        }
                         <!-- Kayıt zamanları yalnız varsa (randevu ayrıntı ucu bugün bu alanları taşımıyor; boş satır tire göstermesin). -->
                         @if (a.createdAtUtc || a.updatedAtUtc) {
                             <p class="m-0 mt-1 text-sm text-muted-color" data-testid="appointment-record-times">

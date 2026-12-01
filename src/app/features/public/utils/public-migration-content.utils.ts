@@ -63,6 +63,15 @@ export const PUBLIC_MIGRATION_INCLUDED: readonly string[] = [
     'Ürün ve hizmet kartları (fiyat, KDV oranı ve alış fiyatıyla)'
 ];
 
+/**
+ * Yalnız liste dışa aktaran programlardan gelenler (K-12, 2026-11-30): tam yedek vermeyen programın liste dışa aktarmaları müşteri,
+ * hasta ve aşıyı taşır (IMPORT_API_CONTRACT.md §15). Tanıtımda program adı yazılmaz ve olmayan kayıt sayılmaz (kullanıcı kararları
+ * 2026-11-30, ADR-035 2026-11-23 eki); program adı panel sihirbazında görünür.
+ */
+export const PUBLIC_MIGRATION_LIST_EXPORT_NOTE =
+    'Eski programınız yalnız liste dışa aktarıyorsa: müşteriler (telefon, kimlik no, il - ilçe, açık bakiye), hastalar (doğum tarihi, mikroçip), ' +
+    'aşı geçmişi, sonraki ve gecikmiş aşılar ile gelecek aşı randevuları aktarılır. Diğer kayıtlar, programınızın dışa aktarımında yer aldığında gelir.';
+
 /** Geçiş desteği kutusu (TIER-021). */
 export const PUBLIC_MIGRATION_SUPPORT_POINTS: readonly string[] = [
     'Panelden geçiş desteği talebi açarsınız: hangi programdan geldiğiniz, yaklaşık kayıt sayısı, uygun gün ve saatler.',

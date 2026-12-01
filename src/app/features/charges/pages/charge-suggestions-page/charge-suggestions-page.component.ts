@@ -4,7 +4,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, tap } from 'rxjs';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TableModule } from 'primeng/table';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { CHARGES_CREATE_CLAIM, PAYMENTS_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
@@ -53,6 +55,7 @@ interface ConvertedRow {
         RouterLink,
         TableModule,
         ButtonModule,
+        ConfirmDialogModule,
         ClientSearchComponent,
         ChargeSuggestionConvertDialogComponent,
         ReasonConfirmDialogComponent,
@@ -66,8 +69,19 @@ interface ConvertedRow {
         MoneyPipe,
         TrDateTimePipe
     ],
+    providers: [ConfirmationService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
+        @if (batchResult(); as b) {
+            <div class="card mb-4 flex flex-wrap items-center gap-3 justify-between" role="status" data-testid="batch-converted">
+                <span class="font-medium"><i class="pi pi-check-circle text-green-600 mr-2"></i>{{ b.count }} kalem ücrete çevrildi · toplam {{ b.totalAmount | money: 'TRY' }}</span>
+                <div class="flex flex-wrap gap-2">
+                    <a [routerLink]="['/panel/charges']" pButton size="small" severity="secondary" [outlined]="true"><i class="pi pi-receipt"></i>Ücret kayıtları</a>
+                    <button pButton type="button" iconOnly size="small" [text]="true" severity="secondary" aria-label="Kapat" (click)="batchResult.set(null)"><i class="p-button-icon pi pi-times"></i></button>
+                </div>
+            </div>
+        }
+
         @if (hasCreateClaim && ro.mutationBlocked()) {
             <p class="text-sm text-muted-color mt-0 mb-4" role="note">Abonelik salt okunur olduğu için kalemler yalnız görüntülenir.</p>
         } @else if (!hasCreateClaim) {
@@ -122,10 +136,28 @@ interface ConvertedRow {
                 @if (totalItems() > rows().length) {
                     <p class="text-sm text-muted-color mt-0 mb-3" role="note">İlk {{ rows().length }} kalem gösteriliyor (toplam {{ totalItems() }}); çevirdikçe kalanlar listeye gelir.</p>
                 }
+                @if (canConvert() && selectableRows().length > 0) {
+                    <div class="flex flex-wrap items-center gap-2 mb-3" data-testid="batch-actions">
+                        <button pButton type="button" size="small" [disabled]="selectedRows().length === 0 || batchBusy()" (click)="confirmBatch(selectedRows())" data-testid="convert-selected">
+                            <i class="p-button-icon pi pi-check-square"></i>Seçilenleri ücrete çevir ({{ selectedRows().length }})
+                        </button>
+                        <button pButton type="button" size="small" severity="secondary" [disabled]="batchBusy()" (click)="confirmBatch(selectableRows())" data-testid="convert-all">
+                            <i class="p-button-icon" [class]="batchBusy() ? 'pi pi-spin pi-spinner' : 'pi pi-check-circle'"></i>Tümünü ücrete çevir ({{ selectableRows().length }})
+                        </button>
+                        @if (pricelessCount() > 0) {
+                            <small class="text-muted-color">Fiyatı olmayan {{ pricelessCount() }} kalem toplu çevrilmez; fiyatını tek tek girin.</small>
+                        }
+                    </div>
+                }
                 <div class="overflow-x-auto table-stack-phone">
                     <p-table [value]="visibleRows()" dataKey="id" [paginator]="visibleRows().length > 20" [rows]="20" [tableStyle]="{ 'min-width': '64rem' }">
                         <ng-template #header>
                             <tr class="whitespace-nowrap">
+                                @if (canConvert()) {
+                                    <th class="w-8">
+                                        <input type="checkbox" class="cursor-pointer" aria-label="Fiyatlı kalemlerin tümünü seç" [checked]="allSelected()" [disabled]="selectableRows().length === 0 || batchBusy()" (change)="toggleAll()" data-testid="select-all" />
+                                    </th>
+                                }
                                 <th>Tarih</th>
                                 <th>Müşteri</th>
                                 <th>Hasta</th>
@@ -140,6 +172,19 @@ interface ConvertedRow {
                         </ng-template>
                         <ng-template #body let-row>
                             <tr>
+                                @if (canConvert()) {
+                                    <td data-label="Seç">
+                                        <input
+                                            type="checkbox"
+                                            class="cursor-pointer"
+                                            [attr.aria-label]="row.description + ' kalemini seç'"
+                                            [checked]="isSelected(row.id)"
+                                            [disabled]="row.suggestedUnitPrice === null || busy(row.id) || batchBusy()"
+                                            (change)="toggle(row.id)"
+                                            data-testid="select-row"
+                                        />
+                                    </td>
+                                }
                                 <td class="whitespace-nowrap" data-label="Tarih">{{ row.occurredAtUtc | trDateTime }}</td>
                                 <td data-label="Müşteri">
                                     <a [routerLink]="['/panel/clients', row.clientId]" class="block max-w-[9rem] truncate max-sm:max-w-none max-sm:whitespace-normal max-sm:break-words text-primary font-medium no-underline" [title]="row.clientName">{{ row.clientName }}</a>
@@ -197,10 +242,12 @@ interface ConvertedRow {
             [execute]="waive"
             (confirmed)="afterAction()"
         />
+        <p-confirmdialog [style]="{ width: 'min(480px, 95vw)' }" />
     `
 })
 export class ChargeSuggestionsPageComponent implements OnInit {
     private readonly service = inject(ChargeSuggestionsService);
+    private readonly confirmation = inject(ConfirmationService);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly auth = inject(AuthService);
@@ -232,6 +279,17 @@ export class ChargeSuggestionsPageComponent implements OnInit {
     waiveVisible = false;
 
     readonly visibleRows = computed(() => filterChargeSuggestions(this.rows(), { clientId: this.clientId(), period: this.period() }));
+
+    /** Toplu çevirme (ADR-056 K1): yalnız fiyatlı kalemler seçilir; fiyatsız kalemin tutarı tek tek girilir. */
+    private readonly selectedIds = signal<ReadonlySet<string>>(new Set());
+    readonly selectableRows = computed(() => this.visibleRows().filter((r) => r.suggestedUnitPrice !== null));
+    readonly selectedRows = computed(() => this.selectableRows().filter((r) => this.selectedIds().has(r.id)));
+    readonly allSelected = computed(() => this.selectableRows().length > 0 && this.selectedRows().length === this.selectableRows().length);
+    readonly pricelessCount = computed(() => this.visibleRows().length - this.selectableRows().length);
+    readonly batchBusy = signal(false);
+    readonly batchResult = signal<{ count: number; totalAmount: number } | null>(null);
+    /** Aynı seçimin yeniden denemesi aynı `requestId` ile gider (çift ücret olmaz). */
+    private batchAttempt: { key: string; requestId: string } | null = null;
     readonly contextLabel = computed(() => {
         const s = this.scope();
 
@@ -262,6 +320,46 @@ export class ChargeSuggestionsPageComponent implements OnInit {
 
             this.scope.set({ petId: pick('petId'), examinationId: pick('examinationId'), visitId: pick('visitId') });
             this.reload();
+        });
+    }
+
+    isSelected(id: string): boolean {
+        return this.selectedIds().has(id);
+    }
+
+    toggle(id: string): void {
+        this.selectedIds.update((ids) => {
+            const next = new Set(ids);
+
+            if (next.has(id)) {
+                next.delete(id);
+            } else {
+                next.add(id);
+            }
+
+            return next;
+        });
+    }
+
+    toggleAll(): void {
+        this.selectedIds.set(this.allSelected() ? new Set() : new Set(this.selectableRows().map((r) => r.id)));
+    }
+
+    /** Tek onay: kaç kalemin hangi toplamla çevrileceği söylenir; onayda tek istek gider. */
+    confirmBatch(rows: readonly ChargeSuggestionVm[]): void {
+        if (rows.length === 0 || this.batchBusy()) {
+            return;
+        }
+
+        const total = rows.reduce((sum, r) => sum + (computeChargeAmount(r.quantity, r.suggestedUnitPrice) ?? 0), 0);
+
+        this.confirmation.confirm({
+            header: 'Ücrete çevir',
+            message: `${rows.length} kalem, toplam ${this.money(total, 'TRY')} ücrete çevrilecek. Kalemler listedeki değerlerle ücretlenir.`,
+            acceptLabel: 'Ücrete çevir',
+            rejectLabel: 'Vazgeç',
+            rejectButtonStyleClass: 'p-button-secondary',
+            accept: () => this.convertBatch(rows)
         });
     }
 
@@ -351,6 +449,32 @@ export class ChargeSuggestionsPageComponent implements OnInit {
                 this.totalItems.update((n) => Math.max(0, n - 1));
             })
         );
+    }
+
+    private convertBatch(rows: readonly ChargeSuggestionVm[]): void {
+        const ids = rows.map((r) => r.id);
+        const key = [...ids].sort().join(',');
+
+        if (this.batchAttempt?.key !== key) {
+            this.batchAttempt = { key, requestId: crypto.randomUUID() };
+        }
+
+        this.actionError.set(null);
+        this.batchBusy.set(true);
+        this.service.convertBatch(ids, this.batchAttempt.requestId).subscribe({
+            next: (result) => {
+                this.batchBusy.set(false);
+                this.batchAttempt = null;
+                this.selectedIds.set(new Set());
+                this.batchResult.set({ count: result.charges.length, totalAmount: result.totalAmount });
+                this.reload();
+            },
+            error: (e: unknown) => {
+                this.batchBusy.set(false);
+                this.actionError.set(panelHttpFailureMessage(e, 'Kalemler ücrete çevrilemedi.'));
+                this.reload();
+            }
+        });
     }
 
     private requestIdFor(id: string, overrides: ChargeSuggestionOverrides): string {

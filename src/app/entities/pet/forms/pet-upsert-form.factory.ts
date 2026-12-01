@@ -27,7 +27,7 @@ export function createPetUpsertFormGroup(fb: FormBuilder): PetUpsertFormGroup {
         passportOrTagNumber: fb.nonNullable.control('', Validators.maxLength(50)),
         specialProtocolNumber: fb.nonNullable.control('', Validators.maxLength(50)),
         hbsAnimalId: fb.nonNullable.control('', Validators.maxLength(50)),
-        isNeutered: fb.nonNullable.control(false),
+        isNeutered: fb.control<boolean | null>(null),
         notes: fb.nonNullable.control(''),
         alertFlags: fb.nonNullable.control<PetAlertFlag[]>([]),
         alertNote: fb.nonNullable.control('', Validators.maxLength(PET_ALERT_NOTE_MAX))
