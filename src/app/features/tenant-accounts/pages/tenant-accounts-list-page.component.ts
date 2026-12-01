@@ -20,7 +20,7 @@ import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-st
 import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-loading-state.component';
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
 import { AppRowActionButtonComponent } from '@/app/shared/ui/row-action-button/app-row-action-button.component';
-import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
+import { AppStatusTagComponent, type StatusTagSeverity } from '@/app/shared/ui/status-tag/app-status-tag.component';
 import { formatDateDisplay, formatDateTimeDisplay } from '@/app/shared/utils/date.utils';
 
 /** Platform yöneticisi: klinik hesapları, durumları ve tamamlanmış kalıcı silmeler (ADR-058 K9). */
@@ -76,9 +76,9 @@ import { formatDateDisplay, formatDateTimeDisplay } from '@/app/shared/utils/dat
                                     </td>
                                     <td>
                                         <div class="flex flex-wrap gap-1">
-                                            <app-status-tag [label]="statusLabels[row.status]" [severity]="statusSeverities[row.status]" />
-                                            @if (row.openDeletionStatus; as d) {
-                                                <app-status-tag [label]="deletionLabels[d]" [severity]="deletionSeverities[d]" data-testid="ta-row-deletion" />
+                                            <app-status-tag [label]="statusLabel(row)" [severity]="statusSeverity(row)" />
+                                            @if (row.openDeletionStatus) {
+                                                <app-status-tag [label]="deletionLabel(row)" [severity]="deletionSeverity(row)" data-testid="ta-row-deletion" />
                                             }
                                         </div>
                                     </td>
@@ -125,10 +125,6 @@ export class TenantAccountsListPageComponent implements OnInit {
     private readonly service = inject(TenantAccountsService);
 
     readonly base = TENANT_ACCOUNTS_ROUTE;
-    readonly statusLabels = TENANT_STATUS_LABELS;
-    readonly statusSeverities = TENANT_STATUS_SEVERITIES;
-    readonly deletionLabels = TENANT_DELETION_STATUS_LABELS;
-    readonly deletionSeverities = TENANT_DELETION_STATUS_SEVERITIES;
 
     readonly rows = signal<TenantAccountListItemDto[]>([]);
     readonly deleted = signal<TenantDeletionRequestDto[]>([]);
@@ -160,6 +156,22 @@ export class TenantAccountsListPageComponent implements OnInit {
         });
         // Silme izi ayrı okunur; yüklenemezse liste yine çalışır.
         this.service.deleted().subscribe({ next: (page) => this.deleted.set(page.items), error: () => this.deleted.set([]) });
+    }
+
+    statusLabel(row: TenantAccountListItemDto): string {
+        return TENANT_STATUS_LABELS[row.status];
+    }
+
+    statusSeverity(row: TenantAccountListItemDto): StatusTagSeverity {
+        return TENANT_STATUS_SEVERITIES[row.status];
+    }
+
+    deletionLabel(row: TenantAccountListItemDto): string {
+        return row.openDeletionStatus ? TENANT_DELETION_STATUS_LABELS[row.openDeletionStatus] : '';
+    }
+
+    deletionSeverity(row: TenantAccountListItemDto): StatusTagSeverity {
+        return row.openDeletionStatus ? TENANT_DELETION_STATUS_SEVERITIES[row.openDeletionStatus] : 'secondary';
     }
 
     date(value: string): string {
