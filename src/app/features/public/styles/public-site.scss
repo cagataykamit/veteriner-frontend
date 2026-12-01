@@ -247,6 +247,12 @@ $ps: '.public-page.public-site';
     text-decoration: none;
 }
 
+/* Onay kutusu etiketi gibi akan metnin içindeki bağlantı satırı 44 px'e büyütmesin (metin kutudan aşağı kayıp yıldız alt satıra düşüyordu). */
+#{$ps} label .public-brand-link {
+    display: inline;
+    min-height: 0;
+}
+
 #{$ps} .public-brand-link:hover,
 #{$ps} .ps-link:hover {
     text-decoration: underline;

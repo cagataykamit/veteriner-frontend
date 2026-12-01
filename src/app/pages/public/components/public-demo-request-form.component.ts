@@ -105,9 +105,9 @@ import { messageFromHttpError } from '@/app/shared/utils/api-error.utils';
 
                     <div>
                         <div class="flex items-start gap-2">
-                            <p-checkbox inputId="demoPrivacy" name="privacyNoticeAccepted" [binary]="true" [(ngModel)]="form.privacyNoticeAccepted" [disabled]="submitting()" />
+                            <p-checkbox class="mt-0.5" inputId="demoPrivacy" name="privacyNoticeAccepted" [binary]="true" [(ngModel)]="form.privacyNoticeAccepted" [disabled]="submitting()" />
                             <label for="demoPrivacy" class="text-sm leading-6 text-surface-700 dark:text-surface-200"
-                                ><a [href]="privacyPath" target="_blank" rel="noopener" class="public-brand-link">Gizlilik Politikası</a>'nı okudum; bilgilerimin demo planlamak için işlenmesini anlıyorum. *</label
+                                ><a [href]="privacyPath" target="_blank" rel="noopener" class="public-brand-link">Gizlilik Politikası</a>'nı okudum; bilgilerimin demo planlamak için işlenmesini anlıyorum.&nbsp;*</label
                             >
                         </div>
                         @if (errors().privacyNoticeAccepted) {
