@@ -64,7 +64,7 @@ export const ApiEndpoints = {
         whatsAppConnectionCredentials: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection/credentials`,
         /** POST; numarayı Meta'dan yeniden okur. */
         whatsAppConnectionVerify: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection/verify`,
-        /** PUT `{ sendingEnabled, optInDeclarationAccepted, appointmentTemplateName?, vaccinationTemplateName?, templateLanguage? }`. */
+        /** PUT `{ sendingEnabled, appointmentTemplateName?, vaccinationTemplateName?, templateLanguage? }`. */
         whatsAppSettings: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection/settings`,
         /** GET şablonların Meta durumu (§3). */
         whatsAppTemplates: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection/templates`,
@@ -191,6 +191,10 @@ export const ApiEndpoints = {
     clients: {
         /** Query: `Page`, `PageSize`, `Search`, `Sort`, `Order` (canonical — @see docs/BACKEND-INTEGRATION.md). */
         list: () => `/api/v1/clients`,
+        /** GET `Clients.Read`; `page`, `pageSize`, `search`, `allowed`, `preferredWhatsAppOnly` — WhatsApp izni toplu işaretleme listesi (`WHATSAPP_API_CONTRACT.md` §8.2). */
+        whatsAppConsent: () => `/api/v1/clients/whatsapp-consent`,
+        /** POST `Clients.Update`; `{ clientIds, declarationAccepted }`, en çok 200 (§8.3). */
+        whatsAppConsentBulk: () => `/api/v1/clients/whatsapp-consent/bulk`,
         /** GET; DELETE `Clients.Delete` yumuşak siler, hastaları da (`CLIENT_PET_DELETION_API_CONTRACT.md` §2). */
         byId: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}`,
         /** POST `Clients.Delete`; 204, birlikte silinen hastalar da geri gelir (§2). */

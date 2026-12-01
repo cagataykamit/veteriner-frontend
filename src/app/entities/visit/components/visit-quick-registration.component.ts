@@ -12,6 +12,7 @@ import { AuthService } from '@/app/core/auth/auth.service';
 import { SPECIES_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { mapQuickRegisterFormsToRequest } from '@/app/entities/client/data/client.mapper';
@@ -54,6 +55,7 @@ const DUPLICATE_CLIENT_MESSAGE = 'Bu ad ve telefonla kayıtlı müşteri var. Ar
         CommonModule,
         ReactiveFormsModule,
         ButtonModule,
+        CheckboxModule,
         InputTextModule,
         SelectModule,
         DateInputComponent,
@@ -95,6 +97,13 @@ const DUPLICATE_CLIENT_MESSAGE = 'Bu ad ve telefonla kayıtlı müşteri var. Ar
                             <!-- Süreç denetimi bulgu 47: hatırlatmalar ve portal daveti e-postayla gider. -->
                             <small class="block text-muted-color" data-testid="vr-email-missing"><i class="pi pi-info-circle mr-1" aria-hidden="true"></i>E-posta yoksa aşı ve randevu hatırlatması ile portal daveti gönderilemez.</small>
                         }
+                    </div>
+                    <!-- ADR-057 K7: WhatsApp hatırlatması yalnız izinli müşteriye gider. -->
+                    <div class="col-span-12">
+                        <label for="vr-whatsapp" class="flex items-center gap-2 cursor-pointer mb-0">
+                            <p-checkbox inputId="vr-whatsapp" [binary]="true" [formControl]="clientForm.controls.whatsAppRemindersAllowed" data-testid="vr-whatsapp-consent" />
+                            <span class="text-sm">WhatsApp'tan hatırlatma izni var</span>
+                        </label>
                     </div>
                 }
                 <div class="col-span-12 md:col-span-6">

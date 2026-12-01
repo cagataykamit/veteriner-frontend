@@ -12,6 +12,7 @@ import { ClientEditPageComponent } from '@/app/features/clients/pages/client-edi
 import { ClientKvkkFormPageComponent } from '@/app/features/clients/pages/client-kvkk-form-page/client-kvkk-form-page.component';
 import { ClientNewPageComponent } from '@/app/features/clients/pages/client-new-page/client-new-page.component';
 import { ClientsListPageComponent } from '@/app/features/clients/pages/clients-list-page/clients-list-page.component';
+import { ClientWhatsAppConsentPageComponent } from '@/app/features/clients/pages/client-whatsapp-consent-page/client-whatsapp-consent-page.component';
 import { PANEL_FORBIDDEN_URL } from '@/app/core/auth/panel-forbidden';
 import { unsavedChangesGuard } from '@/app/shared/ui/unsaved-changes/unsaved-changes.guard';
 
@@ -25,6 +26,17 @@ export default [
             return auth.hasOperationClaim(CLIENTS_READ_CLAIM) ? true : router.createUrlTree([PANEL_FORBIDDEN_URL]);
         }],
         component: ClientsListPageComponent
+    },
+    {
+        // WhatsApp hatırlatma izni toplu işaretleme (ADR-057 K7); işaretleme düğmesi ayrıca Clients.Update ister.
+        path: 'whatsapp-consent',
+        canActivate: [() => {
+            const auth = inject(AuthService);
+            const router = inject(Router);
+
+            return auth.hasOperationClaim(CLIENTS_READ_CLAIM) ? true : router.createUrlTree([PANEL_FORBIDDEN_URL]);
+        }],
+        component: ClientWhatsAppConsentPageComponent
     },
     {
         path: 'new',

@@ -10,6 +10,7 @@ const PANEL_PAGE_TITLES: ReadonlyArray<readonly [string, string]> = [
     ['patients', 'Hastalar'],
     ['patients/deleted', 'Silinenler'],
     ['clients', 'Müşteriler'],
+    ['clients/whatsapp-consent', 'WhatsApp izni'],
     ['pets', 'Hastalar'],
     ['appointments/calendar', 'Randevu takvimi'],
     ['appointments', 'Randevular'],

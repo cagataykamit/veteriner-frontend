@@ -1,5 +1,6 @@
 import type { AppointmentListItemVm } from '@/app/entities/appointment/models/appointment-vm.model';
 import type { ClientPersonType } from '@/app/entities/client/models/client-api.model';
+import type { ClientWhatsAppConsentVm } from '@/app/entities/client/models/client-whatsapp-consent.model';
 import type { ExaminationListItemVm } from '@/app/entities/examination/models/examination-vm.model';
 import type { ClientContactChannel } from '@/app/entities/client/utils/client-contact-preference.utils';
 import type { KvkkConsentStatus } from '@/app/entities/client/utils/client-kvkk-consent.utils';
@@ -35,6 +36,8 @@ export interface ClientDetailVm {
     deletedByUserName: string | null;
     /** Anonimleştirme anı (ADR-055); `null` = anonim değil. */
     anonymizedAtUtc?: string | null;
+    /** WhatsApp'tan hatırlatma izni (ADR-057 K7); yoksa izinsiz sayılır. */
+    whatsAppConsent?: ClientWhatsAppConsentVm;
 }
 
 /** Müşteri kartındaki "Fatura bilgileri" satırı; TCKN/VKN yalnız maskeli gelir. */

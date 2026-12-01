@@ -181,6 +181,7 @@ export class ClientEditPageComponent implements OnInit, HasUnsavedChanges {
                     address: client.address === '—' ? '' : client.address,
                     preferredContactChannel: client.preferredContactChannel,
                     remindersOptedOut: client.remindersOptedOut,
+                    whatsAppRemindersAllowed: client.whatsAppConsent?.allowed === true,
                     notes: client.notes ?? ''
                 });
                 this.loading.set(false);

@@ -1,4 +1,4 @@
-import { mapClientDetailDtoToVm, mapClientKvkkConsentDtoToVm, mapClientKvkkConsentUpdateToApiBody, mapClientUpsertFormValueToCreateRequest, mapCreateClientToApiBody } from './client.mapper';
+import { mapClientDetailDtoToVm, mapClientKvkkConsentDtoToVm, mapClientKvkkConsentUpdateToApiBody, mapClientUpsertFormValueToCreateRequest, mapCreateClientToApiBody, mapQuickRegisterToApiBody } from './client.mapper';
 import { parseClientContactChannel } from '@/app/entities/client/utils/client-contact-preference.utils';
 import { kvkkConsentStatusLabel, parseKvkkConsentStatus } from '@/app/entities/client/utils/client-kvkk-consent.utils';
 
@@ -85,20 +85,42 @@ describe('client.mapper iletişim tercihi (ADR-020 S5)', () => {
             address: '',
             preferredContactChannel: 'None',
             remindersOptedOut: false,
+            whatsAppRemindersAllowed: true,
             notes: ''
         });
 
-        expect(mapCreateClientToApiBody(fromForm)).toEqual(expect.objectContaining({ fullName: 'Ali Veli', preferredContactChannel: 'None', remindersOptedOut: false }));
+        expect(mapCreateClientToApiBody(fromForm)).toEqual(
+            expect.objectContaining({ fullName: 'Ali Veli', preferredContactChannel: 'None', remindersOptedOut: false, whatsAppRemindersAllowed: true })
+        );
 
         const body = mapCreateClientToApiBody({ fullName: 'Ali Veli' });
 
         expect('preferredContactChannel' in body).toBe(false);
         expect('remindersOptedOut' in body).toBe(false);
+        expect('whatsAppRemindersAllowed' in body).toBe(false);
+    });
+
+    it('WhatsApp izni (ADR-057 K7): detayda kaynak ve kişiyle okunur; eski yanıtta izinsiz sayılır', () => {
+        const vm = mapClientDetailDtoToVm({
+            id: 'c1',
+            tenantId: 't1',
+            whatsAppConsent: { allowed: true, changedAtUtc: '2026-12-01T09:00:00Z', changedByUserId: 'u1', changedByName: ' Ayşe ', source: 'BulkDeclaration' }
+        });
+
+        expect(vm.whatsAppConsent).toEqual({ allowed: true, changedAtUtc: '2026-12-01T09:00:00Z', changedByName: 'Ayşe', source: 'BulkDeclaration' });
+        expect(mapClientDetailDtoToVm({ id: 'c1', tenantId: 't1' }).whatsAppConsent?.allowed).toBe(false);
+    });
+
+    it('hızlı kayıt: WhatsApp izni yalnız işaretliyse gövdeye girer', () => {
+        const base = { fullName: 'Ali', phone: '0532 000 00 00', petName: 'Pamuk', speciesId: 's1' };
+
+        expect(mapQuickRegisterToApiBody({ ...base, whatsAppRemindersAllowed: true }).whatsAppRemindersAllowed).toBe(true);
+        expect('whatsAppRemindersAllowed' in mapQuickRegisterToApiBody({ ...base, whatsAppRemindersAllowed: false })).toBe(false);
     });
 });
 
 describe('client.mapper iç not (§2.1)', () => {
-    const formValue = (notes: string) => ({ fullName: 'Ali Veli', phone: '', email: '', address: '', preferredContactChannel: 'None' as const, remindersOptedOut: false, notes });
+    const formValue = (notes: string) => ({ fullName: 'Ali Veli', phone: '', email: '', address: '', preferredContactChannel: 'None' as const, remindersOptedOut: false, whatsAppRemindersAllowed: false, notes });
 
     it('gövde: form notu kenarları kırpılarak gider; boşaltılan not "" (PUT temizler); istekte yoksa gövdeye girmez (dokunma)', () => {
         expect(mapCreateClientToApiBody(mapClientUpsertFormValueToCreateRequest(formValue('  Sabah arar.\nKedi çantayla gelir.  '))).notes).toBe('Sabah arar.\nKedi çantayla gelir.');

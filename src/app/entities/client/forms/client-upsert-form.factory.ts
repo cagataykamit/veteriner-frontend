@@ -17,6 +17,7 @@ export function createClientUpsertFormGroup(fb: FormBuilder): ClientUpsertFormGr
         address: fb.nonNullable.control('', clientUpsertFieldValidators('address')),
         preferredContactChannel: fb.nonNullable.control<ClientContactChannel>('None'),
         remindersOptedOut: fb.nonNullable.control(false),
+        whatsAppRemindersAllowed: fb.nonNullable.control(false),
         notes: fb.nonNullable.control('', clientUpsertFieldValidators('notes'))
     });
 }
