@@ -1,6 +1,7 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { WhatsAppRemindActionComponent } from '@/app/entities/whatsapp-reminder/components/whatsapp-remind-action.component';
 import type { PetTodoItem, PetTodoView } from '@/app/entities/patient/utils/pet-card.utils';
 
 const TONE_CLASS: Record<PetTodoItem['tone'], string> = {
@@ -13,7 +14,7 @@ const TONE_CLASS: Record<PetTodoItem['tone'], string> = {
 @Component({
     selector: 'app-pet-todo-panel',
     standalone: true,
-    imports: [RouterLink, ButtonModule],
+    imports: [RouterLink, ButtonModule, WhatsAppRemindActionComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <section class="card mb-0 h-full" aria-labelledby="pet-todo-title" data-testid="pet-todo">
@@ -36,7 +37,12 @@ const TONE_CLASS: Record<PetTodoItem['tone'], string> = {
                                     <div class="text-muted-color text-sm break-words">{{ item.detail }}</div>
                                 </div>
                             </div>
-                            <a pButton severity="secondary" [outlined]="true" class="shrink-0 ml-auto" [routerLink]="item.action.route" [queryParams]="item.action.queryParams" data-testid="todo-action">{{ item.action.label }}</a>
+                            <div class="flex items-center gap-1 shrink-0 ml-auto">
+                                @if (item.remind; as r) {
+                                    <app-whatsapp-remind-action [clientId]="r.clientId" [targetType]="r.targetType" [targetId]="r.targetId" [petName]="petName()" testId="todo-whatsapp" />
+                                }
+                                <a pButton severity="secondary" [outlined]="true" [routerLink]="item.action.route" [queryParams]="item.action.queryParams" data-testid="todo-action">{{ item.action.label }}</a>
+                            </div>
                         </li>
                     }
                 </ul>
@@ -65,6 +71,8 @@ export class PetTodoPanelComponent {
     readonly view = input.required<PetTodoView>();
     /** Alınamayan kaynak için "Tekrar dene" sunulur; kaynağı yeniden okumak sayfanındır (`retry`). */
     readonly retryable = input(false);
+    /** WhatsApp hatırlatmasının bildirim metni için. */
+    readonly petName = input('');
     readonly retry = output<void>();
 
     toneClass(item: PetTodoItem): string {

@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import type { MenuItem } from 'primeng/api';
+import { MessageService, type MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
+import { ToastModule } from 'primeng/toast';
 import { type Observable, Subscription } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { EXAMINATIONS_READ_CLAIM, IMAGING_READ_CLAIM, PETS_DELETE_CLAIM, PETS_UPDATE_CLAIM, VACCINATIONS_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
@@ -68,10 +69,14 @@ import { AiPanelService } from '@/app/entities/ai/services/ai-panel.service';
         PetImportedRecordsSectionComponent,
         AppLoadingStateComponent,
         AppErrorStateComponent,
-        AiEntryButtonComponent
+        AiEntryButtonComponent,
+        ToastModule
     ],
+    // Yapılacaklar'daki WhatsApp hatırlatmasının bildirimi.
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
+        <p-toast position="top-right" />
         @if (showSavedBanner()) {
             <p class="mb-4 m-0 text-sm font-medium">Hasta kaydedildi.</p>
         }
@@ -149,7 +154,7 @@ import { AiPanelService } from '@/app/entities/ai/services/ai-panel.service';
                         <app-pet-summary-card [summary]="summary()" [loading]="summaryLoading()" [error]="summaryError()" [lastExamination]="lastExamination()" [followUps]="followUps()" [vaccinationPlanLink]="vaccinationPlanLink()" (retry)="retrySummary()" />
                     </div>
                     <div class="col-span-12 @4xl:col-span-4 min-w-0" [class.order-first]="emphasis === 'frontDesk'" data-testid="todo-column">
-                        <app-pet-todo-panel [view]="todo()" [retryable]="true" (retry)="reloadOpenItems()" />
+                        <app-pet-todo-panel [view]="todo()" [retryable]="true" [petName]="p.name" (retry)="reloadOpenItems()" />
                     </div>
                 </div>
 
