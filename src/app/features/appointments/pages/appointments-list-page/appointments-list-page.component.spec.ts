@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
+import { WhatsAppReminderService } from '@/app/entities/whatsapp-reminder/services/whatsapp-reminder.service';
 import { APPOINTMENTS_CANCEL_CLAIM, APPOINTMENTS_RESCHEDULE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import type { AppointmentListItemVm } from '@/app/entities/appointment/models/appointment-vm.model';
 import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dialog/reason-confirm-dialog.component';
@@ -30,6 +31,7 @@ describe('AppointmentsListPageComponent — karttan gelen süzgeç bağlantısı
                 { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
                 { provide: AppointmentsService, useValue: { getAppointments } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true } },
+                { provide: WhatsAppReminderService, useValue: { sendAndOpen: () => of(null) } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
             ]
         });
@@ -104,6 +106,7 @@ describe('AppointmentsListPageComponent — dönem (Yaklaşan / Geçmiş / Tüm�
                 { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
                 { provide: AppointmentsService, useValue: { getAppointments } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true } },
+                { provide: WhatsAppReminderService, useValue: { sendAndOpen: () => of(null) } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
             ]
         });
@@ -190,6 +193,7 @@ describe('AppointmentsListPageComponent — satırda Düzenle', () => {
                 { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
                 { provide: AppointmentsService, useValue: { getAppointments: () => of({ items: [appt], page: 1, pageSize: 10, totalItems: 1, totalPages: 1 }) } },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c) } },
+                { provide: WhatsAppReminderService, useValue: { sendAndOpen: () => of(null) } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => mutationBlocked } }
             ]
         });
@@ -275,6 +279,7 @@ describe('AppointmentsListPageComponent — satırda İptal', () => {
                 { provide: AppointmentsService, useValue: { getAppointments, cancelAppointment, revertCancellation } },
                 { provide: WaitlistService, useValue: { slot: () => of(null) } },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c) } },
+                { provide: WhatsAppReminderService, useValue: { sendAndOpen: () => of(null) } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => !!opts.mutationBlocked, planFeatureReady: () => false } }
             ]
         });
@@ -300,6 +305,21 @@ describe('AppointmentsListPageComponent — satırda İptal', () => {
             expect(isLastRowAction(v)).toBe(true);
             expect(v.closest('app-row-action-button')?.previousElementSibling?.querySelector('.fa-pen-to-square')).not.toBeNull();
         }
+    });
+
+    it("Planlandı randevuda müşteri okuma izniyle WhatsApp'tan hatırlat eylemi görünür; başka durumda ve salt okunurda görünmez", () => {
+        const whatsapp = (el: HTMLElement) => el.querySelectorAll('app-whatsapp-remind-action').length;
+
+        expect(whatsapp(create(['Clients.Read']).el)).toBe(1);
+
+        TestBed.resetTestingModule();
+        expect(whatsapp(create([]).el)).toBe(0);
+
+        TestBed.resetTestingModule();
+        expect(whatsapp(create(['Clients.Read'], { mutationBlocked: true }).el)).toBe(0);
+
+        TestBed.resetTestingModule();
+        expect(whatsapp(create(['Clients.Read'], { status: 2 }).el)).toBe(0);
     });
 
     it('yetki yoksa, salt okunur kiracıda ve Planlandı dışındaki durumlarda İptal görünmez', () => {
