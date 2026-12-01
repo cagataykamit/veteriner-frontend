@@ -66,6 +66,7 @@ export default [
     { path: 'notifications', loadChildren: () => import('../notifications/routes/notifications.routes') },
     { path: 'portal-inbox', loadChildren: () => import('../portal-inbox/routes/portal-inbox.routes') },
     { path: 'settings/reminders', loadChildren: () => import('../reminders/routes/reminders.routes') },
+    { path: 'settings/whatsapp', loadChildren: () => import('../whatsapp/routes/whatsapp-settings.routes') },
     { path: 'settings/account', loadChildren: () => import('../account/routes/account.routes') },
     {
         path: 'settings/members',
