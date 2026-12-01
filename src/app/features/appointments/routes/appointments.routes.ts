@@ -5,7 +5,8 @@ import {
     APPOINTMENT_REQUESTS_MANAGE_CLAIM,
     APPOINTMENTS_CREATE_CLAIM,
     APPOINTMENTS_READ_CLAIM,
-    APPOINTMENTS_RESCHEDULE_CLAIM
+    APPOINTMENTS_RESCHEDULE_CLAIM,
+    CLIENTS_READ_CLAIM
 } from '@/app/core/auth/operation-claims.constants';
 import { AppointmentDetailPageComponent } from '@/app/features/appointments/pages/appointment-detail-page/appointment-detail-page.component';
 import { AppointmentEditPageComponent } from '@/app/features/appointments/pages/appointment-edit-page/appointment-edit-page.component';
@@ -56,6 +57,17 @@ export default [
             return auth.hasOperationClaim(APPOINTMENTS_READ_CLAIM) ? true : router.createUrlTree([PANEL_FORBIDDEN_URL]);
         }],
         loadComponent: () => import('@/app/features/waitlist/pages/waitlist-page.component').then((m) => m.WaitlistPageComponent)
+    },
+    {
+        // WhatsApp hatırlatmaları: uç `Clients.Read` ister, Randevular sekmesi olduğu için randevu okuma da (Sekreter ikisine de sahip).
+        path: 'reminders',
+        canActivate: [() => {
+            const auth = inject(AuthService);
+            const router = inject(Router);
+
+            return auth.hasOperationClaim(CLIENTS_READ_CLAIM) && auth.hasOperationClaim(APPOINTMENTS_READ_CLAIM) ? true : router.createUrlTree([PANEL_FORBIDDEN_URL]);
+        }],
+        loadComponent: () => import('@/app/features/whatsapp-reminders/pages/whatsapp-reminders-page.component').then((m) => m.WhatsAppRemindersPageComponent)
     },
     {
         path: 'new',

@@ -55,6 +55,15 @@ describe('AppRowActionButtonComponent', () => {
         }
     });
 
+    it("WhatsApp eylemi tanınması için marka simgesini (PrimeIcons) taşır", () => {
+        const { control } = create((h) => (h.action = 'whatsapp'));
+        const i = control().querySelector('i')!;
+
+        expect(i.classList).toContain('pi-whatsapp');
+        expect(i.classList).not.toContain('fa-solid');
+        expect(control().getAttribute('aria-label')).toBe("WhatsApp'tan hatırlat");
+    });
+
     it('yalnız Sil ve İptal tehlike rengi sınıfını alır', () => {
         for (const [action, danger] of [
             ['detail', false],

@@ -107,7 +107,8 @@ describe('panel-navigation', () => {
             ['Liste', '/panel/appointments'],
             ['Takvim', '/panel/appointments/calendar'],
             ['Talepler', '/panel/appointments/requests'],
-            ['Bekleme listesi', '/panel/appointments/waitlist']
+            ['Bekleme listesi', '/panel/appointments/waitlist'],
+            ['Hatırlatmalar', '/panel/appointments/reminders']
         ]);
         expect(tabs('Para')).toEqual([
             ['Ücretler', '/panel/charges'],

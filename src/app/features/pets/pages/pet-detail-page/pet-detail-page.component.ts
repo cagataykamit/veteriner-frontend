@@ -73,6 +73,7 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
         AiEntryButtonComponent,
         ToastModule
     ],
+    // Kayıt onayı ve Yapılacaklar'daki WhatsApp hatırlatmasının bildirimi.
     providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
@@ -151,7 +152,7 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
                         <app-pet-summary-card [summary]="summary()" [loading]="summaryLoading()" [error]="summaryError()" [lastExamination]="lastExamination()" [followUps]="followUps()" [vaccinationPlanLink]="vaccinationPlanLink()" (retry)="retrySummary()" />
                     </div>
                     <div class="col-span-12 @4xl:col-span-4 min-w-0" [class.order-first]="emphasis === 'frontDesk'" data-testid="todo-column">
-                        <app-pet-todo-panel [view]="todo()" [retryable]="true" (retry)="reloadOpenItems()" />
+                        <app-pet-todo-panel [view]="todo()" [retryable]="true" [petName]="p.name" (retry)="reloadOpenItems()" />
                     </div>
                 </div>
 

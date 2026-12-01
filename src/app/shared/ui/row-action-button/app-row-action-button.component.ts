@@ -2,16 +2,22 @@ import { Component, computed, input, output, ChangeDetectionStrategy } from '@an
 import { Params, RouterLink } from '@angular/router';
 import { TooltipModule } from 'primeng/tooltip';
 
-export type RowActionKind = 'detail' | 'edit' | 'delete' | 'void' | 'document' | 'interpret';
+export type RowActionKind = 'detail' | 'edit' | 'delete' | 'void' | 'document' | 'interpret' | 'whatsapp';
 
-/** Satır eylemi türünün simgesi ve varsayılan Türkçe etiketi; Font Awesome Solid (ADR-026). */
-export const ROW_ACTIONS: Readonly<Record<RowActionKind, { readonly icon: string; readonly label: string; readonly danger: boolean }>> = {
+/**
+ * Satır eylemi türünün simgesi ve varsayılan Türkçe etiketi; Font Awesome Solid (ADR-026). Tek istisna WhatsApp: marka simgesi
+ * Solid'de yok, tanınması için PrimeIcons'taki logo kullanılır (`primeIcon`).
+ */
+export const ROW_ACTIONS: Readonly<
+    Record<RowActionKind, { readonly icon: string; readonly label: string; readonly danger: boolean; readonly primeIcon?: boolean }>
+> = {
     detail: { icon: 'fa-eye', label: 'Detay', danger: false },
     edit: { icon: 'fa-pen-to-square', label: 'Düzenle', danger: false },
     delete: { icon: 'fa-trash-can', label: 'Sil', danger: true },
     void: { icon: 'fa-ban', label: 'İptal et', danger: true },
     document: { icon: 'fa-file-invoice', label: 'e-Belge kes', danger: false },
-    interpret: { icon: 'fa-comment-medical', label: 'Değerlendir', danger: false }
+    interpret: { icon: 'fa-comment-medical', label: 'Değerlendir', danger: false },
+    whatsapp: { icon: 'pi-whatsapp', label: "WhatsApp'tan hatırlat", danger: false, primeIcon: true }
 };
 
 /**
@@ -126,7 +132,9 @@ export class AppRowActionButtonComponent {
 
     private readonly spec = computed(() => ROW_ACTIONS[this.action()]);
     protected readonly text = computed(() => this.label() ?? this.spec().label);
-    protected readonly iconClass = computed(() => `fa-solid fa-fw ${this.loading() ? 'fa-spinner fa-spin' : this.spec().icon}`);
+    protected readonly iconClass = computed(() =>
+        this.loading() ? 'fa-solid fa-fw fa-spinner fa-spin' : this.spec().primeIcon ? `pi ${this.spec().icon}` : `fa-solid fa-fw ${this.spec().icon}`
+    );
     protected readonly inactive = computed(() => this.disabled() || this.loading());
     protected readonly danger = computed(() => this.spec().danger);
 
