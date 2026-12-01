@@ -1,5 +1,6 @@
 import {
     CHARGES_CREATE_CLAIM,
+    CLIENTS_READ_CLAIM,
     EXAMINATIONS_CREATE_CLAIM,
     LAB_RESULTS_UPDATE_CLAIM,
     PAYMENTS_CREATE_CLAIM
@@ -131,6 +132,14 @@ export interface PetTodoItem {
     title: string;
     detail: string;
     action: PetTodoAction;
+    /** Aşı satırında "WhatsApp'tan hatırlat" (müşteri bilinir, `Clients.Read`, yazma açık); gönderilebilirlik kuralı sunucudadır. */
+    remind?: PetTodoRemind;
+}
+
+export interface PetTodoRemind {
+    clientId: string;
+    targetType: 'Vaccination';
+    targetId: string;
 }
 
 export interface PetTodoContext {
@@ -251,6 +260,7 @@ export function buildPetTodo(openItems: PetCardSection<PetOpenItemsVm>, ctx: Pet
               : null;
 
     const todayYmd = toIstanbulDateInputValue(now.toISOString());
+    const remindClientId = ctx.clientId && !ctx.mutationBlocked && ctx.hasClaim(CLIENTS_READ_CLAIM) ? ctx.clientId : null;
 
     const vaccineItem = (v: PetOpenVaccinationVm, overdue: boolean): PetTodoItem => {
         // Gecikmiş olup olmadığı sunucudan gelir (ADR-028); burada yalnız kaç takvim günü geçtiği yazılır (İstanbul günü, saat değil).
@@ -264,7 +274,8 @@ export function buildPetTodo(openItems: PetCardSection<PetOpenItemsVm>, ctx: Pet
             icon: 'pi pi-shield',
             title: `${overdue ? 'Gecikmiş aşı' : 'Yaklaşan aşı'}: ${v.vaccineName}`,
             detail: `Vade ${formatUtcIsoAsLocalDateDisplay(v.dueAtUtc)}${overdue && lateDays > 0 ? ` · ${lateDays} gün geçti` : ''}`,
-            action: applyAction(v) ?? { label: 'Aç', route: ['/panel/vaccinations', v.id] }
+            action: applyAction(v) ?? { label: 'Aç', route: ['/panel/vaccinations', v.id] },
+            ...(remindClientId ? { remind: { clientId: remindClientId, targetType: 'Vaccination' as const, targetId: v.id } } : {})
         };
     };
 

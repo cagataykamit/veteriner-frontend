@@ -214,6 +214,15 @@ describe('buildPetTodo', () => {
         expect(blocked.items.every((i) => i.action.label === 'Aç')).toBe(true);
     });
 
+    it("aşı satırı müşteri okuma izniyle WhatsApp'tan hatırlatılabilir; izin yok, müşteri yok ya da salt okunursa eylem yok", () => {
+        const items = openItems({ vaccinations: vaccinations([{ id: 'v1', dueAtUtc: '2026-10-04T09:00:00Z' }]) });
+
+        expect(buildPetTodo(items, ctx(['Clients.Read'])).items[0].remind).toEqual({ clientId: 'c1', targetType: 'Vaccination', targetId: 'v1' });
+        expect(buildPetTodo(items, ctx([])).items[0].remind).toBeUndefined();
+        expect(buildPetTodo(items, ctx(['Clients.Read'], { clientId: null })).items[0].remind).toBeUndefined();
+        expect(buildPetTodo(items, ctx(['Clients.Read'], { mutationBlocked: true })).items[0].remind).toBeUndefined();
+    });
+
     it('aşı kataloğu okuma izni yoksa Uygula gösterilmez (düzenleme rotası yetkiniz yok ekranı verirdi), kayıt açılır', () => {
         const items = openItems({ vaccinations: vaccinations([{ id: 'v1', dueAtUtc: '2026-10-04T09:00:00Z' }]) });
 

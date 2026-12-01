@@ -8,12 +8,14 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AppContextFilterChipComponent } from '@/app/shared/ui/context-filter-chip/app-context-filter-chip.component';
 import { CLEAR_CONTEXT_FILTER_QUERY, readContextFilterParam } from '@/app/shared/utils/context-filter.utils';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { Paginator } from 'primeng/paginator';
 import { TableModule } from 'primeng/table';
+import { ToastModule } from 'primeng/toast';
 import { ListPageState } from '@/app/shared/list/list-page-state';
 import type { AppointmentListItemVm } from '@/app/entities/appointment/models/appointment-vm.model';
 import { AppointmentsService } from '@/app/entities/appointment/services/appointments.service';
@@ -35,7 +37,9 @@ import { formatUtcIsoAsLocalDateDisplay, formatUtcIsoAsLocalTimeDisplay } from '
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { APPOINTMENTS_CANCEL_CLAIM, APPOINTMENTS_CREATE_CLAIM, APPOINTMENTS_RESCHEDULE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { APPOINTMENTS_CANCEL_CLAIM, APPOINTMENTS_CREATE_CLAIM, APPOINTMENTS_RESCHEDULE_CLAIM, CLIENTS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { remindViaWhatsApp, WhatsAppRemindActionComponent } from '@/app/entities/whatsapp-reminder/components/whatsapp-remind-action.component';
+import { WhatsAppReminderService } from '@/app/entities/whatsapp-reminder/services/whatsapp-reminder.service';
 import { AppRowActionButtonComponent } from '@/app/shared/ui/row-action-button/app-row-action-button.component';
 import { istanbulTodayYmd } from '@/app/features/appointments/utils/appointment-schedule-validation.utils';
 import { type AppointmentListPeriod, appointmentListWindow, readAppointmentListPeriod, writeAppointmentListPeriod } from '@/app/features/appointments/pages/appointments-list-page/appointments-list-period';
@@ -78,10 +82,14 @@ const APPOINTMENTS_LIST_STATE_KEY = 'panel:appointments:listState';
         AppRowActionButtonComponent,
         AppointmentCancelDialogComponent,
         WaitlistSlotNoticeComponent,
-        AppointmentCancelUndoComponent
+        AppointmentCancelUndoComponent,
+        ToastModule,
+        WhatsAppRemindActionComponent
     ],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
+        <p-toast position="top-right" />
         @if (contextPetId() || contextClientId()) {
             <app-context-filter-chip [label]="contextFilterLabel()" (clear)="clearContextFilter()" />
         }
@@ -204,6 +212,9 @@ const APPOINTMENTS_LIST_STATE_KEY = 'panel:appointments:listState';
                                         <td>
                                             <div class="flex items-center gap-1">
                                                 <app-row-action-button action="detail" [link]="['/panel/appointments', row.id]" />
+                                                @if (canRemind(row)) {
+                                                    <app-whatsapp-remind-action [clientId]="row.clientId" targetType="Appointment" [targetId]="row.id" [petName]="row.petName" />
+                                                }
                                                 @if (canRescheduleAppointment && !ro.mutationBlocked()) {
                                                     <app-row-action-button action="edit" [link]="['/panel/appointments', row.id, 'edit']" />
                                                 } @else if (canRescheduleAppointment && ro.mutationBlocked()) {
@@ -348,6 +359,10 @@ export class AppointmentsListPageComponent implements OnInit {
                 actions.push({ label: 'Düzenle', icon: 'pi pi-pencil', link: ['/panel/appointments', row.id, 'edit'] });
             }
 
+            if (this.canRemind(row)) {
+                actions.push({ label: "WhatsApp'tan hatırlat", icon: 'pi pi-whatsapp', run: () => this.remind(row) });
+            }
+
             if (this.canCancelAppointment && this.isCancellable(row.status) && writable) {
                 actions.push({ label: 'İptal et', icon: 'pi pi-ban', danger: true, run: () => this.openCancel(row) });
             }
@@ -392,6 +407,21 @@ export class AppointmentsListPageComponent implements OnInit {
     /** İptal simgesi: `Appointments.Cancel`, yalnız Planlandı randevu, salt okunur değil (ADR-026 madde 7). */
     readonly canCancelAppointment = this.auth.hasOperationClaim(APPOINTMENTS_CANCEL_CLAIM);
     readonly isCancellable = canCancelAppointment;
+    private readonly hasClientsRead = this.auth.hasOperationClaim(CLIENTS_READ_CLAIM);
+    private readonly whatsAppReminders = inject(WhatsAppReminderService);
+    private readonly messages = inject(MessageService);
+
+    /** WhatsApp hatırlatması yalnız planlı randevuda (sunucu kuralıyla aynı); telefon ve tercih reddi bildirimle söylenir. */
+    canRemind(row: AppointmentListItemVm): row is AppointmentListItemVm & { clientId: string } {
+        return this.hasClientsRead && !this.ro.mutationBlocked() && !!row.clientId && canCancelAppointment(row.status);
+    }
+
+    /** Telefon satırının yazılı eylemi; masaüstündeki simge düğmesiyle aynı akış. */
+    remind(row: AppointmentListItemVm): void {
+        if (this.canRemind(row)) {
+            remindViaWhatsApp(this.whatsAppReminders, this.messages, { clientId: row.clientId, targetType: 'Appointment', targetId: row.id }, row.petName).subscribe();
+        }
+    }
     /** İptal diyaloğunun açık olduğu satır. */
     readonly cancelTarget = signal<AppointmentListItemVm | null>(null);
     readonly cancelVisible = signal(false);
