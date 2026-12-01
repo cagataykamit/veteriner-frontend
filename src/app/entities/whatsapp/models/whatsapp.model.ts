@@ -16,10 +16,8 @@ export interface WhatsAppConnectionDto {
     hasAppSecret: boolean;
     sendingEnabled: boolean;
     canSendReminders: boolean;
-    optInDeclarationText: string;
-    optInDeclarationVersion: string;
-    optInDeclarationCurrent: boolean;
-    optInDeclaredAtUtc: string | null;
+    /** Kiracıda WhatsApp hatırlatması alabilecek müşteri sayısı (izin açık, "Hatırlatma istemiyor" değil; ADR-057 K7). */
+    consentedClientCount: number;
     sendingBlockedReason: string | null;
     sendingBlockedAtUtc: string | null;
     appointmentTemplateName: string;
@@ -29,6 +27,9 @@ export interface WhatsAppConnectionDto {
     webhookVerifyToken: string | null;
     webhookVerifiedAtUtc: string | null;
     lastWebhookAtUtc: string | null;
+    /** Hasta sahibinden gelen ileti sayısı (içerik saklanmaz; K8). */
+    inboundMessageCount: number;
+    lastInboundAtUtc: string | null;
     connectedAtUtc: string | null;
     lastVerifiedAtUtc: string | null;
     lastVerificationOk: boolean | null;
@@ -45,7 +46,6 @@ export interface WhatsAppCredentialsRequest {
 
 export interface WhatsAppSettingsRequest {
     sendingEnabled: boolean;
-    optInDeclarationAccepted: boolean;
     appointmentTemplateName?: string;
     vaccinationTemplateName?: string;
     templateLanguage?: string;

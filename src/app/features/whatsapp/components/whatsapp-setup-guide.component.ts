@@ -50,10 +50,10 @@ import { MessageModule } from 'primeng/message';
                         <span class="font-medium">Şablonlar.</span> "Eksik şablonları Meta'ya gönder" ile iki şablonu onaya gönderin. Elle oluşturacaksanız WhatsApp Manager › İleti şablonları: kategori "Yardımcı program" (Utility), dil Türkçe, ad ve metin aşağıdaki gibi.
                     </li>
                     <li>
-                        <span class="font-medium">Deneme ve açma.</span> Kendi telefonunuza deneme iletisi gönderin. Şablonlar onaylanınca otomatik hatırlatmayı açın ve hasta sahiplerinden onay alındığını beyan edin.
+                        <span class="font-medium">Deneme ve açma.</span> Kendi telefonunuza deneme iletisi gönderin. Şablonlar onaylanınca otomatik hatırlatmayı açın.
                     </li>
                     <li>
-                        <span class="font-medium">Hasta sahibi onayı.</span> Kayıtta hasta sahibine WhatsApp'tan hatırlatma gideceğini söyleyip onayını alın. İstemeyen müşterinin kartında "Hatırlatma istemiyor"u işaretleyin.
+                        <span class="font-medium">Hasta sahibi onayı.</span> Hatırlatma yalnız WhatsApp izni işaretli müşteriye gider. Yeni kayıtta formdaki kutuyu işaretleyin; mevcut müşterileri Müşteriler › WhatsApp izni ekranında, izin aldığınızı beyan ederek toplu işaretleyin. Hasta sahibi iletiye "İPTAL" yazarsa izni kapanır.
                     </li>
                 </ol>
             }

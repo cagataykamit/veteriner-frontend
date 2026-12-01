@@ -21,7 +21,7 @@ describe('WhatsApp ayar kartları (ADR-057)', () => {
             connect: vi.fn().mockReturnValue(of(connectedWhatsApp)),
             verify: vi.fn().mockReturnValue(of(connectedWhatsApp)),
             disconnect: vi.fn().mockReturnValue(of(undefined)),
-            updateSettings: vi.fn().mockReturnValue(of({ ...connectedWhatsApp, sendingEnabled: true, optInDeclarationCurrent: true, canSendReminders: true })),
+            updateSettings: vi.fn().mockReturnValue(of({ ...connectedWhatsApp, sendingEnabled: true, canSendReminders: true })),
             getTemplates: vi.fn().mockReturnValue(of(whatsAppTemplates)),
             submitTemplates: vi.fn().mockReturnValue(of(whatsAppTemplates.map((t) => ({ ...t, status: 'PENDING' })))),
             sendTest: vi.fn().mockReturnValue(of(whatsAppMessage)),
@@ -135,30 +135,30 @@ describe('WhatsApp ayar kartları (ADR-057)', () => {
             return fixture;
         };
 
-        it('gönderimi açmak beyan ister; beyanla kaydedilir', () => {
+        it('gönderim klinik beyanı istemeden kaydedilir; izin müşteri başınadır', () => {
             const fixture = render();
             const card = fixture.componentInstance;
 
             card.sendingEnabled.set(true);
             fixture.detectChanges();
-            expect(el(fixture, 'whatsapp-optin')!.textContent).toContain('onayı alıyoruz');
-            expect(card.canSave()).toBe(false);
-
-            card.declarationAccepted.set(true);
-            expect(card.canSave()).toBe(true);
             card.save();
 
-            expect(service.updateSettings).toHaveBeenCalledWith('k1', expect.objectContaining({ sendingEnabled: true, optInDeclarationAccepted: true }));
+            expect(service.updateSettings).toHaveBeenCalledWith('k1', expect.objectContaining({ sendingEnabled: true }));
+            expect(service.updateSettings.mock.calls[0][1]).not.toHaveProperty('optInDeclarationAccepted');
         });
 
-        it('geçerli beyan varsa yeniden sorulmaz', () => {
-            const fixture = render({ ...connectedWhatsApp, optInDeclarationCurrent: true });
+        it('izinli müşteri yoksa uyarır ve toplu işaretleme ekranına götürür', () => {
+            const none = render();
+            const text = el(none, 'whatsapp-consent-count')!;
 
-            fixture.componentInstance.sendingEnabled.set(true);
-            fixture.detectChanges();
+            expect(text.textContent).toContain('Henüz WhatsApp izni olan müşteri yok');
+            expect(text.querySelector('a')!.getAttribute('href')).toBe('/panel/clients/whatsapp-consent');
+        });
 
-            expect(el(fixture, 'whatsapp-optin')).toBeNull();
-            expect(fixture.componentInstance.canSave()).toBe(true);
+        it('izinli müşteri sayısını yazar', () => {
+            const fixture = render({ ...connectedWhatsApp, consentedClientCount: 12 });
+
+            expect(el(fixture, 'whatsapp-consent-count')!.textContent).toContain('12 müşteride WhatsApp izni var');
         });
 
         it('şablon durumları gösterilir; eksik şablon varsa Meta\'ya gönderme düğmesi çıkar', () => {

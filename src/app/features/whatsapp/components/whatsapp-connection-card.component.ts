@@ -147,6 +147,14 @@ import { copyTextToClipboard } from '@/app/shared/utils/clipboard.utils';
                             <i class="pi pi-clock text-muted-color mr-1"></i><span class="text-muted-color">Meta henüz adresi doğrulamadı.</span>
                         }
                     </p>
+                    <!-- K8: gelen iletiler saklanmaz, sayılır; yanıtlar kliniğin WhatsApp'ında okunur. "İPTAL" / "DUR" izni kapatır. -->
+                    <p class="text-sm text-muted-color mt-1 mb-0" data-testid="whatsapp-inbound">
+                        Hasta sahibinden gelen ileti: {{ connection().inboundMessageCount }}
+                        @if (connection().lastInboundAtUtc) {
+                            (son {{ connection().lastInboundAtUtc | trDateTime }})
+                        }
+                        · İletiler burada saklanmaz; "İPTAL" ya da "DUR" yazanın WhatsApp izni kendiliğinden kapanır.
+                    </p>
                 </div>
                 } @else {
                     <p class="text-sm text-muted-color m-0" data-testid="whatsapp-webhook-pending">Geri arama adresi ve doğrulama belirteci hesap bağlanınca burada görünür.</p>

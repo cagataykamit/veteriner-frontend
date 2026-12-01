@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -18,19 +17,20 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 import { copyTextToClipboard } from '@/app/shared/utils/clipboard.utils';
 
 /**
- * Otomatik gönderim ve şablonlar (ADR-057 K4, K5, K7): gönderim anahtarı ve Meta opt-in beyanı, iki şablonun Meta onay durumu, eksik
- * şablonu Meta'ya gönderme ya da metni kopyalayıp elle oluşturma. Hatırlatma zamanı Hatırlatmalar ayarındandır; e-posta ayrı kanaldır.
+ * Otomatik gönderim ve şablonlar (ADR-057 K4, K5, K7): gönderim anahtarı, izinli müşteri sayısı (izin müşteri başınadır, toplu işaretleme
+ * Müşteriler › WhatsApp izni), iki şablonun Meta onay durumu, eksik şablonu Meta'ya gönderme ya da metni kopyalayıp elle oluşturma.
+ * Hatırlatma zamanı Hatırlatmalar ayarındandır; e-posta ayrı kanaldır.
  */
 @Component({
     selector: 'app-whatsapp-sending-card',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, CheckboxModule, InputTextModule, MessageModule, ToggleSwitchModule, AppStatusTagComponent, ReadOnlyReasonDirective],
+    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ToggleSwitchModule, AppStatusTagComponent, ReadOnlyReasonDirective],
     template: `
         <div class="card mb-4" data-testid="whatsapp-sending">
             <h5 class="mt-0 mb-2">Otomatik hatırlatma</h5>
             <p class="text-sm text-muted-color mt-0 mb-4">
-                Randevu ve aşı hatırlatması, <a routerLink="/panel/settings/reminders">Hatırlatmalar</a> ayarındaki zamanda (randevudan saatler, aşıdan günler önce) WhatsApp'tan da gider. E-posta ayrı bir kanaldır; yalnız WhatsApp istiyorsanız orada e-postayı kapatın. "Hatırlatma istemiyor" işaretli müşteriye hiçbir kanaldan gitmez.
+                Randevu ve aşı hatırlatması, <a routerLink="/panel/settings/reminders">Hatırlatmalar</a> ayarındaki zamanda (randevudan saatler, aşıdan günler önce) WhatsApp'tan da gider. Yalnız WhatsApp izni işaretli müşteriye gider. E-posta ayrı bir kanaldır; yalnız WhatsApp istiyorsanız orada e-postayı kapatın. "Hatırlatma istemiyor" işaretli müşteriye hiçbir kanaldan gitmez.
             </p>
 
             @if (connection().clinicPhoneMissing) {
@@ -44,12 +44,14 @@ import { copyTextToClipboard } from '@/app/shared/utils/clipboard.utils';
                 <label for="waSending" class="text-sm font-medium">WhatsApp'tan otomatik hatırlatma gönder</label>
             </div>
 
-            @if (sendingEnabled() && !connection().optInDeclarationCurrent) {
-                <div class="mt-4 flex items-start gap-2 max-w-3xl" data-testid="whatsapp-optin">
-                    <p-checkbox inputId="waOptIn" [binary]="true" [ngModel]="declarationAccepted()" (ngModelChange)="declarationAccepted.set($event)" />
-                    <label for="waOptIn" class="text-sm">{{ connection().optInDeclarationText }}</label>
-                </div>
-            }
+            <p class="text-sm mt-4 mb-0" data-testid="whatsapp-consent-count">
+                @if (connection().consentedClientCount > 0) {
+                    <i class="pi pi-users text-muted-color mr-1" aria-hidden="true"></i>{{ connection().consentedClientCount }} müşteride WhatsApp izni var.
+                } @else {
+                    <i class="pi pi-exclamation-triangle text-orange-500 mr-1" aria-hidden="true"></i>Henüz WhatsApp izni olan müşteri yok; hatırlatma kimseye gitmez.
+                }
+                <a routerLink="/panel/clients/whatsapp-consent" class="ml-1">İzinleri işaretle</a>
+            </p>
 
             <details class="mt-4 text-sm">
                 <summary class="cursor-pointer text-muted-color">Şablon adları ve dili</summary>
@@ -74,7 +76,7 @@ import { copyTextToClipboard } from '@/app/shared/utils/clipboard.utils';
                 <p class="text-danger text-sm mt-3 mb-0" role="alert">{{ saveError() }}</p>
             }
             <div class="mt-4 flex justify-end">
-                <button pButton type="button" [disabled]="!dirty() || !canSave() || busy() || ro.mutationBlocked()" appReadOnlyReason (click)="save()" data-testid="whatsapp-settings-save">
+                <button pButton type="button" [disabled]="!dirty() || busy() || ro.mutationBlocked()" appReadOnlyReason (click)="save()" data-testid="whatsapp-settings-save">
                     <i class="p-button-icon" [class]="busy() ? 'pi pi-spin pi-spinner' : 'pi pi-save'"></i>Kaydet
                 </button>
             </div>
@@ -130,7 +132,6 @@ export class WhatsAppSendingCardComponent implements OnInit {
     readonly busy = signal(false);
     readonly saveError = signal<string | null>(null);
     readonly sendingEnabled = signal(false);
-    readonly declarationAccepted = signal(false);
     readonly templates = signal<WhatsAppTemplateStatusDto[]>([]);
     readonly templatesLoading = signal(false);
     readonly templatesError = signal<string | null>(null);
@@ -156,18 +157,12 @@ export class WhatsAppSendingCardComponent implements OnInit {
         );
     }
 
-    /** Gönderimi açmak geçerli beyan yoksa beyan onayı ister (backend aynı kuralı uygular). */
-    canSave(): boolean {
-        return !this.sendingEnabled() || this.connection().optInDeclarationCurrent || this.declarationAccepted();
-    }
-
     save(): void {
         this.busy.set(true);
         this.saveError.set(null);
         this.service
             .updateSettings(this.clinicId(), {
                 sendingEnabled: this.sendingEnabled(),
-                optInDeclarationAccepted: this.declarationAccepted(),
                 appointmentTemplateName: this.appointmentTemplateName.trim(),
                 vaccinationTemplateName: this.vaccinationTemplateName.trim(),
                 templateLanguage: this.templateLanguage.trim()
@@ -241,7 +236,6 @@ export class WhatsAppSendingCardComponent implements OnInit {
 
     private reset(c: WhatsAppConnectionDto): void {
         this.sendingEnabled.set(c.sendingEnabled);
-        this.declarationAccepted.set(false);
         this.appointmentTemplateName = c.appointmentTemplateName;
         this.vaccinationTemplateName = c.vaccinationTemplateName;
         this.templateLanguage = c.templateLanguage;
