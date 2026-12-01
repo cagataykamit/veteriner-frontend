@@ -82,3 +82,17 @@ export const PUBLIC_MIGRATION_SUPPORT_POINTS: readonly string[] = [
 
 /** "Tüm paketlerde ücretsizdir." (ADR-035 2026-11-25) */
 export const PUBLIC_MIGRATION_SUPPORT_PRICE = `${planAvailabilityText('freeMigrationSupport')} ücretsizdir.`;
+
+/**
+ * İlk hafta rehberi (TIER-022): Bugün ekranında role göre adımlar, ilk 14 gün kendiliğinden görünür, kullanıcı menüsünden yeniden açılır.
+ * Adım adları panelden (`first-week-guide.steps.ts`); burada her rol için yalnız ilk ve son adımlar anılır.
+ */
+export const PUBLIC_FIRST_WEEK_GUIDE = {
+    title: 'İlk hafta rehberi',
+    lead: 'Geçtikten sonra yalnız kalmazsınız: ilk 14 gün Bugün ekranında görevinize göre kısa adımlar görürsünüz; tamamladıkça sayaç ilerler.',
+    roles: [
+        'Ön büro: ilk müşteriden ödeme almaya ve gün sonuna',
+        'Hekim: ilk muayeneden kesinleştirmeye, aşı ve reçeteye',
+        'Yönetici: personel davetinden çalışma saatlerine ve hizmet fiyatlarına'
+    ]
+} as const;

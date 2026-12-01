@@ -4,6 +4,9 @@
  * müşteri e-postaları görünmez) alındı. Masaüstü 1440×900 (kırpılmış üç görsel 1426 px yerleşimden), telefon 390×844 (2×);
  * telefonun muayene, tahsilat ve gün sonu görselleri 390×640 (2×). Klinik web sitesi sihirbazı görseli karar beklediği için
  * değişmedi. Her görüntünün açık ve koyu tema eşi `public/marketing/screens/` altında WebP; `width`/`height` CLS için gerçek piksel.
+ *
+ * 2026-11-30 eklenenler (lab, görüntüleme, yatış, doz hesaplayıcı, hesabı kapat, işletme performansı, HBS, portal): yerel geliştirme
+ * ortamında "Demo Klinik" kiracısının kurgusal verisiyle (`seed-demo-clinic`) alındı; telefon numaraları görüntüde maskelendi.
  */
 
 export type PublicScreenshotKey =
@@ -22,7 +25,16 @@ export type PublicScreenshotKey =
     | 'telefonBugun'
     | 'telefonMuayene'
     | 'telefonTahsilat'
-    | 'telefonGunSonu';
+    | 'telefonGunSonu'
+    | 'labSonucu'
+    | 'goruntuleme'
+    | 'yatis'
+    | 'dozHesaplayici'
+    | 'hesabiKapat'
+    | 'isletmePerformansi'
+    | 'hbsTakip'
+    | 'hbsVerisi'
+    | 'telefonPortal';
 
 export interface PublicScreenshotDef {
     /** Dosya adı kökü: `<file>-light.webp` ve `<file>-dark.webp`. */
@@ -131,6 +143,60 @@ export const PUBLIC_SCREENSHOTS: Readonly<Record<PublicScreenshotKey, PublicScre
         width: 780,
         height: 1280,
         alt: 'Telefonda gün sonu raporu: brüt ve net ücret, tahsilat ve iptal edilen tahsilat'
+    },
+    labSonucu: {
+        file: 'lab-sonucu',
+        width: 1440,
+        height: 900,
+        alt: 'Laboratuvar sonucu: parametre, değer, referans aralığı, Düşük, Normal ya da Yüksek işareti ve okla önceki sonuç; altta Değerlendir düğmesi ve dosya ekleme alanı'
+    },
+    goruntuleme: {
+        file: 'goruntuleme',
+        width: 1440,
+        height: 900,
+        alt: 'Görüntüleme kaydı: röntgen türü, klinik not ve hastanın kaydına eklenmiş toraks röntgeni dosyası'
+    },
+    yatis: {
+        file: 'yatis',
+        width: 1440,
+        height: 900,
+        alt: 'Yatış kaydı: aktif yatış, bölüm ve kafes, Taburcu et düğmesi, vital ölçümlerinin hızlı girişi ve ateş ile nabız grafikleri'
+    },
+    dozHesaplayici: {
+        file: 'doz-hesaplayici',
+        width: 1440,
+        height: 900,
+        alt: 'Doz hesaplayıcı: kilo, doz ve konsantrasyondan toplam doz ve hacim; Plana ekle düğmesi'
+    },
+    hesabiKapat: {
+        file: 'hesabi-kapat',
+        width: 1440,
+        height: 900,
+        alt: 'Hesabı kapat paneli: bu gelişin açık ücretleri, eski borçlar, kartla tahsilat satırı ve Tahsil et ve kapat düğmesi'
+    },
+    isletmePerformansi: {
+        file: 'isletme-performansi',
+        width: 1440,
+        height: 900,
+        alt: 'İşletme performansı: ciro, net tahsilat, açık alacak, muayene, uygulanan aşı ve tamamlanan randevu kartları'
+    },
+    hbsTakip: {
+        file: 'hbs-takip',
+        width: 1440,
+        height: 900,
+        alt: "HBS takibi, aşılar: HBS'e girilmemiş aşılar listesi; tarih, hasta sahibi, hasta, aşı, seri numarası ve HBS durumu; Dışa aktar düğmesi"
+    },
+    hbsVerisi: {
+        file: 'hbs-verisi',
+        width: 1440,
+        height: 900,
+        alt: 'HBS verisi penceresi: hasta adı, türü, ırkı ve mikroçip numarası; her satırda kopyala düğmesi ve Tümünü kopyala'
+    },
+    telefonPortal: {
+        file: 'telefon-portal',
+        width: 780,
+        height: 1600,
+        alt: 'Hasta sahibi portalı telefonda: hayvanın temel bilgileri, son kayıtlı kilosu ve yaklaşan aşıları; altta Ana sayfa, Hayvanlarım, Randevular, Bakiye ve Hesabım'
     }
 };
 

@@ -918,9 +918,10 @@ $ps: '.public-page.public-site';
 
 /* —— Gün akışı: renkli sekme, seçili adımın renginde panel —— */
 
+/* Sütunlar içerikten geniş olamaz: uzun sekme adı (ör. "Hasta sahibi portalı") dar ekranda satır kırar, paneli taşırmaz */
 .public-site .ps-tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.625rem;
 }
 
@@ -928,7 +929,9 @@ $ps: '.public-page.public-site';
     display: flex;
     align-items: center;
     gap: 0.75rem;
+    min-width: 0;
     min-height: 60px;
+    text-align: left;
     padding: 0.625rem 1rem;
     border: 2px solid transparent;
     border-radius: 999px;
@@ -954,6 +957,20 @@ $ps: '.public-page.public-site';
     transform: translateY(-2px);
 }
 
+/* Telefonda iki sütunlu sekmeye ad sığsın: simge gizlenir, yazı küçülür */
+@media (max-width: 479px) {
+    .public-site .ps-tab {
+        justify-content: center;
+        padding: 0.5rem 0.75rem;
+        font-size: 1rem;
+        text-align: center;
+    }
+
+    .public-site .ps-tab .ps-bubble {
+        display: none;
+    }
+}
+
 .public-site .ps-stagepanel {
     display: grid;
     gap: 1.5rem;
@@ -971,6 +988,12 @@ $ps: '.public-page.public-site';
     font-weight: 800;
     line-height: 1.35;
     color: var(--tone-ink);
+}
+
+/* Sekmeli vitrinde telefon ekranı (Özellikler "Sonuçtan taburcuya"): dar çerçeve, ortada */
+.public-site .ps-records-phone {
+    width: min(100%, 360px);
+    margin-inline: auto;
 }
 
 .public-site .ps-zooms {
@@ -995,7 +1018,7 @@ $ps: '.public-page.public-site';
 
 @media (min-width: 768px) {
     .public-site .ps-tabs {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .public-site .ps-zooms {

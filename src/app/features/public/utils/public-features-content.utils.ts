@@ -6,6 +6,7 @@
  */
 
 import { planAvailabilityText, type PricingFeatureKey } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import type { PublicScreenshotCropKey } from './public-screenshot-crops.utils';
 import type { PublicScreenshotKey } from './public-screenshots.utils';
 
 export interface PublicFeatureSectionDef {
@@ -36,7 +37,10 @@ export const PUBLIC_FEATURE_SECTIONS: readonly PublicFeatureSectionDef[] = [
         bullets: [
             'Şikâyet, bulgular, vital değerler, tanı ve plan bölümleri; şablon ve sözlükle hızlı giriş',
             'Kesinleştirince kayıt kilitlenir; düzeltme gerekçeli ek notla, izli',
-            'İki kullanıcı aynı kaydı aynı anda değiştiremez; kimse kimseyi ezmez'
+            'İki kullanıcı aynı kaydı aynı anda değiştiremez; kimse kimseyi ezmez',
+            'Metin parçaları: alana # yazınca sık kullandığınız cümleler gelir',
+            'Doz hesaplayıcı: kilo, doz ve konsantrasyondan toplam doz ve hacmi hesaplar; sonuç plana eklenir',
+            'Tedavi paketi: şablonu uyguladığınızda işlemler tek paket fiyatıyla ücrete hazır düşer'
         ],
         screenshot: 'muayene'
     },
@@ -58,7 +62,9 @@ export const PUBLIC_FEATURE_SECTIONS: readonly PublicFeatureSectionDef[] = [
         bullets: [
             'Ödeme al: nakit ya da kart kaydı, kısmi ödeme, bakiye',
             'Borç raporu: kimin ne kadar borcu var',
-            'Düzeltme ve iptal yalnız yetkiyle, gerekçeli ve izli'
+            'Düzeltme ve iptal yalnız yetkiyle, gerekçeli ve izli',
+            'Hesabı kapat: ücret bekleyen kalemler, açık ücretler ve tahsilat tek panelde; ödeme parçalı alınır, fiş yazdırılır, ardından e-Belge kesmeniz önerilir',
+            'Müşteri kredisi: avans ya da fazla ödeme krediye yazılır; sonraki ücretten düşülür ya da iade edilir'
         ],
         screenshot: 'musteriBakiye'
     },
@@ -69,7 +75,8 @@ export const PUBLIC_FEATURE_SECTIONS: readonly PublicFeatureSectionDef[] = [
         bullets: [
             'Mal kabul: parti (lot) ve son kullanma tarihiyle giriş',
             'Düşük ve süresi geçmiş stok uyarısı',
-            'Muayenesiz doğrudan satış; stok yine düşer'
+            'Muayenesiz doğrudan satış; stok yine düşer',
+            'Stok sayımı: sayılan miktarı girersiniz; farklar stok hareketi olarak kendiliğinden yazılır'
         ],
         screenshot: 'stok'
     },
@@ -80,11 +87,128 @@ export const PUBLIC_FEATURE_SECTIONS: readonly PublicFeatureSectionDef[] = [
         bullets: [
             'Gün sonu raporu: tahsilat özeti, açık kalan işler',
             'Ödeme, randevu, muayene, aşı ve borç raporları; Excel ve yazdırma',
-            'Kayıt defterleri aynı merkezden'
+            'Kayıt defterleri aynı merkezden',
+            'Rapor merkezi sorularla açılır: "Bugünün kasası tuttu mu?", "Kimin bize borcu var?", "HBS\'e girilmemiş kayıt kaldı mı?"',
+            'İşletme performansı: ciro, net tahsilat, açık alacak, muayene, aşı ve randevu sayıları önceki dönemle yan yana'
         ],
         screenshot: 'gunSonu'
     }
 ];
+
+export interface PublicFeatureRecordTabDef {
+    readonly id: string;
+    /** Sekme düğmesindeki kısa ad. */
+    readonly label: string;
+    readonly icon: string;
+    readonly title: string;
+    readonly lead: string;
+    readonly bullets: readonly string[];
+    readonly screenshot: PublicScreenshotKey;
+    /** Varsa görüntünün yalnız bu parçası (panel menüsü kırpılmış sayfa alanı). */
+    readonly crop?: PublicScreenshotCropKey;
+    /** Telefon genişliğinde büyük görüntünün yerine geçen dar parça (aynı ekrandan). */
+    readonly phoneCrop?: PublicScreenshotCropKey;
+    /** Telefon ekranı: dar çerçevede gösterilir. */
+    readonly phone?: boolean;
+    /** Varsa paket etiketi bu satırdan yazılır. */
+    readonly planRow?: PricingFeatureKey;
+    /** Paket etiketinin ardından gelen kısa not. */
+    readonly planNote?: string;
+}
+
+/**
+ * Günün akışından sonra sekmeli vitrin (seçenek 3, kullanıcı kararı 2026-11-30): muayeneden sonra süren kayıtlar. Yalnız çalışanlar
+ * yazılır: lab eğilimi grafik değil, ok ve önceki değer; görüntülemede PACS ve DICOM yok; yatışta ilaç çizelgesi yok; portalda kilo
+ * yalnız son değer, online ödeme yok. Lab "Değerlendir" düğmesi yapay zekâ değildir, hekim yorumunu açar.
+ */
+export const PUBLIC_FEATURE_RECORDS: {
+    readonly id: string;
+    readonly indexTitle: string;
+    readonly title: string;
+    readonly lead: string;
+    readonly tabs: readonly PublicFeatureRecordTabDef[];
+} = {
+    id: 'sonuctan-taburcuya',
+    indexTitle: 'Sonuçtan taburcuya',
+    title: 'Sonuçtan taburcuya, evde takipten',
+    lead: 'Muayeneden sonra da kayıt sürer: lab sonucu gelir, röntgen eklenir, hasta yatar, hasta sahibi evden takip eder.',
+    tabs: [
+        {
+            id: 'laboratuvar',
+            label: 'Laboratuvar',
+            icon: 'pi pi-chart-bar',
+            title: 'Laboratuvar sonuçları',
+            lead: 'Sonuç değer değer girilir; referans dışında kalan değer ilk bakışta görünür.',
+            bullets: [
+                'Hemogram ve biyokimya için hazır testler; sonuç satırları hayvanın türüne göre referans aralığıyla dolar',
+                'Her parametre için değer, birim ve referans aralığı; Düşük, Normal ya da Yüksek işareti',
+                'Önceki sonuç hemen yanında; arttı mı azaldı mı okla görünür, aynı parametrenin geçmişi bir tıkla açılır',
+                'Değerlendirme bekleyen sonuçlar işaretli; Değerlendir ile hekim yorumunu doğrudan yazar',
+                "Sonucun PDF'i ya da fotoğrafı lab kaydına eklenir"
+            ],
+            screenshot: 'labSonucu',
+            crop: 'labIcerik',
+            phoneCrop: 'labDar'
+        },
+        {
+            id: 'goruntuleme',
+            label: 'Görüntüleme',
+            icon: 'pi pi-images',
+            title: 'Görüntüleme',
+            lead: 'Röntgen, ultrason ve klinik fotoğraf dosyası hastanın kaydına eklenir.',
+            bullets: [
+                'Röntgen, ultrason, BT, MR, endoskopi ve klinik fotoğraf türleri',
+                'JPEG, PNG, WebP ya da PDF dosyası; bir kayda birden fazla dosya',
+                'Yüklenen her dosya virüs taramasından geçer'
+            ],
+            screenshot: 'goruntuleme',
+            crop: 'goruntulemeIcerik'
+        },
+        {
+            id: 'yatis',
+            label: 'Yatış',
+            icon: 'pi pi-heart',
+            title: 'Yatış ve vital takibi',
+            lead: 'Yatan hastanın yeri, ölçümleri ve taburcusu tek sayfada; ekip değişse de takip aynı yerden sürer.',
+            bullets: [
+                'Yatış tarihi, bölüm ve oda ya da kafes; aktif yatışlar tek listede',
+                'Ateş, nabız, solunum ve kilo hızlı girilir; her ölçünün seyri kendi grafiğinde, son değerle birlikte görünür',
+                'Taburcuda not yazılır, hasta sahibine evde bakım talimatı verilir; ardından geliş tamamlanır'
+            ],
+            screenshot: 'yatis',
+            crop: 'yatisIcerik',
+            phoneCrop: 'yatisDar'
+        },
+        {
+            id: 'hasta-sahibi-portali',
+            label: 'Hasta sahibi portalı',
+            icon: 'pi pi-mobile',
+            title: 'Hasta sahibi portalı',
+            lead: 'Hasta sahibi davet bağlantısıyla girer; hayvanının aşılarını, randevularını ve bakiyesini kendi telefonundan görür.',
+            bullets: [
+                'Yaklaşan aşılar ve aşı geçmişi, son kayıtlı kilo',
+                'Randevular kendi takvimine eklenir; hayvanını seçip randevu talebi bırakır',
+                'Bakiye ve ödemeler; kişisel verileriyle ilgili talebini portaldan iletir',
+                'Telefonda ana ekrana eklenir, uygulama gibi açılır'
+            ],
+            screenshot: 'telefonPortal',
+            phone: true,
+            planRow: 'ownerPortal',
+            planNote: 'hasta sahibi için ücretsiz'
+        }
+    ]
+};
+
+/** Sekmenin paket etiketi ("Tüm paketlerde · hasta sahibi için ücretsiz"); paket satırı yoksa boş. */
+export function publicFeatureRecordTabPlans(tab: PublicFeatureRecordTabDef): string {
+    if (!tab.planRow) {
+        return '';
+    }
+
+    const plans = planAvailabilityText(tab.planRow);
+
+    return tab.planNote ? `${plans} · ${tab.planNote}` : plans;
+}
 
 export interface PublicFeatureCardDef {
     readonly title: string;

@@ -33,20 +33,21 @@ export const PUBLIC_HOME_PAGE_META: PublicPageMetaOptions = {
 export const PUBLIC_FEATURES_PAGE_META: PublicPageMetaOptions = {
     title: 'Özellikler — Günün akışı, klinik web sitesi ve online randevu · Vetinity',
     description:
-        'Geliş, muayene, reçete, stok, tahsilat ve gün sonu; klinik web sitesi, Veteriner bul, online randevu, otomatik hatırlatıcılar, bekleme listesi, kasa yönetimi ve gelişmiş raporlar.',
+        'Geliş, muayene, doz hesaplayıcı, tahsilat ve gün sonu; laboratuvar sonuçları, röntgen ve ultrason dosyası, yatış ve vital takibi, hasta sahibi portalı, işletme performansı, klinik web sitesi ve online randevu.',
     canonicalPath: PUBLIC_PATHS.features
 };
 
 export const PUBLIC_REGISTERS_PAGE_META: PublicPageMetaOptions = {
     title: 'Kayıt defterleri ve KVKK — Vetinity',
     description:
-        'Aşı, ilaç, narkotik/psikotropik, muayene ve reçete defterleri otomatik; KVKK aydınlatma ve açık rıza formları, rıza kaydı ve tüm verinizi dışa aktarma.',
+        "Aşı, ilaç, narkotik/psikotropik, muayene ve reçete defterleri otomatik; HBS'e girilmemiş reçete ve aşı listeleri, KVKK aydınlatma ve açık rıza formları, rıza kaydı ve tüm verinizi dışa aktarma.",
     canonicalPath: PUBLIC_PATHS.registersAndKvkk
 };
 
 export const PUBLIC_MIGRATION_PAGE_META: PublicPageMetaOptions = {
     title: 'Eski programdan geçiş — Vetinity',
-    description: 'Excel veya CSV ile müşteri, hasta, aşı ve muayene geçmişinizi, açık bakiyeleri, randevuları ve ürün kartlarını aktarın: kaynak program seçimi, sütun eşleme, kontrol, geri alma ve geçiş desteği.',
+    description:
+        'Yaygın veteriner programlarının dışa aktarımından ya da Excel ve CSV dosyanızdan müşteri, hasta, aşı ve muayene geçmişini, açık bakiyeleri, randevuları ve ürün kartlarını aktarın: sütun eşleme, kontrol, geri alma, geçiş desteği ve ilk hafta rehberi.',
     canonicalPath: PUBLIC_PATHS.migration
 };
 
@@ -58,7 +59,7 @@ export const PUBLIC_PACKAGES_PAGE_META: PublicPageMetaOptions = {
 
 export const PUBLIC_FAQ_PAGE_META: PublicPageMetaOptions = {
     title: 'Sık sorulan sorular — Vetinity',
-    description: 'Fiyat, klinik web sitesi, Veteriner bul, veri güvenliği ve dışa aktarma, geçiş, destek ve deneme hakkında yanıtlar.',
+    description: 'Fiyat, klinik web sitesi, Veteriner bul, hasta sahibi portalı, yedekleme, veri güvenliği ve dışa aktarma, yapay zekâ, geçiş, destek ve deneme hakkında yanıtlar.',
     canonicalPath: PUBLIC_PATHS.faq
 };
 

@@ -4,9 +4,16 @@ import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { PUBLIC_AI_FEATURES, PUBLIC_AI_RULES, PUBLIC_AI_SECTION } from '@/app/features/public/utils/public-ai-content.utils';
 import { PUBLIC_EDOCUMENT_SECTION, PUBLIC_EDOCUMENT_STEPS, publicEDocumentPlans } from '@/app/features/public/utils/public-edocument-content.utils';
-import { PUBLIC_FEATURE_GROUPS, PUBLIC_FEATURE_SECTIONS, publicFeatureCardPlans, publicFeatureGroupShotCaption } from '@/app/features/public/utils/public-features-content.utils';
+import {
+    PUBLIC_FEATURE_GROUPS,
+    PUBLIC_FEATURE_RECORDS,
+    PUBLIC_FEATURE_SECTIONS,
+    publicFeatureCardPlans,
+    publicFeatureGroupShotCaption,
+    publicFeatureRecordTabPlans
+} from '@/app/features/public/utils/public-features-content.utils';
 import { PUBLIC_HOME_DAY_FLOW } from '@/app/features/public/utils/public-home-content.utils';
-import { PUBLIC_FEATURE_VISUALS } from '@/app/features/public/utils/public-screenshot-crops.utils';
+import { PUBLIC_FEATURE_VISUALS, type PublicFeatureVisualDetail } from '@/app/features/public/utils/public-screenshot-crops.utils';
 import { PUBLIC_PATHS } from '@/app/features/public/utils/public-navigation.utils';
 import { PUBLIC_FEATURES_PAGE_META, setPublicPageMeta } from '@/app/features/public/utils/public-seo.utils';
 import { publicSiteToneClass } from '@/app/features/public/utils/public-site-tone.utils';
@@ -76,16 +83,67 @@ import { PublicSiteShowcaseComponent } from './components/public-site-showcase.c
                         <div class="ps-feature-shot">
                             <app-public-screenshot [crop]="visuals[section.id].main" [phoneCrop]="visuals[section.id].phone" />
                             <div class="ps-feature-sticker ps-not-phone">
-                                <app-public-screenshot [crop]="visuals[section.id].details[0].crop" [sticker]="true" [caption]="visuals[section.id].details[0].label" />
+                                <app-public-screenshot [crop]="stickerOf(section.id).crop" [sticker]="true" [caption]="stickerOf(section.id).label" />
                             </div>
                         </div>
-                        <ul class="ps-list ps-points">
+                        <ul class="ps-list ps-points" [class.ps-points--two]="section.bullets.length > 3">
                             @for (bullet of section.bullets; track bullet) {
                                 <li><i class="pi pi-check" aria-hidden="true"></i><span>{{ bullet }}</span></li>
                             }
                         </ul>
                     </section>
                 }
+
+                <!-- Sonuçtan taburcuya: sekmeli vitrin; panel seçili sekmenin tonuna bürünür (ana sayfa gün akışı sekmeleriyle aynı yapı) -->
+                <section [id]="records.id" data-section-spy [class]="'ps-panel ps-feature--plain ' + toneById[records.id]" [attr.aria-labelledby]="'feature-' + records.id">
+                    <header class="ps-feature-head">
+                        <span class="ps-bubble ps-bubble--big" aria-hidden="true">{{ noOf(records.id) }}</span>
+                        <div>
+                            <h2 [id]="'feature-' + records.id" class="public-h2">{{ records.title }}</h2>
+                            <p class="public-lead">{{ records.lead }}</p>
+                        </div>
+                    </header>
+                    <div class="ps-tabs mt-4" role="tablist" [attr.aria-label]="records.indexTitle">
+                        @for (tab of records.tabs; track tab.id; let t = $index) {
+                            <button
+                                type="button"
+                                role="tab"
+                                [id]="'record-tab-' + tab.id"
+                                [attr.aria-selected]="activeRecord().id === tab.id"
+                                [attr.aria-controls]="'record-panel-' + tab.id"
+                                [class]="'ps-tab ' + toneOf(t)"
+                                [class.ps-tab--active]="activeRecord().id === tab.id"
+                                (click)="activeRecordId.set(tab.id)"
+                            >
+                                <span class="ps-bubble" aria-hidden="true"><i [class]="tab.icon"></i></span><span>{{ tab.label }}</span>
+                            </button>
+                        }
+                    </div>
+                    @let tab = activeRecord();
+                    <div
+                        role="tabpanel"
+                        [id]="'record-panel-' + tab.id"
+                        [attr.aria-labelledby]="'record-tab-' + tab.id"
+                        [class]="'ps-stagepanel ' + toneOf(activeRecordIndex())"
+                        data-record-panel
+                    >
+                        <div>
+                            <h3 class="ps-h3">{{ tab.title }}</h3>
+                            @if (recordPlansOf(tab); as plans) {
+                                <p class="ps-plan mt-2" data-record-plans>{{ plans }}</p>
+                            }
+                            <p class="ps-stagepanel-text mt-3">{{ tab.lead }}</p>
+                        </div>
+                        <div [class.ps-records-phone]="tab.phone">
+                            <app-public-screenshot [shot]="tab.screenshot" [crop]="tab.crop ?? null" [phoneCrop]="tab.phoneCrop ?? null" />
+                        </div>
+                        <ul class="ps-list ps-points ps-points--two">
+                            @for (bullet of tab.bullets; track bullet) {
+                                <li><i class="pi pi-check" aria-hidden="true"></i><span>{{ bullet }}</span></li>
+                            }
+                        </ul>
+                    </div>
+                </section>
 
                 <!-- e-Belge: henüz ekranı yok; güneş tonunda panel, üç adım ve maddeler -->
                 <section [id]="edocument.id" data-section-spy [class]="'ps-panel ps-feature ' + toneById[edocument.id]" [attr.aria-labelledby]="'feature-' + edocument.id">
@@ -203,10 +261,13 @@ export class PublicFeaturesPageComponent implements OnInit {
     readonly aiFeatures = PUBLIC_AI_FEATURES;
     readonly aiRules = PUBLIC_AI_RULES;
     readonly paths = PUBLIC_PATHS;
-    /** Dizin ve her bölümün tonu: altı adım sırayla dört tonu döner, e-belge onları izler, yapay zekâ gök, vitrin nane, kart grupları gökten başlar. Panel ve dizin noktası aynı tonu buradan alır. */
+    readonly records = PUBLIC_FEATURE_RECORDS;
+    readonly recordPlansOf = publicFeatureRecordTabPlans;
+    /** Dizin ve her bölümün tonu: altı adım sırayla dört tonu döner, sekmeli vitrin ve e-belge onları izler, yapay zekâ gök, vitrin nane, kart grupları gökten başlar. Panel ve dizin noktası aynı tonu buradan alır. */
     readonly index = [
         ...PUBLIC_FEATURE_SECTIONS.map(({ id, title }, i) => ({ id, title, tone: publicSiteToneClass(i) })),
-        { id: PUBLIC_EDOCUMENT_SECTION.id, title: PUBLIC_EDOCUMENT_SECTION.indexTitle, tone: publicSiteToneClass(PUBLIC_FEATURE_SECTIONS.length) },
+        { id: PUBLIC_FEATURE_RECORDS.id, title: PUBLIC_FEATURE_RECORDS.indexTitle, tone: publicSiteToneClass(PUBLIC_FEATURE_SECTIONS.length) },
+        { id: PUBLIC_EDOCUMENT_SECTION.id, title: PUBLIC_EDOCUMENT_SECTION.indexTitle, tone: publicSiteToneClass(PUBLIC_FEATURE_SECTIONS.length + 1) },
         { id: PUBLIC_AI_SECTION.id, title: PUBLIC_AI_SECTION.indexTitle, tone: publicSiteToneClass(1) },
         { id: PUBLIC_SITE_SHOWCASE.id, title: PUBLIC_SITE_SHOWCASE.indexTitle, tone: publicSiteToneClass(0) },
         ...PUBLIC_FEATURE_GROUPS.map(({ id, title }, g) => ({ id, title, tone: publicSiteToneClass(g + 1) }))
@@ -220,6 +281,17 @@ export class PublicFeaturesPageComponent implements OnInit {
 
     readonly activeSection = signal<string>(this.index[0].id);
     readonly activeSectionIndex = computed(() => this.index.findIndex((item) => item.id === this.activeSection()));
+
+    readonly activeRecordId = signal<string>(PUBLIC_FEATURE_RECORDS.tabs[0].id);
+    readonly activeRecordIndex = computed(() => Math.max(0, PUBLIC_FEATURE_RECORDS.tabs.findIndex((tab) => tab.id === this.activeRecordId())));
+    readonly activeRecord = computed(() => PUBLIC_FEATURE_RECORDS.tabs[this.activeRecordIndex()]);
+
+    /** Bölüm ekranının köşesindeki yakın çekim: bölüme özgü olan varsa o, yoksa ana sayfayla ortak ilk yakın çekim. */
+    stickerOf(id: string): PublicFeatureVisualDetail {
+        const visual = PUBLIC_FEATURE_VISUALS[id];
+
+        return visual.sticker ?? visual.details[0];
+    }
 
     constructor() {
         const destroyRef = inject(DestroyRef);

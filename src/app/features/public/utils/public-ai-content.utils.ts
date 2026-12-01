@@ -1,8 +1,8 @@
 /**
  * Yapay zekâ yardımcısı (AI-001…004, AI-006; ADR-008, ADR-044): ana sayfa, Özellikler bölümü ve SSS aynı metinleri buradan okur.
- * Yalnız çalışan işlevler yazılır; her çıktı taslaktır, hekim onaylamadan kayda geçmez. Klinikte kapalı başlar, talep üzerine
- * Vetinity açar: "hemen kullanın" denmez. Sağlayıcı adı yazılmaz (hukuki metinlerde var). Aylık kredi paket kataloğundan
- * (`monthlyAiCredits`, backend `Ai:PlanMonthlyCredits`); burada sayı yok.
+ * Yalnız çalışan işlevler yazılır; her çıktı taslaktır, hekim onaylamadan kayda geçmez. Klinikte kapalı başlar, klinik yöneticisi
+ * Ayarlar > Yapay zekâ ekranından açar (`ClinicAiSettings`): "hemen kullanın" denmez. Modelin adı (Claude) yazılır, logo konmaz
+ * (kullanıcı kararı 2026-11-30). Aylık kredi paket kataloğundan (`monthlyAiCredits`, backend `Ai:PlanMonthlyCredits`); burada sayı yok.
  */
 
 export const PUBLIC_AI_SECTION = {
@@ -11,7 +11,7 @@ export const PUBLIC_AI_SECTION = {
     indexTitle: 'Yapay zekâ yardımcısı',
     eyebrow: 'Yapay zekâ yardımcısı',
     title: 'Taslağı yapay zekâ hazırlar, kararı hekim verir',
-    lead: 'Muayene notunu düzenlemek, hastanın geçmişini özetlemek ve hasta sahibine yazmak için yanınızda bir yardımcı. Siz istediğinizde, açık olan kayıt için çalışır.',
+    lead: 'Muayene notunu düzenlemek, hastanın geçmişini özetlemek ve hasta sahibine yazmak için yanınızda bir yardımcı. Siz istediğinizde, açık olan kayıt için çalışır; arkasında Claude dil modeli var.',
     homeTitle: 'Yapay zekâ yardımcısı',
     homeLead: 'Not düzenleme, geçmiş özeti ve hasta sahibine yazılacak metinlerde taslağı hazırlar; kayda geçirme kararı hekimindir.',
     homeLinkLabel: 'Yapay zekâ yardımcısını tanıyın',
@@ -39,5 +39,5 @@ export const PUBLIC_AI_RULES: readonly string[] = [
     'Her öneri taslaktır; hekim onaylamadan kayda geçmez.',
     'Yalnız siz istediğinizde ve açık olan kayıt için çalışır.',
     'Her kullanım denetim kaydına yazılır.',
-    'Kliniğinizde kapalı başlar; talep ettiğinizde Vetinity açar.'
+    "Kliniğinizde kapalı başlar; klinik yöneticiniz Ayarlar'dan açar."
 ];
