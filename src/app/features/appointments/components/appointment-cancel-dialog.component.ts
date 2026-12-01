@@ -38,9 +38,9 @@ export interface AppointmentCancelTarget {
             [execute]="execute"
             (confirmed)="cancelled.emit(lastResult ?? { undoWindowSeconds: 0 })"
         >
-            <label class="flex items-center gap-2 mb-3 text-sm">
+            <label class="flex items-start gap-2 mb-3 text-sm">
                 <p-checkbox inputId="apptCancelNotify" [binary]="true" [ngModel]="notifyOwner()" (ngModelChange)="notifyOwner.set($event)" data-testid="appointment-cancel-notify" />
-                Sahibine e-postayla haber ver <span class="text-muted-color">(gönderilirse iptal geri alınamaz)</span>
+                <span>Sahibine e-postayla haber ver <span class="text-muted-color">(gönderilirse iptal geri alınamaz)</span></span>
             </label>
         </app-reason-confirm-dialog>
     `
