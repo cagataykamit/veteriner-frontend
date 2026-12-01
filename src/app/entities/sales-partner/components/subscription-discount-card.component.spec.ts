@@ -46,6 +46,27 @@ describe('SubscriptionDiscountCardComponent (ADR-037)', () => {
         expect(host(f).querySelector('[data-testid="subscription-discount-applied"]')?.textContent).toContain('ISIK10: %10 indirim, ilk 12 ay');
     });
 
+    it('kurucu klinik kodu: başlık "Kurucu klinik"; ödeme yokken indirim ilk ödemeyle başlar, sonra bitiş tarihi yazılır (2026-12-01)', async () => {
+        const founder: SubscriptionDiscountDto = { ...APPLIED, code: 'ONCU10', discountPercent: 20, discountMonths: 24, freeMonths: 3, priceLockMonths: 0 };
+        const f = await create(founder, true);
+        const card = () => host(f).querySelector('[data-testid="subscription-discount-applied"]')!;
+
+        expect(card().querySelector('h5')?.textContent?.trim()).toBe('Kurucu klinik');
+        expect(card().textContent?.replace(/\s+/g, ' ')).toContain('ONCU10: denemeye ek 3 ay ücretsiz · %20 indirim · ilk ödemeden itibaren 24 ay. İndirim ilk ödemeyle başlar.');
+        expect(card().textContent).not.toContain('kilit');
+
+        f.componentInstance.state.set({ ...founder, windowStartsAtUtc: '2027-03-15T09:00:00Z', windowEndsAtUtc: '2029-03-15T09:00:00Z' });
+        f.detectChanges();
+
+        expect(card().textContent?.replace(/\s+/g, ' ')).toContain('İndirim 15.03.2029 tarihine kadar uygulanır.');
+    });
+
+    it('ortak kodunun başlığı "Ortak kodu" kalır', async () => {
+        const f = await create(APPLIED, false);
+
+        expect(host(f).querySelector('[data-testid="subscription-discount-applied"] h5')?.textContent?.trim()).toBe('Ortak kodu');
+    });
+
     it('kod girilebiliyorsa ve yönetme yetkisi varsa alanı gösterir; geçerli kodla uygular', async () => {
         const f = await create(NONE, true);
 

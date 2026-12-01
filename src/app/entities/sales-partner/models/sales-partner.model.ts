@@ -63,6 +63,8 @@ export interface DiscountCodeDto {
     readonly freeMonths?: number;
     /** Kurucu klinik: fiyat kilidi süresi, ay (0 = yok). */
     readonly priceLockMonths?: number;
+    /** İndirim süresi, ay (ilk ödemeden itibaren; varsayılan 12, 1–36; 2026-12-01). */
+    readonly discountMonths?: number;
 }
 
 export interface SalesPartnerDetailDto {
@@ -121,6 +123,8 @@ export interface DiscountCodeTermsInput {
     readonly freeMonths?: number;
     /** Kurucu klinik: fiyat kilidi ayı (verilmezse 0). */
     readonly priceLockMonths?: number;
+    /** İndirim süresi, ay (verilmezse 12; 1–36). */
+    readonly discountMonths?: number;
 }
 
 export const COMMISSION_STATUS_LABELS: Readonly<Record<CommissionStatus, string>> = {

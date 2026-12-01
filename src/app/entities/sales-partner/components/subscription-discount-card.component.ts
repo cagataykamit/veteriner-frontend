@@ -21,14 +21,14 @@ import { TrDatePipe } from '@/app/shared/pipes/tr-date.pipe';
         @if (state(); as s) {
             @if (s.applied) {
                 <div class="card mb-0" data-testid="subscription-discount-applied">
-                    <h5 class="mt-0 mb-3">Ortak kodu</h5>
+                    <h5 class="mt-0 mb-3">{{ s.freeMonths ? 'Kurucu klinik' : 'Ortak kodu' }}</h5>
                     <p class="m-0 text-sm">
                         <span class="font-semibold">{{ s.code }}</span
                         >: {{ note(s) }}.
                         @if (s.windowEndsAtUtc) {
                             İndirim {{ s.windowEndsAtUtc | trDate }} tarihine kadar uygulanır.
                         } @else {
-                            İndirim ilk ücretli ödemeyle başlar.
+                            İndirim ilk ödemeyle başlar.
                         }
                     </p>
                 </div>

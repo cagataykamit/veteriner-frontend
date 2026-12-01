@@ -34,8 +34,9 @@ export interface DiscountBenefits {
 }
 
 /**
- * Müşteriye gösterilen kod notu: indirim, ücretsiz ay ve fiyat kilidi (kurucu klinik, 2026-11-30) sırayla, " · " ile.
- * Örn. "%10 indirim, ilk 12 ay", "denemeye ek 3 ay ücretsiz · fiyatınız 2 yıl sabit".
+ * Müşteriye gösterilen kod notu, " · " ile. Ücretsiz ay varsa (kurucu klinik) önce o yazılır ve indirimin ilk ödemeyle başladığı
+ * söylenir (2026-12-01); süre sunucudan (`discountMonths`). Fiyat kilidi genel koşul olarak sonda.
+ * Örn. "%10 indirim, ilk 12 ay", "denemeye ek 3 ay ücretsiz · %20 indirim · ilk ödemeden itibaren 24 ay".
  */
 export function discountNoteText(benefits: DiscountBenefits): string {
     const parts: string[] = [];
@@ -43,12 +44,14 @@ export function discountNoteText(benefits: DiscountBenefits): string {
     const freeMonths = benefits.freeMonths ?? 0;
     const lockMonths = benefits.priceLockMonths ?? 0;
 
-    if (percent > 0) {
-        parts.push(`%${formatPercent(percent)} indirim, ilk ${benefits.discountMonths ?? 12} ay`);
-    }
+    const months = benefits.discountMonths ?? 12;
 
     if (freeMonths > 0) {
         parts.push(`denemeye ek ${freeMonths} ay ücretsiz`);
+    }
+
+    if (percent > 0) {
+        parts.push(freeMonths > 0 ? `%${formatPercent(percent)} indirim · ilk ödemeden itibaren ${months} ay` : `%${formatPercent(percent)} indirim, ilk ${months} ay`);
     }
 
     if (lockMonths > 0) {

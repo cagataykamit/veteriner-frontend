@@ -284,15 +284,14 @@ describe('SubscriptionPageComponent', () => {
             expect(t).toContain('Üst pakete geçiş hemen uygulanır; alt pakete geçiş deneme süreniz bittiğinde geçerli olur.');
         });
 
-        it('kurucu klinik: fiyat kilidi, ücretsiz dönem ve ödemenin başlayacağı gün yazılır; yükseltme ödemesiz, isterse şimdi öder (2026-11-29)', () => {
-            service.getSubscriptionSummary.mockReturnValue(
-                of(summary({ status: 'active', planCode: 'basic', complimentaryUntilUtc: '2027-03-15T09:00:00Z', priceLockedUntilUtc: '2028-12-01T09:00:00Z' }))
-            );
+        it('kurucu klinik: ücretsiz dönem ve ödemenin başlayacağı gün yazılır; fiyat kilidi yok; yükseltme ödemesiz, isterse şimdi öder (2026-11-29)', () => {
+            service.getSubscriptionSummary.mockReturnValue(of(summary({ status: 'active', planCode: 'basic', complimentaryUntilUtc: '2027-03-15T09:00:00Z' })));
             service.startCheckout.mockReturnValue(of(session({ currentPlanCode: 'basic', targetPlanCode: 'basic' })));
             render();
             const t = text().replace(/\s+/g, ' ');
 
-            expect(el().querySelector('[data-testid="founder-price-lock"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Kurucu klinik: fiyatınız 01.12.2028 tarihine kadar sabit.');
+            expect(el().querySelector('[data-testid="price-lock"]')).toBeNull();
+            expect(t).not.toContain('fiyat kilidi');
             const freePeriod = el().querySelector('[data-testid="founder-free-period"]')!;
 
             expect(freePeriod.querySelector('.text-muted-color')?.textContent?.trim()).toBe('Ücretsiz dönem');
@@ -323,7 +322,6 @@ describe('SubscriptionPageComponent', () => {
                         planCode: 'basic',
                         billingPeriod: 'Yearly',
                         complimentaryUntilUtc: '2027-03-15T09:00:00Z',
-                        priceLockedUntilUtc: '2028-12-01T09:00:00Z',
                         paidPeriodStartsAtUtc: '2027-03-15T09:00:00Z',
                         currentPeriodStartUtc: '2027-03-15T09:00:00Z',
                         currentPeriodEndUtc: '2028-03-15T09:00:00Z'
@@ -339,11 +337,51 @@ describe('SubscriptionPageComponent', () => {
             expect(buttonLabels()).toContain('Hemen yükselt');
         });
 
-        it('fiyat kilidi yoksa kurucu klinik satırı çizilmez', () => {
+        it('fiyat kilidi yoksa kilit satırı çizilmez', () => {
             render();
 
-            expect(el().querySelector('[data-testid="founder-price-lock"]')).toBeNull();
+            expect(el().querySelector('[data-testid="price-lock"]')).toBeNull();
             expect(el().querySelector('[data-testid="founder-free-period"]')).toBeNull();
+        });
+
+        it('fiyat kilidi olan kodda kilit genel koşul olarak yazılır', () => {
+            service.getSubscriptionSummary.mockReturnValue(of(summary({ priceLockedUntilUtc: '2028-12-01T09:00:00Z' })));
+            render();
+
+            expect(el().querySelector('[data-testid="price-lock"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Paket fiyatınız 01.12.2028 tarihine kadar sabit.');
+        });
+
+        it('indirim kodu sonraki ödemeye uygulanacaksa paket kartında indirimli tutar ve üstü çizili liste fiyatı yazılır (2026-12-01)', () => {
+            service.getSubscriptionSummary.mockReturnValue(
+                of(
+                    summary({
+                        status: 'active',
+                        planCode: 'basic',
+                        complimentaryUntilUtc: '2027-03-15T09:00:00Z',
+                        availablePlans: [
+                            { code: 'basic', name: 'Basic', description: null, maxUsers: 3, monthlyPriceTry: 890, yearlyPriceTry: 8900, discountedMonthlyPriceTry: 712, discountedYearlyPriceTry: 7120 },
+                            { code: 'premium', name: 'Premium', description: null, maxUsers: null, monthlyPriceTry: null, yearlyPriceTry: null }
+                        ]
+                    })
+                )
+            );
+            render();
+            const price = () => el().querySelector('[data-testid="plan-price"]')!;
+
+            // Öğeler arası boşluk derlemede atılır; görünür aralık CSS ile (ml-1).
+            expect(price().textContent?.replace(/\s+/g, '')).toBe('₺712/ay₺890indirimli');
+            expect(price().querySelector('[data-testid="plan-list-price"]')?.classList).toContain('line-through');
+
+            chooseYearly();
+
+            expect(price().textContent?.replace(/\s+/g, '')).toBe('₺7.120/yıl₺8.900indirimli');
+        });
+
+        it('indirim yoksa paket kartında yalnız liste fiyatı yazılır', () => {
+            render();
+
+            expect(el().querySelector('[data-testid="plan-price"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('₺890 / ay');
+            expect(el().querySelector('[data-testid="plan-list-price"]')).toBeNull();
         });
 
         it('yönetim yetkisi yoksa plan bilgileri salt gösterilir; bekleyen değişiklik sorgulanmaz', () => {

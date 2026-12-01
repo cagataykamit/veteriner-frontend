@@ -56,8 +56,14 @@ import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-st
                             } @else if (plan.description) {
                                 <p class="mt-2 mb-0 text-sm text-color break-words">{{ plan.description }}</p>
                             }
-                            @if (planPriceText(plan, s); as price) {
-                                <p class="mt-2 mb-0 text-sm font-medium text-color">{{ price }}</p>
+                            @if (planPrice(plan, s); as price) {
+                                <p class="mt-2 mb-0 text-sm font-medium text-color" data-testid="plan-price">
+                                    {{ price.text }}
+                                    @if (price.listText) {
+                                        <span class="ml-1 font-normal text-muted-color line-through" data-testid="plan-list-price">{{ price.listText }}</span>
+                                        <span class="ml-1 font-normal text-primary">indirimli</span>
+                                    }
+                                </p>
                             }
                             @if (userLimitLabel(plan.maxUsers); as userLimit) {
                                 <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -199,13 +205,21 @@ export class SubscriptionPlanCardsComponent {
     }
 
     /**
-     * Kartta seçilen dönemin liste fiyatı ("₺1.490 / ay", "₺14.900 / yıl"), backend özetinden; checkout aynı kuraldan çeker
-     * (WEB-007). Fiyat yapılandırılmamışsa `null`.
+     * Kartta seçilen dönemin fiyatı ("₺1.490 / ay", "₺14.900 / yıl"), backend özetinden; checkout aynı kuraldan çeker (WEB-007).
+     * İndirim kodu bir sonraki ödemeye uygulanacaksa indirimli tutar yazılır, liste fiyatı yanında (`listText`, 2026-12-01).
+     * Fiyat yapılandırılmamışsa `null`.
      */
-    planPriceText(plan: SubscriptionPlanVm, summary: SubscriptionSummaryVm): string | null {
+    planPrice(plan: SubscriptionPlanVm, summary: SubscriptionSummaryVm): { readonly text: string; readonly listText: string | null } | null {
         const period = canChooseBillingPeriod(summary) ? this.billingPeriod() : summary.billingPeriod;
-        const amount = formatPlanPrice(period === 'Yearly' ? plan.yearlyPriceTry : plan.monthlyPriceTry);
+        const yearly = period === 'Yearly';
+        const list = formatPlanPrice(yearly ? plan.yearlyPriceTry : plan.monthlyPriceTry);
+        const discounted = formatPlanPrice((yearly ? plan.discountedYearlyPriceTry : plan.discountedMonthlyPriceTry) ?? null);
+        const unit = yearly ? '/ yıl' : '/ ay';
 
-        return amount ? `${amount} ${period === 'Yearly' ? '/ yıl' : '/ ay'}` : null;
+        if (!list) {
+            return null;
+        }
+
+        return discounted ? { text: `${discounted} ${unit}`, listText: list } : { text: `${list} ${unit}`, listText: null };
     }
 }

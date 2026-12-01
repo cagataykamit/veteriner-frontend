@@ -197,7 +197,9 @@ function mapPlan(dto: SubscriptionPlanDto): SubscriptionPlanVm | null {
         description: trimOrNull(dto.description),
         maxUsers: toNullableNumber(dto.maxUsers),
         monthlyPriceTry: priceMinorToTry(dto.monthlyPriceMinor),
-        yearlyPriceTry: priceMinorToTry(dto.yearlyPriceMinor)
+        yearlyPriceTry: priceMinorToTry(dto.yearlyPriceMinor),
+        discountedMonthlyPriceTry: priceMinorToTry(dto.discountedMonthlyPriceMinor),
+        discountedYearlyPriceTry: priceMinorToTry(dto.discountedYearlyPriceMinor)
     };
 }
 

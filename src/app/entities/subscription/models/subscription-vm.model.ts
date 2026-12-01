@@ -11,6 +11,9 @@ export interface SubscriptionPlanVm {
     /** Liste fiyatı TL, KDV hariç (backend `subscription-summary`, WEB-007); yoksa `null`. */
     monthlyPriceTry: number | null;
     yearlyPriceTry: number | null;
+    /** İndirim kodu bir sonraki ödemeye uygulanacaksa indirimli tutar TL; yoksa `null`. */
+    discountedMonthlyPriceTry?: number | null;
+    discountedYearlyPriceTry?: number | null;
 }
 
 export interface SubscriptionSummaryVm {

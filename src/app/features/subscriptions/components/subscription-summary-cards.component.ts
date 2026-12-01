@@ -38,11 +38,11 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
                         <app-status-tag [label]="statusLabel(s)" [severity]="statusSeverity(s)" />
                     </div>
                 </div>
-                <!-- Kurucu klinik (2026-11-30): fiyat kilidi sunucudan; kilit düşünce alan boş gelir, satır çizilmez. -->
+                <!-- Fiyat kilidi genel kod koşulu (kurucu klinik teklifinde yok, 2026-12-01); kilit düşünce alan boş gelir, satır çizilmez. -->
                 @if (s.priceLockedUntilUtc; as lockedUntil) {
-                    <p class="m-0 mt-4 flex items-start gap-2 text-sm text-color" data-testid="founder-price-lock">
+                    <p class="m-0 mt-4 flex items-start gap-2 text-sm text-color" data-testid="price-lock">
                         <i class="pi pi-lock mt-0.5 text-primary" aria-hidden="true"></i>
-                        <span><span class="font-medium">Kurucu klinik:</span> fiyatınız {{ lockedUntil | trDate }} tarihine kadar sabit.</span>
+                        <span>Paket fiyatınız {{ lockedUntil | trDate }} tarihine kadar sabit.</span>
                     </p>
                 }
             </div>

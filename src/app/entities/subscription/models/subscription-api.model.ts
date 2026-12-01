@@ -8,6 +8,9 @@ export interface SubscriptionPlanDto {
     /** WEB-007: liste fiyatı, kuruş, KDV hariç; yapılandırılmamışsa `null`. */
     monthlyPriceMinor?: number | null;
     yearlyPriceMinor?: number | null;
+    /** Kiracının indirim kodu bir sonraki ödemeye uygulanacaksa indirimli tutar; yoksa `null` (2026-12-01). */
+    discountedMonthlyPriceMinor?: number | null;
+    discountedYearlyPriceMinor?: number | null;
 }
 
 export interface SubscriptionSummaryDto {
