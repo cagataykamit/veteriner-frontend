@@ -251,6 +251,45 @@ describe('PortalNotificationPreferencesComponent (bildirim tercihleri)', () => {
         });
     });
 
+    describe('WhatsApp izni (ADR-057 K7)', () => {
+        beforeEach(() => create());
+
+        it('klinik WhatsApp göndermiyorsa ve izin kapalıysa seçenek görünmez', async () => {
+            await load();
+
+            expect(el.querySelector('[data-testid=whatsapp-switch]')).toBeNull();
+        });
+
+        it('klinik gönderiyorsa izin açılır: kısmi PUT whatsAppRemindersAllowed=true', async () => {
+            await load(prefs({ whatsAppSendingEnabled: true, whatsAppRemindersAllowed: false }));
+
+            expect(switchOf('whatsapp').checked).toBe(false);
+            switchOf('whatsapp').click();
+            const put = http.expectOne(linkUrl());
+
+            expect(put.request.body).toEqual({ whatsAppRemindersAllowed: true });
+            put.flush(prefs({ whatsAppSendingEnabled: true, whatsAppRemindersAllowed: true }));
+            await settle();
+
+            expect(switchOf('whatsapp').checked).toBe(true);
+            expect(el.textContent).toContain('WhatsApp hatırlatması açıldı.');
+            expect(el.textContent).toContain('İPTAL');
+        });
+
+        it('klinik göndermese de açık izin kapatılabilir', async () => {
+            await load(prefs({ whatsAppSendingEnabled: false, whatsAppRemindersAllowed: true }));
+
+            switchOf('whatsapp').click();
+            const put = http.expectOne(linkUrl());
+
+            expect(put.request.body).toEqual({ whatsAppRemindersAllowed: false });
+            put.flush(prefs({ whatsAppSendingEnabled: false, whatsAppRemindersAllowed: false }));
+            await settle();
+
+            expect(el.textContent).toContain('WhatsApp hatırlatması kapatıldı.');
+        });
+    });
+
     it('klinik portalı kapattıysa bağ tercihleri istenmez, yalnız hesap tercihi görünür', async () => {
         await create([{ ...LINK_MERKEZ, isClinicPortalEnabled: false }]);
 
