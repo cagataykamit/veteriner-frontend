@@ -75,7 +75,8 @@ export const PUBLIC_FEATURE_SECTIONS: readonly PublicFeatureSectionDef[] = [
         bullets: [
             'Mal kabul: parti (lot) ve son kullanma tarihiyle giriş',
             'Düşük ve süresi geçmiş stok uyarısı',
-            'Muayenesiz doğrudan satış; stok yine düşer'
+            'Muayenesiz doğrudan satış; stok yine düşer',
+            'Stok sayımı: sayılan miktarı girersiniz; farklar stok hareketi olarak kendiliğinden yazılır'
         ],
         screenshot: 'stok'
     },
@@ -139,6 +140,7 @@ export const PUBLIC_FEATURE_RECORDS: {
             title: 'Laboratuvar sonuçları',
             lead: 'Sonuç değer değer girilir; referans dışında kalan değer ilk bakışta görünür.',
             bullets: [
+                'Hemogram ve biyokimya için hazır testler; sonuç satırları hayvanın türüne göre referans aralığıyla dolar',
                 'Her parametre için değer, birim ve referans aralığı; Düşük, Normal ya da Yüksek işareti',
                 'Önceki sonuç hemen yanında; arttı mı azaldı mı okla görünür, aynı parametrenin geçmişi bir tıkla açılır',
                 'Değerlendirme bekleyen sonuçlar işaretli; Değerlendir ile hekim yorumunu doğrudan yazar',
