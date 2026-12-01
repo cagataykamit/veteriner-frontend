@@ -41,7 +41,7 @@ export function whatsAppReminderAutoSentText(auto: WhatsAppReminderAutoSentDto |
         return `Otomatik gönderilemedi · ${at}${auto.errorMessage ? ` · ${auto.errorMessage}` : ''}`;
     }
 
-    return `Otomatik gönderildi · ${at} · ${whatsAppMessageStatusLabel(auto.status).toLocaleLowerCase('tr-TR')}`;
+    return `Otomatik gönderildi · ${at} · ${whatsAppMessageStatusLabel(auto.status)}`;
 }
 
 /** Satırdaki "gönderildi" bilgisi: kim, ne zaman. */

@@ -102,7 +102,7 @@ describe('WhatsAppRemindersPageComponent (Randevular > Hatırlatmalar)', () => {
 
         const [delivered, failed, pending] = rows();
 
-        expect(delivered.querySelector('[data-testid="wa-auto-sent"]')!.textContent).toContain('Otomatik gönderildi · 01.12.2026 10:00 · teslim edildi');
+        expect(delivered.querySelector('[data-testid="wa-auto-sent"]')!.textContent).toContain('Otomatik gönderildi · 01.12.2026 10:00 · Teslim edildi');
         expect(sendButton(delivered).disabled).toBe(true);
         expect(delivered.querySelector('[data-testid="wa-blocked"]')).toBeNull();
         expect(failed.querySelector('[data-testid="wa-auto-sent"]')!.textContent).toContain('Otomatik gönderilemedi · 01.12.2026 10:00 · Alıcı WhatsApp kullanmıyor.');
