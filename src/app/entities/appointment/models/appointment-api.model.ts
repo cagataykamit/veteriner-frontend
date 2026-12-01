@@ -34,6 +34,9 @@ export interface AppointmentListItemDto {
     notes?: string | null;
     durationMinutes?: number | string | null;
     scheduledEndUtc?: string | null;
+    /** Atanmış hekim (süreç denetimi 7). */
+    veterinarianUserId?: string | null;
+    veterinarianName?: string | null;
 }
 
 export interface AppointmentListItemDtoPagedResult {
@@ -76,6 +79,7 @@ export interface AppointmentDetailDto {
     /** Randevu nedeni ve hekimi (ADR-042 K2/K3). */
     reasonId?: string | null;
     veterinarianUserId?: string | null;
+    veterinarianName?: string | null;
     /** Oda ve cihaz (ADR-053; APPOINTMENT_RESOURCES_API_CONTRACT.md §2). */
     roomResourceId?: string | null;
     equipmentResourceId?: string | null;

@@ -1,6 +1,7 @@
 import { RecordHistoryService } from '@/app/entities/record-history/services/record-history.service';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { BehaviorSubject, of } from 'rxjs';
 import { PetsService } from '@/app/entities/pet/services/pets.service';
 import { AuthService } from '@/app/core/auth/auth.service';
@@ -212,7 +213,7 @@ describe('LabResultDetailPageComponent — dosyalar', () => {
 });
 
 describe('LabResultDetailPageComponent — kayıt sonrası onay', () => {
-    const bannerFor = (saved: string | null): string | null => {
+    const toastFor = async (saved: string | null): Promise<string | null> => {
         TestBed.configureTestingModule({
             imports: [LabResultDetailPageComponent],
             providers: [
@@ -227,23 +228,25 @@ describe('LabResultDetailPageComponent — kayıt sonrası onay', () => {
             ]
         });
         const fixture = TestBed.createComponent(LabResultDetailPageComponent);
+        const toastAdd = vi.spyOn(fixture.debugElement.injector.get(MessageService), 'add').mockReturnValue(undefined);
 
         fixture.detectChanges();
+        await Promise.resolve();
 
-        return (fixture.nativeElement as HTMLElement).querySelector('p.text-sm.font-medium')?.textContent?.trim() ?? null;
+        return (toastAdd.mock.lastCall?.[0]?.detail as string | undefined) ?? null;
     };
 
-    it('oluşturma sonrası "Kayıt oluşturuldu.", düzenleme sonrası "Kayıt güncellendi."', () => {
-        expect(bannerFor('created')).toBe('Kayıt oluşturuldu.');
+    it('oluşturma sonrası "Kayıt oluşturuldu.", düzenleme sonrası "Kayıt güncellendi." toast ı', async () => {
+        expect(await toastFor('created')).toBe('Kayıt oluşturuldu.');
         TestBed.resetTestingModule();
-        expect(bannerFor('1')).toBe('Kayıt güncellendi.');
+        expect(await toastFor('1')).toBe('Kayıt güncellendi.');
         TestBed.resetTestingModule();
-        expect(bannerFor(null)).toBeNull();
+        expect(await toastFor(null)).toBeNull();
     });
 });
 
 describe('LabResultDetailPageComponent — rota kimliği değişimi', () => {
-    it('aynı bileşende başka kayda geçince yeni kaydı ve dosyalarını yükler; eski kaydın onay mesajı kalmaz', () => {
+    it('aynı bileşende başka kayda geçince yeni kaydı ve dosyalarını yükler; onay toast ı yalnız kayıttan dönülen kayıtta gösterilir', async () => {
         const paramMap = new BehaviorSubject(convertToParamMap({ id: 'l1' }));
         const route = { paramMap, snapshot: { queryParamMap: convertToParamMap({ saved: '1' }) } };
         const getLabResultById = vi.fn((id: string) => of({ ...vm('Requested'), id, testName: id === 'l1' ? 'Kan sayımı' : 'Biyokimya' }));
@@ -263,19 +266,23 @@ describe('LabResultDetailPageComponent — rota kimliği değişimi', () => {
             ]
         });
         const fixture = TestBed.createComponent(LabResultDetailPageComponent);
+        const toastAdd = vi.spyOn(fixture.debugElement.injector.get(MessageService), 'add').mockReturnValue(undefined);
 
         fixture.detectChanges();
-        expect(fixture.componentInstance.savedMessage()).toBe('Kayıt güncellendi.');
+        await Promise.resolve();
+        expect(toastAdd).toHaveBeenCalledTimes(1);
+        expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', detail: 'Kayıt güncellendi.' }));
         expect(fixture.componentInstance.files().length).toBe(1);
 
         route.snapshot = { queryParamMap: convertToParamMap({}) };
         paramMap.next(convertToParamMap({ id: 'l2' }));
         fixture.detectChanges();
+        await Promise.resolve();
 
         expect(getLabResultById).toHaveBeenLastCalledWith('l2');
         expect(fixture.componentInstance.row()?.testName).toBe('Biyokimya');
         expect(list).toHaveBeenLastCalledWith('/api/v1/lab-results/l2');
         expect(fixture.componentInstance.files()).toEqual([]);
-        expect(fixture.componentInstance.savedMessage()).toBeNull();
+        expect(toastAdd).toHaveBeenCalledTimes(1);
     });
 });

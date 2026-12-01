@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ToastModule } from 'primeng/toast';
 import type { PaymentAllocationVm, PaymentDetailVm } from '@/app/entities/payment/models/payment-vm.model';
 import { PaymentsService } from '@/app/entities/payment/services/payments.service';
 import { paymentMethodLabel } from '@/app/entities/payment/utils/payment-method.utils';
@@ -19,6 +21,9 @@ import { PAYMENTS_CORRECT_CLAIM, PAYMENTS_UPDATE_CLAIM } from '@/app/core/auth/o
 import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dialog/reason-confirm-dialog.component';
 import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
+import { printSaleReceipt } from '@/app/shared/utils/sale-receipt-print.utils';
+import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
+import { PaymentReceiptComponent, type PaymentReceiptData } from '@/app/features/payments/components/payment-receipt.component';
 
 @Component({
     selector: 'app-payment-detail-page',
@@ -32,24 +37,18 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
         AppDetailSubjectLineComponent,
         AppLoadingStateComponent,
         AppErrorStateComponent,
-        ReasonConfirmDialogComponent
+        ReasonConfirmDialogComponent,
+        ToastModule,
+        PaymentReceiptComponent
     ],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (showSavedBanner()) {
-            <p class="mb-4 m-0 text-sm font-medium">
-                Ödeme kaydedildi.
-                @switch (eDocumentOutcome()) {
-                    @case ('issued') {
-                        e-Belge kesildi.
-                    }
-                    @case ('failed') {
-                        <span class="text-danger">e-Belge kesilemedi; <a routerLink="/panel/e-documents" [queryParams]="{ view: 'undocumented' }">belgesiz ücretlerden</a> yeniden deneyin.</span>
-                    }
-                    @case ('none') {
-                        <span class="text-muted-color">Tamamen ödenen belgesiz ücret yok; e-Belge kesilmedi.</span>
-                    }
-                }
+        <p-toast position="top-right" />
+        <!-- Kayıt onayı toast'tadır (süreç denetimi 8); e-Belge kesilemediyse yönlendirme bağlantısı kalıcı uyarı olarak kalır. -->
+        @if (eDocumentOutcome() === 'failed') {
+            <p class="mb-4 m-0 text-sm text-danger" role="alert" data-testid="payment-edocument-failed">
+                e-Belge kesilemedi; <a routerLink="/panel/e-documents" [queryParams]="{ view: 'undocumented' }">belgesiz ücretlerden</a> yeniden deneyin.
             </p>
         }
 
@@ -66,6 +65,7 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
             <app-detail-identity-card icon="pi pi-wallet" [title]="moneyLine(p)" [subtitle]="formatPaidAtUtc(p.paidAtUtc)" [meta]="'Yöntem: ' + methodLabel(p.method)" ariaLabel="Ödeme kimliği" testId="payment-identity-card">
                 <app-detail-subject-line [petId]="p.petId" [petName]="p.petName" [clientId]="p.clientId" [clientName]="p.clientName" />
                 <ng-container actions>
+                    <button pButton type="button" class="p-button-outlined p-button-secondary" [disabled]="allocLoading()" (click)="printReceipt()" data-testid="payment-print-receipt"><i class="pi pi-print"></i>Makbuz yazdır</button>
                     @if (canUpdatePayment && !ro.mutationBlocked()) {
                         <a [routerLink]="['/panel/payments', p.id, 'edit']" pButton type="button" class="p-button-outlined p-button-secondary"><i class="pi pi-pencil"></i>Düzenle</a>
                     } @else if (canUpdatePayment && ro.mutationBlocked()) {
@@ -129,7 +129,8 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
             <div class="flex flex-col gap-4">
                 <section class="card mb-0" aria-labelledby="payment-allocations-title" data-testid="payment-allocations">
                     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-3">
-                        <h5 id="payment-allocations-title" class="m-0">Kapatılan ücretler</h5>
+                        <!-- Kısmi ödemede ücret kapanmaz; başlık her durumda doğru (süreç denetimi 32). -->
+                        <h5 id="payment-allocations-title" class="m-0">Bu ödemenin sayıldığı ücretler</h5>
                         @if (p.clientId) {
                             <a routerLink="/panel/charges" [queryParams]="{ clientId: p.clientId }" class="text-primary text-sm font-medium no-underline touch:touch-hit">Müşterinin ücretleri →</a>
                         }
@@ -144,7 +145,14 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
                         <ul class="list-none m-0 p-0">
                             @for (row of allocations(); track row.chargeId) {
                                 <li class="flex gap-3 items-baseline justify-between py-2 border-b border-surface-200 dark:border-surface-700 last:border-b-0 last:pb-0 min-w-0" data-testid="payment-allocation">
-                                    <span class="min-w-0 break-words">{{ row.description }}</span>
+                                    <span class="min-w-0 break-words">
+                                        {{ row.description }}
+                                        @if (row.chargeRemainingAmount != null && row.chargeRemainingAmount > 0) {
+                                            <span class="block text-xs text-amber-700 dark:text-amber-300" data-testid="payment-allocation-partial">Kısmi ödendi · kalan {{ money(row.chargeRemainingAmount, p) }}</span>
+                                        } @else if (row.chargeAmount != null && row.chargeAmount > row.amount) {
+                                            <span class="block text-xs text-muted-color">Ücret {{ money(row.chargeAmount, p) }}; kalanı başka ödemeyle kapandı</span>
+                                        }
+                                    </span>
                                     <span class="shrink-0 font-semibold tabular-nums">{{ money(row.amount, p) }}</span>
                                 </li>
                             }
@@ -160,6 +168,11 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
                     }
                 </div>
             </div>
+        }
+
+        <!-- Makbuz yalnız yazdırmada görünür (.sale-receipt, _print.scss). -->
+        @if (receipt(); as r) {
+            <div class="hidden print:block"><app-payment-receipt [data]="r" /></div>
         }
 
         <app-reason-confirm-dialog
@@ -181,8 +194,9 @@ export class PaymentDetailPageComponent implements OnInit {
     private readonly auth = inject(AuthService);
     readonly ro = inject(TenantReadOnlyContextService);
 
+    private readonly messages = inject(MessageService);
+
     readonly copy = PANEL_COPY;
-    readonly showSavedBanner = signal(false);
     /** Ödeme ekranında "e-Belge kes" seçildiyse sonucu (`issued` / `failed` / `none`). */
     readonly eDocumentOutcome = signal<string | null>(null);
     readonly canUpdatePayment = this.auth.hasOperationClaim(PAYMENTS_UPDATE_CLAIM);
@@ -207,6 +221,25 @@ export class PaymentDetailPageComponent implements OnInit {
     readonly allocations = signal<PaymentAllocationVm[]>([]);
 
     readonly formatPaidAtUtc = (v: string | null) => formatUtcIsoAsLocalDateTimeDisplay(v);
+
+    /** Makbuz verisi (süreç denetimi 32): ödeme, yöntem ve sayıldığı ücretler; kısmi ödenen ücrette kalan. */
+    readonly receipt = computed<PaymentReceiptData | null>(() => {
+        const p = this.payment();
+
+        return p
+            ? {
+                  clinicName: this.auth.getClinicName() ?? '',
+                  dateText: this.formatPaidAtUtc(p.paidAtUtc),
+                  clientName: p.clientName,
+                  petName: p.petName?.trim() && p.petName !== this.emptyMark ? p.petName : null,
+                  amount: p.amount ?? 0,
+                  currency: p.currency || 'TRY',
+                  methodLabel: this.methodLabel(p.method),
+                  creditedAmount: p.creditedAmount,
+                  allocations: this.allocations()
+              }
+            : null;
+    });
     readonly methodLabel = paymentMethodLabel;
 
     money(amount: number, p: PaymentDetailVm): string {
@@ -234,8 +267,14 @@ export class PaymentDetailPageComponent implements OnInit {
 
     ngOnInit(): void {
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
-            this.showSavedBanner.set(true);
-            this.eDocumentOutcome.set(this.route.snapshot.queryParamMap.get('eDocument'));
+            const outcome = this.route.snapshot.queryParamMap.get('eDocument');
+
+            this.eDocumentOutcome.set(outcome);
+            addTracedToastOnOpen(this.messages, 'PaymentDetailPage', this.router.url, {
+                severity: 'success',
+                summary: 'Tamam',
+                detail: outcome === 'issued' ? 'Ödeme kaydedildi; e-Belge kesildi.' : outcome === 'none' ? 'Ödeme kaydedildi. Tamamen ödenen belgesiz ücret yok; e-Belge kesilmedi.' : 'Ödeme kaydedildi.'
+            });
             void this.router.navigate([], {
                 relativeTo: this.route,
                 queryParams: { saved: null, eDocument: null },
@@ -245,6 +284,10 @@ export class PaymentDetailPageComponent implements OnInit {
         }
 
         this.loader.init();
+    }
+
+    printReceipt(): void {
+        printSaleReceipt();
     }
 
     /** İptal edilen ödeme artık okunamaz (404); listeye dönülür. */
@@ -265,7 +308,7 @@ export class PaymentDetailPageComponent implements OnInit {
                 this.allocLoading.set(false);
             },
             error: (e: Error) => {
-                this.allocError.set(panelHttpFailureMessage(e, 'Kapatılan ücretler yüklenemedi.'));
+                this.allocError.set(panelHttpFailureMessage(e, 'Ödemenin sayıldığı ücretler yüklenemedi.'));
                 this.allocLoading.set(false);
             }
         });

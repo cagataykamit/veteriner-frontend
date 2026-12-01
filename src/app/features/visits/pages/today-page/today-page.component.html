@@ -322,7 +322,7 @@
                                                 </div>
                                             }
                                         </td>
-                                        <td class="@max-[64rem]:hidden">
+                                        <td class="@max-[64rem]:hidden min-w-[10rem]">
                                             <div class="flex flex-wrap items-center gap-x-[6px] gap-y-1 min-w-0">
                                                 <ng-container *ngTemplateOutlet="moneyTags; context: { $implicit: item }" />
                                                 <ng-container *ngTemplateOutlet="reasonIcons; context: { $implicit: item }" />
@@ -546,10 +546,10 @@
     }
 </ng-template>
 
-<!-- Tablodaki "Neden / not": neden tek satır; müşteri onayı ve hazırlık simge, tam metin ipucunda ve ekran okuyucuda. -->
+<!-- Tablodaki "Neden / not": neden en çok iki satır (yer varken tek satırda kesilmez); müşteri onayı ve hazırlık simge, tam metin ipucunda ve ekran okuyucuda. -->
 <ng-template #reasonIcons let-item>
     @if (reasonOf(item); as reason) {
-        <span class="text-muted-color truncate min-w-0" [attr.title]="reason" data-testid="today-reason">{{ reason }}</span>
+        <span class="text-muted-color line-clamp-2 break-words min-w-0 max-w-[24rem]" [attr.title]="reason" data-testid="today-reason">{{ reason }}</span>
     }
     @if (item.ownerConfirmedAtUtc && !item.visitId) {
         <span class="shrink-0" [attr.title]="'Hatırlatma e-postasından onaylandı: ' + date(item.ownerConfirmedAtUtc) + ' ' + time(item.ownerConfirmedAtUtc)" data-testid="today-owner-confirmed">

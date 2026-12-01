@@ -46,6 +46,25 @@
                                 </div>
                             }
                         </dl>
+                        @if (b.openCharges?.length) {
+                            <div class="portal-stack" data-testid="balance-open-charges">
+                                <h3 class="portal-subtitle">Borcun dökümü</h3>
+                                <ul class="portal-list">
+                                    @for (c of b.openCharges; track $index) {
+                                        <li class="portal-row">
+                                            <div class="portal-row-head">
+                                                <p class="portal-row-title">{{ day(c.chargedAtUtc) }}{{ c.petName ? ' · ' + c.petName : '' }}</p>
+                                                <strong>{{ money(c.remainingAmount, b.currency) }}</strong>
+                                            </div>
+                                            <p class="portal-muted">
+                                                Ücret {{ money(c.amount, b.currency) }}@if (c.paidAmount > 0) {<span> · ödenen {{ money(c.paidAmount, b.currency) }}</span>}
+                                            </p>
+                                        </li>
+                                    }
+                                </ul>
+                                <p class="portal-muted">Kalem ayrıntısı için kliniğinizle görüşebilirsiniz.</p>
+                            </div>
+                        }
                         @if (b.unallocatedPaymentsAmount > 0) {
                             <div class="portal-note" data-testid="balance-unallocated">
                                 <i class="fa-solid fa-circle-info" aria-hidden="true"></i>

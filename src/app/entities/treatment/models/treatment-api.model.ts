@@ -16,6 +16,8 @@ export interface TreatmentListItemDto {
     title?: string | null;
     examinationId?: string | null;
     followUpDateUtc?: string | null;
+    /** Yalnız `includeCancelled=true` ile gelen iptal edilmiş tedavide `true`. */
+    isCancelled?: boolean | null;
 }
 
 export interface TreatmentListItemDtoPagedResult {

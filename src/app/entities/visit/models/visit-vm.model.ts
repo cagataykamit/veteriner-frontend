@@ -76,6 +76,8 @@ export interface TodayItemVm {
     isUrgent: boolean;
     /** Randevu nedeni; randevusuz satırda veya nedensiz randevuda `null`. Geliş diyaloğunda geliş nedenine önerilir. */
     appointmentReasonName: string | null;
+    /** Randevu notu; "Geldi"de geliş nedenine nedenle birlikte önerilir. */
+    appointmentNotes?: string | null;
     /** Geliş hazırlığı (yalnız Visit satırı). */
     arrivalReason: string | null;
     preparedExaminationTemplateId: string | null;
@@ -135,9 +137,19 @@ export interface OpenItemVisitVm {
 
 export interface OpenItemVisitsVm {
     kind: OpenItemVisitKind;
-    /** Özetteki sayı; `items` en çok 200 satırdır. */
+    /** Tarih filtresi yoksa özetteki sayı; filtreliyse filtredeki tüm gelişler. `items` yalnız istenen sayfadır. */
     totalCount: number;
     items: OpenItemVisitVm[];
+    page: number;
+    pageSize: number;
+}
+
+/** Açık iş listesi isteği; tarihler yalnız `Uncharged` için (yyyy-MM-dd, İstanbul günü, dahil). */
+export interface OpenItemVisitsQuery {
+    fromDate?: string;
+    toDate?: string;
+    page?: number;
+    pageSize?: number;
 }
 
 export interface TodayVm {

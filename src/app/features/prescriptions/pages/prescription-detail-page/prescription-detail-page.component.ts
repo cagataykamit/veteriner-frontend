@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ToastModule } from 'primeng/toast';
 import type { PrescriptionDetailVm } from '@/app/entities/prescription/models/prescription-vm.model';
 import { PrescriptionsService } from '@/app/entities/prescription/services/prescriptions.service';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
@@ -23,6 +25,7 @@ import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { ADMINISTRATION_LATE_ENTRY_LABEL } from '@/app/entities/administration/utils/administration-labels';
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dialog/reason-confirm-dialog.component';
+import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
 @Component({
     selector: 'app-prescription-detail-page',
@@ -43,13 +46,13 @@ import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dia
         AppStatusTagComponent,
         ReasonConfirmDialogComponent,
         TrDatePipe,
-        TrDateTimePipe
+        TrDateTimePipe,
+        ToastModule
     ],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (showSavedBanner()) {
-            <p class="mb-4 m-0 text-sm font-medium">Reçete kaydedildi.</p>
-        }
+        <p-toast position="top-right" />
 
         @if (loading()) {
             <app-loading-state message="Reçete yükleniyor…" />
@@ -210,6 +213,8 @@ import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dia
 })
 export class PrescriptionDetailPageComponent implements OnInit {
     private readonly route = inject(ActivatedRoute);
+    private readonly router = inject(Router);
+    private readonly messages = inject(MessageService);
     private readonly prescriptionsService = inject(PrescriptionsService);
     private readonly auth = inject(AuthService);
     readonly ro = inject(TenantReadOnlyContextService);
@@ -218,13 +223,20 @@ export class PrescriptionDetailPageComponent implements OnInit {
         fetch: (id) => this.prescriptionsService.getPrescriptionById(id),
         invalidIdMessage: 'Geçersiz reçete.',
         errorMessage: (e) => (e instanceof Error ? e.message : 'Reçete yüklenemedi.'),
-        onRouteChange: (id) => this.showSavedBanner.set(!!id && this.route.snapshot.queryParamMap.get('saved') === '1')
+        onRouteChange: (id) => {
+            if (id && this.route.snapshot.queryParamMap.get('saved') === '1') {
+                addTracedToastOnOpen(this.messages, 'PrescriptionDetailPage', this.router.url, {
+                    severity: 'success',
+                    summary: 'Tamam',
+                    detail: 'Reçete kaydedildi.'
+                });
+            }
+        }
     });
 
     readonly loading = this.loader.loading;
     readonly error = this.loader.error;
     readonly row = this.loader.value;
-    readonly showSavedBanner = signal(false);
     readonly canUpdatePrescription = this.auth.hasOperationClaim(PRESCRIPTIONS_UPDATE_CLAIM);
     readonly canCreatePrescription = this.auth.hasOperationClaim(PRESCRIPTIONS_CREATE_CLAIM);
     readonly cancelVisible = signal(false);

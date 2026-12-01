@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input, OnInit, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ToastModule } from 'primeng/toast';
 import { AppointmentNoShowDialogComponent } from '@/app/entities/appointment/components/appointment-no-show-dialog.component';
 import type { AppointmentDetailVm } from '@/app/entities/appointment/models/appointment-vm.model';
 import { AppointmentsService } from '@/app/entities/appointment/services/appointments.service';
@@ -32,20 +34,20 @@ import { APPOINTMENTS_CANCEL_CLAIM, APPOINTMENTS_NOSHOW_CLAIM, APPOINTMENTS_RESC
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { AppDetailSubjectLineComponent } from '@/app/shared/ui/detail-subject-line/app-detail-subject-line.component';
+import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
 @Component({
     selector: 'app-appointment-detail-page',
     standalone: true,
-    imports: [AppDetailSubjectLineComponent, CommonModule, RouterLink, ButtonModule, AppPageHeaderComponent, AppLoadingStateComponent, AppEmptyStateComponent, AppErrorStateComponent, AppStatusTagComponent, AppointmentNoShowDialogComponent, TrDateTimePipe, WaitlistSlotNoticeComponent, AppointmentCancelDialogComponent, AppointmentCancelUndoComponent, VisitArrivalDialogComponent],
+    imports: [AppDetailSubjectLineComponent, CommonModule, RouterLink, ButtonModule, AppPageHeaderComponent, AppLoadingStateComponent, AppEmptyStateComponent, AppErrorStateComponent, AppStatusTagComponent, AppointmentNoShowDialogComponent, TrDateTimePipe, WaitlistSlotNoticeComponent, AppointmentCancelDialogComponent, AppointmentCancelUndoComponent, VisitArrivalDialogComponent, ToastModule],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (showSavedBanner()) {
-            <p class="mb-4 m-0 text-sm font-medium">Randevu kaydedildi.</p>
-        }
+        <p-toast position="top-right" />
 
         <!-- "Geri al" bandı yeniden yüklemede kaybolmasın diye yükleme durumunun dışında (geri sayım baştan başlamaz). -->
         @if (lastCancel(); as c) {
-            <div class="mb-4"><app-appointment-cancel-undo [appointmentId]="c.id" [undoWindowSeconds]="c.undoWindowSeconds" (reverted)="onCancelReverted()" /></div>
+            <div class="mb-4"><app-appointment-cancel-undo [appointmentId]="c.id" [undoWindowSeconds]="c.undoWindowSeconds" [ownerNotice]="c.ownerNotice ?? null" (reverted)="onCancelReverted()" /></div>
         }
         @if (loading()) {
             <app-loading-state message="Randevu yükleniyor…" />
@@ -78,6 +80,9 @@ import { AppDetailSubjectLineComponent } from '@/app/shared/ui/detail-subject-li
                             }
                         </div>
                         <p class="m-0 mt-1 text-base font-medium text-surface-900 dark:text-surface-0 tabular-nums" data-testid="appointment-time-line">{{ timeLine(a) }}</p>
+                        @if (a.veterinarianName) {
+                            <p class="m-0 mt-1 text-sm text-surface-900 dark:text-surface-0" data-testid="appointment-veterinarian"><span class="text-muted-color">Hekim:</span> {{ a.veterinarianName }}</p>
+                        }
                         @if (a.overrideSummary) {
                             <!-- Gerekçeyle kaydedildi (bulgu 5/52): aşılan kural ve gerekçe. -->
                             <p class="m-0 mt-1 text-sm text-amber-700 dark:text-amber-300" data-testid="appointment-override">
@@ -112,7 +117,10 @@ import { AppDetailSubjectLineComponent } from '@/app/shared/ui/detail-subject-li
                         }
                     </div>
                     <div class="flex flex-wrap gap-2 items-center w-full @md:w-auto @md:ml-auto">
-                        @if (canRescheduleAppointment && !ro.mutationBlocked() && embedded()) {
+                        <!-- İptal edilmiş randevu düzenlenmez (süreç denetimi 68); yeniden planlamak için yeni randevu açılır. -->
+                        @if (isCancelledForExam(a.status)) {
+                            <!-- Düzenle yok -->
+                        } @else if (canRescheduleAppointment && !ro.mutationBlocked() && embedded()) {
                             <button pButton type="button" class="p-button-outlined p-button-secondary" (click)="editRequested.emit(a.id)" data-testid="appointment-edit-inline"><i class="pi pi-pencil"></i>Düzenle</button>
                         } @else if (canRescheduleAppointment && !ro.mutationBlocked()) {
                             <a [routerLink]="['/panel/appointments', a.id, 'edit']" [queryParams]="returnContextQueryParams() ?? undefined" pButton type="button" class="p-button-outlined p-button-secondary"><i class="pi pi-pencil"></i>Düzenle</a>
@@ -221,6 +229,7 @@ export class AppointmentDetailPageComponent implements OnInit {
     private readonly related = inject(DetailRelatedSummariesService);
     private readonly auth = inject(AuthService);
     private readonly visitsService = inject(VisitsService);
+    private readonly messages = inject(MessageService);
     readonly ro = inject(TenantReadOnlyContextService);
 
     /** Pencere kipi (takvim): kimlik rotadan değil buradan gelir; geri bağlantısı yok, düzenleme `editRequested` ile pencerede. */
@@ -232,7 +241,6 @@ export class AppointmentDetailPageComponent implements OnInit {
 
     readonly copy = PANEL_COPY;
     readonly emptyMark = '—';
-    readonly showSavedBanner = signal(false);
 
     private readonly loader = new RouteEntityLoader<AppointmentDetailVm>({
         fetch: (id) => this.appointmentsService.getAppointmentById(id),
@@ -282,6 +290,8 @@ export class AppointmentDetailPageComponent implements OnInit {
                   clientId: a.clientId ?? '',
                   clientName: a.clientName,
                   appointmentReasonName: null,
+                  // Detayda boş not "—" yer tutucusudur; geliş nedenine taşınmaz.
+                  appointmentNotes: a.notes && a.notes !== '—' ? a.notes : null,
                   responsibleVeterinarianUserId: a.veterinarianUserId
               }
             : null;
@@ -297,7 +307,7 @@ export class AppointmentDetailPageComponent implements OnInit {
     readonly canCancel = this.auth.hasOperationClaim(APPOINTMENTS_CANCEL_CLAIM);
     readonly isCancellable = canCancelAppointment;
     readonly cancelOpen = signal(false);
-    readonly lastCancel = signal<{ id: string; undoWindowSeconds: number } | null>(null);
+    readonly lastCancel = signal<{ id: string; undoWindowSeconds: number; ownerNotice?: string | null } | null>(null);
     readonly cancelTarget = computed<AppointmentCancelTarget | null>(() => {
         const a = this.appt();
 
@@ -324,7 +334,11 @@ export class AppointmentDetailPageComponent implements OnInit {
         this.readReturnContext();
 
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
-            this.showSavedBanner.set(true);
+            addTracedToastOnOpen(this.messages, 'AppointmentDetailPage', this.router.url, {
+                severity: 'success',
+                summary: 'Tamam',
+                detail: 'Randevu kaydedildi.'
+            });
             void this.router.navigate([], {
                 relativeTo: this.route,
                 queryParams: { saved: null },
@@ -386,7 +400,7 @@ export class AppointmentDetailPageComponent implements OnInit {
     }
 
     onCancelled(appointmentId: string, result: AppointmentCancelResult): void {
-        this.lastCancel.set({ id: appointmentId, undoWindowSeconds: result.undoWindowSeconds });
+        this.lastCancel.set({ id: appointmentId, undoWindowSeconds: result.undoWindowSeconds, ownerNotice: result.ownerNotice });
         this.reload();
         this.changed.emit();
     }

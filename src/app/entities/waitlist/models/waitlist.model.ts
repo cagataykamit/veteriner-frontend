@@ -131,6 +131,19 @@ export interface WaitlistListQuery {
     readonly clinicId?: string | null;
     readonly veterinarianUserId?: string | null;
     readonly status?: WaitlistEntryStatus | null;
+    /** 1'den başlar. */
+    readonly page?: number;
+    /** Backend en çok 200 kabul eder. */
+    readonly pageSize?: number;
+}
+
+/** `GET /waitlist-entries` sayfalı yanıtı (eski 500 satır kesmesi kalktı). `position` sayfadan bağımsız, klinikteki gerçek sıradır. */
+export interface WaitlistEntriesPageDto {
+    readonly items: WaitlistEntryDto[];
+    readonly page: number;
+    readonly pageSize: number;
+    readonly totalItems: number;
+    readonly totalPages: number;
 }
 
 /** Alan sınırları backend kuralıyla aynı; doğrusu sunucudadır, burada yalnız form ipucu. */

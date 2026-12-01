@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { MockedObject } from 'vitest';
 import { NEVER, of, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
@@ -221,11 +221,14 @@ describe('ProductDetailPageComponent', () => {
         });
     });
 
-    it('kayıttan sonra (saved=1) Ürün kaydedildi bandı görünür (H13)', () => {
+    it('kayıttan sonra (saved=1) "Ürün kaydedildi." toast ı gösterilir (H13)', async () => {
+        const toastAdd = vi.spyOn(MessageService.prototype, 'add').mockReturnValue(undefined);
+
         query = { saved: '1' };
         render();
+        await Promise.resolve();
 
-        expect((fixture.nativeElement as HTMLElement).textContent).toContain('Ürün kaydedildi.');
+        expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', detail: 'Ürün kaydedildi.' }));
     });
 
     describe('görünür metin ve düğmeler', () => {

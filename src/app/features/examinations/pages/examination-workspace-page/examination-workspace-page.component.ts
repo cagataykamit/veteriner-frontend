@@ -674,8 +674,10 @@ export class ExaminationWorkspacePageComponent implements OnInit, HasUnsavedChan
     // ---- Oluşturma: müşteri/hayvan seçimi ve randevu bağlamı ----
 
     private initCreateMode(): void {
-        // Tarih/saat boş gelmesin: bugün ve şimdi (15 dk dilimine aşağı yuvarlanmış); her oluşturma bağlamında aynı, kullanıcı değiştirebilir.
+        // Tarih/saat boş gelmesin: bugün ve şimdiki saat (yuvarlanmaz; 15 dk listesinde yoksa "Şimdi" seçeneği); kullanıcı değiştirebilir.
         const { date, time } = defaultExaminationDateTimeParts();
+
+        this.timeOptions.set(examinationTimeSelectOptionsWithLegacy(time, 'Şimdi'));
 
         this.form.patchValue({ examinationDate: date, examinationTime: time }, { emitEvent: false });
 

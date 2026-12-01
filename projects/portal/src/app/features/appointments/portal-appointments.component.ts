@@ -17,7 +17,8 @@ const TABS: readonly { readonly scope: PortalAppointmentScope; readonly label: s
 ];
 
 /**
- * Randevularım (sözleşme §6.4): yaklaşan ve geçmiş (son 12 ay) sekmeleri, "Daha fazla göster" ile sayfalama.
+ * Randevularım (sözleşme §6.4): yaklaşan ve geçmiş (varsayılan son 12 ay; "Daha eskileri göster" ile tamamı) sekmeleri,
+ * "Daha fazla göster" ile sayfalama.
  * İptal edilen ve gelinmeyen randevular da durum rozetiyle listelenir. Sekme adres çubuğunda (`?scope=past`) tutulur.
  * Takvime eklenebilen randevuda (backend `googleCalendarUrl` verir) "Takvime ekle" düğmeleri çıkar (TIER-020).
  */
@@ -41,6 +42,8 @@ export class PortalAppointmentsComponent {
     readonly activeScope = computed<PortalAppointmentScope>(() => (this.scope() === 'past' ? 'past' : 'upcoming'));
 
     readonly list = portalPagedLoad<PortalAppointment>();
+    /** Geçmiş sekmesinde 12 aydan eski randevular da isteniyor mu (veri gizlenmez kuralı). Sekme ya da klinik değişince sıfırlanır. */
+    readonly includeOlder = signal(false);
 
     private readonly calendarRequests = new Map<string, () => Observable<Blob>>();
 
@@ -74,11 +77,25 @@ export class PortalAppointmentsComponent {
             const scope = this.activeScope();
 
             untracked(() => {
+                this.includeOlder.set(false);
+
                 if (link) {
                     this.list.run((page) => this.api.appointments(link.linkId, scope, page));
                 }
             });
         });
+    }
+
+    /** Geçmişte 12 aydan eskileri de getirir: liste baştan, sınırsız ve sayfalı yüklenir. */
+    showOlder(): void {
+        const link = this.session.activeLink();
+
+        if (!link || this.activeScope() !== 'past' || this.includeOlder()) {
+            return;
+        }
+
+        this.includeOlder.set(true);
+        this.list.run((page) => this.api.appointments(link.linkId, 'past', page, undefined, true));
     }
 
     selectTab(scope: PortalAppointmentScope): void {
@@ -112,6 +129,10 @@ export class PortalAppointmentsComponent {
     }
 
     emptyMessage(): string {
-        return this.activeScope() === 'past' ? 'Son 12 ayda geçmiş randevunuz yok.' : 'Yaklaşan randevunuz yok.';
+        if (this.activeScope() !== 'past') {
+            return 'Yaklaşan randevunuz yok.';
+        }
+
+        return this.includeOlder() ? 'Geçmiş randevunuz yok.' : 'Son 12 ayda geçmiş randevunuz yok.';
     }
 }

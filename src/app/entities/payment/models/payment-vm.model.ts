@@ -43,7 +43,12 @@ export interface PaymentDetailVm {
 export interface PaymentAllocationVm {
     chargeId: string;
     description: string;
+    /** Bu ödemeden ücrete sayılan. */
     amount: number;
+    /** Ücretin tutarı; eski yanıtta yoksa null. */
+    chargeAmount?: number | null;
+    /** Ücretin şu anki açık tutarı (> 0: kısmi ödenmiş). */
+    chargeRemainingAmount?: number | null;
 }
 
 export interface PaymentEditVm {

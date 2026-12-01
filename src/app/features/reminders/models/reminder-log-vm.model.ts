@@ -14,7 +14,10 @@ export interface ReminderLogItemVm {
     relatedRecordLabel: string;
     relatedRecordRoute: string[] | null;
     errorDisplay: string;
+    /** İşlem zamanı: gönderim/başarısızlık, yoksa kuyruğa alınma. */
     primaryDateUtc: string | null;
+    /** Hatırlatılan aşı/randevu tarihi. */
+    eventDateUtc: string | null;
 }
 
 export interface ReminderLogsPagedVm {

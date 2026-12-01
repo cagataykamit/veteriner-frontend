@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ToastModule } from 'primeng/toast';
 import { AdministrationsSectionComponent } from '@/app/entities/administration/components/administrations-section.component';
 import type { TreatmentDetailVm } from '@/app/entities/treatment/models/treatment-vm.model';
 import { TreatmentsService } from '@/app/entities/treatment/services/treatments.service';
@@ -22,6 +24,7 @@ import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dialog/reason-confirm-dialog.component';
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 import { ADMINISTRATION_LATE_ENTRY_LABEL } from '@/app/entities/administration/utils/administration-labels';
+import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
 @Component({
     selector: 'app-treatment-detail-page',
@@ -42,13 +45,13 @@ import { ADMINISTRATION_LATE_ENTRY_LABEL } from '@/app/entities/administration/u
         ReasonConfirmDialogComponent,
         AppStatusTagComponent,
         TrDatePipe,
-        TrDateTimePipe
+        TrDateTimePipe,
+        ToastModule
     ],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (showSavedBanner()) {
-            <p class="mb-4 m-0 text-sm font-medium">Tedavi kaydedildi.</p>
-        }
+        <p-toast position="top-right" />
 
         @if (loading()) {
             <app-loading-state message="Tedavi yükleniyor…" />
@@ -177,6 +180,8 @@ import { ADMINISTRATION_LATE_ENTRY_LABEL } from '@/app/entities/administration/u
 })
 export class TreatmentDetailPageComponent implements OnInit {
     private readonly route = inject(ActivatedRoute);
+    private readonly router = inject(Router);
+    private readonly messages = inject(MessageService);
     private readonly treatmentsService = inject(TreatmentsService);
     private readonly auth = inject(AuthService);
     readonly ro = inject(TenantReadOnlyContextService);
@@ -185,13 +190,20 @@ export class TreatmentDetailPageComponent implements OnInit {
         fetch: (id) => this.treatmentsService.getTreatmentById(id),
         invalidIdMessage: 'Geçersiz tedavi.',
         errorMessage: (e) => (e instanceof Error ? e.message : 'Tedavi yüklenemedi.'),
-        onRouteChange: (id) => this.showSavedBanner.set(!!id && this.route.snapshot.queryParamMap.get('saved') === '1')
+        onRouteChange: (id) => {
+            if (id && this.route.snapshot.queryParamMap.get('saved') === '1') {
+                addTracedToastOnOpen(this.messages, 'TreatmentDetailPage', this.router.url, {
+                    severity: 'success',
+                    summary: 'Tamam',
+                    detail: 'Tedavi kaydedildi.'
+                });
+            }
+        }
     });
 
     readonly loading = this.loader.loading;
     readonly error = this.loader.error;
     readonly row = this.loader.value;
-    readonly showSavedBanner = signal(false);
     readonly canUpdateTreatment = this.auth.hasOperationClaim(TREATMENTS_UPDATE_CLAIM);
 
     protected readonly lateEntryLabel = ADMINISTRATION_LATE_ENTRY_LABEL;

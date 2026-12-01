@@ -18,7 +18,7 @@ import { PetsService } from '@/app/entities/pet/services/pets.service';
 import type { PetListItemVm } from '@/app/entities/pet/models/pet-vm.model';
 import { VisitPreparationFieldsComponent } from '@/app/entities/visit/components/visit-preparation-fields.component';
 import { VisitQuickRegistrationComponent, type RegistrationOwner } from '@/app/entities/visit/components/visit-quick-registration.component';
-import type { CreateVisitRequest, PetSuggestion, TodayItemVm, VisitCreateResultVm, VisitVm } from '@/app/entities/visit/models/visit-vm.model';
+import { type CreateVisitRequest, type PetSuggestion, type TodayItemVm, VISIT_ARRIVAL_REASON_MAX, type VisitCreateResultVm, type VisitVm } from '@/app/entities/visit/models/visit-vm.model';
 import { findVeterinarianUserId } from '@/app/entities/visit/data/visit.mapper';
 import { VisitsService } from '@/app/entities/visit/services/visits.service';
 import type { SelectOption } from '@/app/shared/forms/client-pet-selection.utils';
@@ -39,8 +39,15 @@ function petSelected(c: AbstractControl): ValidationErrors | null {
 /** Randevudan gelişte pencerenin okuduğu alanlar: Bugün satırı da randevu ayrıntısı da verir. */
 export type ArrivalAppointment = Pick<
     TodayItemVm,
-    'appointmentId' | 'petName' | 'speciesName' | 'clientId' | 'clientName' | 'appointmentReasonName' | 'responsibleVeterinarianUserId'
+    'appointmentId' | 'petName' | 'speciesName' | 'clientId' | 'clientName' | 'appointmentReasonName' | 'appointmentNotes' | 'responsibleVeterinarianUserId'
 >;
+
+/** Geliş nedeni önerisi: randevu nedeni ve notu (şikâyet) birlikte, sunucu sınırında kesilir (süreç denetimi 9). */
+export function arrivalReasonFromAppointment(appointment: ArrivalAppointment | null): string {
+    const text = [appointment?.appointmentReasonName?.trim(), appointment?.appointmentNotes?.trim()].filter((x) => !!x).join(' — ');
+
+    return text.length > VISIT_ARRIVAL_REASON_MAX ? text.slice(0, VISIT_ARRIVAL_REASON_MAX) : text;
+}
 
 /**
  * Hasta kabulü. `appointment` verilirse randevudan "Geldi" (hasta kilitli); verilmezse randevusuz hızlı geliş
@@ -248,7 +255,7 @@ export class VisitArrivalDialogComponent {
         this.loadError.set(null);
         this.petSuggestions.set([]);
         this.form.reset({ pet: this.appointment() ? null : this.presetPet(), veterinarianId: '', isUrgent: false, addChargeAfter: false });
-        this.arrivalReason.set(this.appointment()?.appointmentReasonName ?? '');
+        this.arrivalReason.set(arrivalReasonFromAppointment(this.appointment()));
         this.preparedTemplateId.set(null);
         this.registration.set(null);
         this.registeredPetId = null;

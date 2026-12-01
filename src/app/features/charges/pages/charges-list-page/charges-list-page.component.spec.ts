@@ -1,6 +1,7 @@
 import type { MockedObject } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import type { ChargesPagedVm, ChargeVm } from '@/app/entities/charge/models/charge-vm.model';
@@ -71,12 +72,14 @@ describe('ChargesListPageComponent', () => {
         queryClientId = null;
     });
 
-    it('yeni ücretten sonra (saved=1) Ücret kaydedildi bandı görünür (H13)', async () => {
+    it('yeni ücretten sonra (saved=1) "Ücret kaydedildi." toast ı gösterilir (H13)', async () => {
+        const toastAdd = vi.spyOn(MessageService.prototype, 'add').mockReturnValue(undefined);
+
         querySaved = '1';
         await setup();
         querySaved = null;
 
-        expect(fixture.nativeElement.textContent).toContain('Ücret kaydedildi.');
+        expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', detail: 'Ücret kaydedildi.' }));
     });
 
     it('G-04 telefon satırı: gün başlıklı listede saat, müşteri · hasta, kalan; açılınca yazılı eylemler, boş alan yok', async () => {

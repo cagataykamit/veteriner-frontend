@@ -355,7 +355,7 @@ describe('ExaminationWorkspacePageComponent (düzenleme)', () => {
         expect(navigate).toHaveBeenCalledWith(['/panel/examinations', 'n1'], { queryParams: { saved: '1' } });
     });
 
-    it('yeni muayenede tarih bugün, saat şimdinin 15 dk dilimi olarak dolu gelir; düzenlemede kayıttaki değer kalır', () => {
+    it('yeni muayenede tarih bugün, saat şimdiki dakika olarak dolu gelir (yuvarlanmaz, süreç denetimi 13); düzenlemede kayıttaki değer kalır', () => {
         const route = TestBed.inject(ActivatedRoute) as unknown as { snapshot: { paramMap: unknown; routeConfig: { path: string } } };
 
         route.snapshot.paramMap = convertToParamMap({});
@@ -368,7 +368,7 @@ describe('ExaminationWorkspacePageComponent (düzenleme)', () => {
             created.detectChanges();
 
             expect(created.componentInstance.form.controls.examinationDate.value).toBe('2026-10-08');
-            expect(created.componentInstance.form.controls.examinationTime.value).toBe('09:00');
+            expect(created.componentInstance.form.controls.examinationTime.value).toBe('09:14');
             expect(created.componentInstance.form.controls.examinationDate.dirty).toBe(false);
         } finally {
             vi.useRealTimers();

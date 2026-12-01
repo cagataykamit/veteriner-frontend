@@ -13,6 +13,8 @@ export interface TreatmentListItemVm {
     title: string;
     examinationId: string | null;
     followUpDateUtc: string | null;
+    /** Yalnız "İptal edilenleri göster" açıkken `true` olabilir. */
+    isCancelled?: boolean;
 }
 
 export interface TreatmentDetailVm {

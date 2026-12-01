@@ -268,6 +268,8 @@ export const ApiEndpoints = {
         cancel: (id: string) => `/api/v1/appointments/${encodeURIComponent(id)}/cancel`,
         /** İptali kısa süre içinde geri alır ("Geri al"; APPOINTMENT_CANCEL_UNDO_API_CONTRACT.md). */
         cancelRevert: (id: string) => `/api/v1/appointments/${encodeURIComponent(id)}/cancel/revert`,
+        /** POST: iptal edilmiş randevuyu sahibine e-postayla bildirir (süreç denetimi 68). */
+        cancellationNotice: (id: string) => `/api/v1/appointments/${encodeURIComponent(id)}/cancellation-notice`,
         complete: (id: string) => `/api/v1/appointments/${encodeURIComponent(id)}/complete`,
         noShow: (id: string) => `/api/v1/appointments/${encodeURIComponent(id)}/no-show`,
         noShowRevert: (id: string) => `/api/v1/appointments/${encodeURIComponent(id)}/no-show/revert`
@@ -361,7 +363,9 @@ export const ApiEndpoints = {
         /** GET: ödemenin ücretlere tahsisleri (hangi ücrete ne kadar; `Payments.Read`). */
         allocations: (id: string) => `/api/v1/payments/${encodeURIComponent(id)}/allocations`,
         /** POST `{ reason }`; 204 (`Payments.Correct`). */
-        void: (id: string) => `/api/v1/payments/${encodeURIComponent(id)}/void`
+        void: (id: string) => `/api/v1/payments/${encodeURIComponent(id)}/void`,
+        /** POST: fazla ödemenin dağılım önizlemesi (CLIENT_CREDIT_API_CONTRACT.md §3.1; `Payments.Create`). */
+        overpaymentPreview: () => `/api/v1/payments/overpayment-preview`
     },
     /** e-belge (e-SMM / e-Arşiv / e-Fatura) — `E_DOCUMENTS_API_CONTRACT.md` §4. */
     eDocuments: {

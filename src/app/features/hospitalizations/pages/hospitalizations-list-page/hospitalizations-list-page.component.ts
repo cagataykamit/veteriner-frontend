@@ -29,7 +29,8 @@ import { AppRowActionButtonComponent } from '@/app/shared/ui/row-action-button/a
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 
-type ActiveFilterUi = 'all' | 'active' | 'discharged';
+/** `withCancelled`: tümü + iptal edilen yatışlar (backend `includeCancelled`, yalnız durum filtresi yokken geçerli). */
+type ActiveFilterUi = 'all' | 'active' | 'discharged' | 'withCancelled';
 type HospitalizationsListState = {
     search: string;
     fromDate: string;
@@ -144,7 +145,11 @@ const HOSPITALIZATIONS_LIST_STATE_KEY = 'panel:hospitalizations:listState';
                                         <td>{{ row.plannedDischargeAtUtc | trDateTime }}</td>
                                         <td>{{ row.dischargedAtUtc | trDateTime }}</td>
                                         <td>
-                                            <app-status-tag [label]="row.isActive ? 'Aktif' : 'Taburcu'" [severity]="row.isActive ? 'info' : 'secondary'" />
+                                            @if (row.isCancelled) {
+                                                <app-status-tag label="İptal" severity="warn" />
+                                            } @else {
+                                                <app-status-tag [label]="row.isActive ? 'Aktif' : 'Taburcu'" [severity]="row.isActive ? 'info' : 'secondary'" />
+                                            }
                                         </td>
                                         <td>
                                             @if (row.clientId) {
@@ -165,7 +170,7 @@ const HOSPITALIZATIONS_LIST_STATE_KEY = 'panel:hospitalizations:listState';
                                         <td>
                                             <div class="flex items-center gap-1">
                                                 <app-row-action-button action="detail" [link]="['/panel/hospitalizations', row.id]" />
-                                                @if (canUpdateHospitalization && row.isActive) {
+                                                @if (canUpdateHospitalization && row.isActive && !row.isCancelled) {
                                                     @if (ro.mutationBlocked()) {
                                                         <app-row-action-button action="edit" label="Düzenle (salt okunur)" [disabled]="true" />
                                                     } @else {
@@ -206,7 +211,9 @@ const HOSPITALIZATIONS_LIST_STATE_KEY = 'panel:hospitalizations:listState';
                                     }
                                     <div class="text-sm text-surface-900 dark:text-surface-0 mb-3 min-w-0 break-words"><span class="text-muted-color font-medium">Neden: </span>{{ row.reason }}</div>
                                     <div class="text-sm mb-3">
-                                        @if (row.isActive) {
+                                        @if (row.isCancelled) {
+                                            <app-status-tag label="İptal" severity="warn" />
+                                        } @else if (row.isActive) {
                                             <app-status-tag label="Aktif" severity="info" />
                                         } @else {
                                             <app-status-tag label="Taburcu" severity="secondary" />
@@ -214,7 +221,7 @@ const HOSPITALIZATIONS_LIST_STATE_KEY = 'panel:hospitalizations:listState';
                                     </div>
                                     <div class="flex justify-end items-center gap-1 pt-1 border-t border-surface-200 dark:border-surface-700">
                                         <app-row-action-button action="detail" [link]="['/panel/hospitalizations', row.id]" />
-                                        @if (canUpdateHospitalization && row.isActive) {
+                                        @if (canUpdateHospitalization && row.isActive && !row.isCancelled) {
                                             @if (ro.mutationBlocked()) {
                                                 <app-row-action-button action="edit" label="Düzenle (salt okunur)" [disabled]="true" />
                                             } @else {
@@ -260,7 +267,8 @@ export class HospitalizationsListPageComponent implements OnInit {
     readonly activeFilterOptions: { label: string; value: ActiveFilterUi }[] = [
         { label: 'Tümü', value: 'all' },
         { label: 'Aktif', value: 'active' },
-        { label: 'Taburcu', value: 'discharged' }
+        { label: 'Taburcu', value: 'discharged' },
+        { label: 'Tümü ve iptal edilenler', value: 'withCancelled' }
     ];
 
     activeFilterInput: ActiveFilterUi = 'all';
@@ -277,7 +285,8 @@ export class HospitalizationsListPageComponent implements OnInit {
                     search: this.activeSearch() || undefined,
                     fromDate: this.activeFromDate() || undefined,
                     toDate: this.activeToDate() || undefined,
-                    activeOnly: ao
+                    activeOnly: ao,
+                    includeCancelled: this.activeFilter() === 'withCancelled' || undefined
                 });
         },
         loadKey: (page, pageSize) => {
@@ -296,7 +305,8 @@ export class HospitalizationsListPageComponent implements OnInit {
             restore: (state) => {
                 const parsed = state as Partial<HospitalizationsListState>;
 
-                const activeFilter = parsed.activeFilter === 'active' || parsed.activeFilter === 'discharged' ? parsed.activeFilter : 'all';
+                const activeFilter =
+                    parsed.activeFilter === 'active' || parsed.activeFilter === 'discharged' || parsed.activeFilter === 'withCancelled' ? parsed.activeFilter : 'all';
 
                 this.searchInput = typeof parsed.search === 'string' ? parsed.search : '';
                 this.fromDateInput = typeof parsed.fromDate === 'string' ? parsed.fromDate : '';

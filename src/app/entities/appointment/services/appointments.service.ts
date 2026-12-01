@@ -37,6 +37,8 @@ import { messageFromHttpError } from '@/app/shared/utils/api-error.utils';
 /** İptal sonucu: `undoWindowSeconds` > 0 ise "Geri al" bu süre gösterilir. */
 export interface AppointmentCancelResult {
     undoWindowSeconds: number;
+    /** "Sahibine haber ver" seçildiyse sonucu (gönderildi ya da neden gönderilemediği); seçilmediyse yok. */
+    ownerNotice?: string | null;
 }
 
 export interface AppointmentsPagedVm {
@@ -180,6 +182,11 @@ export class AppointmentsService {
         return this.postCommand<AppointmentCancelResultDto | null>(ApiEndpoints.appointments.cancel(id), trimmed ? { reason: trimmed } : {}, 'Randevu iptal edilemedi.').pipe(
             map((dto) => ({ undoWindowSeconds: Math.max(0, Math.floor(dto?.undoWindowSeconds ?? 0)) }))
         );
+    }
+
+    /** `Appointments.Cancel`; iptal edilmiş randevuyu sahibine e-postayla bildirir. E-posta yoksa sunucu metni hata olarak döner. */
+    notifyCancellation(id: string): Observable<void> {
+        return this.postTransition(ApiEndpoints.appointments.cancellationNotice(id), {}, 'Sahibine bildirim gönderilemedi.');
     }
 
     /** `Appointments.Cancel`; iptalden kısa süre sonra `Cancelled → Scheduled` ("Geri al"). */

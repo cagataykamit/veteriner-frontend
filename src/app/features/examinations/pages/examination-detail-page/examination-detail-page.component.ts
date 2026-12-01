@@ -36,7 +36,7 @@ import { AppDetailActionBarComponent } from '@/app/shared/ui/detail-action-bar/a
 import { AppDetailIdentityCardComponent } from '@/app/shared/ui/detail-identity-card/app-detail-identity-card.component';
 import { formatMoney } from '@/app/shared/utils/money.utils';
 import { ClientOpenBalanceNoticeComponent } from '@/app/entities/client/components/client-open-balance-notice.component';
-import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
+import { addTracedToast, addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { AuthService } from '@/app/core/auth/auth.service';
 import {
@@ -505,7 +505,7 @@ export class ExaminationDetailPageComponent implements OnInit, HasUnsavedChanges
         const rows: { label: string; key: VitalSignKey; value: number | null }[] = [
             { label: 'Kilo', key: 'weightKg', value: e.weightKg },
             { label: 'Sıcaklık', key: 'temperatureC', value: e.temperatureC },
-            { label: 'Kalp', key: 'heartRateBpm', value: e.heartRateBpm },
+            { label: 'Nabız', key: 'heartRateBpm', value: e.heartRateBpm },
             { label: 'Solunum', key: 'respiratoryRatePerMin', value: e.respiratoryRatePerMin }
         ];
 
@@ -596,7 +596,7 @@ export class ExaminationDetailPageComponent implements OnInit, HasUnsavedChanges
 
     ngOnInit(): void {
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
-            addTracedToast(this.messages, 'ExaminationDetailPage', this.router.url, {
+            addTracedToastOnOpen(this.messages, 'ExaminationDetailPage', this.router.url, {
                 severity: 'success',
                 summary: 'Tamam',
                 detail: 'Muayene kaydedildi.'
@@ -616,10 +616,14 @@ export class ExaminationDetailPageComponent implements OnInit, HasUnsavedChanges
         this.loader.reload();
     }
 
-    /** İşlem yan panelinden kayıt eklendi: aynı muayenede kalınır, yalnız ilgili kayıt özeti yenilenir. */
+    /**
+     * İşlem yan panelinden kayıt eklendi: aynı muayenede kalınır; ilgili kayıt özeti (ücret bekleyen sayısı dahil) ve uygulanan ürünler
+     * yenilenir (süreç denetimi 21: aşı/uygulama stoktan düşünce liste sayfa yenilenmeden güncellenir).
+     */
     onProcedureAdded(): void {
         if (this.loader.id) {
             this.loadRelatedSummary(this.loader.id);
+            this.administrations()?.reload();
         }
     }
 

@@ -203,7 +203,13 @@ export function mapPaymentDetailDtoToVm(dto: PaymentDetailDto): PaymentDetailVm 
 
 /** Tahsis satırı: ücret açıklaması boşsa "Ücret"; tutar okunamazsa 0. */
 export function mapPaymentAllocationDtoToVm(dto: PaymentAllocationItemDto): PaymentAllocationVm {
-    return { chargeId: dto.chargeId, description: dto.chargeDescription?.trim() || 'Ücret', amount: num(dto.amount) ?? 0 };
+    return {
+        chargeId: dto.chargeId,
+        description: dto.chargeDescription?.trim() || 'Ücret',
+        amount: num(dto.amount) ?? 0,
+        chargeAmount: num(dto.chargeAmount),
+        chargeRemainingAmount: num(dto.chargeRemainingAmount)
+    };
 }
 
 export function mapPaymentDetailDtoToEditVm(dto: PaymentDetailDto): PaymentEditVm {

@@ -109,7 +109,8 @@ export function mapTreatmentListItemDtoToVm(dto: TreatmentListItemDto): Treatmen
         treatmentDateUtc: canonicalTreatmentDate(dto),
         title: canonicalTitle(dto),
         examinationId: canonicalExaminationId(dto),
-        followUpDateUtc: canonicalFollowUp(dto)
+        followUpDateUtc: canonicalFollowUp(dto),
+        isCancelled: dto.isCancelled === true
     };
 }
 
@@ -225,6 +226,10 @@ export function treatmentsQueryToHttpParams(query: TreatmentsListQuery): HttpPar
 
     if (query.active) {
         p = p.set('active', 'true');
+    }
+
+    if (query.includeCancelled) {
+        p = p.set('includeCancelled', 'true');
     }
 
     return p;

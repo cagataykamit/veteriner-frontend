@@ -1,24 +1,19 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, of, throwError } from 'rxjs';
+import { catchError, map, of, throwError } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { PortalSessionService } from '@portal/app/core/auth/portal-session.service';
 import { portalErrorMessage } from '@portal/app/core/errors/portal-errors';
-import { portalLoad } from '@portal/app/shared/data/portal-load';
+import { portalLoad, portalPagedLoad } from '@portal/app/shared/data/portal-load';
 import { formatPortalDateParts, formatPortalDay, formatPortalTime, formatPortalWeekday, PortalDateParts } from '@portal/app/shared/format/portal-date';
 import { appointmentRequestStatus } from '@portal/app/shared/format/portal-labels';
 import { PortalEmptyState, PortalErrorState, PortalSkeleton } from '@portal/app/shared/ui/portal-states.component';
 import { isBookingClosed, PortalAppointmentRequest, PortalBookingApi } from './portal-booking.api';
 
-interface RequestsView {
-    readonly bookingOpen: boolean;
-    readonly requests: readonly PortalAppointmentRequest[];
-}
-
 /**
  * Randevu taleplerim (`/appointments/requests`, ADR-042 K4; sözleşme §6): takvim kutucuğu, saat ve durum; onaylanan saat
  * ("saat değiştirildi"), red gerekçesi; bekleyen talep satır içinde onay sorusuyla iptal edilir. Klinik online talep almıyorsa
- * yeni talep düğmesi gizlenir, geçmiş talepler yine listelenir.
+ * yeni talep düğmesi gizlenir, geçmiş talepler yine listelenir. Liste sayfalıdır ("Daha fazla göster"); eski talepler gizlenmez.
  */
 @Component({
     selector: 'portal-appointment-requests',
@@ -92,8 +87,18 @@ export class PortalAppointmentRequestsComponent {
     protected readonly session = inject(PortalSessionService);
     private readonly api = inject(PortalBookingApi);
 
-    readonly view = portalLoad<RequestsView>();
-    readonly requests = signal<readonly PortalAppointmentRequest[]>([]);
+    /** Klinik online talep alıyor mu (kapalıysa yeni talep düğmesi gizlenir). */
+    readonly booking = portalLoad<boolean>();
+    readonly list = portalPagedLoad<PortalAppointmentRequest>();
+    /** İlk yüklemenin birleşik durumu: biri hata verirse hata, biri yükleniyorsa yükleniyor. */
+    readonly state = computed(() => {
+        if (this.booking.state() === 'error' || this.list.state() === 'error') {
+            return 'error';
+        }
+
+        return this.booking.state() === 'loading' || this.list.state() === 'loading' ? 'loading' : 'ready';
+    });
+    readonly loadError = computed(() => (this.booking.state() === 'error' ? this.booking.error() : this.list.error()));
     readonly confirmingId = signal<string | null>(null);
     readonly cancellingId = signal<string | null>(null);
     readonly cancelError = signal<string | null>(null);
@@ -119,21 +124,24 @@ export class PortalAppointmentRequestsComponent {
 
         this.confirmingId.set(null);
         this.cancelError.set(null);
-        this.view.run(() =>
-            forkJoin({
-                bookingOpen: this.api.linkPage(linkId).pipe(
-                    map(() => true),
-                    catchError((err: unknown) => (isBookingClosed(err) ? of(false) : throwError(() => err)))
-                ),
-                requests: this.api.myRequests(linkId)
-            }).pipe(
-                map((view) => {
-                    this.requests.set(view.requests);
-
-                    return view;
-                })
+        this.booking.run(() =>
+            this.api.linkPage(linkId).pipe(
+                map(() => true),
+                catchError((err: unknown) => (isBookingClosed(err) ? of(false) : throwError(() => err)))
             )
         );
+        this.list.run((page) => this.api.myRequests(linkId, page));
+    }
+
+    /** Hata durumunda yalnız düşen isteği yeniler. */
+    retry(): void {
+        if (this.booking.state() === 'error') {
+            this.booking.retry();
+        }
+
+        if (this.list.state() === 'error') {
+            this.list.retry();
+        }
     }
 
     askCancel(request: PortalAppointmentRequest): void {
@@ -157,7 +165,7 @@ export class PortalAppointmentRequestsComponent {
             next: (updated) => {
                 this.cancellingId.set(null);
                 this.confirmingId.set(null);
-                this.requests.update((list) => list.map((r) => (r.id === request.id ? { ...updated, petName: updated.petName ?? r.petName } : r)));
+                this.list.items.update((list) => list.map((r) => (r.id === request.id ? { ...updated, petName: updated.petName ?? r.petName } : r)));
             },
             error: (err: unknown) => {
                 this.cancellingId.set(null);

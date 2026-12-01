@@ -5,6 +5,7 @@ import { ApiClient } from '@/app/core/api/api.client';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
 import type {
     CreateWaitlistEntryBody,
+    WaitlistEntriesPageDto,
     WaitlistEntryDetailDto,
     WaitlistEntryDto,
     WaitlistListQuery,
@@ -18,7 +19,7 @@ import type {
 export class WaitlistService {
     private readonly api = inject(ApiClient);
 
-    list(query: WaitlistListQuery = {}): Observable<WaitlistEntryDto[]> {
+    list(query: WaitlistListQuery = {}): Observable<WaitlistEntriesPageDto> {
         let params = new HttpParams();
 
         if (query.clinicId) {
@@ -33,7 +34,15 @@ export class WaitlistService {
             params = params.set('status', query.status);
         }
 
-        return this.api.get<WaitlistEntryDto[]>(ApiEndpoints.waitlistEntries.list(), params);
+        if (query.page) {
+            params = params.set('page', String(query.page));
+        }
+
+        if (query.pageSize) {
+            params = params.set('pageSize', String(query.pageSize));
+        }
+
+        return this.api.get<WaitlistEntriesPageDto>(ApiEndpoints.waitlistEntries.list(), params);
     }
 
     detail(id: string): Observable<WaitlistEntryDetailDto> {

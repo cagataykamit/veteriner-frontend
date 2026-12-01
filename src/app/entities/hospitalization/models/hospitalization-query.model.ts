@@ -20,4 +20,6 @@ export interface HospitalizationsListQuery {
     toDate?: string;
     sort?: string;
     order?: string;
+    /** `true`: iptal edilen yatışlar da gelir (`includeCancelled`); yalnız `activeOnly` boşken gönderilir. */
+    includeCancelled?: boolean;
 }

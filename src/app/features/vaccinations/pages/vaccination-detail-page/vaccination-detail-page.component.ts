@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ToastModule } from 'primeng/toast';
 import type { VaccinationDetailVm } from '@/app/entities/vaccination/models/vaccination-vm.model';
 import { administrationRouteSiteText } from '@/app/entities/administration/utils/administration-route.utils';
 import { VaccinationsService } from '@/app/entities/vaccination/services/vaccinations.service';
@@ -27,6 +29,7 @@ import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dialog/reason-confirm-dialog.component';
 import { ADMINISTRATION_LATE_ENTRY_LABEL } from '@/app/entities/administration/utils/administration-labels';
+import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
 @Component({
     selector: 'app-vaccination-detail-page',
@@ -45,13 +48,13 @@ import { ADMINISTRATION_LATE_ENTRY_LABEL } from '@/app/entities/administration/u
         AppStatusTagComponent,
         HbsSectionComponent,
         ReasonConfirmDialogComponent,
-        TrDateTimePipe
+        TrDateTimePipe,
+        ToastModule
     ],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (showSavedBanner()) {
-            <p class="mb-4 m-0 text-sm font-medium">Aşı kaydı kaydedildi.</p>
-        }
+        <p-toast position="top-right" />
         @if (stockNotice(); as notice) {
             <p class="mb-4 m-0 text-sm" [class]="notice.warn ? 'text-amber-700 dark:text-amber-300' : ''" role="status" data-testid="stock-notice">{{ notice.text }}</p>
         }
@@ -210,11 +213,11 @@ export class VaccinationDetailPageComponent implements OnInit {
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly vaccinationsService = inject(VaccinationsService);
+    private readonly messages = inject(MessageService);
     private readonly auth = inject(AuthService);
     readonly ro = inject(TenantReadOnlyContextService);
 
     readonly emptyMark = '—';
-    readonly showSavedBanner = signal(false);
     /** Kayıt formundan gelen stok bildirimi (kalan stok, minimum altı uyarısı); yenilemede kaybolur. */
     readonly stockNotice = signal<{ text: string; warn: boolean } | null>((this.router.getCurrentNavigation()?.extras.state?.['stockNotice'] as { text: string; warn: boolean } | undefined) ?? null);
     readonly canReadAdministrations = this.auth.hasOperationClaim(ADMINISTRATIONS_READ_CLAIM);
@@ -273,7 +276,11 @@ export class VaccinationDetailPageComponent implements OnInit {
 
     ngOnInit(): void {
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
-            this.showSavedBanner.set(true);
+            addTracedToastOnOpen(this.messages, 'VaccinationDetailPage', this.router.url, {
+                severity: 'success',
+                summary: 'Tamam',
+                detail: 'Aşı kaydı kaydedildi.'
+            });
             void this.router.navigate([], {
                 relativeTo: this.route,
                 queryParams: { saved: null },

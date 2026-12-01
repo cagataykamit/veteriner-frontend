@@ -35,6 +35,7 @@ import { VisitQuickRegistrationComponent } from '@/app/entities/visit/components
 import type { PetSuggestion, VeterinarianVm } from '@/app/entities/visit/models/visit-vm.model';
 import { VisitsService } from '@/app/entities/visit/services/visits.service';
 import { formatDateTimeDisplay, formatTimeDisplay, toIstanbulDateInputValue } from '@/app/shared/utils/date.utils';
+import { formatClientPhoneForDisplay } from '@/app/shared/utils/phone-display.utils';
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 
 type Mode = 'view' | 'approve' | 'reject';
@@ -85,7 +86,7 @@ type Mode = 'view' | 'approve' | 'reject';
                         <dd class="col-span-8 m-0 font-medium">{{ fmt(d.summary.requestedStartUtc) }}</dd>
                         <dt class="col-span-4 text-muted-color">Müşteri</dt>
                         <dd class="col-span-8 m-0">
-                            {{ d.summary.contactName }} · {{ d.summary.contactPhone ?? '—' }} · {{ d.summary.contactEmail }}
+                            {{ d.summary.contactName }} · {{ phone(d.summary.contactPhone) }} · {{ d.summary.contactEmail }}
                             <!-- Portal talebi kayıtlı müşteriden gelir: kartı yeni sekmede açılır, talep penceresi kaybolmaz. -->
                             @if (d.summary.clientId) {
                                 <a class="block font-medium" [routerLink]="['/panel/clients', d.summary.clientId]" target="_blank" data-testid="request-client-link"
@@ -140,7 +141,7 @@ type Mode = 'view' | 'approve' | 'reject';
                                         @for (m of d.clientMatches; track m.clientId) {
                                             <div class="flex items-center gap-2">
                                                 <p-radiobutton [inputId]="'match-' + m.clientId" name="clientMatch" [value]="m.clientId" [ngModel]="clientId()" (ngModelChange)="selectClient($event)" />
-                                                <label [for]="'match-' + m.clientId" class="text-sm">{{ m.fullName }} · {{ m.phone ?? '—' }}</label>
+                                                <label [for]="'match-' + m.clientId" class="text-sm">{{ m.fullName }} · {{ phone(m.phone) }}</label>
                                             </div>
                                         }
                                     </div>
@@ -254,6 +255,8 @@ export class AppointmentRequestDetailDialogComponent {
     readonly requestId = input<string | null>(null);
     readonly canDecide = input(false);
     readonly closed = output<boolean>();
+    /** Karar (onay, red, yeniden planlama) kaydedildi ya da talep başkasınca değişti; pencere açık kalır, çağıran listeyi yeniler. */
+    readonly decided = output<void>();
 
     private readonly requests = inject(AppointmentRequestsService);
     private readonly booking = inject(OnlineBookingService);
@@ -323,6 +326,7 @@ export class AppointmentRequestDetailDialogComponent {
     channelLabel = appointmentRequestChannelLabel;
     channelSeverity = appointmentRequestChannelSeverity;
     fmt = (utc: string | null) => formatDateTimeDisplay(utc);
+    phone = formatClientPhoneForDisplay;
     time = (utc: string) => formatTimeDisplay(utc);
 
     onVisibleChange(visible: boolean): void {
@@ -481,6 +485,7 @@ export class AppointmentRequestDetailDialogComponent {
                 this.changed = true;
                 this.detail.set(updated);
                 this.mode.set('view');
+                this.decided.emit();
             },
             error: (e: unknown) => {
                 this.submitting.set(false);
@@ -488,6 +493,7 @@ export class AppointmentRequestDetailDialogComponent {
 
                 if (e instanceof OnlineBookingError && e.isStale) {
                     this.changed = true;
+                    this.decided.emit();
                     this.reloadDetail();
                 }
             }

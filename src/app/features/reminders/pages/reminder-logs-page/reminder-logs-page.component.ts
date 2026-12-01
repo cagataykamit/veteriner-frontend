@@ -116,7 +116,7 @@ const REMINDER_LOGS_LIST_STATE_KEY = 'reminderLogs:listState';
                             <p-table [value]="displayedRows()" [paginator]="true" [rows]="pageSize()" [totalRecords]="totalItems()" [lazy]="true" [first]="first()" (onLazyLoad)="list.onTableLazyLoad($event)" [tableStyle]="{ 'min-width': '60rem' }">
                                 <ng-template #header>
                                     <tr>
-                                        <th>Tarih</th>
+                                        <th>Gönderim</th>
                                         <th>Klinik</th>
                                         <th>Tür</th>
                                         <th>Alıcı</th>
@@ -127,7 +127,12 @@ const REMINDER_LOGS_LIST_STATE_KEY = 'reminderLogs:listState';
                                 </ng-template>
                                 <ng-template #body let-row>
                                     <tr>
-                                        <td>{{ row.primaryDateUtc | trDateTime }}</td>
+                                        <td>
+                                            {{ row.primaryDateUtc | trDateTime }}
+                                            @if (row.eventDateUtc) {
+                                                <div class="text-xs text-muted-color">{{ row.reminderTypeLabel }} tarihi: {{ row.eventDateUtc | trDateTime }}</div>
+                                            }
+                                        </td>
                                         <td class="break-words">{{ row.clinicDisplay }}</td>
                                         <td>{{ row.reminderTypeLabel }}</td>
                                         <td class="break-words">{{ row.recipientDisplay }}</td>
@@ -273,7 +278,7 @@ export class ReminderLogsPageComponent implements OnInit {
     readonly statusOptions = [
         { label: 'Tümü', value: '' },
         { label: 'Bekliyor', value: 'Pending' },
-        { label: 'Kuyruğa alındı', value: 'Enqueued' },
+        { label: 'Gönderiliyor', value: 'Enqueued' },
         { label: 'Gönderildi', value: 'Sent' },
         { label: 'Başarısız', value: 'Failed' },
         { label: 'Atlandı', value: 'Skipped' }

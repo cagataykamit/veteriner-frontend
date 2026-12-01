@@ -94,6 +94,7 @@ export function mapTodayItemDtoToVm(dto: TodayItemDto): TodayItemVm {
         petAlerts: mapPetAlertsDtoToVm(dto.petAlerts),
         isUrgent: dto.isUrgent === true,
         appointmentReasonName: trimmedOrNull(dto.appointmentReasonName),
+        appointmentNotes: trimmedOrNull(dto.appointmentNotes),
         arrivalReason: trimmedOrNull(dto.arrivalReason),
         preparedExaminationTemplateId: trimmedOrNull(dto.preparedExaminationTemplateId),
         preparedExaminationTemplateName: trimmedOrNull(dto.preparedExaminationTemplateName),
@@ -131,6 +132,8 @@ export function mapOpenItemVisitsDtoToVm(dto: OpenItemVisitsDto): OpenItemVisits
     return {
         kind: dto.kind,
         totalCount: dto.totalCount,
+        page: dto.page ?? 1,
+        pageSize: dto.pageSize ?? (dto.items ?? []).length,
         items: (dto.items ?? []).map((i) => ({
             visitId: i.visitId,
             arrivedAtUtc: i.arrivedAtUtc,

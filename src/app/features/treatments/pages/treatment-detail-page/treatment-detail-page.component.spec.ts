@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { BehaviorSubject, of } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
@@ -8,7 +9,7 @@ import { TreatmentsService } from '@/app/entities/treatment/services/treatments.
 import { TreatmentDetailPageComponent } from './treatment-detail-page.component';
 
 describe('TreatmentDetailPageComponent — rota kimliği değişimi', () => {
-    it('aynı bileşende başka tedaviye geçince yeni kaydı yükler; eski kaydın onay mesajı kalmaz', () => {
+    it('aynı bileşende başka tedaviye geçince yeni kaydı yükler; onay toast ı yalnız kayıttan dönülen tedavide gösterilir', async () => {
         const paramMap = new BehaviorSubject(convertToParamMap({ id: 't1' }));
         const route = { paramMap, snapshot: { queryParamMap: convertToParamMap({ saved: '1' }) } };
         const getTreatmentById = vi.fn((id: string) => of({ id } as TreatmentDetailVm));
@@ -26,16 +27,20 @@ describe('TreatmentDetailPageComponent — rota kimliği değişimi', () => {
         TestBed.overrideTemplate(TreatmentDetailPageComponent, '');
         const fixture = TestBed.createComponent(TreatmentDetailPageComponent);
         const page = fixture.componentInstance;
+        const toastAdd = vi.spyOn(fixture.debugElement.injector.get(MessageService), 'add').mockReturnValue(undefined);
 
         fixture.detectChanges();
-        expect(page.showSavedBanner()).toBe(true);
+        await Promise.resolve();
+        expect(toastAdd).toHaveBeenCalledTimes(1);
+        expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', detail: 'Tedavi kaydedildi.' }));
 
         route.snapshot = { queryParamMap: convertToParamMap({}) };
         paramMap.next(convertToParamMap({ id: 't2' }));
+        await Promise.resolve();
 
         expect(getTreatmentById).toHaveBeenLastCalledWith('t2');
         expect(page.row()?.id).toBe('t2');
-        expect(page.showSavedBanner()).toBe(false);
+        expect(toastAdd).toHaveBeenCalledTimes(1);
     });
 });
 

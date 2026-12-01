@@ -23,6 +23,8 @@ export interface HospitalizationListItemVm {
     dischargedAtUtc: string | null;
     reason: string;
     isActive: boolean;
+    /** Yalnız "Tümü ve iptal edilenler" filtresinde `true` olabilir. */
+    isCancelled?: boolean;
 }
 
 export interface HospitalizationDetailVm {

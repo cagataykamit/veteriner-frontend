@@ -105,7 +105,9 @@ export function mapReminderLogItemDtoToVm(dto: ReminderLogItemDto): ReminderLogI
         relatedRecordLabel: relatedRecord.label,
         relatedRecordRoute: relatedRecord.route,
         errorDisplay: trialDailyLimit ? TRIAL_DAILY_LIMIT_ERROR_DISPLAY : mapErrorDisplay(dto.lastError),
-        primaryDateUtc: dto.sentAtUtc ?? dto.failedAtUtc ?? dto.scheduledForUtc ?? dto.reminderDueAtUtc ?? dto.createdAtUtc ?? null
+        // İşlem zamanı (süreç denetimi 49): gönderildi/başarısız anı, yoksa kuyruğa alınma (kayıt) anı; aşı/randevu tarihi ayrı alandır.
+        primaryDateUtc: dto.sentAtUtc ?? dto.failedAtUtc ?? dto.createdAtUtc ?? null,
+        eventDateUtc: dto.scheduledForUtc ?? null
     };
 }
 
@@ -147,7 +149,7 @@ function reminderStatusLabel(status: unknown): string {
     }
 
     if (normalized === 1) {
-        return 'Kuyruğa alındı';
+        return 'Gönderiliyor';
     }
 
     if (normalized === 2) {

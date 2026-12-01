@@ -228,7 +228,8 @@ type View = 'documents' | 'undocumented';
                                     <th>Hasta</th>
                                     <th>Açıklama</th>
                                     <th class="text-right">Tutar</th>
-                                    <th>Durum</th>
+                                    <!-- Durum metni dar sütunda kırılmasın (süreç denetimi 43); uzun metin genişlikte kalır. -->
+                                    <th class="min-w-[18rem]">Durum</th>
                                 </tr>
                             </ng-template>
                             <ng-template #body let-row>

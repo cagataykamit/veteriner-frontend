@@ -4,11 +4,38 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { PopoverModule } from 'primeng/popover';
 import type { Subscription } from 'rxjs';
-import type { OpenItemVisitKind, OpenItemVisitVm, OpenItemVisitsVm } from '@/app/entities/visit/models/visit-vm.model';
+import type { OpenItemVisitKind, OpenItemVisitsQuery, OpenItemVisitVm, OpenItemVisitsVm } from '@/app/entities/visit/models/visit-vm.model';
 import { VisitsService } from '@/app/entities/visit/services/visits.service';
 import { careStatusLabel } from '@/app/entities/visit/utils/visit-status.utils';
 import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
-import { formatUtcIsoAsLocalDateTimeDisplay } from '@/app/shared/utils/date.utils';
+import { addGregorianDaysToYmd, formatUtcIsoAsLocalDateTimeDisplay, toIstanbulDateInputValue } from '@/app/shared/utils/date.utils';
+
+/** "Ücret yok" listesinin dönemi. Sayaç hep son 30 gündür; liste dönemle tamamına ulaşır (veri gizlenmez kuralı). */
+export type UnchargedPeriod = 'last30' | 'last90' | 'last365' | 'all';
+
+export const UNCHARGED_PERIODS: readonly { value: UnchargedPeriod; label: string }[] = [
+    { value: 'last30', label: 'Son 30 gün' },
+    { value: 'last90', label: 'Son 90 gün' },
+    { value: 'last365', label: 'Son 1 yıl' },
+    { value: 'all', label: 'Tüm tarihler' }
+];
+
+/** Açık iş listesinin sayfa boyu ("Daha fazla göster" ile eklenir). */
+export const OPEN_ITEMS_PAGE_SIZE = 50;
+
+/** Dönemin istek tarihleri (İstanbul günü). Son 30 gün tarih göndermez: backend Bugün penceresini kullanır, sayaçla aynı kalır. */
+export function unchargedPeriodQuery(period: UnchargedPeriod, todayYmd: string): Pick<OpenItemVisitsQuery, 'fromDate' | 'toDate'> {
+    switch (period) {
+        case 'last90':
+            return { fromDate: addGregorianDaysToYmd(todayYmd, -89) ?? undefined, toDate: todayYmd };
+        case 'last365':
+            return { fromDate: addGregorianDaysToYmd(todayYmd, -364) ?? undefined, toDate: todayYmd };
+        case 'all':
+            return { toDate: todayYmd };
+        default:
+            return {};
+    }
+}
 
 /** Satırın ücret ekleme adresi: ücret en son muayeneye bağlanır, böylece önceki günün ziyareti de "ücret yok"tan çıkar. */
 export function chargeLinkParams(row: OpenItemVisitVm): Record<string, string> {
@@ -53,6 +80,24 @@ export function chargeLinkParams(row: OpenItemVisitVm): Record<string, string> {
                     }
                 </div>
                 <p class="m-0 mb-1 text-xs text-muted-color">{{ hint() }}</p>
+                @if (kind() === 'Uncharged') {
+                    <div class="flex flex-wrap gap-1 mb-1" role="group" aria-label="Dönem" data-testid="open-items-period">
+                        @for (p of periods; track p.value) {
+                            <button
+                                pButton
+                                type="button"
+                                size="small"
+                                [text]="period() !== p.value"
+                                [outlined]="period() === p.value"
+                                [attr.aria-pressed]="period() === p.value"
+                                (click)="setPeriod(p.value)"
+                                [attr.data-testid]="'open-items-period-' + p.value"
+                            >
+                                {{ p.label }}
+                            </button>
+                        }
+                    </div>
+                }
 
                 @if (loading()) {
                     <p class="m-0 py-3 text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-1" aria-hidden="true"></i>Yükleniyor…</p>
@@ -85,7 +130,13 @@ export function chargeLinkParams(row: OpenItemVisitVm): Record<string, string> {
                             }
                         </ul>
                         @if (d.totalCount > d.items.length) {
-                            <p class="m-0 pt-2 text-xs text-muted-color">En eski {{ d.items.length }} geliş gösteriliyor.</p>
+                            <div class="flex items-center justify-between gap-2 pt-2">
+                                <span class="text-xs text-muted-color">{{ d.totalCount }} gelişten {{ d.items.length }} tanesi gösteriliyor.</span>
+                                <button pButton type="button" size="small" [text]="true" [loading]="loadingMore()" (click)="loadMore()" data-testid="open-items-more">Daha fazla göster</button>
+                            </div>
+                        }
+                        @if (moreError(); as message) {
+                            <p class="m-0 pt-1 text-xs text-red-700 dark:text-red-300" role="alert">{{ message }}</p>
                         }
                     }
                 }
@@ -124,11 +175,20 @@ export class TodayOpenVisitsChipComponent {
     readonly loading = signal(false);
     readonly error = signal<string | null>(null);
     readonly data = signal<OpenItemVisitsVm | null>(null);
+    readonly loadingMore = signal(false);
+    readonly moreError = signal<string | null>(null);
+    readonly periods = UNCHARGED_PERIODS;
+    /** Yalnız ücret yok listesinde; panel kapanıp açılınca seçim korunur. */
+    readonly period = signal<UnchargedPeriod>('last30');
     private loadSub?: Subscription;
 
     readonly titleId = computed(() => `openItemsPanelTitle-${this.kind()}`);
     readonly heading = computed(() => (this.kind() === 'Uncharged' ? 'Ücret kaydı olmayan gelişler' : 'Önceki günden açık gelişler'));
-    readonly hint = computed(() => (this.kind() === 'Uncharged' ? 'Son 30 gün; işlem yapılmış, ücret yazılmamış. En eski önce.' : 'Bugünden önce gelmiş, tamamlanmamış. En eski önce.'));
+    readonly hint = computed(() =>
+        this.kind() === 'Uncharged'
+            ? 'İşlem yapılmış, ücret yazılmamış. En eski önce. Çipteki sayı son 30 gündür; daha eskisi için dönemi değiştirin.'
+            : 'Bugünden önce gelmiş, tamamlanmamış. En eski önce.'
+    );
 
     detail(r: OpenItemVisitVm): string {
         const parts = [formatUtcIsoAsLocalDateTimeDisplay(r.arrivedAtUtc)];
@@ -151,11 +211,52 @@ export class TodayOpenVisitsChipComponent {
     /** Her açılışta yeniden yüklenir: sayı ile liste aynı anda okunur, kapatılan kayıt listede kalmaz. */
     onShow(): void {
         this.open.set(true);
+        this.loadFirstPage();
+    }
+
+    setPeriod(period: UnchargedPeriod): void {
+        if (period === this.period()) {
+            return;
+        }
+
+        this.period.set(period);
+        this.loadFirstPage();
+    }
+
+    /** Sonraki sayfayı listenin sonuna ekler; hata yüklenmiş satırları silmez. */
+    loadMore(): void {
+        const current = this.data();
+
+        if (!current || this.loadingMore() || current.items.length >= current.totalCount) {
+            return;
+        }
+
+        this.loadSub?.unsubscribe();
+        this.loadingMore.set(true);
+        this.moreError.set(null);
+        this.loadSub = this.visits
+            .getOpenItemVisits(this.kind(), this.query(current.page + 1))
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: (d) => {
+                    this.data.set({ ...d, items: [...current.items, ...d.items] });
+                    this.loadingMore.set(false);
+                },
+                error: (e: unknown) => {
+                    this.moreError.set(panelHttpFailureMessage(e, 'Sonraki gelişler yüklenemedi.'));
+                    this.loadingMore.set(false);
+                }
+            });
+    }
+
+    private loadFirstPage(): void {
         this.loadSub?.unsubscribe();
         this.loading.set(true);
+        this.loadingMore.set(false);
         this.error.set(null);
+        this.moreError.set(null);
         this.loadSub = this.visits
-            .getOpenItemVisits(this.kind())
+            .getOpenItemVisits(this.kind(), this.query(1))
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: (d) => {
@@ -168,5 +269,11 @@ export class TodayOpenVisitsChipComponent {
                     this.loading.set(false);
                 }
             });
+    }
+
+    private query(page: number): OpenItemVisitsQuery {
+        const range = this.kind() === 'Uncharged' ? unchargedPeriodQuery(this.period(), toIstanbulDateInputValue(new Date().toISOString())) : {};
+
+        return { ...range, page, pageSize: OPEN_ITEMS_PAGE_SIZE };
     }
 }

@@ -110,9 +110,12 @@ describe('ExaminationDetailPageComponent — kayıt sonrası toast', () => {
         }).compileComponents();
     });
 
-    it('?saved=1 ile açılınca "Muayene kaydedildi." toast ı gösterilir ve işaret URL den kaldırılır', () => {
+    it('?saved=1 ile açılınca "Muayene kaydedildi." toast ı gösterilir ve işaret URL den kaldırılır', async () => {
         const { navigate, toastAdd } = create({ saved: '1' });
 
+        // Toast p-toast abone olduktan sonra, mikro görevde atılır.
+        expect(toastAdd).not.toHaveBeenCalled();
+        await Promise.resolve();
         expect(toastAdd).toHaveBeenCalledTimes(1);
 
         expect(toastAdd).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', detail: 'Muayene kaydedildi.' }));
@@ -126,9 +129,10 @@ describe('ExaminationDetailPageComponent — kayıt sonrası toast', () => {
         expect(recentlyViewed.record).toHaveBeenCalledWith({ kind: 'examination', id: 'e1', title: 'Pamuk', subtitle: 'İştahsızlık · 08.10.2026' });
     });
 
-    it('işaret yokken toast gösterilmez', () => {
+    it('işaret yokken toast gösterilmez', async () => {
         const { navigate, toastAdd } = create({});
 
+        await Promise.resolve();
         expect(toastAdd).not.toHaveBeenCalled();
         expect(navigate).not.toHaveBeenCalled();
     });

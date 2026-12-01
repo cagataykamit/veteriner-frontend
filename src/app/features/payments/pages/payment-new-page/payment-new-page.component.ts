@@ -3,7 +3,9 @@ import { ClientSearchComponent } from '@/app/entities/client/components/client-s
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, of, switchMap } from 'rxjs';
+import type { OverpaymentPreview } from '@/app/entities/payment/models/payment-create.model';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { injectReturnTarget } from '@/app/shared/utils/return-target.utils';
@@ -32,7 +34,7 @@ import { type PaymentUpsertFieldErrors, parsePaymentUpsertHttpError } from '@/ap
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
 import { trimClientIdControlValue } from '@/app/shared/forms/client-pet-selection.utils';
 import { messageFromHttpError, panelHttpFailureMessage, problemCodeFromHttpError } from '@/app/shared/utils/api-error.utils';
-import { fromIstanbulDateTimeLocalInputToUtcIso, toIstanbulDateTimeLocalInputValue } from '@/app/shared/utils/date.utils';
+import { formatUtcIsoAsLocalDateDisplay, fromIstanbulDateTimeLocalInputToUtcIso, toIstanbulDateTimeLocalInputValue } from '@/app/shared/utils/date.utils';
 import { dateTimeYearRangeValidator, effectiveDateTimeLocalInputMin } from '@/app/shared/utils/date-input-validation.utils';
 import { PAYMENT_DATE_TOO_FAR_PAST_MESSAGE, paymentDateNotTooFarPastValidator, paymentDateTimeLocalMinAllowed } from '@/app/features/payments/utils/payment-date-validation.utils';
 import { formatMoney } from '@/app/shared/utils/money.utils';
@@ -199,7 +201,26 @@ const DUPLICATE_MISMATCH_MESSAGE ='Bu form için ödeme daha önce kaydedilmiş 
                         } @else if (apiFieldErrors().amount) {
                             <small class="text-danger block">{{ apiFieldErrors().amount }}</small>
                         } @else if (creditAmount() > 0 && !prepayment()) {
-                            <small class="block font-medium" data-testid="payment-overpayment" aria-live="polite">Fazlası ({{ money(creditAmount()) }}) müşteri kredisine yazılır.</small>
+                            <!-- Fazla tutarın dağılımı kaydetmeden önce (süreç denetimi 31): önce açık borçlara (en eskiden), kalanı krediye. -->
+                            <div class="text-sm" data-testid="payment-overpayment" aria-live="polite">
+                                @if (overpaymentPreview(); as pv) {
+                                    @if (pv.added.length > 0) {
+                                        <span class="block font-medium">Fazlası ({{ money(creditAmount()) }}) önce açık borçlara sayılır:</span>
+                                        <ul class="m-0 my-1 pl-4" data-testid="payment-overpayment-added">
+                                            @for (a of pv.added; track a.chargeId) {
+                                                <li>{{ dateText(a.chargedAtUtc) }} · {{ a.description }} — {{ money(a.amount) }}</li>
+                                            }
+                                        </ul>
+                                        @if (pv.creditAmount > 0) {
+                                            <span class="block">Kalan {{ money(pv.creditAmount) }} müşteri kredisine yazılır.</span>
+                                        }
+                                    } @else {
+                                        <span class="block font-medium">Fazlası ({{ money(creditAmount()) }}) müşteri kredisine yazılır.</span>
+                                    }
+                                } @else {
+                                    <span class="block text-muted-color">Fazlasının dağılımı hesaplanıyor…</span>
+                                }
+                            </div>
                         } @else {
                             <small class="text-muted-color block">{{ prepayment() ? 'Tamamı müşteri kredisine yazılır; yalnız ₺.' : 'Boş bırakılırsa seçilen ücretlerin toplamı alınır; yalnız ₺.' }}</small>
                         }
@@ -297,6 +318,16 @@ export class PaymentNewPageComponent implements OnInit, HasUnsavedChanges {
     readonly receivedError = computed(() => receivedAmountError(this.receivedInput(), this.total()));
     private readonly received = computed(() => this.receivedInput() ?? this.total());
     readonly creditAmount = computed(() => receivedCreditAmount(this.received(), this.total()));
+    /** Fazla ödemenin sunucu önizlemesi; fazla yoksa null. Kayıt aynı kuralla dağılır. */
+    readonly overpaymentPreview = signal<OverpaymentPreview | null>(null);
+    readonly dateText = formatUtcIsoAsLocalDateDisplay;
+    private readonly overpaymentInput = computed(() => {
+        const credit = this.creditAmount();
+        const clientId = this.clientIdValue();
+        const clinicId = this.activeClinicId;
+
+        return credit > 0 && !this.prepayment() && clientId && clinicId ? { clinicId, clientId, allocations: this.allocations(), creditAmount: credit } : null;
+    });
     readonly canSubmit = computed(
         () =>
             this.formValid() &&
@@ -319,6 +350,18 @@ export class PaymentNewPageComponent implements OnInit, HasUnsavedChanges {
     readonly methodValue = signal('cash');
     readonly cashRegisterId = signal<string | null>(null);
     readonly activeClinicId = this.auth.getClinicId()?.trim() || null;
+
+    private readonly overpaymentSub = toObservable(this.overpaymentInput)
+        .pipe(
+            debounceTime(300),
+            switchMap((input) => {
+                this.overpaymentPreview.set(null);
+
+                return input ? this.paymentsService.previewOverpayment(input).pipe(catchError(() => of(null))) : of(null);
+            }),
+            takeUntilDestroyed()
+        )
+        .subscribe((pv) => this.overpaymentPreview.set(pv));
 
     readonly form = this.fb.nonNullable.group({
         clientId: ['', Validators.required],

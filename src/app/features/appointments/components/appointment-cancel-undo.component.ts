@@ -27,6 +27,9 @@ import { AppointmentsService } from '@/app/entities/appointment/services/appoint
                     @if (error(); as e) {
                         <p class="m-0 text-sm text-red-600 dark:text-red-400 basis-full" data-testid="appointment-cancel-undo-error">{{ e }}</p>
                     }
+                    @if (ownerNotice(); as notice) {
+                        <p class="m-0 text-sm text-muted-color basis-full" data-testid="appointment-cancel-owner-notice">{{ notice }}</p>
+                    }
                 }
             }
         </div>
@@ -36,6 +39,8 @@ export class AppointmentCancelUndoComponent {
     readonly appointmentId = input.required<string>();
     /** Sunucunun iptal yanıtındaki süre; 0 ise düğme çıkmaz. */
     readonly undoWindowSeconds = input.required<number>();
+    /** "Sahibine haber ver" sonucu (gönderildi ya da neden gönderilemediği). */
+    readonly ownerNotice = input<string | null>(null);
     readonly reverted = output<void>();
 
     private readonly appointments = inject(AppointmentsService);

@@ -97,7 +97,8 @@ describe('PaymentNewPageComponent', () => {
             issueFromPayment: vi.fn()
         };
         payments = {
-            createPayment: vi.fn().mockName('PaymentsService.createPayment')
+            createPayment: vi.fn().mockName('PaymentsService.createPayment'),
+            previewOverpayment: vi.fn().mockName('PaymentsService.previewOverpayment').mockReturnValue(of({ added: [], creditAmount: 400 }))
         } as unknown as MockedObject<PaymentsService>;
         clients = {
             getClientBalance: vi.fn().mockName('ClientsService.getClientBalance')
@@ -152,6 +153,8 @@ describe('PaymentNewPageComponent', () => {
         cmp.onAmountInput(cmp.openCharges()[0], '600');
         cmp.onReceivedInput('1000');
         fixture.detectChanges();
+        await new Promise((r) => setTimeout(r, 350)); // önizleme 300 ms sonra istenir
+        fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('[data-testid="payment-overpayment"]').textContent).toContain('müşteri kredisine yazılır');
         expect(fixture.nativeElement.querySelector('[data-testid="payment-overpayment"]').textContent.replace(/\s/g, '')).toContain('400,00');
         cmp.onSubmit();
@@ -160,6 +163,23 @@ describe('PaymentNewPageComponent', () => {
         expect(req.amount).toBe(1000);
         expect(req.allocations).toEqual([{ chargeId: 'ch1', amount: 600 }]);
         expect(req.creditAmount).toBe(400);
+    });
+
+    it('fazla tutar önce açık borçlara sayılır: dağılım kaydetmeden önce gösterilir (süreç denetimi 31)', async () => {
+        payments.previewOverpayment.mockReturnValue(of({ added: [{ chargeId: 'old', description: 'Eski muayene', chargedAtUtc: '2026-11-01T09:00:00Z', outstandingAmount: 300, amount: 300 }], creditAmount: 100 }));
+        await setup();
+        selectClient();
+        cmp.onAmountInput(cmp.openCharges()[0], '600');
+        cmp.onReceivedInput('1000');
+        fixture.detectChanges();
+        await new Promise((r) => setTimeout(r, 350));
+        fixture.detectChanges();
+        const text = (fixture.nativeElement.querySelector('[data-testid="payment-overpayment"]').textContent as string).replace(/\s+/g, ' ');
+
+        expect(payments.previewOverpayment).toHaveBeenLastCalledWith(expect.objectContaining({ allocations: [{ chargeId: 'ch1', amount: 600 }], creditAmount: 400 }));
+        expect(text).toContain('önce açık borçlara sayılır');
+        expect(text).toContain('Eski muayene');
+        expect(text).toContain('Kalan ₺100,00 müşteri kredisine yazılır');
     });
 
     it('alınan tutar toplamdan küçükse hata gösterir ve gönderilmez', async () => {

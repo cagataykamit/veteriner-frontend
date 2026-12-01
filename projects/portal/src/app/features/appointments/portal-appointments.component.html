@@ -73,6 +73,12 @@
                     } @else {
                         <portal-empty-state title="Randevu yok" [message]="emptyMessage()" icon="fa-calendar-days" />
                     }
+                    <!-- Geçmiş varsayılan son 12 ay; eskileri gizlenmez, istekle tamamı gelir (sözleşme §6.4). -->
+                    @if (activeScope() === 'past' && !includeOlder() && !list.hasMore()) {
+                        <button pButton type="button" severity="secondary" [text]="true" class="portal-button-block" (click)="showOlder()" data-testid="appointments-show-older">
+                            Daha eskileri göster (12 aydan önceki)
+                        </button>
+                    }
                 }
             }
         </div>

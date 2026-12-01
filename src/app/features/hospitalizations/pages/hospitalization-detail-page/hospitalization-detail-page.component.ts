@@ -3,9 +3,11 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+import { ToastModule } from 'primeng/toast';
 import { DialogUnsavedChangesDirective } from '@/app/shared/ui/unsaved-changes/dialog-unsaved-changes.directive';
 import { DialogFocusReturnDirective } from '@/app/shared/ui/dialog/dialog-focus-return.directive';
 import { CareInstructionsSectionComponent } from '@/app/entities/care-instruction/components/care-instructions-section.component';
@@ -37,8 +39,9 @@ import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { FormErrorSummaryComponent } from '@/app/shared/forms/form-field/form-error-summary.component';
 import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.directive';
 import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-only-reason.directive';
+import { addTracedToast, addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
-/** Düzenleme/oluşturma sonrası dönülen sayfada gösterilen kısa onay (query `saved`). */
+/** Düzenleme/oluşturma sonrası dönülen sayfada toast ile gösterilen kısa onay (query `saved`). */
 const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', created: 'Kayıt oluşturuldu.' };
 
 @Component({
@@ -68,16 +71,19 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
         TrDateTimePipe,
         FormSubmitDirective,
         FormErrorSummaryComponent,
-        ReadOnlyReasonDirective
+        ReadOnlyReasonDirective,
+        ToastModule
     ],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (savedMessage(); as message) {
+        <p-toast position="top-right" />
+        @if (completeVisitError(); as message) {
             <p class="mb-4 m-0 text-sm font-medium">{{ message }}</p>
         }
-        @if (showDischargedBanner()) {
+        <!-- "Taburcu işlemi kaydedildi." toast ile gösterilir; bant yalnız bağlı gelişin tamamlanması için kalır. -->
+        @if (dischargeVisitId() || visitCompleted()) {
             <div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm" role="status">
-                <span class="font-medium">Taburcu işlemi kaydedildi.</span>
                 <!-- Geliş yatış boyunca açık kalır; taburcuda kapatılması önerilir (kullanıcı kararı 2026-11-19). -->
                 @if (dischargeVisitId(); as visitId) {
                     <span class="text-muted-color">Hastanın gelişi hâlâ açık.</span>
@@ -275,6 +281,8 @@ export class HospitalizationDetailPageComponent implements OnInit {
         return (admittedUtc ? toIstanbulDateTimeLocalInputValue(admittedUtc) : '') || DATETIME_LOCAL_INPUT_MIN;
     });
     private readonly route = inject(ActivatedRoute);
+    private readonly router = inject(Router);
+    private readonly messages = inject(MessageService);
     private readonly hospitalizationsService = inject(HospitalizationsService);
     private readonly fb = inject(FormBuilder);
     private readonly auth = inject(AuthService);
@@ -290,8 +298,8 @@ export class HospitalizationDetailPageComponent implements OnInit {
     readonly loading = this.loader.loading;
     readonly error = this.loader.error;
     readonly row = this.loader.value;
-    readonly savedMessage = signal<string | null>(null);
-    readonly showDischargedBanner = signal(false);
+    /** Taburcu sonrası "Gelişi tamamla" başarısız olursa üstte gösterilen hata. */
+    readonly completeVisitError = signal<string | null>(null);
     /** Taburcudan sonra hâlâ açık (muayenede) olan bağlı geliş; "Gelişi tamamla" önerilir. */
     readonly dischargeVisitId = signal<string | null>(null);
     readonly completingVisit = signal(false);
@@ -399,7 +407,11 @@ export class HospitalizationDetailPageComponent implements OnInit {
                     }
 
                     this.dischargeDialogVisible.set(false);
-                    this.showDischargedBanner.set(true);
+                    addTracedToast(this.messages, 'HospitalizationDetailPage', this.router.url, {
+                        severity: 'success',
+                        summary: 'Tamam',
+                        detail: 'Taburcu işlemi kaydedildi.'
+                    });
                     this.offerVisitCompletion(this.row()?.visitId ?? null);
                     this.reload();
                 },
@@ -460,15 +472,20 @@ export class HospitalizationDetailPageComponent implements OnInit {
             error: (e: unknown) => {
                 this.completingVisit.set(false);
                 this.dischargeSubmitError.set(null);
-                this.savedMessage.set(e instanceof Error ? e.message : 'Geliş tamamlanamadı.');
+                this.completeVisitError.set(e instanceof Error ? e.message : 'Geliş tamamlanamadı.');
             }
         });
     }
 
     /** Aynı bileşende başka yatışa geçişte önceki kaydın mesajları ve taburcu diyaloğu kalmaz. */
     private resetForRoute(id: string | null): void {
-        this.savedMessage.set(id ? (SAVED_MESSAGES[this.route.snapshot.queryParamMap.get('saved') ?? ''] ?? null) : null);
-        this.showDischargedBanner.set(false);
+        const savedMessage = id ? SAVED_MESSAGES[this.route.snapshot.queryParamMap.get('saved') ?? ''] : undefined;
+
+        if (savedMessage) {
+            addTracedToastOnOpen(this.messages, 'HospitalizationDetailPage', this.router.url, { severity: 'success', summary: 'Tamam', detail: savedMessage });
+        }
+
+        this.completeVisitError.set(null);
         this.dischargeVisitId.set(null);
         this.visitCompleted.set(false);
         this.cancelVisible.set(false);

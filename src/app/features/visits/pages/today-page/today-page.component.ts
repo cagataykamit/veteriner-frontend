@@ -240,7 +240,8 @@ export class TodayPageComponent implements OnInit {
         { label: 'Müşteri', className: 'w-[200px] @max-[72rem]:w-auto' },
         ...(this.hasVet() ? [{ label: 'Hekim', className: 'w-[150px] @max-[72rem]:hidden' }] : []),
         { label: 'Durum', className: 'w-[170px]' },
-        { label: 'Neden / not', className: 'w-auto @max-[64rem]:hidden' },
+        // En az genişlik: sabit genişlikli sütunlar arasında nedenin harf harf kırılmasını önler (süreç denetimi 10).
+        { label: 'Neden / not', className: 'w-auto min-w-[10rem] @max-[64rem]:hidden' },
         { label: 'İşlem', className: 'w-[292px] @max-[72rem]:w-[216px] @max-[50rem]:w-[132px]' }
     ]);
     /**

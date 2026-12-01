@@ -41,6 +41,7 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 import { RecentlyViewedService, recentlyViewedSubtitle } from '@/app/entities/patient/services/recently-viewed.service';
 import { AiEntryButtonComponent } from '@/app/entities/ai/components/ai-entry-button.component';
 import { AiPanelService } from '@/app/entities/ai/services/ai-panel.service';
+import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
 /**
  * Hasta (hayvan) kartı — okuma öncelikli 360 görünüm (ADR-020 karar 1-3): başlık ve hesap durumu, her zaman görünür eylem çubuğu,
@@ -72,14 +73,11 @@ import { AiPanelService } from '@/app/entities/ai/services/ai-panel.service';
         AiEntryButtonComponent,
         ToastModule
     ],
-    // Yapılacaklar'daki WhatsApp hatırlatmasının bildirimi.
+    // Kayıt onayı ve Yapılacaklar'daki WhatsApp hatırlatmasının bildirimi.
     providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <p-toast position="top-right" />
-        @if (showSavedBanner()) {
-            <p class="mb-4 m-0 text-sm font-medium">Hasta kaydedildi.</p>
-        }
 
         @if (loading()) {
             <app-loading-state message="Hasta yükleniyor…" />
@@ -227,13 +225,11 @@ export class PetDetailPageComponent implements OnInit, OnDestroy {
     private readonly auth = inject(AuthService);
     private readonly recentlyViewed = inject(RecentlyViewedService);
     private readonly recentDeletion = inject(RecentDeletionService);
+    private readonly messages = inject(MessageService);
     readonly ro = inject(TenantReadOnlyContextService);
     protected readonly aiPanel = inject(AiPanelService);
     readonly canReadImaging = this.auth.hasOperationClaim(IMAGING_READ_CLAIM);
     readonly canReadExaminations = this.auth.hasOperationClaim(EXAMINATIONS_READ_CLAIM);
-
-    /** Yeni oluşturma sonrası kısa onay (query `saved=1`). */
-    readonly showSavedBanner = signal(false);
 
     private readonly loader = new RouteEntityLoader<PetDetailVm>({
         fetch: (id) => this.petsService.getPetById(id),
@@ -330,8 +326,13 @@ export class PetDetailPageComponent implements OnInit, OnDestroy {
     readonly hasText = (v: string | null | undefined) => !!v && !!v.trim() && v.trim() !== '—';
 
     ngOnInit(): void {
+        // Yeni oluşturma sonrası kısa onay (query `saved=1`).
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
-            this.showSavedBanner.set(true);
+            addTracedToastOnOpen(this.messages, 'PetDetailPage', this.router.url, {
+                severity: 'success',
+                summary: 'Tamam',
+                detail: 'Hasta kaydedildi.'
+            });
             void this.router.navigate([], {
                 relativeTo: this.route,
                 queryParams: { saved: null },

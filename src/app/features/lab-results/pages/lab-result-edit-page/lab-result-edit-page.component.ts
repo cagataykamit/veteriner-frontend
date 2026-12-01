@@ -30,7 +30,7 @@ import { PetAlertBannerComponent } from '@/app/entities/pet/components/pet-alert
 import { messageFromHttpError, panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 import { fromIstanbulDateTimeLocalInputToUtcIso, toIstanbulDateTimeLocalInputValue } from '@/app/shared/utils/date.utils';
 import { dateTimeYearRangeValidator, effectiveDateTimeLocalInputMin } from '@/app/shared/utils/date-input-validation.utils';
-import { LAB_RESULT_DATE_TOO_FAR_PAST_MESSAGE, labResultDateNotTooFarPastValidator, labResultDateTimeLocalMinAllowed } from '@/app/entities/lab-result/utils/lab-result-date-validation.utils';
+import { LAB_RESULT_DATE_TOO_FAR_PAST_MESSAGE, labResultDateNotTooFarPastValidator, labResultDateTimeLocalMinAllowed, labResultRequestMinLocal } from '@/app/entities/lab-result/utils/lab-result-date-validation.utils';
 import { LAB_RESULT_DATE_MISSING_MESSAGE, LAB_RESULT_INTERPRETATION_WITHOUT_RESULT_MESSAGE, LAB_RESULT_RESULT_MISSING_MESSAGE, labResultIncompleteField, labResultResultFieldsValidator, suggestLabResultDate } from '@/app/entities/lab-result/utils/lab-result-form.utils';
 import { createLabResultLineGroup, createLabResultLinesArray, labResultLinesFromForm } from '@/app/entities/lab-result/utils/lab-result-lines-form.utils';
 import { LabResultLinesEditorComponent } from '@/app/entities/lab-result/components/lab-result-lines-editor.component';
@@ -253,6 +253,8 @@ export class LabResultEditPageComponent implements OnInit, HasUnsavedChanges {
     private rowVersion = '';
     /** Sonuçlanmış kayıtta sonuç geri silinemez (PUT 400). */
     readonly status = signal<LabResultStatus | null>(null);
+    /** Ayrı istemi olan kayıtta sonuç tarihinin en erkeni (istem dakikası); yoksa null. */
+    readonly requestMinLocal = signal<string | null>(null);
     /** İstemin katalog tanımı (ADR-056 K5): sonuç satırları şablondan doldurulabilir. */
     readonly labTestDefinitionId = signal<string | null>(null);
     /** Bağlı muayene kesinleşmişse kimlik alanları (test, hayvan, muayene) backend'de kilitlidir. */
@@ -377,6 +379,7 @@ export class LabResultEditPageComponent implements OnInit, HasUnsavedChanges {
 
                 this.editVmCache = x;
                 this.status.set(x.status);
+                this.requestMinLocal.set(labResultRequestMinLocal(x));
                 this.examinationFinalized.set(false);
 
                 for (const c of [this.form.controls.clientId, this.form.controls.testName, this.form.controls.examinationId]) {
@@ -472,7 +475,10 @@ export class LabResultEditPageComponent implements OnInit, HasUnsavedChanges {
     }
 
     labResultDateMinAllowed(): string {
-        return effectiveDateTimeLocalInputMin(labResultDateTimeLocalMinAllowed());
+        const base = effectiveDateTimeLocalInputMin(labResultDateTimeLocalMinAllowed());
+        const request = this.requestMinLocal();
+
+        return request && request > base ? request : base;
     }
 
     onSubmit(): void {

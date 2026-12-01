@@ -22,6 +22,7 @@ import {
 import { AppointmentRequestDetailDialogComponent } from '@/app/entities/online-booking/components/appointment-request-detail-dialog.component';
 import { AppointmentRequestChannelSummaryComponent } from '@/app/features/appointment-requests/components/appointment-request-channel-summary.component';
 import { formatDateTimeDisplay } from '@/app/shared/utils/date.utils';
+import { formatClientPhoneForDisplay } from '@/app/shared/utils/phone-display.utils';
 import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-state.component';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
 import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-loading-state.component';
@@ -120,7 +121,7 @@ function statusFromSavedValue(value: string | undefined): AppointmentRequestStat
                                 <td>{{ r.reasonName }}</td>
                                 <td>
                                     <div>{{ r.clientName ?? r.contactName }}</div>
-                                    <small class="text-muted-color">{{ r.contactPhone ?? r.contactEmail }}</small>
+                                    <small class="text-muted-color">{{ r.contactPhone ? phone(r.contactPhone) : r.contactEmail }}</small>
                                 </td>
                                 <td>{{ r.petName ?? '—' }}</td>
                                 <td><app-status-tag [label]="channelLabel(r.channel)" [severity]="channelSeverity(r.channel)" data-testid="request-channel" /></td>
@@ -142,7 +143,7 @@ function statusFromSavedValue(value: string | undefined): AppointmentRequestStat
 
         <app-appointment-request-channel-summary />
 
-        <app-appointment-request-detail-dialog [requestId]="openId()" [canDecide]="canDecide()" (closed)="onDialogClosed($event)" />
+        <app-appointment-request-detail-dialog [requestId]="openId()" [canDecide]="canDecide()" (decided)="onDecided()" (closed)="onDialogClosed($event)" />
     `
 })
 export class AppointmentRequestsPageComponent implements OnInit {
@@ -177,6 +178,7 @@ export class AppointmentRequestsPageComponent implements OnInit {
     channelLabel = appointmentRequestChannelLabel;
     channelSeverity = appointmentRequestChannelSeverity;
     fmt = (utc: string) => formatDateTimeDisplay(utc);
+    phone = formatClientPhoneForDisplay;
 
     private loadSeq = 0;
 
@@ -212,6 +214,12 @@ export class AppointmentRequestsPageComponent implements OnInit {
 
     openRequest(id: string): void {
         void this.router.navigate([], { relativeTo: this.route, queryParams: { requestId: id }, queryParamsHandling: 'merge' });
+    }
+
+    /** Pencere açıkken karar verildi: arkadaki liste ve kanal özeti hemen yenilenir (süreç denetimi 58). */
+    onDecided(): void {
+        this.load();
+        this.channelSummary()?.load();
     }
 
     onDialogClosed(changed: boolean): void {

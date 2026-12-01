@@ -318,7 +318,8 @@ export function mapAppointmentListItemDtoToVm(dto: AppointmentListItemDto): Appo
         appointmentType: typeNum,
         appointmentTypeName: typeName,
         status: readAppointmentStatusEnumFromDto(dto),
-        lifecycleStatus: readAppointmentLifecycleEnumFromDto(dto)
+        lifecycleStatus: readAppointmentLifecycleEnumFromDto(dto),
+        veterinarianName: dto.veterinarianName?.trim() || null
     };
 }
 
@@ -357,6 +358,7 @@ export function mapAppointmentDetailDtoToVm(dto: AppointmentDetailDto): Appointm
         updatedAtUtc: dto.updatedAtUtc ?? null,
         reasonId: dto.reasonId?.trim() || null,
         veterinarianUserId: dto.veterinarianUserId?.trim() || null,
+        veterinarianName: dto.veterinarianName?.trim() || null,
         roomResourceId: dto.roomResourceId?.trim() || null,
         equipmentResourceId: dto.equipmentResourceId?.trim() || null,
         overrideSummary: appointmentOverrideSummary(dto.overriddenRules),

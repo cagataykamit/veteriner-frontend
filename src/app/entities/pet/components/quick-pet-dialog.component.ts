@@ -82,7 +82,15 @@ import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.d
                         }
                     </div>
                     <div class="col-span-12 md:col-span-6">
-                        <label for="qp-breedId" class="block text-sm font-medium text-muted-color mb-2">Irk</label>
+                        <!-- "Yeni ırk" etiket satırında: tür seçilince alan uzamaz, Kaydet aşağı kaymaz (süreç denetimi 3). -->
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <label for="qp-breedId" class="block text-sm font-medium text-muted-color">Irk</label>
+                            @if (hasSpeciesForQuickBreed() && canShowQuickBreedButton()) {
+                                <button pButton type="button" [text]="true" size="small" class="p-0 text-sm" (click)="quickBreedOpen.set(true)" data-testid="quick-pet-new-breed">
+                                    <i class="p-button-icon pi pi-plus"></i>Yeni ırk
+                                </button>
+                            }
+                        </div>
                         <p-select
                             inputId="qp-breedId"
                             formControlName="breedId"
@@ -100,11 +108,6 @@ import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.d
                         />
                         @if (apiFieldErrors().breedId) {
                             <small class="text-danger">{{ apiFieldErrors().breedId }}</small>
-                        }
-                        @if (hasSpeciesForQuickBreed() && canShowQuickBreedButton()) {
-                            <div class="mt-2">
-                                <button pButton type="button" [text]="true" class="p-0" (click)="quickBreedOpen.set(true)"><i class="p-button-icon pi pi-plus"></i>Bu tür için yeni ırk</button>
-                            </div>
                         }
                     </div>
                     <div class="col-span-12 md:col-span-6">

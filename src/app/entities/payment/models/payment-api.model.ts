@@ -79,6 +79,9 @@ export interface PaymentAllocationItemDto {
     chargeDescription?: string | null;
     amount?: number | string | null;
     createdAtUtc?: string | null;
+    /** Ücretin tutarı ve şu anki açık tutarı (süreç denetimi 32). */
+    chargeAmount?: number | string | null;
+    chargeRemainingAmount?: number | string | null;
 }
 
 export interface PaymentCreateRequestDto {

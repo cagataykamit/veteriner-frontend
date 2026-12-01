@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
-import { TableModule } from 'primeng/table';
+import { TableModule, type TableLazyLoadEvent } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { APPOINTMENTS_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
@@ -117,7 +117,22 @@ function dateText(value: string): string {
                     <app-empty-state [message]="statusFilter() === 'Waiting' ? 'Bekleme listesinde kimse yok.' : 'Bu filtreye uyan kayıt yok.'" [hint]="canWrite() ? 'Erken randevu isteyen hasta sahibini listeye ekleyin; saat boşalınca teklif gider.' : ''" />
                 } @else {
                     <div class="overflow-x-auto">
-                        <p-table [value]="items()" [tableStyle]="{ 'min-width': '56rem' }" [rowHover]="true" data-testid="wl-table">
+                        <p-table
+                            [value]="items()"
+                            [lazy]="true"
+                            [paginator]="totalItems() > pageSize()"
+                            [rows]="pageSize()"
+                            [first]="first()"
+                            [totalRecords]="totalItems()"
+                            [rowsPerPageOptions]="[25, 50, 100]"
+                            [paginatorDropdownAppendTo]="'body'"
+                            [showCurrentPageReport]="true"
+                            currentPageReportTemplate="{first} - {last} / {totalRecords}"
+                            (onLazyLoad)="onLazyLoad($event)"
+                            [tableStyle]="{ 'min-width': '56rem' }"
+                            [rowHover]="true"
+                            data-testid="wl-table"
+                        >
                             <ng-template #header>
                                 <tr>
                                     <th>Sıra</th>
@@ -205,6 +220,10 @@ export class WaitlistPageComponent implements OnInit {
     protected readonly when = formatUtcIsoAsLocalDateTimeDisplay;
 
     readonly items = signal<WaitlistEntryDto[]>([]);
+    readonly totalItems = signal(0);
+    readonly page = signal(1);
+    readonly pageSize = signal(50);
+    readonly first = computed(() => (this.page() - 1) * this.pageSize());
     readonly veterinarians = signal<VeterinarianVm[]>([]);
     readonly loading = signal(false);
     readonly error = signal<string | null>(null);
@@ -240,9 +259,20 @@ export class WaitlistPageComponent implements OnInit {
         this.error.set(null);
         const status = this.statusFilter();
 
-        this.api.list({ clinicId: this.clinicId, veterinarianUserId: this.vetFilter(), status: status === 'All' ? null : status }).subscribe({
-            next: (rows) => {
-                this.items.set(rows);
+        const page = this.page();
+
+        this.api.list({ clinicId: this.clinicId, veterinarianUserId: this.vetFilter(), status: status === 'All' ? null : status, page, pageSize: this.pageSize() }).subscribe({
+            next: (result) => {
+                // Son sayfadaki son kayıt kapanınca bir önceki sayfaya dön.
+                if (result.items.length === 0 && page > 1) {
+                    this.page.set(page - 1);
+                    this.load();
+
+                    return;
+                }
+
+                this.items.set(result.items);
+                this.totalItems.set(result.totalItems);
                 this.loading.set(false);
             },
             error: (err: unknown) => {
@@ -254,11 +284,26 @@ export class WaitlistPageComponent implements OnInit {
 
     onVetChange(value: string | null): void {
         this.vetFilter.set(value ?? null);
+        this.page.set(1);
         this.load();
     }
 
     onStatusChange(value: StatusFilter): void {
         this.statusFilter.set(value);
+        this.page.set(1);
+        this.load();
+    }
+
+    onLazyLoad(event: TableLazyLoadEvent): void {
+        const rows = event.rows ?? this.pageSize();
+        const page = Math.floor((event.first ?? 0) / rows) + 1;
+
+        if (page === this.page() && rows === this.pageSize()) {
+            return;
+        }
+
+        this.page.set(page);
+        this.pageSize.set(rows);
         this.load();
     }
 

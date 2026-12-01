@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, Directive, forwardRef, input, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { provideRouter } from '@angular/router';
+import { convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
@@ -187,5 +187,59 @@ describe('HospitalizationFormComponent — konum: bölüm → oda (HOSP-002)', (
         fillRequired(c);
         c.onSubmit();
         expect(create).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('HospitalizationFormComponent — muayeneden açılınca bugünkü geliş (süreç denetimi 34)', () => {
+    it('muayene bağlamında hastanın bugünkü gelişi seçenek olarak gelir ("bugün geliş yok" denmez)', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-10-21T09:00:00Z'));
+
+        try {
+            await TestBed.configureTestingModule({
+                imports: [HospitalizationFormComponent],
+                providers: [
+                    provideRouter([]),
+                    { provide: HospitalizationsService, useValue: { createHospitalization: vi.fn() } },
+                    { provide: HospitalizationWardsService, useValue: { listWards: () => of([]) } },
+                    {
+                        provide: ExaminationsService,
+                        useValue: {
+                            getExaminations: () => of({ items: [] }),
+                            getExaminationById: () => of({ id: 'ex-1', clientId: 'client-1', petId: 'pet-1', petName: 'Pamuk', status: 'Draft', examinedAtUtc: '2026-10-21T08:30:00Z', visitId: 'v1' })
+                        }
+                    },
+                    {
+                        provide: VisitsService,
+                        useValue: {
+                            getToday: () =>
+                                of({
+                                    items: [
+                                        { visitId: 'v1', petId: 'pet-1', petName: 'Pamuk', arrivedAtUtc: '2026-10-21T08:00:00Z', isVoided: false },
+                                        { visitId: 'v2', petId: 'pet-2', petName: 'Karabaş', arrivedAtUtc: '2026-10-21T08:10:00Z', isVoided: false }
+                                    ]
+                                })
+                        }
+                    },
+                    { provide: ClientsService, useValue: {} },
+                    { provide: PetsService, useValue: {} },
+                    { provide: AuthService, useValue: { getClinicId: () => 'clinic-1', getClinicName: () => 'Pati', hasOperationClaim: () => true } },
+                    { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
+                ]
+            });
+            TestBed.overrideComponent(HospitalizationFormComponent, {
+                remove: { imports: [ClientSearchComponent, PetSearchComponent, PetAlertBannerComponent] },
+                add: { imports: [StubClientSearchComponent, StubPetSearchComponent, StubPetAlertBannerComponent] }
+            });
+            const fixture = TestBed.createComponent(HospitalizationFormComponent);
+
+            fixture.componentRef.setInput('contextParams', convertToParamMap({ clientId: 'client-1', petId: 'pet-1', examinationId: 'ex-1' }));
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.visitOptions().map((o) => o.value)).toEqual(['v1']);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

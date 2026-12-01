@@ -6,6 +6,7 @@ import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } 
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { Paginator } from 'primeng/paginator';
 import { TableModule } from 'primeng/table';
@@ -25,12 +26,14 @@ import { AuthService } from '@/app/core/auth/auth.service';
 import { TREATMENTS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { AppRowActionButtonComponent } from '@/app/shared/ui/row-action-button/app-row-action-button.component';
+import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 import { TrDatePipe, TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 
 type TreatmentsListState = {
     search: string;
     fromDate: string;
     toDate: string;
+    includeCancelled: boolean;
     page: number;
     pageSize: number;
 };
@@ -47,6 +50,7 @@ const TREATMENTS_LIST_STATE_KEY = 'panel:treatments:listState';
         TableModule,
         Paginator,
         ButtonModule,
+        CheckboxModule,
         InputTextModule,
         AppListHeaderComponent,
         AppListFiltersComponent,
@@ -58,6 +62,7 @@ const TREATMENTS_LIST_STATE_KEY = 'panel:treatments:listState';
         SearchInputComponent,
         AppContextFilterChipComponent,
         AppRowActionButtonComponent,
+        AppStatusTagComponent,
         TrDatePipe,
         TrDateTimePipe
     ],
@@ -80,6 +85,12 @@ const TREATMENTS_LIST_STATE_KEY = 'panel:treatments:listState';
                             </app-filter-field>
                             <app-filter-field label="Bitiş" labelFor="trTo" [active]="!!toDateInput" width="date">
                                 <app-date-input inputId="trTo" type="date" min="1900-01-01" [(ngModel)]="toDateInput" limit="past" (ngModelChange)="scheduleApply()" />
+                            </app-filter-field>
+                            <app-filter-field label="İptal edilenler" labelFor="trCancelled" [active]="includeCancelled" width="select">
+                                <label class="flex items-center gap-2 h-[2.5rem]">
+                                    <p-checkbox inputId="trCancelled" [binary]="true" [(ngModel)]="includeCancelled" (ngModelChange)="applyFilters()" data-testid="tr-include-cancelled" />
+                                    <span class="text-sm">İptal edilenleri göster</span>
+                                </label>
                             </app-filter-field>
                         </app-list-filters>
                     </app-list-header>
@@ -118,7 +129,7 @@ const TREATMENTS_LIST_STATE_KEY = 'panel:treatments:listState';
                                     </tr>
                                 </ng-template>
                                 <ng-template #body let-row>
-                                    <tr>
+                                    <tr [class.opacity-60]="row.isCancelled">
                                         <td>{{ row.treatmentDateUtc | trDateTime }}</td>
                                         <td>
                                             @if (row.clientId) {
@@ -134,12 +145,19 @@ const TREATMENTS_LIST_STATE_KEY = 'panel:treatments:listState';
                                                 {{ row.petName }}
                                             }
                                         </td>
-                                        <td>{{ row.title }}</td>
+                                        <td>
+                                            {{ row.title }}
+                                            @if (row.isCancelled) {
+                                                <app-status-tag label="İptal" severity="secondary" class="ml-2" />
+                                            }
+                                        </td>
                                         <td>{{ row.followUpDateUtc | trDate }}</td>
                                         <td>
                                             <div class="flex items-center gap-1">
                                                 <app-row-action-button action="detail" [link]="['/panel/treatments', row.id]" />
-                                                @if (canUpdateTreatment && !ro.mutationBlocked()) {
+                                                @if (row.isCancelled) {
+                                                    <!-- İptal edilen tedavi düzenlenmez. -->
+                                                } @else if (canUpdateTreatment && !ro.mutationBlocked()) {
                                                     <app-row-action-button action="edit" [link]="['/panel/treatments', row.id, 'edit']" />
                                                 } @else if (canUpdateTreatment && ro.mutationBlocked()) {
                                                     <app-row-action-button action="edit" label="Düzenle (salt okunur)" [disabled]="true" />
@@ -175,15 +193,22 @@ const TREATMENTS_LIST_STATE_KEY = 'panel:treatments:listState';
                                             }
                                         </div>
                                     </div>
-                                    <div class="mb-3 min-w-0">
-                                        <div class="text-sm font-medium text-surface-900 dark:text-surface-0 break-words">{{ row.title }}</div>
+                                    <div class="mb-3 min-w-0" [class.opacity-60]="row.isCancelled">
+                                        <div class="text-sm font-medium text-surface-900 dark:text-surface-0 break-words">
+                                            {{ row.title }}
+                                            @if (row.isCancelled) {
+                                                <app-status-tag label="İptal" severity="secondary" class="ml-2" />
+                                            }
+                                        </div>
                                         @if (row.followUpDateUtc) {
                                             <div class="text-xs text-muted-color mt-1 line-clamp-2">Takip: {{ row.followUpDateUtc | trDate }}</div>
                                         }
                                     </div>
                                     <div class="flex justify-end items-center gap-1 pt-1 border-t border-surface-200 dark:border-surface-700">
                                         <app-row-action-button action="detail" [link]="['/panel/treatments', row.id]" />
-                                        @if (canUpdateTreatment && !ro.mutationBlocked()) {
+                                        @if (row.isCancelled) {
+                                            <!-- İptal edilen tedavi düzenlenmez. -->
+                                        } @else if (canUpdateTreatment && !ro.mutationBlocked()) {
                                             <app-row-action-button action="edit" [link]="['/panel/treatments', row.id, 'edit']" />
                                         } @else if (canUpdateTreatment && ro.mutationBlocked()) {
                                             <app-row-action-button action="edit" label="Düzenle (salt okunur)" [disabled]="true" />
@@ -232,15 +257,18 @@ export class TreatmentsListPageComponent implements OnInit {
                     petId: this.contextPetId() || undefined,
                     search: this.activeSearch() || undefined,
                     fromDate: this.activeFromDate() || undefined,
-                    toDate: this.activeToDate() || undefined
+                    toDate: this.activeToDate() || undefined,
+                    includeCancelled: this.activeIncludeCancelled() || undefined
                 }),
-        loadKey: (page, pageSize) => `${page}|${pageSize}|${this.activeSearch().trim()}|${this.activeFromDate().trim()}|${this.activeToDate().trim()}|${this.contextPetId()}`,
+        loadKey: (page, pageSize) =>
+            `${page}|${pageSize}|${this.activeSearch().trim()}|${this.activeFromDate().trim()}|${this.activeToDate().trim()}|${this.contextPetId()}|${this.activeIncludeCancelled()}`,
         persist: {
             key: TREATMENTS_LIST_STATE_KEY,
             save: (): Omit<TreatmentsListState, 'page' | 'pageSize'> => ({
                 search: this.searchInput.trim(),
                 fromDate: this.fromDateInput.trim(),
-                toDate: this.toDateInput.trim()
+                toDate: this.toDateInput.trim(),
+                includeCancelled: this.includeCancelled
             }),
             restore: (state) => {
                 const parsed = state as Partial<TreatmentsListState>;
@@ -248,6 +276,8 @@ export class TreatmentsListPageComponent implements OnInit {
                 this.searchInput = typeof parsed.search === 'string' ? parsed.search : '';
                 this.fromDateInput = typeof parsed.fromDate === 'string' ? parsed.fromDate : '';
                 this.toDateInput = typeof parsed.toDate === 'string' ? parsed.toDate : '';
+                this.includeCancelled = parsed.includeCancelled === true;
+                this.activeIncludeCancelled.set(this.includeCancelled);
                 this.activeSearch.set(this.searchInput.trim());
                 this.activeFromDate.set(this.fromDateInput.trim());
                 this.activeToDate.set(this.toDateInput.trim());
@@ -268,10 +298,12 @@ export class TreatmentsListPageComponent implements OnInit {
     readonly activeSearch = signal('');
     readonly activeFromDate = signal('');
     readonly activeToDate = signal('');
+    readonly activeIncludeCancelled = signal(false);
 
     searchInput = '';
     fromDateInput = '';
     toDateInput = '';
+    includeCancelled = false;
     readonly displayedRows = computed(() => this.rawItems());
 
     ngOnInit(): void {
@@ -298,21 +330,24 @@ export class TreatmentsListPageComponent implements OnInit {
         this.activeSearch.set(this.searchInput.trim());
         this.activeFromDate.set(from);
         this.activeToDate.set(to);
+        this.activeIncludeCancelled.set(this.includeCancelled);
         this.list.loadFirstPage();
     }
 
     /** Boş listede "uyan kayıt yok" mu "henüz yok" mu gösterileceği. */
     hasActiveFilters(): boolean {
-        return !!(this.activeSearch().trim() || this.activeFromDate() || this.activeToDate());
+        return !!(this.activeSearch().trim() || this.activeFromDate() || this.activeToDate() || this.activeIncludeCancelled());
     }
 
     resetFilters(): void {
         this.searchInput = '';
         this.fromDateInput = '';
         this.toDateInput = '';
+        this.includeCancelled = false;
         this.activeSearch.set('');
         this.activeFromDate.set('');
         this.activeToDate.set('');
+        this.activeIncludeCancelled.set(false);
         this.list.resetToFirstPage();
     }
 

@@ -29,8 +29,11 @@ export interface PortalAppointment {
 export class PortalAppointmentsApi {
     private readonly api = inject(PortalApiClient);
 
-    appointments(linkId: string, scope: PortalAppointmentScope, page: number, pageSize?: number): Observable<PortalPage<PortalAppointment>> {
-        return this.api.get<PortalPage<PortalAppointment>>(PORTAL_ENDPOINTS.appointments(linkId), portalPageParams(page, pageSize).set('scope', scope));
+    /** `includeOlder`: geçmişte 12 ay sınırını kaldırır ("Daha eskileri göster", sözleşme §6.4). */
+    appointments(linkId: string, scope: PortalAppointmentScope, page: number, pageSize?: number, includeOlder = false): Observable<PortalPage<PortalAppointment>> {
+        const params = portalPageParams(page, pageSize).set('scope', scope);
+
+        return this.api.get<PortalPage<PortalAppointment>>(PORTAL_ENDPOINTS.appointments(linkId), includeOlder ? params.set('includeOlder', 'true') : params);
     }
 
     /** Randevunun .ics dosyası (planlı ve saati gelmemiş randevu; değilse 404). */
