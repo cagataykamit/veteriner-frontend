@@ -58,6 +58,22 @@ export const ApiEndpoints = {
         eDocumentConnectionVerify: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/e-document-connection/verify`,
         /** GET `Clinics.Read`, PUT `Clinics.Update`: otomatik e-belge, gün sonu saati, ödeme ekranı varsayılanı, belge türü özeti. */
         eDocumentSettings: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/e-document-settings`,
+        /** WhatsApp (Meta Cloud API) bağlantısı; GET `Clinics.Read`, DELETE ve yazma alt uçları `Clinics.Update` (`WHATSAPP_API_CONTRACT.md` §2). */
+        whatsAppConnection: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection`,
+        /** POST `{ phoneNumberId, businessAccountId, accessToken, appSecret }`; belirteç ve gizli anahtar yanıtta dönmez. */
+        whatsAppConnectionCredentials: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection/credentials`,
+        /** POST; numarayı Meta'dan yeniden okur. */
+        whatsAppConnectionVerify: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection/verify`,
+        /** PUT `{ sendingEnabled, optInDeclarationAccepted, appointmentTemplateName?, vaccinationTemplateName?, templateLanguage? }`. */
+        whatsAppSettings: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection/settings`,
+        /** GET şablonların Meta durumu (§3). */
+        whatsAppTemplates: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection/templates`,
+        /** POST; Meta'da olmayan şablonları onaya gönderir. */
+        whatsAppTemplatesSubmit: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection/templates/submit`,
+        /** POST `{ recipientPhone, template }` deneme iletisi (§4.1). */
+        whatsAppTestMessage: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection/test-message`,
+        /** GET `?status=&page=&pageSize=` gönderim geçmişi (§4.2). */
+        whatsAppMessages: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/whatsapp-connection/messages`,
         /** Geliş formundaki sorumlu hekim seçimi (`Visits.Create`). */
         veterinarians: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/veterinarians`
     },
