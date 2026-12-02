@@ -3,8 +3,9 @@ import { requiredValues } from '@/app/features/imports/utils/import-review.utils
 import { IMPORT_TABLE_LABELS } from '@/app/features/imports/utils/import-schema.utils';
 
 /**
- * "Dosya okunurken N not çıktı" paneli (sözleşme 7.2.1). Renkler Adım 3'teki sonuç çubuğuyla aynı anlamda:
- * amber sizden beklenen, gök mavisi dikkat, ana renk bilgi, gri aktarılmayacak.
+ * "Dosya okunurken N not çıktı" paneli (sözleşme 7.2.1). Tonlar: amber sizden beklenen (sonuç çubuğundaki gibi),
+ * kırmızı dikkat (panelin danger tonu, `text-danger` ile aynı), ana renk bilgi, gri aktarılmayacak. Simge, satır şeridi,
+ * tür etiketi ve filtre düğmesi rengini yalnız buradan alır.
  */
 export const IMPORT_NOTE_KINDS: readonly ImportWarningSeverity[] = ['decision', 'attention', 'info', 'skipped'];
 
@@ -13,8 +14,10 @@ export interface ImportNoteKindMeta {
     /** Başlıktaki filtre düğmesinde: "1 karar". */
     short: string;
     icon: string;
+    /** Dolu ton: filtre noktası, satır şeridi, kırılım çizgisi. */
     dot: string;
     text: string;
+    /** Açık zemin: tür etiketi, seçili filtre, karar satırı. */
     soft: string;
     border: string;
 }
@@ -33,10 +36,10 @@ export const IMPORT_NOTE_KIND_META: Readonly<Record<ImportWarningSeverity, Impor
         label: 'Dikkat',
         short: 'dikkat',
         icon: 'pi pi-exclamation-triangle',
-        dot: 'bg-sky-500',
-        text: 'text-sky-700 dark:text-sky-300',
-        soft: 'bg-sky-50 dark:bg-sky-950/30',
-        border: 'border-sky-500'
+        dot: 'bg-red-500',
+        text: 'text-red-700 dark:text-red-400',
+        soft: 'bg-red-50 dark:bg-red-950/40',
+        border: 'border-red-500'
     },
     info: {
         label: 'Bilgi',

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, linkedSignal, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import type { ImportWarningDto, ImportWarningPartDto, ImportWarningSeverity, ImportWarningTargetDto } from '@/app/features/imports/models/import-api.model';
@@ -6,7 +6,7 @@ import { countNotesByKind, IMPORT_NOTE_KIND_META, IMPORT_NOTE_KINDS, isStructure
 import { formatCount } from '@/app/features/imports/utils/import-review.utils';
 
 /**
- * "Dosya okunurken N not çıktı" paneli, satır satır: her not tek satır (tür simgesi · sayı · birim ve ne olacağı · konu ve kaynak · tür).
+ * "Dosya okunurken N not çıktı" paneli: her not ayrı blok (tür simgesi · sayı · birim ve ne olacağı · konu ve kaynak · tür etiketi).
  * Sıra karar → dikkat → bilgi → aktarılmayacak. Karar satırı amber ve baştan açık; düğmesi Doğrulama adımındaki "Sizden beklenen"e
  * götürür. Kırılım ve "Ne olacak" satıra tıklayınca açılır. Başlıktaki tür sayıları filtredir; panel kapalıyken de görünür.
  * Yapısız not (eski sunucu, CSV) düz metin gösterilir.
@@ -53,15 +53,23 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
             </div>
 
             @if (open()) {
-                <ul id="import-notes-list" class="list-none p-0 m-0 border-t border-surface">
+                <ul id="import-notes-list" class="list-none m-0 flex flex-col gap-2 p-3 sm:p-4 border-t border-surface">
                     @for (note of visible(); track key(note)) {
                         @let k = kind(note);
                         @let structured = isStructured(note);
                         @let expandable = structured && hasDetail(note);
                         @let expanded = expandable && isOpen(note);
-                        <li class="border-b border-surface last:border-b-0" [class]="k === 'decision' ? meta.decision.soft : ''" [attr.data-kind]="k" data-testid="import-note">
+                        <!-- Her not ayrı blok: çerçeve, aralık ve soldaki tür şeridi; sayı, başlık, alt satır ve ayrıntı aynı bloğun içinde. -->
+                        <li
+                            class="relative overflow-hidden rounded-lg border border-surface pl-1 scroll-my-4"
+                            [class]="k === 'decision' ? meta.decision.soft : ''"
+                            [attr.data-kind]="k"
+                            [attr.data-note-key]="key(note)"
+                            data-testid="import-note"
+                        >
+                            <span class="absolute inset-y-0 left-0 w-1" [class]="meta[k].dot" aria-hidden="true"></span>
                             <div
-                                class="grid grid-cols-[1.25rem_4.25rem_1fr_auto] sm:grid-cols-[1.25rem_5.5rem_1fr_auto] items-start gap-x-3 px-4 sm:px-5 py-3"
+                                class="grid grid-cols-[1.25rem_3.5rem_1fr_auto] sm:grid-cols-[1.25rem_5.5rem_1fr_auto] items-start gap-x-3 px-3 sm:px-4 py-3"
                                 [class.cursor-pointer]="expandable"
                                 [class.hover:bg-emphasis]="expandable && k !== 'decision'"
                                 (click)="expandable && toggle(note)"
@@ -78,11 +86,20 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
                                             @if (note.source) {
                                                 · {{ note.source }}
                                             }
-                                            <span class="sm:hidden" [class]="meta[k].text"> · {{ meta[k].label }}</span>
                                         </span>
+                                        @if (k !== 'decision' || !note.target) {
+                                            <span class="sm:hidden mt-2 flex">
+                                                <ng-container *ngTemplateOutlet="kindTag; context: { $implicit: meta[k] }" />
+                                            </span>
+                                        }
                                     </span>
                                 } @else {
-                                    <span class="col-span-2 min-w-0 text-sm leading-6" data-testid="import-note-plain">{{ note.message }}</span>
+                                    <span class="col-span-2 min-w-0">
+                                        <span class="block text-sm leading-6" data-testid="import-note-plain">{{ note.message }}</span>
+                                        <span class="sm:hidden mt-2 flex">
+                                            <ng-container *ngTemplateOutlet="kindTag; context: { $implicit: meta[k] }" />
+                                        </span>
+                                    </span>
                                 }
                                 <span class="flex items-center gap-2 shrink-0">
                                     @if (k === 'decision' && note.target; as t) {
@@ -90,7 +107,9 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
                                             <ng-container *ngTemplateOutlet="goButton; context: { $implicit: note, target: t }" />
                                         </span>
                                     } @else {
-                                        <span class="text-sm" [class]="meta[k].text + (structured ? ' hidden sm:inline' : '')">{{ meta[k].label }}</span>
+                                        <span class="hidden sm:inline-flex">
+                                            <ng-container *ngTemplateOutlet="kindTag; context: { $implicit: meta[k] }" />
+                                        </span>
                                     }
                                     @if (expandable) {
                                         <button
@@ -109,11 +128,12 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
                                 </span>
                             </div>
                             @if (expanded) {
-                                <div class="flex flex-col gap-3 pl-12 pr-4 sm:pl-[3.25rem] sm:pr-5 pb-4 -mt-1" data-testid="import-note-detail">
+                                <!-- Ayrıntı başlıktan çizgi ve boşlukla ayrılır; sayı sütunuyla hizalı. -->
+                                <div class="flex flex-col gap-3 mx-3 sm:mx-4 pl-8 pt-3 pb-4 border-t border-surface" data-testid="import-note-detail">
                                     @if (note.parts?.length) {
                                         <ul class="list-none p-0 m-0 flex flex-col gap-1.5">
                                             @for (p of note.parts; track p.label) {
-                                                <li class="grid grid-cols-[4.25rem_1fr] sm:grid-cols-[5.5rem_1fr_7rem] items-center gap-x-3 text-sm" [class.text-muted-color]="p.count === 0">
+                                                <li class="grid grid-cols-[3.5rem_1fr] sm:grid-cols-[5.5rem_1fr_7rem] items-center gap-x-3 text-sm" [class.text-muted-color]="p.count === 0">
                                                     <span class="text-right tabular-nums font-medium">{{ n(p.count) }}</span>
                                                     <span class="min-w-0">{{ p.label }}</span>
                                                     <span class="hidden sm:block h-1.5 rounded-full bg-surface-200 dark:bg-surface-700 overflow-hidden" aria-hidden="true">
@@ -155,6 +175,11 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
             }
         </section>
 
+        <!-- Tür etiketi yalnız durum bildirir (tıklanmaz): düz köşe, çerçevesiz; yukarıdaki yuvarlak, çerçeveli filtre düğmelerinden ayrışır. -->
+        <ng-template #kindTag let-m>
+            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-sm font-semibold leading-5 whitespace-nowrap" [class]="m.soft + ' ' + m.text" data-testid="import-note-kind">{{ m.label }}</span>
+        </ng-template>
+
         <ng-template #goButton let-note let-t="target">
             @if (canGo()) {
                 <button pButton type="button" size="small" severity="warn" data-testid="import-note-go" (click)="$event.stopPropagation(); go.emit(t)">{{ goLabel(note) }}<i class="p-button-icon pi pi-arrow-right"></i></button>
@@ -171,6 +196,9 @@ export class ImportUploadNotesComponent {
     /** Karar düğmesi gidebilir mi (doğrulama sonucu var); yoksa satırda "Doğrulamada sorulacak" yazar. */
     readonly canGo = input(false);
     readonly go = output<ImportWarningTargetDto>();
+
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly injector = inject(Injector);
 
     protected readonly meta = IMPORT_NOTE_KIND_META;
     protected readonly kinds = IMPORT_NOTE_KINDS;
@@ -214,11 +242,18 @@ export class ImportUploadNotesComponent {
         const next = new Set(this.expandedKeys());
         const key = this.key(note);
 
-        if (!next.delete(key)) {
+        const opening = !next.delete(key);
+
+        if (opening) {
             next.add(key);
         }
 
         this.expandedKeys.set(next);
+
+        if (opening) {
+            // Açılan ayrıntı ekranın altında kalıyorsa blok tamamen görünene kadar kaydırılır (görünüyorsa kıpırdamaz).
+            afterNextRender(() => this.host.nativeElement.querySelector(`[data-note-key="${CSS.escape(key)}"]`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), { injector: this.injector });
+        }
     }
 
     protected toggleFilter(k: ImportWarningSeverity): void {
