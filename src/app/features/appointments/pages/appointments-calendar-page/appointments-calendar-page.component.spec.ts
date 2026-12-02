@@ -279,7 +279,7 @@ describe('AppointmentsCalendarPageComponent — klinik panosu, hafta, doluluk ha
         expect(navigate).toHaveBeenCalledWith(['/panel/appointments/new'], { queryParams: { date: '2026-11-16', time: '09:30', vet: 'v1' } });
     });
 
-    it('aşı katmanı: saatli aşı "Aşılar" sütununda saatiyle, saatsiz başlıktaki listede; randevu sayılmaz', () => {
+    it('aşı katmanı: saatli aşı "Aşılar" sütununda saatiyle, saatsiz basmadan "Saatsiz" satırında; randevu sayılmaz', () => {
         claims.add(VACCINATIONS_READ_CLAIM);
         const { el, cmp } = create([appt('a', '09:00', 'v1')], {}, [
             vaccine('x', '2026-11-16', 'DueToday', 'NextDue', true),
@@ -288,7 +288,7 @@ describe('AppointmentsCalendarPageComponent — klinik panosu, hafta, doluluk ha
         ]);
 
         expect(getCalendarVaccinations).toHaveBeenCalledWith({ dateFromUtc: '2026-11-15T21:00:00.000Z', dateToUtc: '2026-11-22T21:00:00.000Z', states: [] });
-        expect(el.querySelector('[data-testid="calendar-vaccine-column"]')?.textContent).toContain('1 saatsiz');
+        expect(el.querySelector('[data-testid="calendar-untimed-row"] [data-testid="calendar-vaccine-y:Planned"]')).not.toBeNull();
         // 09:00Z = 12:00 İstanbul.
         expect(el.querySelector('[data-testid="calendar-vaccine-x:NextDue"]')?.textContent).toContain('12:00');
         expect(el.querySelector('[data-testid="calendar-vaccine-z:NextDue"]')).toBeNull();
