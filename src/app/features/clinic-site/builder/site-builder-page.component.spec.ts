@@ -35,7 +35,7 @@ async function open(options: { detail?: ClinicSiteDetailDto; canUpdate?: boolean
             provideRouter([]),
             {
                 provide: ClinicSiteService,
-                useValue: { get: () => of(options.detail ?? DETAIL), versions: () => of([]), imageContent: () => of(new Blob()), checkAddress: () => of({ isAvailable: true }) }
+                useValue: { get: () => of(options.detail ?? DETAIL), saveDraft: () => of(PUBLISHED), versions: () => of([]), imageContent: () => of(new Blob()), checkAddress: () => of({ isAvailable: true }) }
             },
             {
                 provide: ClinicsService,
@@ -97,6 +97,72 @@ describe('SiteBuilderPageComponent', () => {
 
         expect(text(fixture)).toContain('Yalnız görüntüleme');
         expect(root(fixture).querySelector<HTMLFieldSetElement>('fieldset.steps')?.disabled).toBe(true);
+    });
+
+    async function goStep(fixture: ComponentFixture<SiteBuilderPageComponent>, index: number) {
+        (fixture.componentInstance as unknown as { step: { set(value: number): void } }).step.set(index);
+        await fixture.whenStable();
+        fixture.detectChanges();
+    }
+
+    const stored = (fixture: ComponentFixture<SiteBuilderPageComponent>) => (fixture.componentInstance as unknown as { store: { stored(): ReturnType<typeof defaultStoredConfig> } }).store.stored();
+    const concept = (fixture: ComponentFixture<SiteBuilderPageComponent>, index: number) => root(fixture).querySelectorAll<HTMLButtonElement>('.concept')[index];
+
+    it('önce tasarım, sonra marka: öneri tasarım adımındadır, marka adımı seçilen tasarımın üzerinde ayar yapar', async () => {
+        const fixture = await open();
+        const stepper = [...root(fixture).querySelectorAll('.stepper button')].map((button) => button.textContent?.trim());
+
+        expect(stepper.slice(0, 3)).toEqual(['1Klinik', '2Tasarım', '3Marka']);
+
+        await goStep(fixture, 1);
+        expect(text(fixture)).toContain('Tasarım seçimi');
+        expect(text(fixture)).toContain('Bana uygun tasarım öner');
+        expect(root(fixture).querySelectorAll('.concept').length).toBeGreaterThan(1);
+
+        await goStep(fixture, 2);
+        expect(text(fixture)).toContain('Marka kimliği');
+        expect(text(fixture)).not.toContain('Bana uygun tasarım öner');
+        expect(root(fixture).querySelector('.base')?.textContent).toContain('tasarımından geldi');
+    });
+
+    it('marka ayarı yokken konsept sormadan uygulanır', async () => {
+        const fixture = await open();
+
+        await goStep(fixture, 1);
+        concept(fixture, 2).click();
+        fixture.detectChanges();
+
+        expect(root(fixture).querySelector('app-design-step .swap-ask')).toBeNull();
+        expect(stored(fixture).design.conceptKey).toBe('friendly');
+    });
+
+    it('marka ayarı varken başka konsept önce sorulur; vazgeçilirse ayar kalır, devam edilirse metinler korunur', async () => {
+        const base = defaultStoredConfig();
+        const draft = { ...base, content: { ...base.content, clinic: { ...base.content.clinic, slogan: 'Bizim slogan' } }, design: { ...base.design, colors: { ...base.design.colors, primary: '#123456' } } };
+        const fixture = await open({ detail: { ...DETAIL, draft } });
+
+        await goStep(fixture, 1);
+        concept(fixture, 2).click();
+        fixture.detectChanges();
+
+        const ask = root(fixture).querySelector<HTMLElement>('app-design-step .swap-ask')!;
+
+        expect(ask.textContent).toContain('Renk ve yazı ayarlarınız bu tasarımınkilerle değişecek. Devam edilsin mi?');
+        expect(stored(fixture).design.colors.primary).toBe('#123456');
+
+        [...ask.querySelectorAll('button')].find((button) => button.textContent?.includes('Vazgeç'))!.click();
+        fixture.detectChanges();
+        expect(root(fixture).querySelector('app-design-step .swap-ask')).toBeNull();
+        expect(stored(fixture).design.conceptKey).toBe(base.design.conceptKey);
+
+        concept(fixture, 2).click();
+        fixture.detectChanges();
+        [...root(fixture).querySelectorAll<HTMLButtonElement>('app-design-step .swap-ask button')].find((button) => button.textContent?.includes('Evet, değiştir'))!.click();
+        fixture.detectChanges();
+
+        expect(stored(fixture).design.conceptKey).toBe('friendly');
+        expect(stored(fixture).design.colors.primary).not.toBe('#123456');
+        expect(stored(fixture).content.clinic.slogan).toBe('Bizim slogan');
     });
 
     async function contentStep(draft = defaultStoredConfig()) {

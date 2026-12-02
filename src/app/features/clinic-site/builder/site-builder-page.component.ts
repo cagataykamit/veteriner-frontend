@@ -17,8 +17,8 @@ import { WIZARD_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
 
 const STEPS: readonly { readonly short: string; readonly title: string; readonly text: string }[] = [
     { short: 'Klinik', title: 'Klinik bilgileri', text: 'Sitede görünecek temel bilgiler. Yazdıkça sağda güncellenir.' },
-    { short: 'Marka', title: 'Marka kimliği', text: 'Renk, yazı ve biçim. İsterseniz kliniğinize uygun bir öneri alın.' },
-    { short: 'Tasarım', title: 'Tasarım seçimi', text: 'Bir konseptle başlayın, bölümleri tek tek değiştirin.' },
+    { short: 'Tasarım', title: 'Tasarım seçimi', text: 'Bir konsept seçin ya da kliniğinize uygun bir öneri alın; bölümleri tek tek değiştirin.' },
+    { short: 'Marka', title: 'Marka kimliği', text: 'Seçtiğiniz tasarımın renk, yazı ve biçimini kliniğinize göre ayarlayın.' },
     { short: 'Sayfalar', title: 'Sayfalar', text: 'Hangi sayfalar olsun, ana sayfada neler görünsün.' },
     { short: 'İçerik', title: 'İçerik', text: 'Metinler, fotoğraflar, hekimler, hizmetler. Boş bıraktığınız metinde konseptin genel cümlesi görünür.' },
     { short: 'SEO', title: 'SEO ve teknik', text: 'Adres, Google ve paylaşımlarda nasıl görüneceği, teknik kontroller.' },
@@ -150,10 +150,10 @@ const FONTS_LINK_ID = 'site-fonts-css';
                                                 <app-clinic-step />
                                             }
                                             @case (1) {
-                                                <app-brand-step />
+                                                <app-design-step />
                                             }
                                             @case (2) {
-                                                <app-design-step />
+                                                <app-brand-step />
                                             }
                                             @case (3) {
                                                 <app-pages-step />

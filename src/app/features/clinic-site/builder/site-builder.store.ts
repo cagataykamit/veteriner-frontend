@@ -47,6 +47,9 @@ export type ClinicRecordDraft = Pick<SiteClinicRecord, 'name' | 'city' | 'distri
 
 const EMPTY_RECORD: ClinicRecordDraft = { name: '', city: '', district: '', address: '', phone: '', email: '', workingDays: [] };
 
+/** Marka adımında ayarlanan alanlar; başka bir konsept bunları kendi değerleriyle değiştirir. */
+const BRAND_KEYS = ['colors', 'ground', 'headFont', 'bodyFont', 'radius', 'logoPlacement'] as const satisfies readonly (keyof SiteDesign)[];
+
 /**
  * Sihirbazın tek store'u: taslak, geri al/yinele, gecikmeli otomatik kayıt ve eşzamanlılık, klinik kaydı (K8), görseller, yayın.
  * Adımlar yalnız buradan okur ve yazar, birbirini tanımaz. Motor bu dosyayı bilmez.
@@ -127,6 +130,13 @@ export class SiteBuilderStore {
     readonly isDraftDirty = computed(() => this.savedDraft() !== this.stored());
     readonly hasUnpublishedChanges = computed(() => !!this.site()?.publishedVersionNumber && (!!this.site()?.hasUnpublishedChanges || this.isDraftDirty()));
     readonly isPublished = computed(() => !!this.site()?.publishedVersionNumber);
+    /** Marka ayarları seçili konseptin getirdiğinden farklı: başka bir tasarım uygulanmadan önce kliniğe sorulur. */
+    readonly brandCustomized = computed(() => {
+        const design = this.stored().design;
+        const base = designFromConcept(conceptByKey(design.conceptKey));
+
+        return BRAND_KEYS.some((key) => JSON.stringify(design[key]) !== JSON.stringify(base[key]));
+    });
 
     readonly step = signal(0);
     /** Önizleme durumu: taslağa girmez, geçmişe yazılmaz. */
@@ -288,7 +298,7 @@ export class SiteBuilderStore {
         this.patch((config) => ({ ...config, structure: { ...config.structure, ...change } }));
     }
 
-    /** Konsept seçimi: bölümler, renk, yazı ve köşe gelir; içerik aynı kalır. */
+    /** Konsept seçimi: bölümler, renk, yazı ve köşe gelir; içerik aynı kalır. Marka ayarı varsa onayı adım sorar (`brandCustomized`). */
     applyConcept(key: string): void {
         this.patch((config) => ({ ...config, design: designFromConcept(conceptByKey(key)) }));
     }
