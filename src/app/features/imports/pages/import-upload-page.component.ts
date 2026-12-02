@@ -282,18 +282,24 @@ const REQUIREMENT_TONE: Readonly<Record<ProgramUploadFileDef['requirement'], str
 
                                     <div class="rounded-border bg-surface-50 dark:bg-surface-800 p-4" data-testid="import-program-guide">
                                         <div class="text-sm font-semibold mb-2">Nereden alacağım?</div>
-                                        <div class="flex flex-wrap items-center gap-1 mb-2 text-sm" [attr.aria-label]="'Menü yolu: ' + f.menu">
-                                            <span class="text-muted-color mr-1">{{ selectedProfile()?.displayName }}'te şu menüyü açın:</span>
-                                            @for (m of menuPath(f.menu); track $index; let last = $last) {
-                                                <span class="rounded-border border border-surface bg-surface-0 dark:bg-surface-900 px-2 py-0.5 font-medium whitespace-nowrap">{{ m }}</span>
-                                                @if (!last) {
-                                                    <i class="pi pi-angle-right text-xs text-muted-color" aria-hidden="true"></i>
-                                                }
+                                        <ol class="m-0 pl-5 list-decimal flex flex-col gap-2" data-testid="import-program-steps">
+                                            <li>
+                                                <div class="flex flex-wrap items-center gap-1" [attr.aria-label]="'Menü yolu: ' + f.menu">
+                                                    <span class="mr-1">{{ selectedProfile()?.displayName }}'te şu menüyü açın:</span>
+                                                    @for (m of menuPath(f.menu); track $index; let last = $last) {
+                                                        <span class="rounded-border border border-surface bg-surface-0 dark:bg-surface-900 px-2 py-0.5 text-sm font-medium whitespace-nowrap">{{ m }}</span>
+                                                        @if (!last) {
+                                                            <i class="pi pi-angle-right text-xs text-muted-color" aria-hidden="true"></i>
+                                                        }
+                                                    }
+                                                </div>
+                                            </li>
+                                            @for (s of f.steps; track $index) {
+                                                <li>{{ s }}</li>
                                             }
-                                        </div>
-                                        <p class="m-0">{{ f.instruction }}</p>
-                                        @if (f.caution) {
-                                            <p class="m-0 mt-2 flex gap-2 text-amber-700 dark:text-amber-300"><i class="pi pi-exclamation-triangle mt-0.5" aria-hidden="true"></i>{{ f.caution }}</p>
+                                        </ol>
+                                        @if (f.note) {
+                                            <p class="m-0 mt-2 text-sm text-muted-color">{{ f.note }}</p>
                                         }
                                     </div>
 

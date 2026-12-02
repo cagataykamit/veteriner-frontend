@@ -65,11 +65,12 @@ export interface ProgramUploadFileDef {
     readonly field: string;
     readonly extension: '.xlsx' | '.csv';
     readonly requirement: 'zorunlu' | 'önerilir' | 'isteğe bağlı';
-    /** Eski programdaki menü yolu. */
+    /** Eski programdaki menü yolu; yönergenin 1. adımı. */
     readonly menu: string;
-    readonly instruction: string;
-    /** Kalın gösterilen uyarı. */
-    readonly caution?: string;
+    /** Menü açıldıktan sonra sırayla yapılacaklar; zorunlu işlem uyarı olarak değil, sırasındaki adım olarak yazılır. */
+    readonly steps: readonly string[];
+    /** Adımlardan sonra kısa bilgi (dosyanın ne kattığı); işlem içermez. */
+    readonly note?: string;
     readonly label: string;
     /** Bu dosyadan ne geldiği; yükleme alanında görünür. */
     readonly contents: string;
@@ -83,8 +84,11 @@ export const EVET_UPLOAD_FILES: readonly ProgramUploadFileDef[] = [
         extension: '.xlsx',
         requirement: 'zorunlu',
         menu: 'Genel > Yedek Al',
-        instruction: "Müşteri Listesi, Hasta Listesi, Randevular ve Muayene Listesi'ni işaretleyip Excel olarak indirin. Müşteriler bu yedekten gelir; ayrı müşteri dosyası gerekmez.",
-        caution: "Giriş Bilgileri'ni işaretlemeyin; kullanıcı ve parola bilgisi gerekmez.",
+        steps: [
+            "Müşteri Listesi, Hasta Listesi, Randevular ve Muayene Listesi'ni işaretleyin. Giriş Bilgileri'ni işaretlemeyin; kullanıcı ve parola bilgisi gerekmez.",
+            'Excel olarak indirin.'
+        ],
+        note: 'Müşteriler bu yedekten gelir; ayrı müşteri dosyası gerekmez.',
         label: 'E-vet yedeği (.xlsx)',
         contents: 'Müşteri, hasta, randevu ve muayene kayıtları'
     },
@@ -94,7 +98,8 @@ export const EVET_UPLOAD_FILES: readonly ProgramUploadFileDef[] = [
         extension: '.csv',
         requirement: 'önerilir',
         menu: 'Rapor > Genel > Hasta Listesi',
-        instruction: 'Csv olarak indirin. Hastaları sahibine kesin bağlar; yüklemezseniz sahip adıyla bağlanır.',
+        steps: ['Csv olarak indirin.'],
+        note: 'Hastaları sahibine kesin bağlar; yüklemezseniz sahip adıyla bağlanır.',
         label: 'Hasta Listesi (.csv)',
         contents: 'Hastaların sahibine kesin bağlantısı'
     },
@@ -104,7 +109,8 @@ export const EVET_UPLOAD_FILES: readonly ProgramUploadFileDef[] = [
         extension: '.csv',
         requirement: 'isteğe bağlı',
         menu: 'Rapor > Resmi > Aşı Bilgi',
-        instruction: "Tarih aralığını E-vet'i kullanmaya başladığınız tarihten bugüne seçip Csv olarak indirin. Aşıların seri numarasını ve ürün adını ekler.",
+        steps: ["Tarih aralığını E-vet'i kullanmaya başladığınız tarihten bugüne seçin.", 'Csv olarak indirin.'],
+        note: 'Aşıların seri numarasını ve ürün adını ekler.',
         label: 'Aşı Bilgisi (.csv)',
         contents: 'Aşıların seri numarası ve ürün adı'
     },
@@ -114,14 +120,15 @@ export const EVET_UPLOAD_FILES: readonly ProgramUploadFileDef[] = [
         extension: '.csv',
         requirement: 'isteğe bağlı',
         menu: 'Rapor > Depo > Ürün Listesi',
-        instruction: 'Csv olarak indirin. Pasif ürünler aktarılmaz.',
+        steps: ['Csv olarak indirin.'],
+        note: 'Pasif ürünler aktarılmaz.',
         label: 'Ürün Listesi (.csv)',
         contents: 'Ürün kartları, fiyat ve KDV oranı'
     }
 ];
 
-/** Kolayvet "Dışa Aktar" yalnız ekrandaki sayfayı indirir (sözleşme 15). */
-const KOLAYVET_ALL_ROWS = "Önce tablonun altındaki \"Sayfada … kayıt göster\" kutusundan Tümünü listele'yi seçin; seçmezseniz yalnız ilk sayfa iner.";
+/** Kolayvet "Dışa Aktar" yalnız ekrandaki sayfayı indirir (sözleşme 15); bu yüzden dışa aktarmadan önceki zorunlu adımdır. */
+const KOLAYVET_ALL_ROWS = "Tablonun altındaki \"Sayfada … kayıt göster\" kutusundan Tümünü listele'yi seçin; böylece bütün kayıtlar iner.";
 
 /**
  * Kolayvet'te tam yedek yok: her liste ayrı Excel dosyası (sözleşme 15.1). Dışa Aktar her ekranda başka menüde (Kolayvet v4'te
@@ -134,8 +141,7 @@ export const KOLAYVET_UPLOAD_FILES: readonly ProgramUploadFileDef[] = [
         extension: '.xlsx',
         requirement: 'zorunlu',
         menu: 'Müşteriler > Müşteri Listesi',
-        instruction: "Sağ üstteki Entegrasyonlar menüsünü açıp Dışa Aktar'ı seçin.",
-        caution: KOLAYVET_ALL_ROWS,
+        steps: [KOLAYVET_ALL_ROWS, "Sağ üstteki Entegrasyonlar menüsünü açıp Dışa Aktar'ı seçin."],
         label: 'Müşteri Listesi (.xlsx)',
         contents: 'Müşteriler, telefon, kimlik numarası ve açık bakiye'
     },
@@ -145,8 +151,7 @@ export const KOLAYVET_UPLOAD_FILES: readonly ProgramUploadFileDef[] = [
         extension: '.xlsx',
         requirement: 'zorunlu',
         menu: 'Hastalar > Hasta Listesi',
-        instruction: "Üstteki Hızlı İşlemler menüsünü açıp Dışa Aktar'ı seçin.",
-        caution: KOLAYVET_ALL_ROWS,
+        steps: [KOLAYVET_ALL_ROWS, "Üstteki Hızlı İşlemler menüsünü açıp Dışa Aktar'ı seçin."],
         label: 'Hasta Listesi (.xlsx)',
         contents: 'Hastalar, tür, ırk, cinsiyet ve sahibi'
     },
@@ -156,8 +161,7 @@ export const KOLAYVET_UPLOAD_FILES: readonly ProgramUploadFileDef[] = [
         extension: '.xlsx',
         requirement: 'önerilir',
         menu: 'Aşı Takvimi > Tüm Aşılar',
-        instruction: "Üstteki Hızlı İşlemler menüsünü açıp Dışa Aktar'ı seçin.",
-        caution: KOLAYVET_ALL_ROWS,
+        steps: [KOLAYVET_ALL_ROWS, "Üstteki Hızlı İşlemler menüsünü açıp Dışa Aktar'ı seçin."],
         label: 'Aşı Takvimi (.xlsx)',
         contents: 'Yapılmış aşılar, sonraki aşı tarihleri, gecikmiş aşılar, gelecek aşı randevuları ve müşterilerin il - ilçesi'
     },
@@ -167,8 +171,8 @@ export const KOLAYVET_UPLOAD_FILES: readonly ProgramUploadFileDef[] = [
         extension: '.xlsx',
         requirement: 'önerilir',
         menu: 'Raporlar > Hasta Listesi (Detaylı)',
-        instruction: "Filtrele düğmesinin yanındaki Dışa Aktar menüsünden Excel Dosyası'nı seçin. Kolayvet'in hasta listesi doğum tarihi ve mikroçipi vermez; bu rapor tamamlar.",
-        caution: KOLAYVET_ALL_ROWS,
+        steps: [KOLAYVET_ALL_ROWS, "Filtrele düğmesinin yanındaki Dışa Aktar menüsünden Excel Dosyası'nı seçin."],
+        note: "Kolayvet'in hasta listesi doğum tarihi ve mikroçipi vermez; bu rapor tamamlar.",
         label: 'Hasta Listesi (Detaylı) (.xlsx)',
         contents: 'Doğum tarihi, mikroçip ve eski programa kayıt tarihi'
     }

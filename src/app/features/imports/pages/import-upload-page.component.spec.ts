@@ -171,7 +171,7 @@ describe('ImportUploadPageComponent', () => {
         expect(sentKeys()).toEqual(['requestId', 'customersFile', 'vaccinationsFile', 'encoding', 'delimiter', 'clinicId', 'name']);
     });
 
-    it('Kolayvet: her liste ayrı ekranda; menü yolu, dışa aktarma düğmesi ve "Tümünü listele" uyarısı; müşteri ve hasta listesi zorunlu', () => {
+    it('Kolayvet: her liste ayrı ekranda; menü yolu, "Tümünü listele" ve dışa aktarma sırayla numaralı adım; müşteri ve hasta listesi zorunlu', () => {
         create({ clinicId: 'c1' });
         choose('Kolayvet');
 
@@ -182,8 +182,12 @@ describe('ImportUploadPageComponent', () => {
         expect(text()).toContain('Müşteri Listesi (.xlsx)');
         expect(menu()).toBe('Menü yolu: Müşteriler > Müşteri Listesi');
         expect(guide()).toContain("Kolayvet'te şu menüyü açın:");
-        expect(guide()).toContain("Entegrasyonlar menüsünü açıp Dışa Aktar'ı seçin");
-        expect(guide()).toContain("tablonun altındaki \"Sayfada … kayıt göster\" kutusundan Tümünü listele'yi seçin");
+        // Tümünü listele uyarı değil, Dışa Aktar'dan önceki zorunlu adım (kullanıcı 2026-12-02).
+        const steps = () => Array.from(q('import-program-steps')?.querySelectorAll(':scope > li') ?? []).map((li) => (li.textContent ?? '').replace(/\s+/g, ' ').trim());
+        expect(steps()).toHaveLength(3);
+        expect(steps()[1]).toContain("Tablonun altındaki \"Sayfada … kayıt göster\" kutusundan Tümünü listele'yi seçin");
+        expect(steps()[2]).toContain("Entegrasyonlar menüsünü açıp Dışa Aktar'ı seçin");
+        expect(q('import-program-guide')?.querySelector('.pi-exclamation-triangle')).toBeNull();
         expect(q('import-skip')).toBeNull();
         expect(q('import-evet-ambiguous-hint')).toBeNull();
 
