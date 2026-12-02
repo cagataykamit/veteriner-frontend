@@ -2,24 +2,25 @@ import { Component, computed, effect, inject, input, signal, untracked, ChangeDe
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { DialogFocusReturnDirective } from '@/app/shared/ui/dialog/dialog-focus-return.directive';
 import { TODAY_ROUTE } from '@/app/core/routing/panel-navigation';
+import { ExampleClinicClearDialogComponent } from '@/app/entities/example-clinic/components/example-clinic-clear-dialog.component';
 import { ExampleClinicSummaryComponent } from '@/app/entities/example-clinic/components/example-clinic-summary.component';
-import { exampleClinicDeactivatedProducts, exampleClinicOtherRecords, exampleClinicSummaryShortText } from '@/app/entities/example-clinic/data/example-clinic.mapper';
-import type { ExampleClinicDataCountsDto, ExampleClinicLoadSummaryDto, ExampleClinicStatusDto } from '@/app/entities/example-clinic/models/example-clinic-api.model';
+import { exampleClinicDeactivatedProducts, exampleClinicSummaryShortText } from '@/app/entities/example-clinic/data/example-clinic.mapper';
+import type { ExampleClinicDataCountsDto, ExampleClinicLoadSummaryDto } from '@/app/entities/example-clinic/models/example-clinic-api.model';
 import { ExampleClinicError, ExampleClinicService } from '@/app/entities/example-clinic/services/example-clinic.service';
+import { ExampleClinicStatusStore } from '@/app/entities/example-clinic/services/example-clinic-status.store';
 import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
 
 /**
  * Abonelik sayfasında "Örnek Veteriner Kliniği" kartı (ADR-002): boş başlayan deneme kiracısı örnek kliniği sonradan yükler
- * (TRIAL-002); örnek verisi olan kiracı onu kalıcı olarak temizler (`EXAMPLE_CLINIC_API_CONTRACT.md` §10). Kart açılışta
- * durumu okur; durum okunamazsa yalnız yükleme eylemi kalır ve 409 (dolu kurum / deneme dışı) yanıtında düğme gizlenir.
+ * (TRIAL-002); örnek verisi olan kiracı onu kalıcı olarak temizler (`EXAMPLE_CLINIC_API_CONTRACT.md` §10). Durum ortak depodan
+ * (`ExampleClinicStatusStore`; üst çubuk rozeti ve içe aktarma uyarısıyla aynı) okunur; okunamazsa yalnız yükleme eylemi kalır ve
+ * 409 (dolu kurum / deneme dışı) yanıtında düğme gizlenir. Temizlik onayı ortak pencerededir.
  */
 @Component({
     selector: 'app-example-clinic-load-card',
     standalone: true,
-    imports: [ButtonModule, DialogModule, DialogFocusReturnDirective, RouterLink, ExampleClinicSummaryComponent],
+    imports: [ButtonModule, RouterLink, ExampleClinicSummaryComponent, ExampleClinicClearDialogComponent],
     // Gösterilecek bir şey yoksa ızgarada boş satır (aralık) bırakmasın.
     host: { '[class.hidden]': '!visible()' },
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,29 +67,7 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
                 }
             </div>
 
-            <p-dialog header="Örnek veriyi kalıcı olarak sil" [modal]="true" [dismissableMask]="!clearing()" [closable]="!clearing()" [style]="{ width: 'min(560px, 95vw)' }" [(visible)]="clearConfirmVisible">
-                @if (exampleData(); as counts) {
-                    <p class="mt-0 mb-3">Aşağıdaki örnek kayıtlar ve bunlara bağlı her şey kalıcı olarak silinecek. <strong>Bu işlem geri alınamaz.</strong></p>
-                    <app-example-clinic-summary [summary]="counts" [note]="false" />
-                    <ul class="text-sm text-muted-color mt-3 mb-0 pl-5 list-disc" data-testid="example-clinic-clear-notes">
-                        <li>Örnek müşteri ve hastalara sonradan eklediğiniz muayene, ödeme, randevu gibi kayıtlar da silinir.</li>
-                        @if (otherRecords(counts) > 0) {
-                            <li>Bunlara bağlı {{ otherRecords(counts) }} kayıt daha (ziyaret, reçete, görüntüleme, yatış vb.) silinir.</li>
-                        }
-                        @if (deactivatedProducts(counts) > 0) {
-                            <li data-testid="example-clinic-clear-deactivated">{{ deactivatedProducts(counts) }} örnek ürün kendi kayıtlarınızda kullanıldığı için silinmez, pasife alınır.</li>
-                        }
-                        <li>Kendi eklediğiniz müşteri, hasta ve ürünler etkilenmez.</li>
-                    </ul>
-                    @if (clearError()) {
-                        <p class="text-danger mt-3 mb-0" role="alert" data-testid="example-clinic-clear-error">{{ clearError() }}</p>
-                    }
-                }
-                <ng-template #footer>
-                    <button pButton type="button" severity="secondary" (click)="clearConfirmVisible.set(false)" [disabled]="clearing()"><i class="p-button-icon pi pi-times"></i>Vazgeç</button>
-                    <button pButton type="button" severity="danger" [disabled]="clearing()" (click)="clear()" data-testid="example-clinic-clear-confirm"><i class="p-button-icon" [class]="clearing() ? 'pi pi-spin pi-spinner' : 'pi pi-trash'"></i>Kalıcı olarak sil</button>
-                </ng-template>
-            </p-dialog>
+            <app-example-clinic-clear-dialog [(visible)]="clearConfirmVisible" [counts]="exampleData()" (cleared)="onCleared($event)" />
         }
     `
 })
@@ -106,31 +85,25 @@ export class ExampleClinicLoadCardComponent {
     /** 409: kurum dolu ya da deneme dışı — düğme gizlenir, açıklama kalır. */
     readonly blocked = signal(false);
 
-    readonly status = signal<ExampleClinicStatusDto | null>(null);
+    private readonly exampleClinic = inject(ExampleClinicService);
+    private readonly statusStore = inject(ExampleClinicStatusStore);
+    private readonly messageService = inject(MessageService);
+
+    readonly status = this.statusStore.status;
     readonly cleared = signal<ExampleClinicDataCountsDto | null>(null);
     readonly clearConfirmVisible = signal(false);
-    readonly clearing = signal(false);
-    readonly clearError = signal<string | null>(null);
 
-    /** Temizlenecek örnek veri varsa sayıları (durum sorgusu). */
-    readonly exampleData = computed(() => {
-        const status = this.status();
-
-        return status?.hasExampleData ? status.counts : null;
-    });
+    /** Temizlenecek örnek veri varsa sayıları; salt okunur kiracıda temizlik sunulmaz. */
+    readonly exampleData = computed(() => (this.writable() ? this.statusStore.exampleData() : null));
 
     readonly visible = computed(() => this.canManage() && (this.trialing() || this.exampleData() !== null || this.cleared() !== null));
     readonly todayRoute = TODAY_ROUTE;
     readonly deactivatedProducts = exampleClinicDeactivatedProducts;
-    readonly otherRecords = exampleClinicOtherRecords;
-
-    private readonly exampleClinic = inject(ExampleClinicService);
-    private readonly messageService = inject(MessageService);
 
     constructor() {
         effect(() => {
             if (this.canManage() && this.writable()) {
-                untracked(() => this.refreshStatus());
+                untracked(() => this.statusStore.ensureLoaded());
             }
         });
     }
@@ -146,7 +119,7 @@ export class ExampleClinicLoadCardComponent {
             next: (s) => {
                 this.loading.set(false);
                 this.summary.set(s);
-                this.refreshStatus();
+                this.statusStore.refresh();
                 addTracedToast(this.messageService, 'ExampleClinicLoadCard', '/panel/settings/subscription', {
                     severity: 'success',
                     summary: 'Örnek Veteriner Kliniği yüklendi',
@@ -163,53 +136,12 @@ export class ExampleClinicLoadCardComponent {
     }
 
     openClearConfirm(): void {
-        this.clearError.set(null);
         this.clearConfirmVisible.set(true);
     }
 
-    clear(): void {
-        if (this.clearing()) {
-            return;
-        }
-
-        this.clearing.set(true);
-        this.clearError.set(null);
-        this.exampleClinic.clear().subscribe({
-            next: (counts) => {
-                this.clearing.set(false);
-                this.clearConfirmVisible.set(false);
-                this.summary.set(null);
-                this.status.set(null);
-                this.cleared.set(counts);
-                addTracedToast(this.messageService, 'ExampleClinicLoadCard', '/panel/settings/subscription', {
-                    severity: 'success',
-                    summary: 'Örnek veriler silindi',
-                    detail: exampleClinicSummaryShortText(counts),
-                    life: 6000
-                });
-            },
-            error: (e: unknown) => {
-                this.clearing.set(false);
-
-                if (e instanceof ExampleClinicError && e.isNotLoaded) {
-                    // Başka sekmede/oturumda zaten silinmiş: diyalog kapanır, kart güncel duruma döner.
-                    this.clearConfirmVisible.set(false);
-                    this.refreshStatus();
-                    addTracedToast(this.messageService, 'ExampleClinicLoadCard', '/panel/settings/subscription', { severity: 'info', summary: 'Örnek veri yok', detail: e.message, life: 5000 });
-
-                    return;
-                }
-
-                this.clearError.set(e instanceof Error ? e.message : 'Örnek veri temizlenemedi.');
-            }
-        });
-    }
-
-    /** Durum okunamazsa (yetki/ağ) kart yalnız yükleme eylemiyle kalır; hata gösterilmez. */
-    private refreshStatus(): void {
-        this.exampleClinic.getStatus().subscribe({
-            next: (status) => this.status.set(status),
-            error: () => this.status.set(null)
-        });
+    /** Ortak pencere sildi: kart silinen sayıları gösterir. */
+    onCleared(counts: ExampleClinicDataCountsDto): void {
+        this.summary.set(null);
+        this.cleared.set(counts);
     }
 }

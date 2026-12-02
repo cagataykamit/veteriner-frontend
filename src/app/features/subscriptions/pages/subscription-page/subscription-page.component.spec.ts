@@ -123,7 +123,7 @@ describe('SubscriptionPageComponent', () => {
             providers: [
                 provideRouter([]),
                 { provide: SubscriptionsService, useValue: service },
-                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c) } },
+                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c), getAccessToken: () => null } },
                 { provide: TenantReadOnlyContextService, useValue: tenantReadOnly },
                 { provide: DiscountCodesService, useValue: { getSubscriptionDiscount: () => NEVER, applySubscriptionDiscount: () => NEVER } },
                 { provide: ExampleClinicService, useValue: { getStatus: () => NEVER, load: () => NEVER, clear: () => NEVER } },
