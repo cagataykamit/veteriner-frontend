@@ -18,6 +18,7 @@ import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-st
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
 import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-loading-state.component';
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
+import { ExampleClinicNoticeComponent } from '@/app/entities/example-clinic/components/example-clinic-notice.component';
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 import { formatUtcIsoAsLocalDateTimeDisplay } from '@/app/shared/utils/date.utils';
 import { IMPORT_TABLE_UNITS, IMPORT_TABLES } from '@/app/features/imports/utils/import-schema.utils';
@@ -31,7 +32,7 @@ type ImportStatusFilter = ImportBatchStatus | typeof ALL_STATUSES;
 @Component({
     selector: 'app-imports-list-page',
     standalone: true,
-    imports: [FormsModule, RouterLink, ButtonModule, MessageModule, Paginator, SelectModule, AppPageHeaderComponent, AppLoadingStateComponent, AppErrorStateComponent, AppEmptyStateComponent, AppStatusTagComponent, AppRowActionButtonComponent],
+    imports: [FormsModule, RouterLink, ButtonModule, MessageModule, Paginator, SelectModule, AppPageHeaderComponent, AppLoadingStateComponent, AppErrorStateComponent, AppEmptyStateComponent, AppStatusTagComponent, AppRowActionButtonComponent, ExampleClinicNoticeComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <app-page-header title="Veri içe aktarma" description="Eski sistemdeki müşteri, hasta ve aşı geçmişini Excel, CSV ya da E-vet ve Kolayvet dosyalarıyla aktarın. Her adım onayınızla ilerler; aktarmadan önce sonucu görürsünüz.">
@@ -45,6 +46,8 @@ type ImportStatusFilter = ImportBatchStatus | typeof ALL_STATUSES;
                 }
             </div>
         </app-page-header>
+        <!-- Örnek klinik verisi varsa kendi veriyi aktarmadan önce temizlemeyi öner (ASAMA8 §6.1 madde 4). -->
+        <app-example-clinic-notice />
 
         @if (!canManage) {
             <p-message severity="info" class="mb-4 w-full">Bu sayfayı yalnızca görüntüleyebilirsiniz. Yükleme, eşleme ve aktarma için yönetici yetkisi gerekir.</p-message>
