@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
+import { ExampleClinicStatusStore } from '@/app/entities/example-clinic/services/example-clinic-status.store';
 import { ImportsListPageComponent } from '@/app/features/imports/pages/imports-list-page.component';
 import type { ImportBatchDto, ImportTableSummaryDto } from '@/app/features/imports/models/import-api.model';
 import { ImportsService } from '@/app/features/imports/services/imports.service';
@@ -34,7 +35,7 @@ describe('ImportsListPageComponent', () => {
         imports.listBatches.mockReturnValue(of({ items, page: 1, pageSize: 20, totalItems: items.length, totalPages: 1 }));
         TestBed.configureTestingModule({
             imports: [ImportsListPageComponent],
-            providers: [provideRouter([]), { provide: ImportsService, useValue: imports }, { provide: AuthService, useValue: { hasOperationClaim: () => claim } }]
+            providers: [provideRouter([]), { provide: ImportsService, useValue: imports }, { provide: AuthService, useValue: { hasOperationClaim: () => claim } }, { provide: ExampleClinicStatusStore, useValue: { exampleData: () => null, canManage: () => false, ensureLoaded: () => undefined } }]
         });
         fixture = TestBed.createComponent(ImportsListPageComponent);
         fixture.detectChanges();

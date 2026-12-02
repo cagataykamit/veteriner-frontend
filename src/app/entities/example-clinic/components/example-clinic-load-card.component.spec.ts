@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
+import { AuthService } from '@/app/core/auth/auth.service';
 import type { ExampleClinicDataCountsDto, ExampleClinicLoadSummaryDto, ExampleClinicStatusDto } from '@/app/entities/example-clinic/models/example-clinic-api.model';
 import { EXAMPLE_CLINIC_ALREADY_LOADED_CODE, EXAMPLE_CLINIC_NOT_LOADED_CODE, ExampleClinicError, ExampleClinicService } from '@/app/entities/example-clinic/services/example-clinic.service';
 import { ExampleClinicLoadCardComponent } from './example-clinic-load-card.component';
@@ -55,6 +56,10 @@ const EMPTY_COUNTS: ExampleClinicDataCountsDto = {
     otherRecords: 0
 };
 
+/** `tenant_id = t1` taşıyan imzasız belirteç: durum deposu kiracıyı buradan okur. */
+const TOKEN = `e30.${btoa(JSON.stringify({ tenant_id: 't1' }))}.x`;
+const AUTH = { getAccessToken: () => TOKEN, hasOperationClaim: () => true, isPlatformOnlySession: () => false };
+
 const NO_DATA: ExampleClinicStatusDto = { hasExampleData: false, counts: EMPTY_COUNTS };
 const HAS_DATA: ExampleClinicStatusDto = { hasExampleData: true, counts: COUNTS };
 
@@ -74,7 +79,7 @@ describe('ExampleClinicLoadCardComponent (TRIAL-002, örnek veri temizliği)', (
         } as unknown as MockedObject<MessageService>;
         await TestBed.configureTestingModule({
             imports: [ExampleClinicLoadCardComponent],
-            providers: [provideRouter([]), { provide: ExampleClinicService, useValue: service }, { provide: MessageService, useValue: messages }]
+            providers: [provideRouter([]), { provide: ExampleClinicService, useValue: service }, { provide: MessageService, useValue: messages }, { provide: AuthService, useValue: AUTH }]
         }).compileComponents();
         const fixture = TestBed.createComponent(ExampleClinicLoadCardComponent);
 
@@ -91,6 +96,11 @@ describe('ExampleClinicLoadCardComponent (TRIAL-002, örnek veri temizliği)', (
     const host = (f: ComponentFixture<ExampleClinicLoadCardComponent>) => f.nativeElement as HTMLElement;
     const loadButton = (f: ComponentFixture<ExampleClinicLoadCardComponent>) => host(f).querySelector<HTMLButtonElement>('button[data-testid="example-clinic-load-button"]');
     const clearButton = (f: ComponentFixture<ExampleClinicLoadCardComponent>) => host(f).querySelector('[data-testid="example-clinic-clear-button"]');
+    /** Ortak onay penceresindeki "Kalıcı olarak sil". */
+    const confirmClear = (f: ComponentFixture<ExampleClinicLoadCardComponent>) => {
+        document.querySelector<HTMLButtonElement>('[data-testid="example-clinic-clear-confirm"]')!.click();
+        f.detectChanges();
+    };
 
     it('deneme + yönetme yetkisinde yükle düğmesini gösterir', async () => {
         const f = await create(true, true);
@@ -181,8 +191,7 @@ describe('ExampleClinicLoadCardComponent (TRIAL-002, örnek veri temizliği)', (
         expect(document.querySelector('[data-testid="example-clinic-clear-deactivated"]')?.textContent).toContain('1 örnek ürün');
 
         service.clear.mockReturnValue(of(COUNTS));
-        f.componentInstance.clear();
-        f.detectChanges();
+        confirmClear(f);
 
         expect(service.clear).toHaveBeenCalledTimes(1);
         expect(f.componentInstance.clearConfirmVisible()).toBe(false);
@@ -196,10 +205,10 @@ describe('ExampleClinicLoadCardComponent (TRIAL-002, örnek veri temizliği)', (
         const f = await create(true, false, HAS_DATA);
 
         f.componentInstance.openClearConfirm();
+        f.detectChanges();
         service.clear.mockReturnValue(throwError(() => new ExampleClinicError('Kurumunuzda temizlenecek örnek veri kalmamış.', EXAMPLE_CLINIC_NOT_LOADED_CODE)));
         service.getStatus.mockReturnValue(of(NO_DATA));
-        f.componentInstance.clear();
-        f.detectChanges();
+        confirmClear(f);
 
         expect(f.componentInstance.clearConfirmVisible()).toBe(false);
         expect(service.getStatus).toHaveBeenCalledTimes(2);
@@ -211,12 +220,11 @@ describe('ExampleClinicLoadCardComponent (TRIAL-002, örnek veri temizliği)', (
         const f = await create(true, false, HAS_DATA);
 
         f.componentInstance.openClearConfirm();
-        service.clear.mockReturnValue(throwError(() => new ExampleClinicError('Aboneliğiniz salt okunur modda; örnek veri temizlenemez.', 'Subscriptions.TenantReadOnly')));
-        f.componentInstance.clear();
         f.detectChanges();
+        service.clear.mockReturnValue(throwError(() => new ExampleClinicError('Aboneliğiniz salt okunur modda; örnek veri temizlenemez.', 'Subscriptions.TenantReadOnly')));
+        confirmClear(f);
 
         expect(f.componentInstance.clearConfirmVisible()).toBe(true);
-        expect(f.componentInstance.clearError()).toContain('salt okunur');
         expect(document.querySelector('[data-testid="example-clinic-clear-error"]')?.textContent).toContain('salt okunur');
         expect(clearButton(f)).not.toBeNull();
     });

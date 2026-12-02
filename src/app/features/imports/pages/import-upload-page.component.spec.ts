@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
+import { ExampleClinicStatusStore } from '@/app/entities/example-clinic/services/example-clinic-status.store';
 import { IMPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
 import type { ImportBatchDto, ImportSourceProfileCode, ImportSourceProfileDto, ImportTableSummaryDto, ImportUploadEvent } from '@/app/features/imports/models/import-api.model';
@@ -66,7 +67,8 @@ describe('ImportUploadPageComponent', () => {
                 provideRouter([]),
                 { provide: ImportsService, useValue: imports },
                 { provide: ClinicsService, useValue: { listClinics: () => of(setup.clinics ?? [{ id: 'c1', name: 'Merkez Klinik', isActive: true }]) } },
-                { provide: AuthService, useValue: { hasOperationClaim: () => setup.support ?? false, getClinicId: () => setup.clinicId ?? null } }
+                { provide: AuthService, useValue: { hasOperationClaim: () => setup.support ?? false, getClinicId: () => setup.clinicId ?? null } },
+                { provide: ExampleClinicStatusStore, useValue: { exampleData: () => null, canManage: () => false, ensureLoaded: () => undefined } }
             ]
         });
         vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

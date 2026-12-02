@@ -18,6 +18,7 @@ import { saveDownload } from '@/app/features/imports/utils/import-download.utils
 import { duplicateBatchId, importErrorMessage, importStatusLabel, isDiscardable } from '@/app/features/imports/utils/import-labels.utils';
 import { IMPORT_CSV_FIELD, IMPORT_CSV_TEMPLATE_FILE, IMPORT_TABLE_LABELS, IMPORT_TABLES, needsClinic, PROGRAM_UPLOAD_FILES, type ProgramUploadFileDef, type ProgramUploadSlot } from '@/app/features/imports/utils/import-schema.utils';
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
+import { ExampleClinicNoticeComponent } from '@/app/entities/example-clinic/components/example-clinic-notice.component';
 import { formatUtcIsoAsLocalDateTimeDisplay } from '@/app/shared/utils/date.utils';
 
 type UploadMode = 'xlsx' | 'csv';
@@ -63,7 +64,7 @@ const REQUIREMENT_TONE: Readonly<Record<ProgramUploadFileDef['requirement'], str
 @Component({
     selector: 'app-import-upload-page',
     standalone: true,
-    imports: [NgTemplateOutlet, FormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressBarModule, SelectModule, ImportDropZoneComponent, AppPageHeaderComponent],
+    imports: [NgTemplateOutlet, FormsModule, RouterLink, ButtonModule, InputTextModule, MessageModule, ProgressBarModule, SelectModule, ImportDropZoneComponent, AppPageHeaderComponent, ExampleClinicNoticeComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <app-page-header title="Yeni içe aktarma" [description]="headerDescription()">
@@ -71,6 +72,8 @@ const REQUIREMENT_TONE: Readonly<Record<ProgramUploadFileDef['requirement'], str
                 <a pButton size="small" severity="secondary" [routerLink]="listRoute"><i class="p-button-icon pi pi-arrow-left"></i>Geçmişe dön</a>
             </div>
         </app-page-header>
+        <!-- Örnek klinik verisi varsa kendi veriyi aktarmadan önce temizlemeyi öner (ASAMA8 §6.1 madde 4). -->
+        <app-example-clinic-notice />
 
         <div class="card">
             <div class="max-w-2xl mx-auto flex flex-col gap-4">

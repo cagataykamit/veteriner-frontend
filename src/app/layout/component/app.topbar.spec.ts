@@ -6,6 +6,9 @@ import { Popover } from 'primeng/popover';
 import { of } from 'rxjs';
 import type { ClinicSummary } from '@/app/core/auth/auth.models';
 import { AuthService } from '@/app/core/auth/auth.service';
+import { MessageService } from 'primeng/api';
+import { ExampleClinicService } from '@/app/entities/example-clinic/services/example-clinic.service';
+import { ExampleClinicStatusStore } from '@/app/entities/example-clinic/services/example-clinic-status.store';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { NotificationService } from '@/app/entities/notification/notification.service';
 import { AppointmentRequestsService } from '@/app/entities/online-booking/services/online-booking.service';
@@ -37,7 +40,7 @@ describe('AppTopbar açılır paneller (aynı anda tek panel)', () => {
                 provideRouter([]),
                 {
                     provide: AuthService,
-                    useValue: { activeClinicLabel: signal('Merkez Klinik'), getJwtClinicId: () => 'c1', getMyClinics: () => of(clinics), hasOperationClaim: (c: string) => claims.includes(c) }
+                    useValue: { activeClinicLabel: signal('Merkez Klinik'), getAccessToken: () => null, getJwtClinicId: () => 'c1', getMyClinics: () => of(clinics), hasOperationClaim: (c: string) => claims.includes(c) }
                 },
                 { provide: FirstWeekGuideService, useValue: { reopen: reopenGuide } },
                 {
@@ -49,7 +52,10 @@ describe('AppTopbar açılır paneller (aynı anda tek panel)', () => {
                 { provide: AppointmentRequestsService, useValue: { list: () => of({ items: [], totalCount: 0, page: 1, pageSize: 20 }) } },
                 { provide: GlobalSearchService, useValue: { search: () => of({ clients: [], pets: [], failedKinds: [] }), canSearch: () => false } },
                 { provide: RecentlyViewedService, useValue: { list: () => [] } },
-                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
+                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } },
+                { provide: ExampleClinicStatusStore, useValue: { exampleData: () => null, canManage: () => false, ensureLoaded: () => undefined } },
+                { provide: ExampleClinicService, useValue: {} },
+                { provide: MessageService, useValue: { add: () => undefined } }
             ]
         });
         fixture = TestBed.createComponent(AppTopbar);
