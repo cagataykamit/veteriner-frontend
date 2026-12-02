@@ -82,6 +82,15 @@ describe('ImportUploadNotesComponent', () => {
         expect(rows(el)[2].textContent).toContain('Sahip adıyla');
     });
 
+    it('tür etiketi düğme değil, durum metnidir; karar satırında yerini düğme alır', () => {
+        const el = render();
+        const tags = rows(el).map((r) => r.querySelector('[data-testid="import-note-kind"]'));
+
+        expect(tags[0]).toBeNull();
+        expect(tags.slice(1).map((t) => t?.textContent?.trim())).toEqual(['Dikkat', 'Bilgi', 'Aktarılmayacak', 'Aktarılmayacak']);
+        expect(tags.slice(1).every((t) => t?.tagName === 'SPAN' && !t.closest('button'))).toBe(true);
+    });
+
     it('karar düğmesi hedefi bildirir; metni ekranda üretilir', () => {
         const el = render();
         const emitted: ImportWarningTargetDto[] = [];

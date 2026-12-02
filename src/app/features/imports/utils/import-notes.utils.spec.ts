@@ -1,5 +1,5 @@
 import type { ImportPreviewDto, ImportWarningDto } from '@/app/features/imports/models/import-api.model';
-import { countNotesByKind, isStructuredNote, noteAreaLabel, noteKind, settleDecisions, sortNotes } from '@/app/features/imports/utils/import-notes.utils';
+import { countNotesByKind, IMPORT_NOTE_KIND_META, isStructuredNote, noteAreaLabel, noteKind, settleDecisions, sortNotes } from '@/app/features/imports/utils/import-notes.utils';
 
 const note = (over: Partial<ImportWarningDto>): ImportWarningDto => ({ code: 'X', table: 'pets', message: 'Metin', ...over });
 
@@ -31,6 +31,12 @@ describe('import-notes.utils', () => {
 
         expect(sortNotes(notes).map((n) => n.code)).toEqual([decision.code, 'a', 'i1', 'i2', 's']);
         expect(countNotesByKind(notes)).toEqual({ decision: 1, attention: 1, info: 2, skipped: 1 });
+    });
+
+    it('kırmızı yalnız dikkat notunda', () => {
+        const reds = Object.entries(IMPORT_NOTE_KIND_META).filter(([, m]) => Object.values(m).some((v) => v.includes('red-')));
+
+        expect(reds.map(([k]) => k)).toEqual(['attention']);
     });
 
     it('konu tablonun adıdır; tablosuz not "Dosya"', () => {
