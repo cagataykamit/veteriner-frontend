@@ -3,7 +3,8 @@ import type { StatusTagSeverity } from '@/app/shared/ui/status-tag/app-status-ta
 /** Liste filtresi (Veteriner `docs/CLINIC_SITE_API_CONTRACT.md` §4.1). */
 export type ClinicAddressState = 'All' | 'Exhausted' | 'Published' | 'Draft';
 
-export const CLINIC_ADDRESS_STATE_OPTIONS: readonly { label: string; value: ClinicAddressState }[] = [
+/** PrimeNG seçim düğmeleri değiştirilebilir dizi bekler; `readonly` derlemede reddedilir. */
+export const CLINIC_ADDRESS_STATE_OPTIONS: { label: string; value: ClinicAddressState }[] = [
     { label: 'Tümü', value: 'All' },
     { label: 'Hakkı biten', value: 'Exhausted' },
     { label: 'Yayında', value: 'Published' },

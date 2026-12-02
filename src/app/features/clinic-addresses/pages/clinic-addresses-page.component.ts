@@ -89,11 +89,10 @@ const PAGE_SIZE = 50;
 
                 <!-- Masaüstü: tablo -->
                 <div class="hidden md:block">
-                    <p-table [value]="rows()" dataKey="siteId" [loading]="loading()" [tableStyle]="{ 'min-width': '72rem' }">
+                    <p-table [value]="rows()" dataKey="siteId" [loading]="loading()" [tableStyle]="{ 'min-width': '60rem' }">
                         <ng-template #header>
                             <tr>
-                                <th>Kurum</th>
-                                <th>Klinik</th>
+                                <th>Klinik / kurum</th>
                                 <th>Site adresi</th>
                                 <th>Kullanılan hak</th>
                                 <th>Ek hak</th>
@@ -105,8 +104,10 @@ const PAGE_SIZE = 50;
                         </ng-template>
                         <ng-template #body let-row>
                             <tr [class]="isExhausted(row) ? exhaustedRowClass : ''" [attr.data-exhausted]="isExhausted(row)" data-testid="ca-row">
-                                <td>{{ row.tenantName }}</td>
-                                <td class="font-medium">{{ row.clinicName }}</td>
+                                <td>
+                                    <div class="font-medium">{{ row.clinicName }}</div>
+                                    <div class="text-sm text-muted-color">{{ row.tenantName }}</div>
+                                </td>
                                 <td><ng-container *ngTemplateOutlet="address; context: { $implicit: row }" /></td>
                                 <td><ng-container *ngTemplateOutlet="rights; context: { $implicit: row }" /></td>
                                 <td class="tabular-nums" data-testid="ca-granted">{{ granted(row) }}</td>
@@ -199,7 +200,7 @@ const PAGE_SIZE = 50;
         </ng-template>
 
         <ng-template #grantButton let-row>
-            <button pButton type="button" size="small" [outlined]="!isExhausted(row)" (click)="openGrant(row)" [attr.aria-label]="'Ek hak ver: ' + row.clinicName" data-testid="ca-grant"><i class="p-button-icon pi pi-plus"></i>Ek hak ver</button>
+            <button pButton type="button" size="small" class="whitespace-nowrap" [outlined]="!isExhausted(row)" (click)="openGrant(row)" [attr.aria-label]="'Ek hak ver: ' + row.clinicName" data-testid="ca-grant"><i class="p-button-icon pi pi-plus"></i>Ek hak ver</button>
         </ng-template>
 
         <app-clinic-address-grant-dialog [(visible)]="grantOpen" [row]="grantRow()" [busy]="granting()" [error]="grantError()" (submitted)="grant($event)" />
