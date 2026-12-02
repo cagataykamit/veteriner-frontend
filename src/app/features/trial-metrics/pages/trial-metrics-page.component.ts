@@ -1,7 +1,8 @@
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
-import { firstActionLabel, formatMinutes, formatRate, ONBOARDING_LABELS, type TrialActivationMetricsDto, type TrialOnboarding } from '@/app/features/trial-metrics/models/trial-metrics.model';
+import { firstActionLabel } from '@/app/entities/subscription/models/activation-signal.model';
+import { formatMinutes, formatRate, ONBOARDING_LABELS, type TrialActivationMetricsDto, type TrialOnboarding } from '@/app/features/trial-metrics/models/trial-metrics.model';
 import { TrialMetricsService } from '@/app/features/trial-metrics/services/trial-metrics.service';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
 import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-loading-state.component';
@@ -27,7 +28,7 @@ interface MetricCard {
     imports: [ButtonModule, TableModule, AppPageHeaderComponent, AppLoadingStateComponent, AppErrorStateComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <app-page-header title="Deneme ölçümleri" description="Dönemde deneme başlatan kliniklerin aktivasyonu ve dönüşümü. Yalnız Vetinity platform yöneticisi görür.">
+        <app-page-header title="Deneme ölçümleri" description="Dönemde deneme başlatan kliniklerin aktivasyonu ve dönüşümü. Tanıtım ve test hesapları (iç hesap) sayılmaz. Yalnız Vetinity platform yöneticisi görür.">
             <div actions class="flex gap-1" role="group" aria-label="Dönem">
                 @for (days of periods; track days) {
                     <button
@@ -153,7 +154,7 @@ export class TrialMetricsPageComponent implements OnInit {
             { testId: 'tm-card-activation', label: 'Aktivasyon', value: formatRate(m.activation.rate), detail: `${m.activation.count} klinik en az bir anlamlı işlem yaptı.` },
             { testId: 'tm-card-quick', label: 'İlk 10 dakikada aktivasyon', value: formatRate(m.activation.within10MinutesRate), detail: `${m.activation.within10MinutesCount} klinik kayıttan sonraki 10 dakikada işlem yaptı.` },
             { testId: 'tm-card-median', label: 'İlk değer anına süre (medyan)', value: formatMinutes(m.activation.medianMinutesToFirstAction), detail: 'Kayıttan ilk anlamlı işleme geçen süre, aktive olan kliniklerde.' },
-            { testId: 'tm-card-conversion', label: 'Ücretli plana dönüşüm', value: formatRate(m.conversion.rate), detail: `${m.conversion.count} klinik ücretli plana geçti.` }
+            { testId: 'tm-card-conversion', label: 'Ücretli plana dönüşüm', value: formatRate(m.conversion.rate), detail: `${m.conversion.count} klinik ödeme yaptı (doğrulanmış tahsilat).` }
         ];
     });
 
