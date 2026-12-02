@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { providePrimeNG } from 'primeng/config';
 import { userEvent } from 'vitest/browser';
+import { vi } from 'vitest';
 import { PRIMENG_TR } from '@/app/core/i18n/primeng-tr';
 import { formatDateInputValue } from './date-input-value.utils';
 import { DateInputComponent } from './date-input.component';
@@ -60,7 +61,10 @@ describe('DateInputComponent — tarih-saat alanı (aşı formu)', () => {
         document.body.appendChild(fixture.nativeElement);
         fixture.autoDetectChanges();
     });
-    afterEach(() => fixture.destroy());
+    afterEach(() => {
+        vi.useRealTimers();
+        fixture.destroy();
+    });
 
     it('elle yazılan tarih ve saat forma geçer', async () => {
         await userEvent.click(input());
@@ -88,6 +92,9 @@ describe('DateInputComponent — tarih-saat alanı (aşı formu)', () => {
     });
 
     it('gün seçilince panel açık kalır; saat okla ayarlanır, Enter seçimi korur ve paneli kapatır', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        // Saat sabitlenir: 00:xx'te "Önceki saat" gün sınırında değeri değiştirmediği için test gece yarısı CI'da düşüyordu.
+        vi.setSystemTime(new Date(2026, 11, 2, 12, 10));
         await open('');
         // Ayın 1'i her gün geçmiş ya da bugündür ("geçmiş" sınırında seçilebilir); ızgaranın ilk "1"i bu ayındır.
         await userEvent.click([...panel()!.querySelectorAll('td span')].find((s) => s.textContent?.trim() === '1') as HTMLElement);
