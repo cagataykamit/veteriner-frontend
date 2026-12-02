@@ -78,8 +78,12 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
                                             @if (note.source) {
                                                 · {{ note.source }}
                                             }
-                                            <span class="sm:hidden" [class]="meta[k].text"> · {{ meta[k].label }}</span>
                                         </span>
+                                        @if (k !== 'decision' || !note.target) {
+                                            <span class="sm:hidden mt-2 flex">
+                                                <ng-container *ngTemplateOutlet="kindTag; context: { $implicit: k }" />
+                                            </span>
+                                        }
                                     </span>
                                 } @else {
                                     <span class="col-span-2 min-w-0 text-sm leading-6" data-testid="import-note-plain">{{ note.message }}</span>
@@ -90,7 +94,9 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
                                             <ng-container *ngTemplateOutlet="goButton; context: { $implicit: note, target: t }" />
                                         </span>
                                     } @else {
-                                        <span class="text-sm" [class]="meta[k].text + (structured ? ' hidden sm:inline' : '')">{{ meta[k].label }}</span>
+                                        <span [class.hidden]="structured" class="sm:inline-flex">
+                                            <ng-container *ngTemplateOutlet="kindTag; context: { $implicit: k }" />
+                                        </span>
                                     }
                                     @if (expandable) {
                                         <button
@@ -154,6 +160,11 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
                 }
             }
         </section>
+
+        <!-- Tür etiketi yalnız durum bildirir (tıklanmaz): düz köşe, çerçevesiz; yukarıdaki yuvarlak, çerçeveli filtre düğmelerinden ayrışır. -->
+        <ng-template #kindTag let-k>
+            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-sm font-semibold leading-5 whitespace-nowrap" [class]="meta[k].soft + ' ' + meta[k].text" data-testid="import-note-kind">{{ meta[k].label }}</span>
+        </ng-template>
 
         <ng-template #goButton let-note let-t="target">
             @if (canGo()) {
