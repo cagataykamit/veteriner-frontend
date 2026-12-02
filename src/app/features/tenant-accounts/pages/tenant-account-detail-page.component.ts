@@ -1,9 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TENANT_ACCOUNTS_ROUTE } from '@/app/core/routing/panel-navigation';
+import { firstActionLabel } from '@/app/entities/subscription/models/activation-signal.model';
+import { subscriptionPlanLabel } from '@/app/entities/subscription/utils/subscription-plan.utils';
 import { TenantActionDialogComponent, type TenantActionSubmit } from '@/app/features/tenant-accounts/components/tenant-action-dialog.component';
 import {
     TENANT_APPROVAL_MODE_LABELS,
@@ -13,7 +17,10 @@ import {
     TENANT_INACTIVITY_DAYS,
     TENANT_STATUS_LABELS,
     TENANT_STATUS_SEVERITIES,
+    TENANT_SUBSCRIPTION_STATE_LABELS,
+    TENANT_SUBSCRIPTION_STATE_SEVERITIES,
     type TenantAccountDetailDto,
+    type TenantAccountRegistrationDto,
     type TenantDeletionBlocker,
     type TenantDeletionRequestDto
 } from '@/app/features/tenant-accounts/models/tenant-account.model';
@@ -53,7 +60,7 @@ const IRREVERSIBLE = 'Kalıcı silme geri alınamaz: hesabın bütün kayıtlar�
 @Component({
     selector: 'app-tenant-account-detail-page',
     standalone: true,
-    imports: [ButtonModule, ToastModule, AppPageHeaderComponent, AppLoadingStateComponent, AppErrorStateComponent, AppStatusTagComponent, TenantActionDialogComponent],
+    imports: [FormsModule, ButtonModule, ToastModule, ToggleSwitchModule, AppPageHeaderComponent, AppLoadingStateComponent, AppErrorStateComponent, AppStatusTagComponent, TenantActionDialogComponent],
     providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
@@ -110,6 +117,77 @@ const IRREVERSIBLE = 'Kalıcı silme geri alınamaz: hesabın bütün kayıtlar�
                 </dl>
                 @if (d.status === 'Closed') {
                     <p class="mt-3 mb-0 text-sm text-muted-color">Hesap kapalı: giriş ve yazma durdu, kayıtlar olduğu gibi duruyor. Klinik verisini isterse sunucuda <code>export-tenant</code> ile tam veri paketi hazırlanır.</p>
+                }
+            </div>
+
+            <div class="card" data-testid="ta-registration">
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+                    <h2 class="text-lg font-semibold m-0">Kayıt bilgileri</h2>
+                    <div class="flex items-center gap-2">
+                        <p-toggleswitch inputId="taInternalSwitch" [ngModel]="d.isInternal" (ngModelChange)="setInternal($event)" [disabled]="internalBusy()" data-testid="ta-internal-switch" />
+                        <label for="taInternalSwitch" class="text-sm">İç hesap (tanıtım/test)</label>
+                    </div>
+                </div>
+                @if (d.isInternal) {
+                    <p class="mt-0 mb-3 text-sm text-muted-color" data-testid="ta-internal-note">İç hesap: deneme ölçümlerine ve dönüşüm oranına girmez, listede rozetle görünür.</p>
+                }
+                @if (d.registration; as r) {
+                    <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3 m-0 text-sm">
+                        <div>
+                            <dt class="text-muted-color">Sahip</dt>
+                            <dd class="m-0">
+                                {{ r.owner?.name || '—' }}
+                                @if (r.owner?.email; as email) {
+                                    <div class="text-muted-color break-all">{{ email }}</div>
+                                }
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-muted-color">Telefon / il</dt>
+                            <dd class="m-0">{{ r.phone || '—' }} · {{ r.city || '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-muted-color">VKN/TCKN</dt>
+                            <dd class="m-0 flex flex-wrap items-center gap-2">
+                                <span data-testid="ta-tax-identity">{{ taxIdentity() ?? r.taxIdentityMasked ?? 'Kayıt yok' }}</span>
+                                @if (r.hasTaxIdentity && taxIdentity() === null) {
+                                    <button pButton type="button" [text]="true" size="small" [disabled]="revealing()" (click)="revealTaxIdentity()" data-testid="ta-tax-reveal"><i class="p-button-icon pi pi-eye"></i>Göster</button>
+                                }
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-muted-color">Abonelik</dt>
+                            <dd class="m-0 flex flex-wrap items-center gap-1">
+                                <app-status-tag [label]="stateLabels[r.accountState]" [severity]="stateSeverities[r.accountState]" data-testid="ta-account-state" />
+                                <span>{{ plan(r.planCode) }}</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-muted-color">Deneme</dt>
+                            <dd class="m-0">{{ r.trialStartsAtUtc ? date(r.trialStartsAtUtc) : '—' }} – {{ r.trialEndsAtUtc ? date(r.trialEndsAtUtc) : '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-muted-color">İlk tahsilat</dt>
+                            <dd class="m-0" data-testid="ta-first-collection">{{ r.firstPaidCollectionAtUtc ? dateTime(r.firstPaidCollectionAtUtc) : 'Yok' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-muted-color">İndirim kodu</dt>
+                            <dd class="m-0">{{ r.discountCode || '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-muted-color">Örnek klinik</dt>
+                            <dd class="m-0">{{ exampleClinicText(r) }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-muted-color">İlk iş kaydı</dt>
+                            <dd class="m-0" data-testid="ta-activation">{{ activationText(r) }}</dd>
+                        </div>
+                    </dl>
+                    @if (taxIdentity() !== null) {
+                        <p class="mt-3 mb-0 text-xs text-muted-color">Tam numara gösterildi; bu okuma denetim kaydına yazıldı.</p>
+                    }
+                } @else {
+                    <p class="m-0 text-sm text-muted-color">Kayıt bilgisi okunamadı.</p>
                 }
             </div>
 
@@ -216,6 +294,13 @@ export class TenantAccountDetailPageComponent implements OnInit {
     readonly deletionLabels = TENANT_DELETION_STATUS_LABELS;
     readonly deletionSeverities = TENANT_DELETION_STATUS_SEVERITIES;
     readonly modeLabels = TENANT_APPROVAL_MODE_LABELS;
+    readonly stateLabels = TENANT_SUBSCRIPTION_STATE_LABELS;
+    readonly stateSeverities = TENANT_SUBSCRIPTION_STATE_SEVERITIES;
+
+    /** Tam VKN/TCKN; yalnız "Göster" ile okunur (denetim kaydı). */
+    readonly taxIdentity = signal<string | null>(null);
+    readonly revealing = signal(false);
+    readonly internalBusy = signal(false);
 
     readonly detail = signal<TenantAccountDetailDto | null>(null);
     readonly loading = signal(true);
@@ -227,11 +312,14 @@ export class TenantAccountDetailPageComponent implements OnInit {
 
     readonly conditions = computed<Condition[]>(() => {
         const d = this.detail();
+
         if (!d) {
             return [];
         }
+
         const blocked = new Set(d.deletionEligibility.blockers);
         const earliest = d.deletionEligibility.earliestRequestAtUtc;
+
         return [
             { key: 'NotClosed', met: !blocked.has('NotClosed'), text: blocked.has('NotClosed') ? 'Hesap açık; önce kapatılmalı.' : 'Hesap kapalı.' },
             {
@@ -255,9 +343,11 @@ export class TenantAccountDetailPageComponent implements OnInit {
     readonly dialog = computed<DialogConfig | null>(() => {
         const d = this.detail();
         const action = this.action();
+
         if (!d || !action) {
             return null;
         }
+
         switch (action) {
             case 'close':
                 return {
@@ -350,9 +440,11 @@ export class TenantAccountDetailPageComponent implements OnInit {
     submit(value: TenantActionSubmit): void {
         const d = this.detail();
         const action = this.action();
+
         if (!d || !action) {
             return;
         }
+
         const requestId = d.openRequest?.id ?? '';
         const call = {
             close: () => this.service.close(d.id, value.confirmName, value.reason),
@@ -385,14 +477,88 @@ export class TenantAccountDetailPageComponent implements OnInit {
         });
     }
 
+    setInternal(isInternal: boolean): void {
+        const d = this.detail();
+
+        if (!d || d.isInternal === isInternal) {
+            return;
+        }
+
+        this.internalBusy.set(true);
+        this.service.setInternal(d.id, isInternal).subscribe({
+            next: (updated) => {
+                this.internalBusy.set(false);
+                this.detail.set(updated);
+                this.messages.add({
+                    severity: 'success',
+                    summary: 'Tamam',
+                    detail: isInternal ? 'Hesap iç hesap olarak işaretlendi; deneme ölçümlerine girmez.' : 'İç hesap işareti kaldırıldı.'
+                });
+            },
+            error: (e: unknown) => {
+                this.internalBusy.set(false);
+                // Anahtar eski değerine dönsün diye ayrıntı yeniden yayınlanır.
+                this.detail.set({ ...d });
+                this.messages.add({ severity: 'error', summary: 'Değiştirilemedi', detail: e instanceof Error ? e.message : 'İç hesap işareti değiştirilemedi.' });
+            }
+        });
+    }
+
+    revealTaxIdentity(): void {
+        const d = this.detail();
+
+        if (!d) {
+            return;
+        }
+
+        this.revealing.set(true);
+        this.service.taxIdentity(d.id).subscribe({
+            next: (value) => {
+                this.revealing.set(false);
+                this.taxIdentity.set(value ?? 'Kayıt yok');
+            },
+            error: (e: unknown) => {
+                this.revealing.set(false);
+                this.messages.add({ severity: 'error', summary: 'Okunamadı', detail: e instanceof Error ? e.message : 'Vergi numarası okunamadı.' });
+            }
+        });
+    }
+
+    plan(code: string | null): string {
+        return code ? subscriptionPlanLabel(code, null) : '—';
+    }
+
+    exampleClinicText(r: TenantAccountRegistrationDto): string {
+        if (!r.exampleClinic.loadedAtUtc) {
+            return 'Yüklenmedi';
+        }
+
+        return `${formatDateDisplay(r.exampleClinic.loadedAtUtc)} yüklendi · ${r.exampleClinic.present ? 'veri duruyor' : 'temizlendi'}`;
+    }
+
+    activationText(r: TenantAccountRegistrationDto): string {
+        const a = r.activation;
+
+        if (!a.activated || !a.firstActionAtUtc) {
+            return 'Henüz yok';
+        }
+
+        const kind = a.firstActionKind ? firstActionLabel(a.firstActionKind) : 'İş kaydı';
+
+        return `${kind} · ${formatDateTimeDisplay(a.firstActionAtUtc)}${a.quick ? ' (ilk 10 dakikada)' : ''}`;
+    }
+
     approvalText(r: TenantDeletionRequestDto): string {
         const rule = r.approvalRule;
+
         if (rule?.canApprove) {
             return 'Onayınızla talep yürütülebilir hale gelir; silme yine de sunucuda, önce yedek alınarak yapılır.';
         }
+
         if (rule?.blocker === 'ApprovalTooEarly') {
             return `Tek platform yöneticisi olduğunuz için kendi talebinizi ${rule.earliestAtUtc ? formatDateTimeDisplay(rule.earliestAtUtc) : '7 gün sonra'} itibarıyla onaylayabilirsiniz.`;
         }
+
         return 'Bu talebi başka bir platform yöneticisi onaylamalı.';
     }
 

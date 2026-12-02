@@ -39,27 +39,10 @@ export interface TrialActivationMetricsDto {
     readonly byOnboarding: TrialOnboardingComparisonDto[];
 }
 
-/** Sözleşme §2.1 `ActivationSignalKind` → ekran etiketi; bilinmeyen tür ham adıyla gösterilir. */
-export const FIRST_ACTION_LABELS: Readonly<Record<string, string>> = {
-    ClientCreated: 'Müşteri ekleme',
-    PetCreated: 'Hasta ekleme',
-    AppointmentCreated: 'Randevu oluşturma',
-    ExaminationCreated: 'Muayene oluşturma',
-    VaccinationCreated: 'Aşı kaydı',
-    ChargeCreated: 'Ücret ekleme',
-    PaymentCreated: 'Ödeme alma',
-    SaleCreated: 'Tezgâh satışı',
-    ProductCreated: 'Ürün ekleme'
-};
-
 export const ONBOARDING_LABELS: Readonly<Record<TrialOnboarding, string>> = {
     ExampleClinic: 'Örnek klinikle başlayan',
     EmptyClinic: 'Boş klinikle başlayan'
 };
-
-export function firstActionLabel(kind: string): string {
-    return FIRST_ACTION_LABELS[kind] ?? kind;
-}
 
 const percentFormat = new Intl.NumberFormat('tr-TR', { style: 'percent', maximumFractionDigits: 1 });
 const minutesFormat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
