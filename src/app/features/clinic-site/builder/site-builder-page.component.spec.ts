@@ -157,7 +157,7 @@ describe('SiteBuilderPageComponent', () => {
 
         concept(fixture, 2).click();
         fixture.detectChanges();
-        [...root(fixture).querySelectorAll<HTMLButtonElement>('app-design-step .swap-ask button')].find((button) => button.textContent?.includes('Devam et'))!.click();
+        [...root(fixture).querySelectorAll<HTMLButtonElement>('app-design-step .swap-ask button')].find((button) => button.textContent?.includes('Evet, değiştir'))!.click();
         fixture.detectChanges();
 
         expect(stored(fixture).design.conceptKey).toBe('friendly');

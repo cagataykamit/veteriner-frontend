@@ -119,7 +119,7 @@ interface PendingDesign {
             <div class="swap-ask" role="group" aria-label="Tasarım değişikliği onayı">
                 <p>Renk ve yazı ayarlarınız bu tasarımınkilerle değişecek. Devam edilsin mi?</p>
                 <div class="r-acts">
-                    <button type="button" class="wbtn main small" (click)="confirm()">Devam et</button>
+                    <button type="button" class="wbtn main small" (click)="confirm()">Evet, değiştir</button>
                     <button type="button" class="wbtn ghost small" (click)="pending.set(null)">Vazgeç</button>
                 </div>
             </div>
