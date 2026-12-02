@@ -14,6 +14,7 @@ import type { AccountSummary } from '@/app/features/account/models/account-summa
 import { AccountService } from '@/app/features/account/services/account.service';
 import { resolveAccountAvatarInitials, resolveAccountDisplayName } from '@/app/features/account/utils/account-summary.utils';
 import { AppClinicSwitcher } from './app-clinic-switcher.component';
+import { AppExampleClinicBadge } from './app-example-clinic-badge.component';
 import { AppGlobalSearch } from './app-global-search.component';
 import { AppNotificationBell } from './app-notification-bell.component';
 import { AppKeyboardShortcutsDialogComponent } from './app-keyboard-shortcuts-dialog.component';
@@ -26,7 +27,7 @@ import { LayoutService } from '@/app/layout/service/layout.service';
 @Component({
     selector: 'app-topbar',
     standalone: true,
-    imports: [RouterModule, CommonModule, AppClinicSwitcher, AppGlobalSearch, AppNotificationBell, PopoverModule, ButtonModule, ConfirmDialogModule, AppKeyboardShortcutsDialogComponent],
+    imports: [RouterModule, CommonModule, AppExampleClinicBadge, AppClinicSwitcher, AppGlobalSearch, AppNotificationBell, PopoverModule, ButtonModule, ConfirmDialogModule, AppKeyboardShortcutsDialogComponent],
     providers: [ConfirmationService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: ` <div class="layout-topbar">
@@ -45,6 +46,7 @@ import { LayoutService } from '@/app/layout/service/layout.service';
 
             <div class="layout-topbar-actions">
                 <app-global-search />
+                <app-example-clinic-badge />
                 <app-clinic-switcher />
                 <app-notification-bell />
 
