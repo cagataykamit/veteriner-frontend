@@ -68,10 +68,12 @@ const CSV_FALLBACK_NAME = 'vetinity-klinik-hesaplari.csv';
     template: `
         <div class="card">
             <app-list-header title="Klinik hesapları" [count]="list()?.totalItems">
-                <span hint class="block text-sm text-muted-color">Kim deneme açtı, kim ödüyor, hangi hesap kapalı. Yalnız Vetinity platform yöneticisi görür.</span>
-                <app-filter-field label="Hesap" labelId="lblTaScope" width="select">
-                    <p-selectbutton [options]="scopeOptions()" [ngModel]="filter().status" (ngModelChange)="setScope($event)" optionLabel="label" optionValue="value" [allowEmpty]="false" ariaLabelledBy="lblTaScope" data-testid="ta-scope" />
-                </app-filter-field>
+                <div hint>
+                    <span class="block text-sm text-muted-color">Kim deneme açtı, kim ödüyor, hangi hesap kapalı. Yalnız Vetinity platform yöneticisi görür.</span>
+                    <app-filter-field class="mt-3 mb-1 sm:!w-auto" label="Hesap" labelId="lblTaScope" width="select">
+                        <p-selectbutton [options]="scopeOptions()" [ngModel]="filter().status" (ngModelChange)="setScope($event)" optionLabel="label" optionValue="value" [allowEmpty]="false" ariaLabelledBy="lblTaScope" data-testid="ta-scope" />
+                    </app-filter-field>
+                </div>
                 <app-filter-field label="Arama" labelFor="taSearch" [active]="!!filter().search" width="grow">
                     <app-search-input inputId="taSearch" hint="Kurum, sahip adı ya da e-posta" [(value)]="searchInput" (searchRequested)="applySearch()" />
                 </app-filter-field>
