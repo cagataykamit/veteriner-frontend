@@ -845,8 +845,14 @@ export const ApiEndpoints = {
     },
     /** Platform yöneticisi: klinik hesabı kapatma ve kalıcı silme talebi (ADR-058; Veteriner `docs/TENANT_CLOSURE_AND_DELETION_API_CONTRACT.md`). */
     adminTenants: {
-        /** GET `?search=&page=&pageSize=`. */
+        /** GET `?status=Open|Closed|All&state=&excludeInternal=&search=&page=&pageSize=` (§9.2); yanıtta açık/kapalı sayıları. */
         list: () => `/api/v1/admin/tenants`,
+        /** GET: listedeki filtreyle CSV (§9.5). */
+        exportCsv: () => `/api/v1/admin/tenants/export.csv`,
+        /** GET: tam VKN/TCKN (§9.4); her okuma denetim kaydına yazılır. */
+        taxIdentity: (tenantId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/tax-identity`,
+        /** PUT `{ isInternal }`: iç hesap (tanıtım/test) işareti (§9.6). */
+        internal: (tenantId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/internal`,
         /** GET: tamamlanmış silmeler (silme izi). */
         deleted: () => `/api/v1/admin/tenants/deleted`,
         byId: (tenantId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}`,
