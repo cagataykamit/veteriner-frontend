@@ -138,6 +138,28 @@ describe('SiteBuilderStore', () => {
         expect(store.stored().content.clinic.slogan).toBe('ab');
     });
 
+    it('marka ayarı konseptin getirdiğinden ayrılınca işaretlenir; konsept uygulanınca içerik kalır, işaret kalkar', () => {
+        vi.useFakeTimers();
+
+        const { store } = setup();
+
+        expect(store.brandCustomized()).toBe(false);
+
+        store.patchDesign({ character: 'zarif' });
+        expect(store.brandCustomized()).toBe(false);
+
+        store.patchClinic({ slogan: 'Bizim slogan' });
+        store.patchDesign({ colors: { ...store.stored().design.colors, primary: '#123456' } });
+        store.patchDesign({ headFont: 'fraunces' });
+        expect(store.brandCustomized()).toBe(true);
+
+        store.applyConcept('friendly');
+        expect(store.stored().design.conceptKey).toBe('friendly');
+        expect(store.stored().design.colors.primary).not.toBe('#123456');
+        expect(store.stored().content.clinic.slogan).toBe('Bizim slogan');
+        expect(store.brandCustomized()).toBe(false);
+    });
+
     it('çakışmada otomatik kayıt durur, anlaşılır uyarı verir; kullanıcı benimkini derse güncel sürümle yazar', async () => {
         const { store, api } = setup();
 
