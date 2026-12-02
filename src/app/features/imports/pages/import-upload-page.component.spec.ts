@@ -206,7 +206,7 @@ describe('ImportUploadPageComponent', () => {
 
         click('import-skip');
         expect(q('import-file-counter')?.textContent).toBe('Dosya 4 / 4');
-        expect(menu()).toBe('Menü yolu: Raporlar > Hasta Listesi (Detaylı)');
+        expect(menu()).toBe('Menü yolu: Raporlar > Hasta Raporları > Hasta Listesi (Detaylı)');
         expect(guide()).toContain("Dışa Aktar menüsünden Excel Dosyası'nı seçin");
         expect(guide()).toContain('doğum tarihi ve mikroçipi');
 

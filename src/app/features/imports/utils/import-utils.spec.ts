@@ -226,7 +226,7 @@ describe('import-labels.utils', () => {
     });
 
     it('K-08: tanınmayan ya da iki kez yüklenen dosyada sunucunun dosyaya özgü açıklaması gösterilir; açıklama yoksa genel metin', () => {
-        const detail = 'muayeneler.xlsx Kolayvet dışa aktarması olarak tanınmadı. Müşteri Listesi, Hasta Listesi, Aşı Takvimi ya da Raporlar > Hasta Listesi (Detaylı) dosyası bekleniyor.';
+        const detail = 'muayeneler.xlsx Kolayvet dışa aktarması olarak tanınmadı. Müşteri Listesi, Hasta Listesi, Aşı Takvimi ya da Raporlar > Hasta Raporları > Hasta Listesi (Detaylı) dosyası bekleniyor.';
 
         expect(importErrorMessage(problem(400, 'Imports.UnsupportedFile', { detail }), 'x')).toBe(detail);
         expect(importErrorMessage(problem(400, 'Imports.UnsupportedFile'), 'x')).toContain('Dosya biçimi desteklenmiyor');

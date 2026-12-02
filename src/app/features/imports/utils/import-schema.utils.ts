@@ -170,7 +170,7 @@ export const KOLAYVET_UPLOAD_FILES: readonly ProgramUploadFileDef[] = [
         field: 'kolayvetFiles',
         extension: '.xlsx',
         requirement: 'önerilir',
-        menu: 'Raporlar > Hasta Listesi (Detaylı)',
+        menu: 'Raporlar > Hasta Raporları > Hasta Listesi (Detaylı)',
         steps: [KOLAYVET_ALL_ROWS, "Filtrele düğmesinin yanındaki Dışa Aktar menüsünden Excel Dosyası'nı seçin."],
         note: "Kolayvet'in hasta listesi doğum tarihi ve mikroçipi vermez; bu rapor tamamlar.",
         label: 'Hasta Listesi (Detaylı) (.xlsx)',
