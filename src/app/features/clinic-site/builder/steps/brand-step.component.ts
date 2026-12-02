@@ -1,15 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { type CharacterKey, colorWarnings, GROUNDS, type GroundKey, isHex, RADIUS_OPTIONS, SITE_FONTS, SITE_PALETTES, type SiteColors, type SitePalette } from '@site-engine';
-import { type DesignSuggestion, suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { colorWarnings, conceptByKey, GROUNDS, type GroundKey, isHex, RADIUS_OPTIONS, SITE_FONTS, SITE_PALETTES, type SiteColors, type SitePalette } from '@site-engine';
 import { SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
 import { WIZARD_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
-
-const CHARACTERS: readonly { readonly key: CharacterKey; readonly label: string }[] = [
-    { key: 'sade', label: 'Sade ve net' },
-    { key: 'zarif', label: 'Zarif ve özenli' },
-    { key: 'samimi', label: 'Sıcak ve samimi' },
-    { key: 'dogal', label: 'Doğal ve sakin' }
-];
 
 const COLOR_FIELDS: readonly { readonly key: keyof SiteColors; readonly label: string }[] = [
     { key: 'primary', label: 'Ana renk' },
@@ -17,7 +9,10 @@ const COLOR_FIELDS: readonly { readonly key: keyof SiteColors; readonly label: s
     { key: 'accent', label: 'Vurgu rengi' }
 ];
 
-/** 2. adım: marka kimliği ve "Bana uygun tasarım öner". Öneri kurallıdır, nedenini söyler; klinik uygular ya da geçer. */
+/**
+ * 3. adım: marka kimliği. Tasarım adımında seçilen konseptin renk, yazı ve biçimi üzerinde ince ayar; hiçbir şeyi baştan kurmaz.
+ * Sonradan başka konsept seçilirse bu ayarların değişeceği Tasarım adımında sorulur.
+ */
 @Component({
     selector: 'app-brand-step',
     standalone: true,
@@ -25,44 +20,10 @@ const COLOR_FIELDS: readonly { readonly key: keyof SiteColors; readonly label: s
     template: `
         @let d = design();
         <section class="group">
-            <div class="suggest">
-                <h3 class="group-title">Bana uygun tasarım öner</h3>
-                <p class="hint">Yapay zekâ değil, açık kurallar: karakter seçiminiz, ana renginizin tonu ve doygunluğu, hekim, hizmet ve galeri sayısı.</p>
-                <p class="field-label">Kliniğinizin karakteri</p>
-                <div class="chips">
-                    @for (item of characters; track item.key) {
-                        <button type="button" class="chip" [attr.aria-pressed]="d.character === item.key" (click)="store.patchDesign({ character: item.key })">{{ item.label }}</button>
-                    }
-                </div>
-                @if (store.stored().content.clinic.logo) {
-                    @if (store.logoColor(); as color) {
-                        <p class="logo-read"><span class="dot" [style.background]="color"></span>Logonuzdan çıkarılan renk: {{ color }}</p>
-                    } @else {
-                        <p class="hint">Logoda belirgin bir renk bulunamadı; öneri ana renginize bakıyor.</p>
-                    }
-                } @else {
-                    <p class="hint">1. adımda logo yüklerseniz baskın rengini de hesaba katarız.</p>
-                }
-                <button type="button" class="wbtn main" (click)="suggest()"><i class="pi pi-sparkles" aria-hidden="true"></i>Öneri al</button>
-                @if (suggestion(); as result) {
-                    <div class="result" role="status">
-                        <p class="r-name">{{ result.conceptName }}</p>
-                        <p>{{ result.reason }}</p>
-                        <div class="swatches" aria-hidden="true">
-                            <span [style.background]="result.design.colors.primary"></span>
-                            <span [style.background]="result.design.colors.secondary"></span>
-                            <span [style.background]="result.design.colors.accent"></span>
-                        </div>
-                        <div class="r-acts">
-                            <button type="button" class="wbtn main small" (click)="apply(result)">Uygula</button>
-                            <button type="button" class="wbtn ghost small" (click)="suggestion.set(null)">Vazgeç</button>
-                        </div>
-                    </div>
-                }
-            </div>
-        </section>
-
-        <section class="group">
+            <p class="base" role="note">
+                <i class="pi pi-palette" aria-hidden="true"></i>
+                <span>Renk ve yazı <strong>{{ conceptName() }}</strong> tasarımından geldi. Burada kliniğinize göre ayarlayın; bölüm düzeni, metinleriniz ve fotoğraflarınız aynı kalır.</span>
+            </p>
             <h3 class="group-title">Hazır paletler</h3>
             <div class="palettes">
                 @for (palette of palettes; track palette.name) {
@@ -143,90 +104,24 @@ const COLOR_FIELDS: readonly { readonly key: keyof SiteColors; readonly label: s
     styles: [
         ...WIZARD_STYLES,
         `
-            .suggest {
-                display: grid;
-                gap: 12px;
-                padding: 16px;
-                border-radius: 14px;
+            .base {
+                display: flex;
+                align-items: flex-start;
+                gap: 10px;
+                padding: 12px 14px;
+                border-radius: 12px;
                 background: var(--w-soft);
+                font-size: 14px;
+                line-height: 1.45;
+            }
+
+            .base .pi {
+                margin-top: 3px;
             }
 
             .field-label {
                 font-size: 13px;
                 font-weight: 600;
-            }
-
-            .chips {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 6px;
-            }
-
-            .chip {
-                min-height: 40px;
-                padding: 0 14px;
-                border: 1px solid var(--w-line-strong);
-                border-radius: 999px;
-                background: var(--w-panel);
-                color: var(--w-ink);
-                font-family: inherit;
-                font-size: 13px;
-                font-weight: 600;
-                cursor: pointer;
-            }
-
-            .chip[aria-pressed='true'] {
-                border-color: var(--w-ink);
-                background: var(--w-ink);
-                color: var(--w-panel);
-            }
-
-            .logo-read {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                font-size: 13px;
-            }
-
-            .dot {
-                width: 16px;
-                height: 16px;
-                border-radius: 50%;
-            }
-
-            .suggest .wbtn.main {
-                justify-self: start;
-            }
-
-            .result {
-                display: grid;
-                gap: 10px;
-                padding: 14px;
-                border: 1px solid var(--w-ink);
-                border-radius: 12px;
-                background: var(--w-panel);
-                font-size: 14px;
-                line-height: 1.45;
-            }
-
-            .r-name {
-                font-weight: 700;
-            }
-
-            .swatches {
-                display: flex;
-                gap: 4px;
-            }
-
-            .swatches span {
-                width: 32px;
-                height: 20px;
-                border-radius: 4px;
-            }
-
-            .r-acts {
-                display: flex;
-                gap: 6px;
             }
         `,
         `
@@ -372,10 +267,9 @@ export class BrandStepComponent {
     protected readonly store = inject(SiteBuilderStore);
     protected readonly design = computed(() => this.store.stored().design);
     protected readonly warnings = computed(() => colorWarnings(this.design()));
-    protected readonly suggestion = signal<DesignSuggestion | null>(null);
+    protected readonly conceptName = computed(() => conceptByKey(this.design().conceptKey).name);
 
     protected readonly palettes = SITE_PALETTES;
-    protected readonly characters = CHARACTERS;
     protected readonly colorFields = COLOR_FIELDS;
     protected readonly grounds = GROUNDS;
     protected readonly radii = RADIUS_OPTIONS;
@@ -404,14 +298,5 @@ export class BrandStepComponent {
         const hex = value.trim().toLowerCase();
 
         if (isHex(hex)) this.setColor(key, hex);
-    }
-
-    protected suggest(): void {
-        this.suggestion.set(suggestDesign(this.store.config(), this.store.logoColor()));
-    }
-
-    protected apply(result: DesignSuggestion): void {
-        this.store.patchDesign(result.design);
-        this.suggestion.set(null);
     }
 }
