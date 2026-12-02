@@ -781,7 +781,7 @@ export class AppointmentsCalendarPageComponent implements OnInit {
         return unassigned.length && !mineOnly ? [...columns, column(UNASSIGNED, null, 'Hekim seçilmedi', unassigned)] : columns;
     });
 
-    /** "Aşılar" sütunu: saatli olanlar saatinde; saatsiz, mesai dışı ve uygulananlar başlıkta (sözleşme §8.2). */
+    /** "Aşılar" sütunu: saatli olanlar saatinde; saatsiz ve mesai dışı olanlar "Saatsiz" satırında, uygulananlar başlıkta (sözleşme §8.2). */
     readonly dayVaccines = computed<DayBoardVaccines | null>(() => {
         if (!this.vaccineLayer()) {
             return null;

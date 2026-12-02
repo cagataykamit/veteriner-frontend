@@ -35,7 +35,7 @@ export interface DayBoardVaccine {
     minute: number;
 }
 
-/** "Aşılar" sütunu: saatli aşılar ve başlıkta açılan liste (saatsiz, mesai dışı, uygulanan). */
+/** "Aşılar" sütunu: saatli aşılar saatinde; saatsiz ve mesai dışı olanlar başlığın altındaki "Saatsiz" satırında; uygulananlar başlıkta açılan listede. */
 export interface DayBoardVaccines {
     timed: DayBoardVaccine[];
     untimed: VaccinationCalendarItemVm[];
@@ -61,11 +61,13 @@ const COLUMN_MIN_PX = 140;
 const NARROW_VACCINE_PX = 150;
 /** Bu kadar ve daha çok hekim sütununda "Aşılar" soldan ilk ve dar (sağ uçta kalsa kaydırmadan görünmez). */
 const MANY_COLUMNS = 4;
+/** "Saatsiz" satırında kapalıyken en çok bu kadar kart (sabit başlık takvimi örtmesin). */
+const UNTIMED_LIMIT = 4;
 
 /**
  * Gün görünümü, klinik panosu (ux/takvim-yeniden-tasarim.md, kullanıcı seçimi 2026-11-18): solda saat, hekim başına sütun ve ayrı bir
- * "Aşılar" sütunu. Aşı randevu slotu doldurmaz: sütununda saatiyle tek satır durur; saatsiz, mesai dışı ve uygulanan aşılar sütun
- * başlığında sayıdır, tıklanınca açılır. Takvim günün tamamı boyunca uzar, dikeyde sayfa kayar (iç kaydırma yok); başlık üst çubuğun altında sabit kalır. Çok hekimde sütun en az 140 px, takvim yana kayar; saat sütunu sabit kalır.
+ * "Aşılar" sütunu. Aşı randevu slotu doldurmaz: sütununda saatiyle tek satır durur. Saatsiz ve mesai dışı aşılar basmadan görünür: sabit
+ * başlığın altındaki "Saatsiz" satırında kart olarak (çoksa "+N" ile açılır); uygulananlar başlıktaki listede. Takvim günün tamamı boyunca uzar, dikeyde sayfa kayar (iç kaydırma yok); başlık üst çubuğun altında sabit kalır. Çok hekimde sütun en az 140 px, takvim yana kayar; saat sütunu sabit kalır.
  * Kart: saat küçük üstte, hasta adı büyük; durum sol şeritte (renk dili `calendar-tone.utils`).
  */
 @Component({
@@ -87,7 +89,7 @@ const MANY_COLUMNS = 4;
                                 <span class="min-w-0 flex-1">
                                     <span class="flex items-baseline gap-2 min-w-0">
                                         <span class="font-semibold truncate">Aşılar</span>
-                                        @if (listCount()) {
+                                        @if (vaccines()!.applied.length) {
                                             <button
                                                 type="button"
                                                 class="ml-auto shrink-0 text-xs text-primary font-semibold cursor-pointer hover:underline whitespace-nowrap"
@@ -95,7 +97,7 @@ const MANY_COLUMNS = 4;
                                                 (click)="listOpen.set(!listOpen())"
                                                 data-testid="calendar-vaccine-list-toggle"
                                             >
-                                                {{ listLabel() }} ▾
+                                                Uygulananlar ▾
                                             </button>
                                         }
                                     </span>
@@ -106,23 +108,18 @@ const MANY_COLUMNS = 4;
                                 @if (listOpen()) {
                                     <!-- Satırlar truncate ile overflow gizli: flex içinde büzülmesinler (shrink-0), liste kendi içinde kaysın. -->
                                     <div class="absolute left-2 right-2 top-full mt-1 z-50 max-h-80 overflow-y-auto rounded-lg border border-surface bg-surface-0 dark:bg-surface-900 shadow-lg p-2 flex flex-col gap-1" data-testid="calendar-vaccine-list">
-                                        @for (g of listGroups(); track g.title) {
-                                            <p class="m-0 mt-1 px-1 shrink-0 text-[10.5px] font-bold uppercase tracking-wide text-muted-color">{{ g.title }} · {{ g.items.length }}</p>
-                                            @for (v of g.items; track v.key) {
-                                                <button
-                                                    type="button"
-                                                    class="shrink-0 text-left rounded-md border border-l-[3px] px-2 py-1 text-sm cursor-pointer truncate"
-                                                    [attr.data-testid]="'calendar-vaccine-list-item-' + v.key"
-                                                    [class]="vaccineCard(v)"
-                                                    [appCalendarBubble]="vaccineBubble(v)"
-                                                    (click)="vaccinePick.emit({ item: v, event: $event })"
-                                                >
-                                                    @if (g.timed) {
-                                                        <span class="tabular-nums text-xs font-semibold text-muted-color mr-1">{{ vaccineClock(v) }}</span>
-                                                    }
-                                                    <b>{{ v.petName }}</b> <span class="text-muted-color">· {{ v.vaccineName }}</span>
-                                                </button>
-                                            }
+                                        <p class="m-0 mt-1 px-1 shrink-0 text-[10.5px] font-bold uppercase tracking-wide text-muted-color">Uygulandı · {{ vaccines()!.applied.length }}</p>
+                                        @for (v of vaccines()!.applied; track v.key) {
+                                            <button
+                                                type="button"
+                                                class="shrink-0 text-left rounded-md border border-l-[3px] px-2 py-1 text-sm cursor-pointer truncate"
+                                                [attr.data-testid]="'calendar-vaccine-list-item-' + v.key"
+                                                [class]="vaccineCard(v)"
+                                                [appCalendarBubble]="vaccineBubble(v)"
+                                                (click)="vaccinePick.emit({ item: v, event: $event })"
+                                            >
+                                                <b>{{ v.petName }}</b> <span class="text-muted-color">· {{ v.vaccineName }}</span>
+                                            </button>
                                         }
                                     </div>
                                 }
@@ -151,6 +148,47 @@ const MANY_COLUMNS = 4;
                         }
                     }
                 </div>
+                @if (untimedRow().length) {
+                    <!-- Saatsiz (ve mesai dışı) aşılar basmadan görünür: başlıkla birlikte sabit satır; açılınca kendi içinde kayar, takvimi örtmez. -->
+                    <div class="grid border-t border-surface-100 dark:border-surface-800" [style.min-width.px]="minWidth()" [style.grid-template-columns]="template()" [style.transform]="'translateX(' + -scrollX() + 'px)'" data-testid="calendar-untimed-row">
+                        <div class="relative z-40 bg-surface-0 dark:bg-surface-900 flex items-start justify-end pr-2 pt-2 text-[10.5px] font-semibold text-muted-color" [style.transform]="'translateX(' + scrollX() + 'px)'">Saatsiz</div>
+                        @for (c of boardColumns(); track $index) {
+                            @if (c.kind === 'vaccines') {
+                                <div class="border-l border-surface-100 dark:border-surface-800 p-1 flex flex-col gap-1 min-w-0 max-h-60 overflow-y-auto bg-amber-50/50 dark:bg-amber-950/20">
+                                    @for (v of untimedShown(); track v.key) {
+                                        <button
+                                            type="button"
+                                            class="w-full h-7 shrink-0 flex items-center gap-1.5 rounded-lg border border-l-[3px] px-2 text-left cursor-pointer shadow-sm hover:shadow-md whitespace-nowrap overflow-hidden"
+                                            [class]="vaccineCard(v)"
+                                            [appCalendarBubble]="vaccineBubble(v)"
+                                            [attr.aria-label]="(v.timeSpecified ? vaccineClock(v) + ' mesai dışı ' : 'Saatsiz ') + v.petName + ', ' + v.vaccineName"
+                                            (click)="vaccinePick.emit({ item: v, event: $event })"
+                                            [attr.data-testid]="'calendar-vaccine-' + v.key"
+                                        >
+                                            @if (v.timeSpecified) {
+                                                <span class="tabular-nums text-xs font-semibold text-muted-color shrink-0">{{ vaccineClock(v) }}</span>
+                                            }
+                                            <b class="text-[13.5px] truncate shrink-0 max-w-[55%]">{{ v.petName }}</b>
+                                            <span class="text-[13px] text-muted-color truncate">· {{ v.vaccineName }}</span>
+                                            @if (v.state === 'Overdue') {
+                                                <span class="ml-auto shrink-0 rounded px-1 text-[10px] font-bold bg-red-600 text-white">!</span>
+                                            }
+                                        </button>
+                                    }
+                                    @if (untimedHidden()) {
+                                        <button type="button" class="shrink-0 self-start px-1 text-xs font-semibold text-primary cursor-pointer hover:underline" (click)="untimedExpanded.set(true)" data-testid="calendar-untimed-more">
+                                            +{{ untimedHidden() }} saatsiz aşı daha
+                                        </button>
+                                    } @else if (untimedExpanded()) {
+                                        <button type="button" class="shrink-0 self-start px-1 text-xs font-semibold text-primary cursor-pointer hover:underline" (click)="untimedExpanded.set(false)">Daha az</button>
+                                    }
+                                </div>
+                            } @else {
+                                <div class="border-l border-surface-100 dark:border-surface-800"></div>
+                            }
+                        }
+                    </div>
+                }
             </div>
 
             <div #scroller class="overflow-x-auto" (scroll)="scrollX.set(scroller.scrollLeft)">
@@ -346,6 +384,21 @@ export class AppointmentCalendarGridComponent {
         return now !== null && now >= this.start() && now < this.end();
     });
 
+    /** "Saatsiz" satırı: saatsiz aşılar, ardından mesai dışı saatli olanlar (saatiyle). */
+    protected readonly untimedRow = computed(() => {
+        const v = this.vaccines();
+
+        return v ? [...v.untimed, ...v.afterHours] : [];
+    });
+    protected readonly untimedExpanded = signal(false);
+    /** Kapalıyken `UNTIMED_LIMIT` taneye kadar hepsi; fazlasında bir eksiği ve "+N saatsiz aşı daha" (satır aynı boyda kalır). */
+    protected readonly untimedShown = computed(() => {
+        const all = this.untimedRow();
+
+        return this.untimedExpanded() || all.length <= UNTIMED_LIMIT ? all : all.slice(0, UNTIMED_LIMIT - 1);
+    });
+    protected readonly untimedHidden = computed(() => this.untimedRow().length - this.untimedShown().length);
+
     /** Saatli aşılar sütunda alt alta; aynı dakikadakiler bir satır aşağı itilir (randevu bloğu değildir, yer kaplıyor görünmez). */
     protected readonly vaccineRows = computed(() => {
         let last = -Infinity;
@@ -357,31 +410,6 @@ export class AppointmentCalendarGridComponent {
 
             return { ...v, top };
         });
-    });
-
-    protected readonly listCount = computed(() => {
-        const v = this.vaccines();
-
-        return v ? v.untimed.length + v.afterHours.length + v.applied.length : 0;
-    });
-
-    protected readonly listLabel = computed(() => {
-        const v = this.vaccines()!;
-        const parts = [v.untimed.length ? `${v.untimed.length} saatsiz` : '', v.afterHours.length ? `${v.afterHours.length} mesai dışı` : ''].filter((p) => !!p);
-
-        return parts.length ? parts.join(', ') : 'listele';
-    });
-
-    protected readonly listGroups = computed(() => {
-        const v = this.vaccines();
-
-        return v
-            ? [
-                  { title: 'Saatsiz', items: v.untimed, timed: false },
-                  { title: 'Mesai dışı', items: v.afterHours, timed: true },
-                  { title: 'Uygulandı', items: v.applied, timed: false }
-              ].filter((g) => g.items.length > 0)
-            : [];
     });
 
     constructor() {
