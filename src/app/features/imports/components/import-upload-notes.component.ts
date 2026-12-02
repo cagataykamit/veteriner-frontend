@@ -69,7 +69,7 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
                         >
                             <span class="absolute inset-y-0 left-0 w-1" [class]="meta[k].dot" aria-hidden="true"></span>
                             <div
-                                class="grid grid-cols-[1.25rem_4.25rem_1fr_auto] sm:grid-cols-[1.25rem_5.5rem_1fr_auto] items-start gap-x-3 px-3 sm:px-4 py-3"
+                                class="grid grid-cols-[1.25rem_3.5rem_1fr_auto] sm:grid-cols-[1.25rem_5.5rem_1fr_auto] items-start gap-x-3 px-3 sm:px-4 py-3"
                                 [class.cursor-pointer]="expandable"
                                 [class.hover:bg-emphasis]="expandable && k !== 'decision'"
                                 (click)="expandable && toggle(note)"
@@ -89,12 +89,17 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
                                         </span>
                                         @if (k !== 'decision' || !note.target) {
                                             <span class="sm:hidden mt-2 flex">
-                                                <ng-container *ngTemplateOutlet="kindTag; context: { $implicit: k }" />
+                                                <ng-container *ngTemplateOutlet="kindTag; context: { $implicit: meta[k] }" />
                                             </span>
                                         }
                                     </span>
                                 } @else {
-                                    <span class="col-span-2 min-w-0 text-sm leading-6" data-testid="import-note-plain">{{ note.message }}</span>
+                                    <span class="col-span-2 min-w-0">
+                                        <span class="block text-sm leading-6" data-testid="import-note-plain">{{ note.message }}</span>
+                                        <span class="sm:hidden mt-2 flex">
+                                            <ng-container *ngTemplateOutlet="kindTag; context: { $implicit: meta[k] }" />
+                                        </span>
+                                    </span>
                                 }
                                 <span class="flex items-center gap-2 shrink-0">
                                     @if (k === 'decision' && note.target; as t) {
@@ -102,8 +107,8 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
                                             <ng-container *ngTemplateOutlet="goButton; context: { $implicit: note, target: t }" />
                                         </span>
                                     } @else {
-                                        <span [class.hidden]="structured" class="sm:inline-flex">
-                                            <ng-container *ngTemplateOutlet="kindTag; context: { $implicit: k }" />
+                                        <span class="hidden sm:inline-flex">
+                                            <ng-container *ngTemplateOutlet="kindTag; context: { $implicit: meta[k] }" />
                                         </span>
                                     }
                                     @if (expandable) {
@@ -128,7 +133,7 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
                                     @if (note.parts?.length) {
                                         <ul class="list-none p-0 m-0 flex flex-col gap-1.5">
                                             @for (p of note.parts; track p.label) {
-                                                <li class="grid grid-cols-[4.25rem_1fr] sm:grid-cols-[5.5rem_1fr_7rem] items-center gap-x-3 text-sm" [class.text-muted-color]="p.count === 0">
+                                                <li class="grid grid-cols-[3.5rem_1fr] sm:grid-cols-[5.5rem_1fr_7rem] items-center gap-x-3 text-sm" [class.text-muted-color]="p.count === 0">
                                                     <span class="text-right tabular-nums font-medium">{{ n(p.count) }}</span>
                                                     <span class="min-w-0">{{ p.label }}</span>
                                                     <span class="hidden sm:block h-1.5 rounded-full bg-surface-200 dark:bg-surface-700 overflow-hidden" aria-hidden="true">
@@ -171,8 +176,8 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
         </section>
 
         <!-- Tür etiketi yalnız durum bildirir (tıklanmaz): düz köşe, çerçevesiz; yukarıdaki yuvarlak, çerçeveli filtre düğmelerinden ayrışır. -->
-        <ng-template #kindTag let-k>
-            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-sm font-semibold leading-5 whitespace-nowrap" [class]="meta[k].soft + ' ' + meta[k].text" data-testid="import-note-kind">{{ meta[k].label }}</span>
+        <ng-template #kindTag let-m>
+            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-sm font-semibold leading-5 whitespace-nowrap" [class]="m.soft + ' ' + m.text" data-testid="import-note-kind">{{ m.label }}</span>
         </ng-template>
 
         <ng-template #goButton let-note let-t="target">
