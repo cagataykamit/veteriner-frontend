@@ -328,11 +328,22 @@ describe('OwnerSignupPageComponent hukuki onay (ADR-029)', () => {
     describe('paket seçimi', () => {
         const optionButton = (slug: string): HTMLButtonElement => host().querySelector<HTMLButtonElement>(`[role="radio"][data-plan="${slug}"]`)!;
 
-        it('varsayılan paket yoktur: seçilmeden gönderilemez ve mesaj gösterilir', () => {
+        it('önerilen paket (Profesyonel) seçili gelir; kullanıcı değiştirebilir (2026-12-02)', () => {
             const fresh = TestBed.createComponent(OwnerSignupPageComponent);
 
             fresh.detectChanges();
-            expect(fresh.componentInstance.selectedPlan()).toBeNull();
+            expect(fresh.componentInstance.selectedPlan()?.slug).toBe('pro');
+            expect((fresh.nativeElement as HTMLElement).querySelector('[role="radio"][data-plan="pro"]')?.getAttribute('aria-checked')).toBe('true');
+
+            fresh.componentInstance.selectPlan(PRICING_PLAN_DEFS[0]);
+            expect(fresh.componentInstance.selectedPlan()?.slug).toBe('basic');
+        });
+
+        it('paket seçimi kaldırılırsa gönderilemez ve mesaj gösterilir', () => {
+            const fresh = TestBed.createComponent(OwnerSignupPageComponent);
+
+            fresh.componentInstance.selectedPlan.set(null);
+            fresh.detectChanges();
 
             fresh.componentInstance.submit();
 

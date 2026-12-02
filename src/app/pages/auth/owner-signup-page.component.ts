@@ -308,8 +308,11 @@ export class OwnerSignupPageComponent implements OnInit {
     readonly legalDocumentTypes = computed<readonly LegalDocumentType[]>(() => this.legalVersions()?.map((v) => v.documentType) ?? (Object.keys(LEGAL_DOCUMENTS_BY_TYPE) as LegalDocumentType[]));
     readonly legalConsent = signal(false);
 
-    /** Paketi kullanıcı seçer; varsayılan yok. Paketler sayfasından gelen `?plan=` seçimi hazır getirir. */
-    readonly selectedPlan = signal<PricingPlanDef | null>(null);
+    /**
+     * Önerilen paket (Profesyonel) seçili gelir, kullanıcı değiştirebilir (kullanıcı kararı 2026-12-02). Paketler sayfasından gelen
+     * `?plan=` seçimi bunun yerine geçer.
+     */
+    readonly selectedPlan = signal<PricingPlanDef | null>(PRICING_PLAN_DEFS.find((p) => p.recommended) ?? null);
     readonly planOptions = computed(() => {
         const state = this.planCatalog.state();
         const selected = this.selectedPlan();
