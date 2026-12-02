@@ -1,115 +1,331 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ConfirmationService } from 'primeng/api';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { siteRootUrl } from '@site-engine';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
+import { PaginatorModule, type PaginatorState } from 'primeng/paginator';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { TableModule } from 'primeng/table';
+import { ToastModule } from 'primeng/toast';
+import { ClinicAddressGrantDialogComponent, type ClinicAddressGrantSubmit } from '@/app/features/clinic-addresses/components/clinic-address-grant-dialog.component';
+import { CLINIC_ADDRESS_STATE_OPTIONS, isAddressRightExhausted, siteStatus, type ClinicAddressListItemDto, type ClinicAddressState } from '@/app/features/clinic-addresses/models/clinic-address.model';
 import { ClinicAddressesService } from '@/app/features/clinic-addresses/services/clinic-addresses.service';
-import type { ClinicSiteStateDto } from '@/app/features/clinic-site/models/clinic-site.model';
+import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-state.component';
+import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
+import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
+import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-loading-state.component';
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
-import { FormErrorSummaryComponent } from '@/app/shared/forms/form-field/form-error-summary.component';
-import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.directive';
+import { SearchInputComponent } from '@/app/shared/ui/search-input/search-input.component';
+import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
+import { formatDateDisplay } from '@/app/shared/utils/date.utils';
+import { environment } from '@/environments/environment';
 
-const MIN_GRANT = 1;
-const MAX_GRANT = 3;
+const PAGE_SIZE = 50;
 
 /**
- * Platform yöneticisi: adres değiştirme hakkı biten kliniğe destek olarak ek hak verir (ADR-045 K10). Adres yazılır, sayı girilir, onaylanır;
- * sonuçta sitenin güncel adresi ve yeni kalan hakkı görünür. Liste ve geçmiş yok, denetim kaydı backend'dedir.
+ * Platform yöneticisi: klinik sitesi olan bütün klinikler, adresleri ve adres değiştirme hakları (ADR-045 K10; sözleşme §4.1). Arama ve
+ * filtre sunucuda. Hakkı biten satır vurgulanır; "Ek hak ver" o satırın sitesine hak verir, adres yazılmaz. Liste erişimi ve hak verme
+ * denetim kaydına yazılır. Telefonda tablo yerine kart.
  */
 @Component({
     selector: 'app-clinic-addresses-page',
     standalone: true,
-    imports: [ReactiveFormsModule, ButtonModule, ConfirmDialogModule, InputTextModule, MessageModule, AppPageHeaderComponent, FormSubmitDirective, FormErrorSummaryComponent],
-    providers: [ConfirmationService],
+    imports: [
+        NgTemplateOutlet,
+        FormsModule,
+        ButtonModule,
+        PaginatorModule,
+        SelectButtonModule,
+        TableModule,
+        ToastModule,
+        AppPageHeaderComponent,
+        FilterFieldComponent,
+        SearchInputComponent,
+        AppStatusTagComponent,
+        AppLoadingStateComponent,
+        AppErrorStateComponent,
+        AppEmptyStateComponent,
+        ClinicAddressGrantDialogComponent
+    ],
+    providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-confirmdialog [style]="{ width: 'min(450px, 95vw)' }" />
-        <app-page-header title="Klinik adresleri" description="Yayınlanmış site adresini en çok 3 kez değiştirebilir. Hakkı biten kliniğe buradan ek hak verilir. Yalnız Vetinity platform yöneticisi görür." />
+        <p-toast position="top-right" />
+        <app-page-header
+            title="Klinik adresleri"
+            description="Klinik sitesi olan klinikler, adresleri ve adres değiştirme hakları. Yayınlanmış site adresi en çok 3 kez değiştirilebilir; hakkı biten kliniğe buradan ek hak verilir. Yalnız Vetinity platform yöneticisi görür."
+        />
 
         <div class="card">
-            <form appFormSubmit [formGroup]="form" (ngSubmit)="confirmGrant()" class="flex flex-col gap-4 w-full md:max-w-md">
-                <app-form-error-summary />
-                @if (error(); as message) {
-                    <p-message severity="error" class="w-full" role="alert" data-testid="ca-error">{{ message }}</p-message>
-                }
-                @if (result(); as site) {
-                    <p-message severity="success" class="w-full" role="status" data-testid="ca-result">vetinity.com/k/{{ site.slug }} için kalan değiştirme hakkı: {{ site.addressChangesRemaining ?? '—' }}.</p-message>
-                }
-                <div class="flex flex-col gap-1">
-                    <label for="caSlug" class="text-sm font-medium text-muted-color">Klinik site adresi</label>
-                    <input id="caSlug" pInputText formControlName="slug" autocomplete="off" spellcheck="false" placeholder="cagri-veteriner" class="w-full" data-testid="ca-slug" />
-                    <small class="text-muted-color">vetinity.com/k/ sonrası. Güncel ya da eski adres olabilir.</small>
+            <div class="flex flex-col md:flex-row md:items-end gap-3 mb-4">
+                <app-filter-field label="Ara" labelFor="caSearch" [active]="!!appliedSearch()">
+                    <app-search-input inputId="caSearch" hint="Kurum, klinik, adres, bağlantı ya da e-posta" placeholder="Kurum, klinik, adres ya da e-posta" [(value)]="searchInput" (searchRequested)="applySearch()" />
+                </app-filter-field>
+                <div class="shrink-0">
+                    <span id="caStateLabel" class="block text-xs font-medium mb-1 text-muted-color">Durum</span>
+                    <p-selectbutton
+                        [options]="stateOptions"
+                        optionLabel="label"
+                        optionValue="value"
+                        [allowEmpty]="false"
+                        ariaLabelledBy="caStateLabel"
+                        [ngModel]="state()"
+                        (ngModelChange)="setState($event)"
+                        styleClass="flex-wrap"
+                        data-testid="ca-state"
+                    />
                 </div>
-                <div class="flex flex-col gap-1">
-                    <label for="caCount" class="text-sm font-medium text-muted-color">Ek hak</label>
-                    <input id="caCount" pInputText type="number" [min]="minGrant" [max]="maxGrant" step="1" formControlName="additionalChanges" class="w-full" data-testid="ca-count" />
-                    @if (form.controls.additionalChanges.invalid && form.controls.additionalChanges.touched) {
-                        <small class="text-danger">{{ minGrant }} ile {{ maxGrant }} arasında olmalı.</small>
+            </div>
+
+            @if (error(); as message) {
+                <app-error-state [detail]="message" (retry)="load()" />
+            } @else if (loading() && rows().length === 0) {
+                <app-loading-state message="Klinik adresleri yükleniyor…" />
+            } @else if (rows().length === 0) {
+                <app-empty-state [message]="emptyMessage()" iconClass="pi pi-globe" />
+            } @else {
+                <p class="mt-0 mb-3 text-sm text-muted-color" data-testid="ca-count">{{ total() }} klinik</p>
+
+                <!-- Masaüstü: tablo -->
+                <div class="hidden md:block">
+                    <p-table [value]="rows()" dataKey="siteId" [loading]="loading()" [tableStyle]="{ 'min-width': '60rem' }">
+                        <ng-template #header>
+                            <tr>
+                                <th>Klinik / kurum</th>
+                                <th>Site adresi</th>
+                                <th>Kullanılan hak</th>
+                                <th>Ek hak</th>
+                                <th>Durum</th>
+                                <th>Kurum sahibi</th>
+                                <th>Son adres değişikliği</th>
+                                <th><span class="sr-only">İşlem</span></th>
+                            </tr>
+                        </ng-template>
+                        <ng-template #body let-row>
+                            <tr [class]="isExhausted(row) ? exhaustedRowClass : ''" [attr.data-exhausted]="isExhausted(row)" data-testid="ca-row">
+                                <td>
+                                    <div class="font-medium">{{ row.clinicName }}</div>
+                                    <div class="text-sm text-muted-color">{{ row.tenantName }}</div>
+                                </td>
+                                <td><ng-container *ngTemplateOutlet="address; context: { $implicit: row }" /></td>
+                                <td><ng-container *ngTemplateOutlet="rights; context: { $implicit: row }" /></td>
+                                <td class="tabular-nums" data-testid="ca-granted">{{ granted(row) }}</td>
+                                <td>
+                                    @let s = status(row);
+                                    <app-status-tag [label]="s.label" [severity]="s.severity" />
+                                </td>
+                                <td><ng-container *ngTemplateOutlet="owner; context: { $implicit: row }" /></td>
+                                <td class="whitespace-nowrap">{{ lastChange(row) }}</td>
+                                <td class="text-right"><ng-container *ngTemplateOutlet="grantButton; context: { $implicit: row }" /></td>
+                            </tr>
+                        </ng-template>
+                    </p-table>
+                </div>
+
+                <!-- Telefon: her klinik bir kart -->
+                <ul class="md:hidden list-none m-0 p-0 flex flex-col gap-3">
+                    @for (row of rows(); track row.siteId) {
+                        <li class="rounded-border border p-3" [class]="isExhausted(row) ? exhaustedCardClass : 'border-surface'" [attr.data-exhausted]="isExhausted(row)" data-testid="ca-card">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-semibold">{{ row.clinicName }}</div>
+                                    <div class="text-sm text-muted-color">{{ row.tenantName }}</div>
+                                </div>
+                                @let s = status(row);
+                                <app-status-tag class="shrink-0" [label]="s.label" [severity]="s.severity" />
+                            </div>
+                            <div class="mt-2"><ng-container *ngTemplateOutlet="address; context: { $implicit: row }" /></div>
+                            <dl class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 mb-0 text-sm">
+                                <div>
+                                    <dt class="text-muted-color">Kullanılan hak</dt>
+                                    <dd class="m-0"><ng-container *ngTemplateOutlet="rights; context: { $implicit: row }" /></dd>
+                                </div>
+                                <div>
+                                    <dt class="text-muted-color">Ek hak</dt>
+                                    <dd class="m-0 tabular-nums">{{ granted(row) }}</dd>
+                                </div>
+                                <div class="col-span-2">
+                                    <dt class="text-muted-color">Kurum sahibi</dt>
+                                    <dd class="m-0"><ng-container *ngTemplateOutlet="owner; context: { $implicit: row }" /></dd>
+                                </div>
+                                <div class="col-span-2">
+                                    <dt class="text-muted-color">Son adres değişikliği</dt>
+                                    <dd class="m-0">{{ lastChange(row) }}</dd>
+                                </div>
+                            </dl>
+                            <div class="mt-3"><ng-container *ngTemplateOutlet="grantButton; context: { $implicit: row }" /></div>
+                        </li>
                     }
-                </div>
-                <div>
-                    <button pButton type="submit" [disabled]="saving()" data-testid="ca-submit"><i class="p-button-icon" [class]="saving() ? 'pi pi-spin pi-spinner' : 'pi pi-plus'"></i>Hak ver</button>
-                </div>
-            </form>
+                </ul>
+
+                @if (total() > pageSize) {
+                    <p-paginator [rows]="pageSize" [totalRecords]="total()" [first]="(page() - 1) * pageSize" (onPageChange)="onPage($event)" />
+                }
+            }
         </div>
+
+        <ng-template #address let-row>
+            <a [href]="siteUrl(row.slug)" target="_blank" rel="noopener" class="font-mono text-sm break-all" data-testid="ca-link"
+                >vetinity.com/k/{{ row.slug }}<i class="pi pi-external-link text-xs ml-1" aria-hidden="true"></i><span class="sr-only"> (yeni sekmede açılır)</span></a
+            >
+            @if (row.previousSlugs.length > 0) {
+                <details class="mt-1 text-sm" data-testid="ca-previous">
+                    <summary class="cursor-pointer text-muted-color">{{ row.previousSlugs.length }} eski adres</summary>
+                    <ul class="list-none m-0 mt-1 p-0 flex flex-col gap-0.5 font-mono text-muted-color">
+                        @for (old of row.previousSlugs; track old) {
+                            <li class="break-all">{{ old }}</li>
+                        }
+                    </ul>
+                </details>
+            }
+        </ng-template>
+
+        <ng-template #rights let-row>
+            <span class="tabular-nums" data-testid="ca-rights">{{ row.addressChangesUsed }} / {{ row.addressChangesTotal }}</span>
+            @if (isExhausted(row)) {
+                <app-status-tag class="ml-2" label="Hakkı bitti" severity="warn" />
+            }
+        </ng-template>
+
+        <ng-template #owner let-row>
+            @if (row.owner; as o) {
+                @if (o.name) {
+                    <div>{{ o.name }}</div>
+                }
+                <a [href]="'mailto:' + o.email" class="text-sm break-all">{{ o.email }}</a>
+            } @else {
+                <span class="text-muted-color">Kayıtlı üye yok</span>
+            }
+        </ng-template>
+
+        <ng-template #grantButton let-row>
+            <button pButton type="button" size="small" class="whitespace-nowrap" [outlined]="!isExhausted(row)" (click)="openGrant(row)" [attr.aria-label]="'Ek hak ver: ' + row.clinicName" data-testid="ca-grant"><i class="p-button-icon pi pi-plus"></i>Ek hak ver</button>
+        </ng-template>
+
+        <app-clinic-address-grant-dialog [(visible)]="grantOpen" [row]="grantRow()" [busy]="granting()" [error]="grantError()" (submitted)="grant($event)" />
     `
 })
-export class ClinicAddressesPageComponent {
+export class ClinicAddressesPageComponent implements OnInit {
     private readonly service = inject(ClinicAddressesService);
-    private readonly confirmation = inject(ConfirmationService);
+    private readonly messages = inject(MessageService);
 
-    readonly minGrant = MIN_GRANT;
-    readonly maxGrant = MAX_GRANT;
-    readonly saving = signal(false);
+    readonly pageSize = PAGE_SIZE;
+    readonly stateOptions = CLINIC_ADDRESS_STATE_OPTIONS;
+    /** Hakkı biten satır ve kart: uyarı tonu (amber), yalnız durumu bildirir. */
+    readonly exhaustedRowClass = 'bg-amber-50! dark:bg-amber-950/30!';
+    readonly exhaustedCardClass = 'border-amber-400 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30';
+
+    readonly searchInput = signal('');
+    /** Sunucuya giden arama; yazarken değil, arama istenince değişir. */
+    readonly appliedSearch = signal('');
+    readonly state = signal<ClinicAddressState>('All');
+    readonly page = signal(1);
+    readonly rows = signal<ClinicAddressListItemDto[]>([]);
+    readonly total = signal(0);
+    readonly loading = signal(false);
     readonly error = signal<string | null>(null);
-    readonly result = signal<ClinicSiteStateDto | null>(null);
 
-    readonly form = inject(FormBuilder).nonNullable.group({
-        slug: ['', [Validators.required, Validators.pattern(/\S/)]],
-        additionalChanges: [MIN_GRANT, [Validators.required, Validators.min(MIN_GRANT), Validators.max(MAX_GRANT), Validators.pattern(/^\d+$/)]]
-    });
+    readonly grantOpen = signal(false);
+    readonly grantRow = signal<ClinicAddressListItemDto | null>(null);
+    readonly granting = signal(false);
+    readonly grantError = signal<string | null>(null);
 
-    confirmGrant(): void {
-        if (this.form.invalid || this.saving()) {
-            return;
-        }
+    readonly isExhausted = isAddressRightExhausted;
+    readonly status = siteStatus;
 
-        const { slug, additionalChanges } = this.value();
-
-        this.confirmation.confirm({
-            header: 'Ek hak ver',
-            message: `vetinity.com/k/${slug} adresine ${additionalChanges} ek değiştirme hakkı verilecek.`,
-            icon: 'pi pi-exclamation-triangle',
-            acceptLabel: 'Hak ver',
-            rejectLabel: 'Vazgeç',
-            rejectButtonStyleClass: 'p-button-secondary',
-            accept: () => this.grant()
-        });
+    ngOnInit(): void {
+        this.load();
     }
 
-    private grant(): void {
-        const { slug, additionalChanges } = this.value();
-
-        this.saving.set(true);
+    load(): void {
+        this.loading.set(true);
         this.error.set(null);
-        this.result.set(null);
-        this.service.grantAddressChanges(slug, additionalChanges).subscribe({
-            next: (site) => {
-                this.saving.set(false);
-                this.result.set(site);
+        this.service.list({ search: this.appliedSearch(), state: this.state(), page: this.page(), pageSize: PAGE_SIZE }).subscribe({
+            next: (result) => {
+                this.rows.set(result.items);
+                this.total.set(result.totalItems);
+                this.loading.set(false);
             },
             error: (err: unknown) => {
-                this.saving.set(false);
-                this.error.set(err instanceof Error && err.message ? err.message : 'Hak verilemedi.');
+                this.loading.set(false);
+                this.error.set(err instanceof Error && err.message ? err.message : 'Klinik adresleri yüklenemedi.');
             }
         });
     }
 
-    private value(): { slug: string; additionalChanges: number } {
-        const { slug, additionalChanges } = this.form.getRawValue();
+    applySearch(): void {
+        this.appliedSearch.set(this.searchInput().trim());
+        this.page.set(1);
+        this.load();
+    }
 
-        return { slug: slug.trim().toLocaleLowerCase('tr'), additionalChanges: Number(additionalChanges) };
+    setState(state: ClinicAddressState): void {
+        this.state.set(state);
+        this.page.set(1);
+        this.load();
+    }
+
+    onPage(event: PaginatorState): void {
+        this.page.set((event.page ?? 0) + 1);
+        this.load();
+    }
+
+    emptyMessage(): string {
+        if (this.appliedSearch()) {
+            return 'Aramaya uyan klinik sitesi yok.';
+        }
+
+        switch (this.state()) {
+            case 'Exhausted':
+                return 'Hakkı biten klinik yok.';
+            case 'Published':
+                return 'Yayında klinik sitesi yok.';
+            case 'Draft':
+                return 'Taslakta bekleyen klinik sitesi yok.';
+            default:
+                return 'Henüz klinik sitesi açan klinik yok.';
+        }
+    }
+
+    siteUrl(slug: string): string {
+        return siteRootUrl(environment.siteBaseUrl, slug);
+    }
+
+    granted(row: ClinicAddressListItemDto): string {
+        return row.addressChangesGranted > 0 ? `+${row.addressChangesGranted}` : '—';
+    }
+
+    lastChange(row: ClinicAddressListItemDto): string {
+        return row.lastAddressChangeAtUtc ? formatDateDisplay(row.lastAddressChangeAtUtc) : 'Değişmedi';
+    }
+
+    openGrant(row: ClinicAddressListItemDto): void {
+        this.grantRow.set(row);
+        this.grantError.set(null);
+        this.grantOpen.set(true);
+    }
+
+    grant({ additionalChanges, reason }: ClinicAddressGrantSubmit): void {
+        const row = this.grantRow();
+
+        if (!row || this.granting()) {
+            return;
+        }
+
+        this.granting.set(true);
+        this.grantError.set(null);
+        this.service.grantAddressChanges(row.slug, additionalChanges, reason).subscribe({
+            next: (site) => {
+                this.granting.set(false);
+                this.grantOpen.set(false);
+                this.messages.add({ severity: 'success', summary: 'Ek hak verildi', detail: `${row.clinicName}: kalan değiştirme hakkı ${site.addressChangesRemaining ?? '—'}.` });
+                this.load();
+            },
+            error: (err: unknown) => {
+                this.granting.set(false);
+                this.grantError.set(err instanceof Error && err.message ? err.message : 'Hak verilemedi.');
+            }
+        });
     }
 }

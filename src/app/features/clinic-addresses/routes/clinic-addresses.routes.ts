@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { platformAdminGuard } from '@/app/core/auth/platform-admin.guard';
 
-/** Platform yöneticisi: klinik sitesine ek adres değiştirme hakkı; klinik rolleri bulunamadı sayfasına gider. */
+/** Platform yöneticisi: klinik sitelerinin adresleri ve ek adres değiştirme hakkı; klinik rolleri bulunamadı sayfasına gider. */
 export default [
     {
         path: '',

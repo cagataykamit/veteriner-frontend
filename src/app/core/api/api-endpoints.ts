@@ -874,9 +874,11 @@ export const ApiEndpoints = {
         fundGrants: (clinicId: string) => `/api/v1/admin/ai/clinics/${encodeURIComponent(clinicId)}/fund-grants`
     },
     /** Platform yöneticisi: aynı ödeme denemesinde gelen ikinci ödemeler ve iadeleri; en yeni tespit önce, en fazla 200 satır. */
-    /** Destek: klinik sitesine ek adres değiştirme hakkı (Veteriner `docs/CLINIC_SITE_API_CONTRACT.md` §4). Yalnız platform yöneticisi. */
+    /** Destek: klinik sitelerinin adresleri ve ek adres değiştirme hakkı (Veteriner `docs/CLINIC_SITE_API_CONTRACT.md` §4, §4.1). Yalnız platform yöneticisi. */
     clinicAddressGrants: {
-        grant: (slug: string) => `/api/v1/admin/clinic-sites/${encodeURIComponent(slug)}/address-change-grants`
+        /** GET `?search=&state=All|Exhausted|Published|Draft&page=&pageSize=`. */
+        list: () => `/api/v1/admin/clinic-sites`,
+        grant:(slug: string) => `/api/v1/admin/clinic-sites/${encodeURIComponent(slug)}/address-change-grants`
     },
     /** Size özel geliştirme talepleri, platform tarafı (TIER-010, Veteriner `docs/CUSTOM_DEVELOPMENT_REQUESTS_API_CONTRACT.md` §4). Yalnız platform yöneticisi. */
     customDevelopmentRequestsAdmin: {
