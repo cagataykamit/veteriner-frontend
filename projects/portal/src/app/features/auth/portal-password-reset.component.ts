@@ -25,7 +25,8 @@ import { PortalResendTimer } from './portal-resend-timer';
 
 type ResetStep = 'request' | 'confirm' | 'done';
 
-export const RESET_CODE_SENT_MESSAGE = 'Bu e-posta adresiyle bir hesap varsa parola sıfırlama kodu gönderildi. Kod 10 dakika geçerlidir.';
+export const RESET_CODE_SENT_MESSAGE =
+    'Bu e-posta adresiyle portal hesabı varsa parola sıfırlama kodu gönderildi; kod 10 dakika geçerlidir. Hesap yoksa e-posta gelmez: portal hesabı kliniğinizin davetiyle açılır.';
 
 const RESET_ERROR_OVERRIDES = {
     [PORTAL_ERROR_CODES.invalidCredentials]: PORTAL_CODE_INVALID_MESSAGE,
