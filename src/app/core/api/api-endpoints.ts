@@ -147,6 +147,16 @@ export const ApiEndpoints = {
         /** PUT `{ name, isActive }`. */
         categoryById: (id: string) => `/api/v1/cash-movements/categories/${encodeURIComponent(id)}`
     },
+    /** Gider kaydı (M1, `EXPENSES_API_CONTRACT.md`): her pakette; tek klinik, en çok 366 gün. */
+    expenses: {
+        /** GET `?from&to&clinicId&categoryId&method&includeVoided&page&pageSize` (`ExpenseListDto`); POST yeni gider. */
+        list: () => `/api/v1/expenses`,
+        byId: (id: string) => `/api/v1/expenses/${encodeURIComponent(id)}`,
+        /** POST `{ reason }`; 204. Nakit giderin kasa çıkışı birlikte iptal edilir. */
+        void: (id: string) => `/api/v1/expenses/${encodeURIComponent(id)}/void`,
+        /** Belge eklerinin sahip kökü (`/files`, `/files/{fileId}/content`, `/files/{fileId}/access-url`). */
+        filesOwner: (id: string) => `/api/v1/expenses/${encodeURIComponent(id)}`
+    },
     /** Dış API anahtarları (TIER-009, `EXTERNAL_API_CONTRACT.md` §6): `ApiKeys.Manage`. */
     apiKeys: {
         /** GET liste; POST `{ name, scopes }`, açık anahtar yalnız bu yanıtta döner. */
@@ -464,6 +474,10 @@ export const ApiEndpoints = {
         /** İşletme performansı özeti (REPORT-008). */
         performanceSummary: () => `/api/v1/reports/performance-summary`,
         performanceBreakdowns: () => `/api/v1/reports/performance-breakdowns`,
+        /** Gelir-gider raporu (M2, `EXPENSES_API_CONTRACT.md` §5): `from`, `to`, `clinicId`, `compare`; `Expenses.Read`. */
+        incomeExpense: () => `/api/v1/reports/income-expense`,
+        incomeExpenseExportXlsx: () => `/api/v1/reports/income-expense/export-xlsx`,
+        incomeExpenseExportPdf: () => `/api/v1/reports/income-expense/export-pdf`,
         /** Patron ekranı (TIER-007): erişilebilen tüm şubeler; `from`, `to`, `compare`; klinik gönderilmez. */
         clinicsOverview: () => `/api/v1/reports/clinics-overview`,
         /** Rapor favorileri (REPORT-003): GET liste; PUT/DELETE `{reportKey}` idempotent. Kullanıcı + kiracı kapsamı. */

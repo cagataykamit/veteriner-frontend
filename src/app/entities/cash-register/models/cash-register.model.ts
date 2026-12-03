@@ -41,6 +41,8 @@ export interface CashMovementDto {
     voidedAtUtc: string | null;
     voidedByName: string | null;
     voidReason: string | null;
+    /** Nakit giderin kasa çıkışında gider (M1). */
+    expenseId?: string | null;
 }
 
 export interface CashMovementPageDto {
@@ -75,6 +77,8 @@ export interface CashRegisterReportRowDto {
     outAmount: number;
     balance: number;
     performedByName: string | null;
+    /** Nakit giderin kasa çıkışında gider; bu satır kasadan değil Giderler'den iptal edilir (M1). */
+    expenseId?: string | null;
 }
 
 /** Kasa hareketleri raporu (§3.6): devreden, dönemin satırları, dönem sonu. Kasa verilmezse klinikteki tüm kasalar. */
