@@ -7,7 +7,7 @@ import { ClinicPortalBulkInviteComponent } from './clinic-portal-bulk-invite.com
 const preview = (over: Partial<BulkPortalInvitePreviewVm> = {}): BulkPortalInvitePreviewVm => ({
     clinicId: 'k1',
     eligibleCount: 3,
-    skipped: { emailMissing: 4, kvkkDeclined: 1, alreadyLinked: 12, invitePending: 0 },
+    skipped: { emailMissing: 4, kvkkDeclined: 1, previouslyInvited: 0 },
     maxPerRequest: 200,
     ...over
 });
@@ -47,11 +47,12 @@ describe('ClinicPortalBulkInviteComponent (2026-12-03)', () => {
     });
 
     it('onay özeti yalnız atlanan grupları sayar', async () => {
+        service.bulkPreview.mockReturnValue(of(preview({ skipped: { emailMissing: 4, kvkkDeclined: 1, previouslyInvited: 17 } })));
         await render();
 
         const rows = cmp.skippedRows(cmp.preview()!).map((r) => `${r.label}: ${r.count}`);
 
-        expect(rows).toEqual(['Portala zaten bağlı: 12', 'KVKK açık rızasını reddetmiş: 1', 'E-postası yok: 4']);
+        expect(rows).toEqual(['Daha önce davet edilmiş: 17', 'KVKK açık rızasını reddetmiş: 1', 'E-postası yok: 4']);
         expect(cmp.sendCount(cmp.preview()!)).toBe(3);
     });
 

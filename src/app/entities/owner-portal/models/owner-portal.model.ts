@@ -64,12 +64,14 @@ export interface ClinicPortalInviteAvailabilityVm {
     blockedCode: string | null;
 }
 
-/** Toplu davette atlananlar, nedene göre (her müşteri ilk uymadığı kurala sayılır). */
+/**
+ * Toplu davette atlananlar, nedene göre (her müşteri ilk uymadığı kurala sayılır). `previouslyInvited`: daha önce davet edilmiş (bekleyen,
+ * süresi dolmuş, iptal) ya da portala bağlanmış; toplu davet yalnız hiç davet almamış müşteriye gider.
+ */
 export interface BulkPortalInviteSkippedVm {
     emailMissing: number;
     kvkkDeclined: number;
-    alreadyLinked: number;
-    invitePending: number;
+    previouslyInvited: number;
 }
 
 /** `GET clinics/{id}/portal-invites/bulk-preview` (§4.5). */

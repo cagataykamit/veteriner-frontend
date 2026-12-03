@@ -12,8 +12,8 @@ interface SkippedRow {
 
 /**
  * "Müşterileri portala davet edin" (2026-12-03 kullanıcı kararı; `PORTAL_API_CONTRACT.md` §4.5): e-postası olan uygun müşteri sayısı, gönderimden
- * önce kimlerin neden atlanacağını gösteren onay ve toplu gönderim. Kim davet edilir kuralı sunucudadır (portala bağlı ve daveti bekleyen
- * müşteriye toplu davet gitmez); bileşen yalnız sayıları ve sonucu gösterir. Bir istekte en çok `maxPerRequest` davet gider; kalan varsa
+ * önce kimlerin neden atlanacağını gösteren onay ve toplu gönderim. Kim davet edilir kuralı sunucudadır (toplu davet yalnız hiç davet almamış
+ * müşteriye gider; daha önce davet edilmiş ya da portala bağlanmış müşteri atlanır); bileşen yalnız sayıları ve sonucu gösterir. Bir istekte en çok `maxPerRequest` davet gider; kalan varsa
  * düğme yeni sayıyla yeniden çıkar.
  */
 @Component({
@@ -39,9 +39,9 @@ interface SkippedRow {
                             <i class="p-button-icon pi pi-send"></i>E-postası olan {{ p.eligibleCount }} müşteriye portal daveti gönder
                         </button>
                     </div>
-                    <small class="text-muted-color">Portala bağlı, daveti bekleyen, KVKK açık rızasını reddeden ve e-postası olmayan müşteriye davet gitmez. Göndermeden önce özet gösterilir.</small>
+                    <small class="text-muted-color">Toplu davet yalnız hiç davet almamış müşteriye gider; daha önce davet edilen, KVKK açık rızasını reddeden ve e-postası olmayan müşteri atlanır. Göndermeden önce özet gösterilir.</small>
                 } @else {
-                    <p class="m-0 text-sm text-muted-color" data-testid="portal-bulk-invite-none">Davet gönderilecek müşteri yok: e-postası olan müşterilerin hepsi portala bağlı ya da daveti bekliyor.</p>
+                    <p class="m-0 text-sm text-muted-color" data-testid="portal-bulk-invite-none">Davet gönderilecek müşteri yok: e-postası olan müşterilerin hepsi daha önce davet edilmiş. Tek tek davet müşteri kartından gönderilir.</p>
                 }
             } @else {
                 <p class="m-0 text-sm text-muted-color">Müşteri sayıları okunuyor…</p>
@@ -119,8 +119,7 @@ export class ClinicPortalBulkInviteComponent {
 
     skippedRows(p: BulkPortalInvitePreviewVm): SkippedRow[] {
         return [
-            { label: 'Portala zaten bağlı', count: p.skipped.alreadyLinked },
-            { label: 'Daveti hâlâ bekleyen', count: p.skipped.invitePending },
+            { label: 'Daha önce davet edilmiş', count: p.skipped.previouslyInvited },
             { label: 'KVKK açık rızasını reddetmiş', count: p.skipped.kvkkDeclined },
             { label: 'E-postası yok', count: p.skipped.emailMissing }
         ].filter((r) => r.count > 0);

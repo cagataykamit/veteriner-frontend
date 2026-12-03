@@ -35,7 +35,7 @@ describe('ClinicPortalSettingsPageComponent', () => {
                 { provide: ClinicPortalSettingsService, useValue: service },
                 {
                     provide: ClinicPortalInvitesService,
-                    useValue: { bulkPreview: () => of({ clinicId: 'k1', eligibleCount: 3, skipped: { emailMissing: 0, kvkkDeclined: 0, alreadyLinked: 12, invitePending: 1 }, maxPerRequest: 200 }) }
+                    useValue: { bulkPreview: () => of({ clinicId: 'k1', eligibleCount: 3, skipped: { emailMissing: 0, kvkkDeclined: 0, previouslyInvited: 13 }, maxPerRequest: 200 }) }
                 },
                 { provide: ClinicsService, useValue: { listClinics: () => of([{ id: 'k1', name: 'Pati', isActive: true }]), getClinicById: () => of({ id: 'k1', phone: clinicPhone }) } },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c), getClinicId: () => 'k1', getClinicName: () => 'Pati' } },
