@@ -1,4 +1,4 @@
-import { PAGE_DEFS, type CopyKey, type HomeSectionType, type PageKey, type SiteBranch, type SiteConfig, type SiteCopy, type SiteFaq, type SiteFeature, type SiteImage } from '../model/site.model';
+import { PAGE_DEFS, type CopyKey, type HomeSectionType, type LogoDisplay, type PageKey, type SiteBranch, type SiteConfig, type SiteCopy, type SiteFaq, type SiteFeature, type SiteImage } from '../model/site.model';
 import { clinicStatus, hasWorkingHours, hoursGroups, nextSlotDays, type ClinicStatus, type HoursGroup, type SlotDayVm } from './site-hours';
 import { safeHref, safeImage, safeImageSrc, socialLinks, type SocialVm } from './site-links';
 import { isStockPhoto, STOCK_GALLERY, STOCK_PHOTOS, stockArticlePhoto, stockSectionPhoto, stockServicePhoto, type StockSlot } from './stock-photos';
@@ -61,6 +61,8 @@ export interface SiteVm {
     readonly name: string;
     readonly wordmark: WordmarkVm;
     readonly logo: string | null;
+    /** Kliniğin açık seçimi; boşsa logonun oranı karar verir. */
+    readonly logoDisplay: LogoDisplay | null;
     readonly logoCenter: boolean;
     readonly slogan: string;
     readonly intro: string;
@@ -141,6 +143,19 @@ export function memberInitials(name: string): string {
 /** Klinik adının sonundaki tür eki; aranırken Türkçe küçük harfe çevrilir. */
 const NAME_KIND = /\s+((veteriner|hayvan)\s+(kliniği|polikliniği|hastanesi|sağlık merkezi)|pet kliniği)$/u;
 
+export const LOGO_DISPLAY_OPTIONS: readonly { readonly key: LogoDisplay; readonly label: string }[] = [
+    { key: 'logoVeAd', label: 'Logo ve klinik adı' },
+    { key: 'yalnizLogo', label: 'Yalnız logo' }
+];
+
+/** En/boy oranı bunu geçen logo büyük ihtimalle kliniğin adını da yazar; ad yanına tekrar yazılmaz. */
+export const WIDE_LOGO_RATIO = 2.2;
+
+/** Klinik seçmediyse logonun biçimi karar verir: geniş (yazılı) logo yalnız, kare amblem adla birlikte. */
+export function autoLogoDisplay(ratio: number): LogoDisplay {
+    return ratio >= WIDE_LOGO_RATIO ? 'yalnizLogo' : 'logoVeAd';
+}
+
 /** "Merkez Pati Veteriner Kliniği" → "Merkez Pati" + "Veteriner Kliniği". Ek yoksa ya da adın tamamıysa ad tek satırdır. */
 export function wordmark(name: string): WordmarkVm {
     const match = NAME_KIND.exec(name.toLocaleLowerCase('tr'));
@@ -185,6 +200,7 @@ export function buildSiteVm(config: SiteConfig, voice: SiteCopy, now: Date, unav
     const usable = (image: SiteImage | null): SiteImage | null => (image && !unavailable.has(image.src) ? image : null);
     const uploaded = (image: SiteImage | null): SiteImage | null => usable(safeImage(image));
     const name = clinic.name.trim() || 'Klinik adı';
+    const logo = safeImageSrc(clinic.logo);
     const place = [clinic.district.trim(), clinic.city.trim()].filter(Boolean);
     const address = clinic.address.trim();
     const phone = displayPhone(clinic.phone);
@@ -302,7 +318,8 @@ export function buildSiteVm(config: SiteConfig, voice: SiteCopy, now: Date, unav
     return {
         name,
         wordmark: wordmark(name),
-        logo: safeImageSrc(clinic.logo),
+        logo: logo && !unavailable.has(logo) ? logo : null,
+        logoDisplay: LOGO_DISPLAY_OPTIONS.find((option) => option.key === config.design.logoDisplay)?.key ?? null,
         logoCenter: config.design.logoPlacement === 'orta',
         slogan: clinic.slogan.trim(),
         intro: clinic.intro.trim(),

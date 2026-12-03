@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, type ElementRef, input, viewChild } from '@angular/core';
 import { SiteSection } from './site-context';
 import { SITE_ICONS, type SiteIconName } from './site-icons';
 import { SECTION_BASE } from './section-base';
@@ -36,30 +36,32 @@ export class SiteIconComponent {
 
 /**
  * Kliniğin adı yazı işareti olarak: ad büyük, tür eki altında küçük. Logo yüklenmişse adın solunda durur; harfli kare çizilmez (K-01).
- * Yazı konseptin başlık yazısıdır; boyutu `--wm-size` ve `--logo-h` ile bulunduğu yerden gelir. `stack` logoyu üste alır, ortalar
- * (Zarif alt bilgisi gibi).
+ * Yazılı logoda ad yazılmaz, logo biraz büyür ve adı alt metni taşır (`SiteContext.logoOnly`). Yazı konseptin başlık yazısıdır; boyutu
+ * `--wm-size` ve `--logo-h` ile bulunduğu yerden gelir. `stack` logoyu üste alır, ortalar (Zarif alt bilgisi gibi).
  */
 @Component({
     selector: 'site-logo',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    host: { '[class.is-stack]': 'stack()' },
+    host: { '[class.is-stack]': 'stack()', '[class.is-logo-only]': 'site.logoOnly()' },
     template: `
         @if (vm().logo; as logo) {
-            <img class="logo" [src]="logo" alt="" />
+            <img #logoImg class="logo" [src]="logo" [alt]="site.logoOnly() ? vm().name : ''" (load)="measure()" (error)="site.imageFailed(logo)" />
         }
-        <span class="wm">
-            <span class="name">{{ vm().wordmark.main }}</span>
-            @if (vm().wordmark.sub) {
-                <span class="sub">{{ vm().wordmark.sub }}</span>
-            }
-        </span>
+        @if (!site.logoOnly()) {
+            <span class="wm">
+                <span class="name">{{ vm().wordmark.main }}</span>
+                @if (vm().wordmark.sub) {
+                    <span class="sub">{{ vm().wordmark.sub }}</span>
+                }
+            </span>
+        }
     `,
     styles: `
         :host {
             display: inline-flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             min-width: 0;
         }
 
@@ -83,6 +85,12 @@ export class SiteIconComponent {
             border-radius: var(--s-radius);
             background: var(--s-logo-plate);
             object-fit: contain;
+        }
+
+        /* Yazılı logo adın yerini alır: biraz büyür, genişliği adın kapladığı yere kadar açılır. */
+        :host(.is-logo-only) .logo {
+            max-width: 240px;
+            height: calc(var(--logo-h, 40px) * 1.1);
         }
 
         .wm {
@@ -124,6 +132,11 @@ export class SiteIconComponent {
                 height: 36px;
             }
 
+            :host(.is-logo-only) .logo {
+                max-width: 168px;
+                height: 40px;
+            }
+
             .name {
                 display: -webkit-box;
                 padding-top: 0.08em;
@@ -141,6 +154,23 @@ export class SiteIconComponent {
 })
 export class SiteLogoComponent extends SiteSection {
     readonly stack = input(false);
+
+    private readonly logoImg = viewChild<ElementRef<HTMLImageElement>>('logoImg');
+
+    constructor() {
+        super();
+        // Sunucuda çizilen logo uygulama açılmadan yüklenmiş olabilir; `load` bir daha gelmez.
+        afterNextRender(() => this.measure());
+    }
+
+    protected measure(): void {
+        const image = this.logoImg()?.nativeElement;
+        const src = this.vm().logo;
+
+        if (image?.complete && image.naturalWidth > 0 && image.naturalHeight > 0 && src) {
+            this.site.logoRatio.set({ src, ratio: image.naturalWidth / image.naturalHeight });
+        }
+    }
 }
 
 /** "Haritada aç" kartı: gerçek harita gömülmez (üçüncü taraf ve çerez yok), kliniğin harita bağlantısı yeni sekmede açılır. */

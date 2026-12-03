@@ -144,6 +144,8 @@ export type LogoPlacement = 'sol' | 'orta';
 export type CharacterKey = 'sade' | 'zarif' | 'samimi' | 'dogal';
 /** Bütün başlıkların ortak boyutu; gövde yazısı değişmez. */
 export type HeadingScaleKey = 'kucuk' | 'orta' | 'buyuk';
+/** Üst menüde logo yanında klinik adı yazılsın mı; yazılı logolarda ad tekrarlanmaz. */
+export type LogoDisplay = 'logoVeAd' | 'yalnizLogo';
 
 export interface SiteColors {
     readonly primary: string;
@@ -162,6 +164,8 @@ export interface SiteDesign {
     readonly character: CharacterKey;
     /** Eski kayıtta yoktur; okunurken konseptin varsayılanı (`orta`) gelir. */
     readonly headingScale: HeadingScaleKey;
+    /** Kliniğin seçimi; yoksa logonun oranına göre karar verilir (`autoLogoDisplay`). */
+    readonly logoDisplay?: LogoDisplay;
     /** Bölüm türü başına seçili alternatifin anahtarı. */
     readonly sections: Readonly<Record<SectionType, string>>;
 }

@@ -1,6 +1,6 @@
 import { afterNextRender, afterRenderEffect, computed, DestroyRef, Directive, ElementRef, HostAttributeToken, Injectable, inject, input, type Signal, signal } from '@angular/core';
 import { PAGE_DEFS, type SiteImage } from '../model/site.model';
-import type { SiteVm } from './site-vm';
+import { autoLogoDisplay, type SiteVm } from './site-vm';
 
 const CONTACT_PATH = PAGE_DEFS.find((page) => page.key === 'iletisim')!.path;
 
@@ -24,6 +24,22 @@ export class SiteContext {
     readonly heroActionsVisible = signal(true);
     /** Yüklenemeyen görsel adresleri: VM bunları düşer, bölüm görselsiz düzenini çizer. */
     readonly failedImages = signal<ReadonlySet<string>>(new Set());
+    /** Tarayıcıda yüklenen logonun en/boy oranı; sunucuda ve yüklenene dek bilinmez. */
+    readonly logoRatio = signal<{ readonly src: string; readonly ratio: number } | null>(null);
+    /**
+     * Logo klinik adı olmadan mı durur. Klinik seçtiyse o; seçmediyse logonun oranı (`autoLogoDisplay`). Oran ölçülene dek logo yalnız
+     * durur: yazılı logo bir an bile adla çift görünmez, kare amblemin adı logo yüklenince gelir.
+     */
+    readonly logoOnly = computed(() => {
+        const { logo, logoDisplay } = this.vm();
+
+        if (!logo) return false;
+
+        const measured = this.logoRatio();
+        const ratio = measured?.src === logo ? measured.ratio : null;
+
+        return (logoDisplay ?? (ratio === null ? 'yalnizLogo' : autoLogoDisplay(ratio))) === 'yalnizLogo';
+    });
 
     imageFailed(src: string): void {
         this.failedImages.update((failed) => (failed.has(src) ? failed : new Set(failed).add(src)));
@@ -140,6 +156,7 @@ export class SiteNavFitDirective {
 
         afterRenderEffect(() => {
             this.site.vm();
+            this.site.logoOnly();
             this.measure();
         });
 
