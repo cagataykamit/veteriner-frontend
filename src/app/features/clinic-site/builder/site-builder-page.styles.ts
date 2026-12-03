@@ -305,6 +305,20 @@ export const SITE_BUILDER_CANVAS_STYLES = `
         font-size: 12px;
     }
 
+    .publish {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .why-not {
+        color: var(--w-muted);
+        font-size: 13px;
+        line-height: 1.3;
+        text-align: right;
+    }
+
     .canvas {
         display: none;
         grid-template-rows: auto minmax(0, 1fr);
