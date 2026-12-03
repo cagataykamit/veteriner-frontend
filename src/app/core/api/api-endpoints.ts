@@ -40,7 +40,7 @@ export const ApiEndpoints = {
         kvkkFormTemplate: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/kvkk-form-template`,
         /** GET `Clinics.Read`, PUT `Clinics.Update` `{ isEnabled }`; kayıt yoksa açık (`PORTAL_API_CONTRACT.md` §12). */
         portalSettings: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/portal-settings`,
-        /** GET `OwnerPortal.Manage`; klinikten davet gidebilir mi (paket, portal ayarı) — yeni müşteri formu (`PORTAL_API_CONTRACT.md` §4.5). */
+        /** GET `OwnerPortal.Invite` ya da `Manage`; klinikten davet gidebilir mi (paket, portal ayarı) — yeni müşteri formu (`PORTAL_API_CONTRACT.md` §4.5). */
         portalInviteAvailability: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/portal-invites/availability`,
         /** GET `OwnerPortal.Manage`; toplu davet özeti (§4.5). */
         portalBulkInvitePreview: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/portal-invites/bulk-preview`,
@@ -227,7 +227,7 @@ export const ApiEndpoints = {
         dataExport: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/data-export`,
         /** GET; `Clients.Update`, düzenleme formu için tam TCKN/VKN (`INVOICING_IDENTITY_API_CONTRACT.md` §2); audit'e yazılır. */
         invoicingIdentity: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/invoicing-identity`,
-        /** GET; `OwnerPortal.Manage`, bağ durumu + son 20 davet (`PORTAL_API_CONTRACT.md` §4.1). */
+        /** GET; `OwnerPortal.Invite` ya da `Manage`, bağ durumu + son 20 davet (`PORTAL_API_CONTRACT.md` §4.1). */
         portalAccess: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/portal-access`,
         /** POST; gövde opsiyonel `{ clinicId }`, klinik context-first (§4.2). */
         portalInvites: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/portal-invites`,

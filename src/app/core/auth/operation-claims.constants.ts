@@ -45,8 +45,12 @@ export const CLIENTS_DELETE_CLAIM = 'Clients.Delete' as const;
 /** KVKK silme talebi için geri alınamaz anonimleştirme ve önizlemesi (ADR-055 K7). */
 export const CLIENTS_ANONYMIZE_CLAIM = 'Clients.Anonymize' as const;
 
-/** Hasta sahibi portalı: müşteri kartında davet gönder/iptal, erişimi kapat (ADR-031, `PORTAL_API_CONTRACT.md` §4) */
+/** Hasta sahibi portalı: davet iptali, erişimi kapatma, toplu davet, portal gelen kutusu; yönetici düzeyi (ADR-031, `PORTAL_API_CONTRACT.md` §4) */
 export const OWNER_PORTAL_MANAGE_CLAIM = 'OwnerPortal.Manage' as const;
+/** Hasta sahibi portalı: müşterinin portal durumunu görme ve tek tek davet gönderme; Sekreter ve Veteriner de (2026-12-03, §4) */
+export const OWNER_PORTAL_INVITE_CLAIM = 'OwnerPortal.Invite' as const;
+/** Portal daveti için biri yeter (sunucudaki `OwnerPortal_InviteAccess` bileşik politikası, §4): yeni müşteri kutusu, Portal erişimi kartı. */
+export const OWNER_PORTAL_INVITE_ACCESS_CLAIMS = [OWNER_PORTAL_INVITE_CLAIM, OWNER_PORTAL_MANAGE_CLAIM] as const;
 
 /** Hayvan modülü okuma/list/detail/history */
 export const PETS_READ_CLAIM = 'Pets.Read' as const;

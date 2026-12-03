@@ -81,8 +81,8 @@ export class ClinicPortalSettingsService {
 }
 
 /**
- * Klinik düzeyinde portal daveti (§4.5); `OwnerPortal.Manage`. Kim davet edilir kuralı sunucuda tek yerdedir (bağlı ve daveti
- * bekleyen müşteriye toplu davet gitmez); panel yalnız sayıları ve sonucu gösterir.
+ * Klinik düzeyinde portal daveti (§4.5): uygunluk `OwnerPortal.Invite` ya da `Manage`, toplu davet yalnız `Manage`. Kim davet edilir
+ * kuralı sunucuda tek yerdedir (toplu davet yalnız hiç davet almamış müşteriye gider); panel yalnız sayıları ve sonucu gösterir.
  */
 @Injectable({ providedIn: 'root' })
 export class ClinicPortalInvitesService {

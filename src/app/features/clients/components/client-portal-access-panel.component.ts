@@ -23,7 +23,8 @@ const ACTION_BASE =
 
 /**
  * Müşteri kartı "Portal erişimi" (ADR-031 K3, `PORTAL_API_CONTRACT.md` §4): bağ/davet durumu, davet gönder, daveti iptal et, erişimi kapat.
- * Yetki (`OwnerPortal.Manage`) sayfada denetlenir; bölüm yetkisiz kullanıcıya hiç çizilmez.
+ * Bölüm davet yetkisi (`OwnerPortal.Invite` ya da `OwnerPortal.Manage`) olana çizilir (sayfa denetler); iptal ve erişimi kapatma
+ * yalnız `OwnerPortal.Manage` ile (`canManage`, 2026-12-03).
  * Salt okunur kiracıda yalnız davet gönderme kapalıdır; iptal ve erişimi kapatma sunucuda da açıktır (KVKK güvenli taraf, §4.3–4.4).
  * Müşteri kaydı değişince (ör. KVKK Ret) durum yeniden okunur; davet uygunluğu sunucudadır (`canInvite`).
  * Bekleyen davette davet bilgisi WhatsApp'ta açılabilir (§13.2); gönderimi personel yapar.
@@ -137,13 +138,15 @@ const ACTION_BASE =
                                 </button>
                             </li>
                         }
-                        <li>
-                            <button type="button" [class]="dangerActionClass" [disabled]="!!busy()" data-testid="client-portal-revoke" (click)="confirmRevoke()">
-                                <i class="text-sm" [class]="busy() === 'revoke' ? 'pi pi-spin pi-spinner' : 'pi pi-times'" aria-hidden="true"></i>Daveti iptal et
-                            </button>
-                        </li>
+                        @if (canManage()) {
+                            <li>
+                                <button type="button" [class]="dangerActionClass" [disabled]="!!busy()" data-testid="client-portal-revoke" (click)="confirmRevoke()">
+                                    <i class="text-sm" [class]="busy() === 'revoke' ? 'pi pi-spin pi-spinner' : 'pi pi-times'" aria-hidden="true"></i>Daveti iptal et
+                                </button>
+                            </li>
+                        }
                     }
-                    @if (linked()) {
+                    @if (linked() && canManage()) {
                         <li>
                             <button type="button" [class]="dangerActionClass" [disabled]="!!busy()" data-testid="client-portal-close" (click)="confirmClose()">
                                 <i class="text-sm" [class]="busy() === 'close' ? 'pi pi-spin pi-spinner' : 'pi pi-ban'" aria-hidden="true"></i>Erişimi kapat
@@ -166,6 +169,8 @@ export class ClientPortalAccessPanelComponent {
     readonly client = input.required<ClientDetailVm>();
     /** Yeni davet kapalı (silinen müşteri, ADR-054 K3/K9): davet düğmesi çizilmez; durum ve kapatma eylemleri kalır. */
     readonly entryClosed = input(false);
+    /** Daveti iptal etme ve erişimi kapatma (`OwnerPortal.Manage`, yönetici düzeyi); yoksa yalnız durum ve davet. */
+    readonly canManage = input(false);
     /** Kimlik kartı rozeti için kısa durum etiketi; durum okunamadıysa `null`. */
     readonly chipLabelChange = output<string | null>();
 

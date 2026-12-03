@@ -37,7 +37,7 @@ import { flashHighlight, revealSection } from '@/app/shared/utils/reveal-section
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { CHARGES_READ_CLAIM, CLIENTS_ANONYMIZE_CLAIM, CLIENTS_DELETE_CLAIM, CLIENTS_UPDATE_CLAIM, OWNER_PORTAL_MANAGE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { CHARGES_READ_CLAIM, CLIENTS_ANONYMIZE_CLAIM, CLIENTS_DELETE_CLAIM, CLIENTS_UPDATE_CLAIM, OWNER_PORTAL_INVITE_ACCESS_CLAIMS, OWNER_PORTAL_MANAGE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { DeletedRecordBannerComponent } from '@/app/entities/record-deletion/components/deleted-record-banner.component';
 import { RecordDeleteDialogComponent } from '@/app/entities/record-deletion/components/record-delete-dialog.component';
 import { ClientAnonymizeDialogComponent } from '@/app/entities/record-deletion/components/client-anonymize-dialog.component';
@@ -313,8 +313,8 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
 
                 <!-- 3. satır: portal erişimi | belgeler ve rıza (yarım genişlik, eşit yükseklik) -->
                 <div class="grid grid-cols-12 gap-4">
-                    @if (canManagePortal) {
-                        <app-client-portal-access-panel class="col-span-12 @4xl:col-span-6 min-w-0" [client]="c" [entryClosed]="deleted()" (chipLabelChange)="portalChip.set($event)" />
+                    @if (canInvitePortal) {
+                        <app-client-portal-access-panel class="col-span-12 @4xl:col-span-6 min-w-0" [client]="c" [entryClosed]="deleted()" [canManage]="canManagePortal" (chipLabelChange)="portalChip.set($event)" />
                     }
 
                     <div #documentsCard class="card mb-0 min-w-0 h-full col-span-12 @4xl:col-span-6" aria-labelledby="client-documents-title" data-testid="client-documents">
@@ -402,7 +402,8 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     readonly payMethodLabel = paymentMethodLabel;
     readonly canUpdateClient = this.auth.hasOperationClaim(CLIENTS_UPDATE_CLAIM);
     readonly canReadCharges = this.auth.hasOperationClaim(CHARGES_READ_CLAIM);
-    /** Portal erişimi bölümü (ADR-031): izin yoksa bölüm hiç çizilmez. */
+    /** Portal erişimi bölümü ve rozeti (ADR-031): davet yetkisi yoksa hiç çizilmez; iptal/kapatma ayrıca `OwnerPortal.Manage` ister. */
+    readonly canInvitePortal = OWNER_PORTAL_INVITE_ACCESS_CLAIMS.some((c) => this.auth.hasOperationClaim(c));
     readonly canManagePortal = this.auth.hasOperationClaim(OWNER_PORTAL_MANAGE_CLAIM);
     readonly emphasis = petCardEmphasis((claim) => this.auth.hasOperationClaim(claim));
     /** Silme, "Silinenler" ve geri yükleme (ADR-054 K8). */
