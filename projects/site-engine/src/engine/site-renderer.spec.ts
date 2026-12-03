@@ -309,6 +309,21 @@ describe('SiteRendererComponent', () => {
                 }
             });
 
+            it(`${key}: masaüstünde "Diğer" listesi dar bir kart, yazıları üst menü boyuna yakın`, async () => {
+                const host = await render(sampleConfig(key), { width: 1280 });
+                const nav = `site-${key}-nav`;
+
+                host.querySelector<HTMLButtonElement>(`${nav} .burger`)!.click();
+                await fixture!.whenStable();
+
+                const links = [...host.querySelectorAll<HTMLElement>(`${nav} .panel a.h`)].filter((link) => link.getClientRects().length > 0);
+                const list = links[0].closest('.panel, .drawer')!;
+
+                expect(links.length).toBeGreaterThan(0);
+                expect(Math.max(...links.map((link) => parseFloat(getComputedStyle(link).fontSize)))).toBeLessThanOrEqual(20);
+                expect(list.getBoundingClientRect().width).toBeLessThanOrEqual(300);
+            });
+
             it(`${key}: ana bağlantılar hepsiyse ve sığıyorsa "Diğer" düğmesi yoktur`, async () => {
                 const config = sampleConfig(key);
                 const host = await render({ ...config, structure: { ...config.structure, pages: { ...config.structure.pages, rehber: false, sss: false, acil: false, ekibimiz: false, subeler: false } } });

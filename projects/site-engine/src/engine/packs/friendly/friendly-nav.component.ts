@@ -201,7 +201,20 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
                 .sheet {
                     right: max(clamp(10px, 2cqi, 28px), (100% - 1320px) / 2);
                     left: auto;
-                    width: 360px;
+                    width: 240px;
+                    padding: 8px;
+                }
+
+                .sheet a {
+                    min-height: 44px;
+                    padding: 0 12px;
+                    border-radius: var(--s-radius-btn);
+                    font-size: calc(var(--s-font-scale) * 16px);
+                }
+
+                .sheet a:hover {
+                    background: var(--s-tint);
+                    color: var(--s-on-tint);
                 }
             }
         `

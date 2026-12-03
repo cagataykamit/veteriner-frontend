@@ -199,15 +199,27 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
                     grid-area: 1 / 3;
                 }
 
-                /* "Diğer" listesi çubuğun altında, sayfayı kaplamadan açılır. */
+                /* "Diğer" listesi çubuğun altında sağda, dar bir kart olarak açılır. */
                 .panel {
+                    left: auto;
+                    right: var(--s-gutter);
+                    align-items: flex-start;
+                    gap: 0;
+                    width: 260px;
                     height: auto;
-                    padding-block: 20px 28px;
-                    border-bottom: 1px solid var(--s-line);
+                    padding: 8px 24px 12px;
+                    border: 1px solid var(--s-line);
+                    border-top: 0;
                 }
 
                 .panel a {
-                    font-size: calc(var(--s-font-scale) * 24px);
+                    justify-content: flex-start;
+                    min-height: 44px;
+                    font-size: calc(var(--s-font-scale) * 17px);
+                }
+
+                .panel a:hover {
+                    color: var(--s-accent-text);
                 }
             }
         `

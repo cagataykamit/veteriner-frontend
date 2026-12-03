@@ -231,6 +231,28 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
                 .is-tight .bar {
                     grid-template-columns: minmax(0, 1fr) auto;
                 }
+
+                /* "Diğer" listesi ekranı kaplayan çekmece değil, düğmenin altında dar bir kart. */
+                .has-more:not(.is-tight) .scrim,
+                .has-more:not(.is-tight) .close,
+                .has-more:not(.is-tight) .tel {
+                    display: none;
+                }
+
+                .has-more:not(.is-tight) .drawer {
+                    top: calc(100% - 8px);
+                    right: var(--s-gutter);
+                    width: 240px;
+                    height: auto;
+                    padding: 8px 24px 12px;
+                    border-radius: var(--s-radius);
+                    box-shadow: 0 16px 32px color-mix(in srgb, var(--s-ink) 14%, transparent);
+                }
+
+                .has-more:not(.is-tight) .drawer nav a {
+                    min-height: 44px;
+                    font-size: calc(var(--s-font-scale) * 18px);
+                }
             }
         `
     ]
