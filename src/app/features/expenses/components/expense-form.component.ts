@@ -7,7 +7,7 @@ import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { CASH_REGISTERS_MANAGE_CLAIM, CASH_REGISTERS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { CASH_REGISTERS_MANAGE_CLAIM, CASH_REGISTERS_READ_CLAIM, EXPENSES_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import type { CashMovementCategoryDto, CashRegisterDto } from '@/app/entities/cash-register/models/cash-register.model';
 import { CashRegistersService } from '@/app/entities/cash-register/services/cash-registers.service';
@@ -162,9 +162,10 @@ export class ExpenseFormComponent implements OnInit {
 
         return [...given, ...extra].filter((c) => c.isActive);
     });
-    /** Tür tanımı kasa ile aynı kural: `CashRegisters.Manage` ve Profesyonel paket; Temel'de varsayılan türler kullanılır. */
+    /** Tür ekleme gider kaydının parçası (FIN-010): gider giren ya da kasa yöneticisi, her pakette. */
     readonly categoryCreate = computed<InlineCreateConfig>(() => ({
-        canCreate: this.auth.hasOperationClaim(CASH_REGISTERS_MANAGE_CLAIM) && !this.cashManagementLocked() && !this.ro.mutationBlocked(),
+        canCreate:
+            (this.auth.hasOperationClaim(EXPENSES_CREATE_CLAIM) || this.auth.hasOperationClaim(CASH_REGISTERS_MANAGE_CLAIM)) && !this.ro.mutationBlocked(),
         create: (name) =>
             this.cashRegisters.createCategory(name.trim()).pipe(
                 map((category) => {

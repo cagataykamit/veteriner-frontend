@@ -90,9 +90,10 @@ describe('ExpenseFormComponent', () => {
     });
 
     it('Temel pakette kasa listesi istenmez; nakit gider Ana kasaya yazılır', async () => {
-        const { cmp, fixture, list, createExpense, el } = create({ cashLocked: true });
+        const { cmp, fixture, list, createExpense, el } = create({ cashLocked: true, claims: ['Expenses.Create'] });
 
         expect(list).not.toHaveBeenCalled();
+        expect(cmp.categoryCreate().canCreate).toBe(true);
         cmp.setMethod('Cash');
         fixture.detectChanges();
         expect(el.querySelector('#exRegister')).toBeNull();

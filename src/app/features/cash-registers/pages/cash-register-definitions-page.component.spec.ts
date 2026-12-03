@@ -76,11 +76,27 @@ describe('CashRegisterDefinitionsPageComponent (Tanımlar › Kasalar, S-05)', (
         expect(service.updateCategory).toHaveBeenCalledWith('c1', 'Masraf', false);
     });
 
-    it('Temel pakette üst paket kutusu, tanım listesi yok', () => {
+    it('Temel pakette kasalar bölümünde üst paket kutusu; gelir/gider türleri her pakette düzenlenir', () => {
         locked.set({ feature: 'CashManagement', isEnabled: false, requiredPlanCode: 'Pro' });
         create();
 
         expect(el().querySelector('[data-testid="plan-upgrade-notice"]')).not.toBeNull();
         expect(el().querySelector('[data-testid="cash-register-list"]')).toBeNull();
+        expect(service.list).not.toHaveBeenCalled();
+        expect(el().querySelector('[data-testid="cash-category-row-c1"]')).not.toBeNull();
+        expect(el().querySelector('[data-testid="cash-category-add"]')).not.toBeNull();
+    });
+
+    it('yalnız gider giren kullanıcı kasaları görmez, türleri ekler ve düzenler (FIN-010)', () => {
+        claims = new Set(['Expenses.Read', 'Expenses.Create']);
+        create();
+
+        expect(el().querySelector('[data-testid="cash-register-settings"]')).toBeNull();
+        expect(service.list).not.toHaveBeenCalled();
+        fixture.componentInstance.newCategory.set(' Dış laboratuvar ');
+        fixture.componentInstance.addCategory();
+        expect(service.createCategory).toHaveBeenCalledWith('Dış laboratuvar');
+        expect(fixture.componentInstance.canWriteCategories()).toBe(true);
+        expect(fixture.componentInstance.canWrite()).toBe(false);
     });
 });
