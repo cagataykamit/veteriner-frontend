@@ -32,7 +32,7 @@ import {
     type OnlineBookingSettingsVm
 } from '@/app/entities/online-booking/models/online-booking.model';
 import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
-import { onlineBookingGaps, onlineBookingReadiness, type OnlineBookingReadinessLevel } from '@/app/entities/online-booking/utils/online-booking-readiness.utils';
+import { onlineBookingGaps, onlineBookingReadiness, onlineBookingReadinessIcon, type OnlineBookingReadinessLevel } from '@/app/entities/online-booking/utils/online-booking-readiness.utils';
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import type { SelectOption } from '@/app/shared/forms/client-pet-selection.utils';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
@@ -547,7 +547,7 @@ export class OnlineBookingSettingsPageComponent implements OnInit {
     }
 
     readinessIcon(level: OnlineBookingReadinessLevel): string {
-        return { ok: 'pi-check-circle text-green-600 dark:text-green-400', warn: 'pi-exclamation-triangle text-amber-600 dark:text-amber-400', missing: 'pi-times-circle text-red-600 dark:text-red-400' }[level];
+        return onlineBookingReadinessIcon(level);
     }
 
     private replaceTemplate(t: AppointmentRequestEmailTemplateVm): void {

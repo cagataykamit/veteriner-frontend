@@ -68,3 +68,14 @@ export function onlineBookingReadiness(input: OnlineBookingReadinessInput): Onli
 export function onlineBookingGaps(items: readonly OnlineBookingReadinessItem[]): OnlineBookingReadinessItem[] {
     return items.filter((i) => i.level !== 'ok');
 }
+
+const READINESS_ICONS: Readonly<Record<OnlineBookingReadinessLevel, string>> = {
+    ok: 'pi-check-circle text-green-600 dark:text-green-400',
+    warn: 'pi-exclamation-triangle text-amber-600 dark:text-amber-400',
+    missing: 'pi-times-circle text-red-600 dark:text-red-400'
+};
+
+/** Kurulum kontrolü maddesinin simgesi ve rengi: ayar sayfası ve açma penceresi aynısını çizer. */
+export function onlineBookingReadinessIcon(level: OnlineBookingReadinessLevel): string {
+    return READINESS_ICONS[level];
+}
