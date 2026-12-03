@@ -142,6 +142,8 @@ export type RadiusKey = 'keskin' | 'yumusak' | 'yuvarlak';
 export type GroundKey = 'beyaz' | 'kagit' | 'krem' | 'adacayi' | 'gece';
 export type LogoPlacement = 'sol' | 'orta';
 export type CharacterKey = 'sade' | 'zarif' | 'samimi' | 'dogal';
+/** Bütün başlıkların ortak boyutu; gövde yazısı değişmez. */
+export type HeadingScaleKey = 'kucuk' | 'orta' | 'buyuk';
 
 export interface SiteColors {
     readonly primary: string;
@@ -158,6 +160,8 @@ export interface SiteDesign {
     readonly radius: RadiusKey;
     readonly logoPlacement: LogoPlacement;
     readonly character: CharacterKey;
+    /** Eski kayıtta yoktur; okunurken konseptin varsayılanı (`orta`) gelir. */
+    readonly headingScale: HeadingScaleKey;
     /** Bölüm türü başına seçili alternatifin anahtarı. */
     readonly sections: Readonly<Record<SectionType, string>>;
 }

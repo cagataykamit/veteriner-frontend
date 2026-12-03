@@ -383,6 +383,10 @@ describe('SiteRendererComponent', () => {
             expect(overflowing(host)).toEqual([]);
         });
 
+        it('başlık boyutu olmayan eski kayıt Orta okunur', () => {
+            expect(stored(beforeK01).design.headingScale).toBe('orta');
+        });
+
         it('bölüm seçimi eksik ya da bozuk kayıt sayfayı bozmaz: eksik tür konseptin paketinden, bilinmeyen anahtar ilk paketten çizilir', async () => {
             const host = await render(stored({ conceptKey: 'nature', sections: { hero: 'kaldirilmis-paket' } }));
 
@@ -390,6 +394,20 @@ describe('SiteRendererComponent', () => {
             expect(host.querySelector('site-nature-nav')).not.toBeNull();
             expect(host.querySelector('site-nature-footer')).not.toBeNull();
         });
+    });
+
+    describe('başlık boyutu', () => {
+        for (const key of PACK_KEYS) {
+            for (const width of [375, 1280]) {
+                it(`${key}, ${width}px: Büyük seçilince ana sayfada ve alt sayfada metin taşmaz`, async () => {
+                    const config = withSections(sampleConfig(), key);
+                    const large: SiteConfig = { ...config, design: { ...config.design, headingScale: 'buyuk' } };
+
+                    expect(overflowing(await render(large, { width }))).toEqual([]);
+                    expect(overflowing(await render(large, { path: '/hizmetler', width }))).toEqual([]);
+                });
+            }
+        }
     });
 
     describe('görselsiz çizim', () => {

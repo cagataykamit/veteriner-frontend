@@ -129,7 +129,7 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
                 display: flex;
                 align-items: center;
                 min-height: 52px;
-                font-size: calc(var(--s-head-scale) * 24px);
+                font-size: calc(var(--s-font-scale) * 24px);
                 text-decoration: none;
             }
 

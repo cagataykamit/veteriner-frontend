@@ -67,7 +67,7 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
                 border-bottom: 1px solid var(--s-line);
                 background: var(--s-bg);
                 color: var(--s-ink);
-                --wm-size: calc(var(--s-head-scale) * 19px);
+                --wm-size: calc(var(--s-font-scale) * 19px);
             }
 
             .bar {
@@ -148,7 +148,7 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
                 justify-content: center;
                 min-width: 44px;
                 min-height: 52px;
-                font-size: calc(var(--s-head-scale) * 30px);
+                font-size: calc(var(--s-font-scale) * 30px);
                 text-decoration: none;
             }
 
@@ -207,7 +207,7 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
                 }
 
                 .panel a {
-                    font-size: calc(var(--s-head-scale) * 24px);
+                    font-size: calc(var(--s-font-scale) * 24px);
                 }
             }
         `

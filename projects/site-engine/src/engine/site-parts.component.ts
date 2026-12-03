@@ -99,7 +99,7 @@ export class SiteIconComponent {
             margin-block: -0.1em;
             line-height: 1.25;
             font-family: var(--s-head);
-            font-size: var(--wm-size, calc(var(--s-head-scale) * 20px));
+            font-size: var(--wm-size, calc(var(--s-font-scale) * 20px));
             font-weight: var(--s-head-weight);
             letter-spacing: var(--s-head-track);
             text-overflow: ellipsis;

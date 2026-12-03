@@ -189,6 +189,7 @@ export function designFromConcept(concept: SiteConcept): SiteDesign {
         radius: concept.radius,
         logoPlacement: concept.logoPlacement,
         character: concept.character,
+        headingScale: 'orta',
         sections: Object.fromEntries(ALL_SECTIONS.map((type) => [type, concept.sectionKey])) as Record<SectionType, string>
     };
 }

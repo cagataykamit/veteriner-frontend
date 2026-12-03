@@ -322,6 +322,19 @@ describe('token sözleşmesi', () => {
         expect(buildSiteTokens({ ...design('friendly'), radius: 'keskin' })['--s-radius-btn']).toBe('999px');
     });
 
+    it('başlık boyutu yalnız başlık ölçeğini değiştirir: Orta konseptin ölçüsüdür, menü ve logo yazısının ölçeği aynı kalır', () => {
+        const design = designFromConcept(SITE_CONCEPTS.find((concept) => concept.key === 'nature')!);
+        const tokens = (headingScale: SiteDesign['headingScale']) => buildSiteTokens({ ...design, headingScale });
+        const font = Number(tokens('orta')['--s-font-scale']);
+
+        expect(design.headingScale).toBe('orta');
+        expect(Number(tokens('orta')['--s-head-scale'])).toBe(font);
+        expect(Number(tokens('kucuk')['--s-head-scale'])).toBeCloseTo(font * 0.85, 3);
+        expect(Number(tokens('buyuk')['--s-head-scale'])).toBeCloseTo(font * 1.15, 3);
+        expect(tokens('buyuk')['--s-font-scale']).toBe(tokens('kucuk')['--s-font-scale']);
+        expect(tokens('yok' as SiteDesign['headingScale'])['--s-head-scale']).toBe(tokens('orta')['--s-head-scale']);
+    });
+
     it('geçersiz renk konseptin rengine, bilinmeyen köşe ve zemin varsayılana düşer', () => {
         const design: SiteDesign = { ...designFromConcept(SITE_CONCEPTS[0]), colors: { primary: 'url(x)', secondary: '', accent: '#ABCDEF' }, radius: 'yok' as SiteDesign['radius'], ground: 'yok' as SiteDesign['ground'] };
         const tokens = buildSiteTokens(design);
