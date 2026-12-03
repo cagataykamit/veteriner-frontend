@@ -55,6 +55,23 @@ describe('NavigationCardsComponent', () => {
         expect(second.querySelector('[data-testid="plan-lock-hint"]')).not.toBeNull();
     });
 
+    it('durumdaki bağlantı kartın altında yeni sekmede açılır, kart bağlantısının içinde değildir; paket dışı kartta yok', () => {
+        locked = new Set(['Waitlist']);
+        const link = { href: 'https://example.com/k/cagri-vet', label: 'Siteyi aç' };
+        const statuses = new Map<string, NavigationCardStatus>([
+            ['/panel/reports/payments', { label: 'Yayında', severity: 'success', link }],
+            ['/panel/reports/appointments', { label: 'Yayında', severity: 'success', link }]
+        ]);
+        const el: HTMLElement = create(null, [entries[0], { ...entries[1], planFeature: 'Waitlist' }], statuses).nativeElement;
+        const anchors = Array.from(el.querySelectorAll<HTMLAnchorElement>('[data-testid="card-status-link"] a'));
+
+        expect(anchors).toHaveLength(1);
+        expect(anchors[0].getAttribute('href')).toBe(link.href);
+        expect(anchors[0].target).toBe('_blank');
+        expect(anchors[0].parentElement?.closest('a')).toBeNull();
+        expect(el.querySelectorAll('a.card')).toHaveLength(2);
+    });
+
     it('favori girdisi yoksa yıldız düğmesi yok (Ayarlar, Tanımlar)', () => {
         const el: HTMLElement = create(null).nativeElement;
 
