@@ -15,6 +15,7 @@ import { PrescriptionFormComponent } from '@/app/entities/procedure/components/p
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { TreatmentFormComponent } from '@/app/entities/procedure/components/treatment-form.component';
 import { VaccinationFormComponent, type VaccinationSavedEvent } from '@/app/entities/procedure/components/vaccination-form.component';
+import { VaccinationReminderNudgeComponent } from '@/app/entities/reminder/components/vaccination-reminder-nudge.component';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
@@ -58,6 +59,7 @@ const ADD_ICON: Record<ProcedureKind, string> = {
         TreatmentFormComponent,
         PrescriptionFormComponent,
         VaccinationFormComponent,
+        VaccinationReminderNudgeComponent,
         LabResultFormComponent,
         ImagingRecordFormComponent,
         HospitalizationFormComponent,
@@ -89,6 +91,7 @@ const ADD_ICON: Record<ProcedureKind, string> = {
             @if (notice()) {
                 <p class="text-sm mt-2 mb-0" [class]="noticeIsWarning() ? 'text-amber-700 dark:text-amber-300' : ''" role="status" data-testid="procedure-notice">{{ notice() }}</p>
             }
+            <app-vaccination-reminder-nudge class="block mt-2" [nextDueAtUtc]="savedVaccinationDueAtUtc()" />
 
             <div class="mt-4">
                 @if (error()) {
@@ -175,6 +178,8 @@ export class ExaminationProceduresSectionComponent {
     readonly activeKind = signal<ProcedureKind | null>(null);
     readonly notice = signal<string | null>(null);
     readonly noticeIsWarning = signal(false);
+    /** Son kaydedilen aşının sonraki doz tarihi; hatırlatma kapalıysa bildirimin altında uyarı çıkar. */
+    readonly savedVaccinationDueAtUtc = signal<string | null>(null);
     readonly rows = computed(() => buildProcedureRows(this.summary()));
     readonly visibleKinds = computed(() => PROCEDURE_KINDS.filter((k) => this.auth.hasOperationClaim(CREATE_CLAIM[k])));
     readonly canAddAny = computed(() => this.visibleKinds().length > 0);
@@ -279,6 +284,7 @@ export class ExaminationProceduresSectionComponent {
     onSaved(kind: ProcedureKind): void {
         this.close();
         this.setNotice(`${PROCEDURE_LABEL[kind]} kaydedildi.`, false);
+        this.savedVaccinationDueAtUtc.set(null);
         this.changed.emit();
     }
 
@@ -287,6 +293,7 @@ export class ExaminationProceduresSectionComponent {
         const notice = event.stockNotice;
 
         this.setNotice(notice ? notice.text : 'Aşı kaydedildi.', notice?.warn ?? false);
+        this.savedVaccinationDueAtUtc.set(event.dueAtUtc ?? null);
         this.changed.emit();
     }
 

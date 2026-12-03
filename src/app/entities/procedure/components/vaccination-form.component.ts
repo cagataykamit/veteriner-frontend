@@ -75,9 +75,10 @@ function writeLastVaccineProductId(productId: string): void {
     }
 }
 
-/** Kayıt sonrası: aşı kimliği ve (ürünle girildiyse) stok düşümü bildirimi. */
+/** Kayıt sonrası: aşı kimliği, sonraki doz tarihi (hatırlatma uyarısı için) ve (ürünle girildiyse) stok düşümü bildirimi. */
 export interface VaccinationSavedEvent {
     id: string;
+    dueAtUtc?: string | null;
     stockNotice?: { text: string; warn: boolean };
 }
 
@@ -648,7 +649,7 @@ export class VaccinationFormComponent implements OnInit, HasUnsavedChanges {
                 }
 
                 this.form.markAsPristine();
-                this.saved.emit({ id, stockNotice: stockResult ? administrationSavedNotice(stockResult, 'Aşı') : undefined });
+                this.saved.emit({ id, dueAtUtc: payload.dueAtUtc, stockNotice: stockResult ? administrationSavedNotice(stockResult, 'Aşı') : undefined });
             },
             error: (e: unknown) => {
                 this.submitting.set(false);

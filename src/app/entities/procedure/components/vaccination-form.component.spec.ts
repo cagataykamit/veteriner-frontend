@@ -116,7 +116,7 @@ describe('VaccinationFormComponent — aşı + stoktan düşen uygulama', () => 
 
         expect(payload.productId).toBeUndefined();
         expect(payload.requestId).toBeUndefined();
-        expect(saved).toEqual([{ id: 'v1', stockNotice: undefined }]);
+        expect(saved).toEqual([{ id: 'v1', dueAtUtc: payload.dueAtUtc, stockNotice: undefined }]);
     });
 
     it('ürün seçilince miktar varsayılan 1 olur, zorunlu hale gelir; ürün kalkınca temizlenir', () => {

@@ -1,5 +1,5 @@
 import { provideHttpClient, withXhr } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -44,7 +44,7 @@ describe('ExaminationProceduresSectionComponent', () => {
                 provideHttpClient(withXhr()),
                 provideHttpClientTesting(),
                 { provide: API_BASE_URL, useValue: 'http://api.test' },
-                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c), getClinicName: () => 'K', getClinicId: () => 'c' } },
+                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c), getClinicName: () => 'K', getClinicId: () => 'c', getUserId: () => 'u1' } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => blocked } }
             ]
         });
@@ -159,6 +159,33 @@ describe('ExaminationProceduresSectionComponent', () => {
         expect(cmp.notice()).toContain('kalan stok 8 doz');
         expect(cmp.rows().length).toBe(before);
         expect(changed).toBe(1);
+    });
+
+    it('sonraki dozu olan aşı kaydında aşı hatırlatması gitmiyorsa bildirimin altında uyarı çıkar', () => {
+        const el = create(exam, ['Vaccinations.Create', 'Reminders.Read']);
+        const http = TestBed.inject(HttpTestingController);
+
+        cmp.onVaccinationSaved({ id: 'v1', dueAtUtc: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString() });
+        fixture.detectChanges();
+        http.expectOne('http://api.test/api/v1/reminders/settings').flush({
+            appointmentRemindersEnabled: true,
+            appointmentReminderHoursBefore: 24,
+            vaccinationRemindersEnabled: false,
+            vaccinationReminderDaysBefore: 3,
+            emailChannelEnabled: true,
+            updatedAtUtc: null,
+            sendsAppointmentReminders: true,
+            sendsVaccinationReminders: false
+        });
+        fixture.detectChanges();
+
+        expect(el.querySelector('[data-testid="vaccination-reminder-nudge"]')?.textContent).toContain('Sonraki doz için sahibine haber gitmeyecek.');
+
+        cmp.onSaved('treatment');
+        fixture.detectChanges();
+
+        expect(el.querySelector('[data-testid="vaccination-reminder-nudge"]')).toBeNull();
+        http.verify();
     });
 
     it('özet boşsa nötr ve kompakt (tek satır) boş durum gösterir', () => {

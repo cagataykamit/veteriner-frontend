@@ -14,7 +14,7 @@ import type { ReminderLogsPagedVm } from '@/app/features/reminders/models/remind
 import type {
     ReminderSettingsDto,
     ReminderSettingsUpdateRequestDto
-} from '@/app/features/reminders/models/reminder-settings-api.model';
+} from '@/app/entities/reminder/models/reminder-settings-api.model';
 import type { ReminderSettingsVm } from '@/app/features/reminders/models/reminder-settings-vm.model';
 import { messageFromHttpError } from '@/app/shared/utils/api-error.utils';
 
