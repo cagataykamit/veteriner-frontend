@@ -6,7 +6,7 @@ import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
 import type { ClinicPortalSettingsVm } from '@/app/entities/owner-portal/models/owner-portal.model';
-import { ClinicPortalSettingsService } from '@/app/entities/owner-portal/services/owner-portal.service';
+import { ClinicPortalInvitesService, ClinicPortalSettingsService } from '@/app/entities/owner-portal/services/owner-portal.service';
 import { ClinicPortalSettingsPageComponent } from './clinic-portal-settings-page.component';
 
 const settings = (over: Partial<ClinicPortalSettingsVm> = {}): ClinicPortalSettingsVm => ({
@@ -33,6 +33,10 @@ describe('ClinicPortalSettingsPageComponent', () => {
             providers: [
                 provideRouter([]),
                 { provide: ClinicPortalSettingsService, useValue: service },
+                {
+                    provide: ClinicPortalInvitesService,
+                    useValue: { bulkPreview: () => of({ clinicId: 'k1', eligibleCount: 3, skipped: { emailMissing: 0, kvkkDeclined: 0, alreadyLinked: 12, invitePending: 1 }, maxPerRequest: 200 }) }
+                },
                 { provide: ClinicsService, useValue: { listClinics: () => of([{ id: 'k1', name: 'Pati', isActive: true }]), getClinicById: () => of({ id: 'k1', phone: clinicPhone }) } },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c), getClinicId: () => 'k1', getClinicName: () => 'Pati' } },
                 {
@@ -195,5 +199,24 @@ describe('ClinicPortalSettingsPageComponent', () => {
         await create();
 
         expect(el.querySelector('[data-testid="portal-phone-missing"]')).toBeNull();
+    });
+
+    it('portal yönetme yetkisi varsa toplu davet bölümü uygun müşteri sayısıyla çıkar (2026-12-03)', async () => {
+        claims.add('OwnerPortal.Manage');
+        await create();
+
+        expect(el.querySelector('[data-testid="portal-bulk-invite-open"]')?.textContent).toContain('E-postası olan 3 müşteriye portal daveti gönder');
+    });
+
+    it('toplu davet bölümü yetki yoksa ya da portal kapalıysa çıkmaz', async () => {
+        await create();
+        expect(el.querySelector('[data-testid="portal-bulk-invite"]')).toBeNull();
+
+        fixture.destroy();
+        TestBed.resetTestingModule();
+        claims.add('OwnerPortal.Manage');
+        service.get.mockReturnValue(of(settings({ isEnabled: false })));
+        await create();
+        expect(el.querySelector('[data-testid="portal-bulk-invite"]')).toBeNull();
     });
 });
