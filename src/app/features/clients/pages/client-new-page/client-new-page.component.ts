@@ -1,12 +1,16 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Component, computed, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { injectReturnTarget } from '@/app/shared/utils/return-target.utils';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
+import { AuthService } from '@/app/core/auth/auth.service';
+import { OWNER_PORTAL_MANAGE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { ClinicPortalInvitesService } from '@/app/entities/owner-portal/services/owner-portal.service';
 import { ClientContactPreferenceFieldsComponent } from '@/app/features/clients/components/client-contact-preference-fields.component';
 import { ClientInvoicingFieldsComponent } from '@/app/features/clients/components/client-invoicing-fields.component';
 import { mapClientUpsertFormValueToCreateRequest } from '@/app/entities/client/data/client.mapper';
@@ -31,7 +35,7 @@ import { FormFieldComponent } from '@/app/shared/forms/form-field/form-field.com
 @Component({
     selector: 'app-client-new-page',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule, ButtonModule, InputTextModule, ClientContactPreferenceFieldsComponent, ClientInvoicingFieldsComponent, AppPageHeaderComponent, AppTrialLimitNoticeComponent, FocusFirstFieldDirective, PhoneFormatDirective, FormFieldComponent, FormSubmitDirective, FormErrorSummaryComponent],
+    imports: [CommonModule, ReactiveFormsModule, ButtonModule, CheckboxModule, InputTextModule, ClientContactPreferenceFieldsComponent, ClientInvoicingFieldsComponent, AppPageHeaderComponent, AppTrialLimitNoticeComponent, FocusFirstFieldDirective, PhoneFormatDirective, FormFieldComponent, FormSubmitDirective, FormErrorSummaryComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <app-page-header categoryLink="/panel/clients" categoryLinkLabel="Müşteri listesine dön" title="Yeni müşteri" description="Müşteri kaydı oluşturun." />
@@ -49,6 +53,17 @@ import { FormFieldComponent } from '@/app/shared/forms/form-field/form-field.com
                     <app-form-field class="col-span-12 md:col-span-6" label="E-posta" fieldId="email" [error]="fieldMessage('email')">
                         <input id="email" type="email" pInputText class="w-full" formControlName="email" />
                     </app-form-field>
+                    @if (showPortalInvite()) {
+                        <!-- E-postanın yanında, form alanıyla aynı iskelet (etiket, denetim satırı, açıklama); kural sunucuda (§4.2, §4.5). -->
+                        <div class="col-span-12 md:col-span-6" data-testid="client-new-portal-invite">
+                            <span class="block text-sm font-medium text-muted-color mb-2">Hasta sahibi portalı</span>
+                            <label for="portalInvite" class="flex items-center gap-2 min-h-[2.3rem] cursor-pointer mb-0">
+                                <p-checkbox inputId="portalInvite" [binary]="true" [formControl]="portalInvite" />
+                                <span class="text-color">Portal daveti gönder</span>
+                            </label>
+                            <small class="text-muted-color">Kayıtla birlikte bu adrese davet e-postası gider; müşteri portalda hayvanlarını, randevularını ve aşılarını görür.</small>
+                        </div>
+                    }
                     <app-form-field class="col-span-12" label="Adres" fieldId="address" [error]="fieldMessage('address')">
                         <textarea id="address" rows="2" class="w-full p-inputtext p-component" formControlName="address"></textarea>
                     </app-form-field>
@@ -100,6 +115,19 @@ export class ClientNewPageComponent implements HasUnsavedChanges {
     readonly invoicingOpen = signal(false);
     readonly invoicingApiErrors = signal<Partial<Record<ClientInvoicingFieldKey, string>>>({});
 
+    /**
+     * "Portal daveti gönder" kutusu (2026-12-03 kullanıcı kararı): varsayılan işaretli; yalnız davet yetkisi (`OwnerPortal.Manage`) olan
+     * kullanıcıya, kliniğin paketi ve portal ayarı izin veriyorsa (sunucu, §4.5) ve e-posta yazılmışsa görünür. Müşteriye özgü kural
+     * (KVKK Ret, bağlı, bekleyen davet) kayıttan sonra davet ucunda uygulanır; yeni kayıtta bekleyen davet yenilenmez (`replacePending: false`).
+     */
+    readonly portalInvite = new FormControl(true, { nonNullable: true });
+    private readonly portalInviteAvailable = signal(false);
+    private readonly emailValue = toSignal(this.form.controls.email.valueChanges, { initialValue: this.form.controls.email.value });
+    readonly showPortalInvite = computed(() => this.portalInviteAvailable() && !!this.emailValue()?.trim());
+
+    private readonly auth = inject(AuthService);
+    private readonly portalInvites = inject(ClinicPortalInvitesService);
+
     constructor() {
         for (const f of CLIENT_UPSERT_FORM_FIELDS) {
             this.form.controls[f].valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
@@ -113,6 +141,24 @@ export class ClientNewPageComponent implements HasUnsavedChanges {
                 }
             });
         }
+
+        this.loadPortalInviteAvailability();
+    }
+
+    private loadPortalInviteAvailability(): void {
+        const clinicId = this.auth.getClinicId()?.trim();
+
+        if (!clinicId || !this.auth.hasOperationClaim(OWNER_PORTAL_MANAGE_CLAIM)) {
+            return;
+        }
+
+        this.portalInvites
+            .availability(clinicId)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: (a) => this.portalInviteAvailable.set(a.canInvite),
+                error: () => this.portalInviteAvailable.set(false)
+            });
     }
 
     hasUnsavedChanges(): boolean {
@@ -159,13 +205,31 @@ export class ClientNewPageComponent implements HasUnsavedChanges {
             ...(isClientInvoicingDtoEmpty(invoicing) ? {} : { invoicingIdentity: invoicing })
         };
 
+        const sendPortalInvite = this.showPortalInvite() && this.portalInvite.value;
+
         this.submitting.set(true);
         this.clientsService.createClient(payload).subscribe({
             next: ({ id }) => {
-                this.submitting.set(false);
                 this.form.markAsPristine();
                 this.invoicingForm.markAsPristine();
-                void this.router.navigate(['/panel/clients', id], { queryParams: { saved: '1' } });
+
+                if (!sendPortalInvite) {
+                    this.submitting.set(false);
+                    void this.router.navigate(['/panel/clients', id], { queryParams: { saved: '1' } });
+
+                    return;
+                }
+
+                // Müşteri kaydı kalır; davet sonucu kartta söylenir (başarısızsa nedeni "Portal erişimi" kartında).
+                const done = (portalInvite: 'sent' | 'failed') => {
+                    this.submitting.set(false);
+                    void this.router.navigate(['/panel/clients', id], { queryParams: { saved: '1', portalInvite } });
+                };
+
+                this.clientsService.sendPortalInvite(id, { replacePending: false }).subscribe({
+                    next: () => done('sent'),
+                    error: () => done('failed')
+                });
             },
             error: (e: unknown) => {
                 this.submitting.set(false);
