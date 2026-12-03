@@ -53,7 +53,7 @@ describe('panel-navigation', () => {
             ['Günlük iş', ['Bugün', 'Randevular']],
             ['Müşteri ve hasta', ['Müşteri ve Hasta']],
             ['Klinik', ['Kayıtlar']],
-            ['Para ve stok', ['Para', 'Stok']],
+            ['Muhasebe ve stok', ['Muhasebe', 'Stok']],
             ['Yönetim', ['Raporlar', 'Ayarlar']]
         ]);
         expect(groups.every((g) => g.label === undefined)).toBe(true);
@@ -68,7 +68,7 @@ describe('panel-navigation', () => {
 
         expect(headings(() => false)).toEqual(['Yönetim']);
         expect(headings(only('Pets.Read'))).toEqual(['Müşteri ve hasta', 'Yönetim']);
-        expect(headings(only('Appointments.Read', 'Products.Read'))).toEqual(['Günlük iş', 'Para ve stok', 'Yönetim']);
+        expect(headings(only('Appointments.Read', 'Products.Read'))).toEqual(['Günlük iş', 'Muhasebe ve stok', 'Yönetim']);
     });
 
     it('her menü öğesinin simgesi ayrıdır (simge şeridinde öğeler ayırt edilebilir)', () => {
@@ -85,9 +85,9 @@ describe('panel-navigation', () => {
             ['Randevular', 'pendingAppointmentRequests'],
             ['Müşteri ve Hasta', 'openPortalDataRequests'],
             ['Kayıtlar', 'requestedLabResults'],
-            ['Para', 'eDocumentReminders']
+            ['Muhasebe', 'eDocumentReminders']
         ]);
-        expect(entry('Para').tabs!.filter((t) => t.badge).map((t) => [t.label, t.badge])).toEqual([['e-Belgeler', 'eDocumentReminders']]);
+        expect(entry('Muhasebe').tabs!.filter((t) => t.badge).map((t) => [t.label, t.badge])).toEqual([['e-Belgeler', 'eDocumentReminders']]);
         expect(entry('Müşteri ve Hasta').tabs!.filter((t) => t.badge).map((t) => [t.label, t.badge])).toEqual([['Portal gelen kutusu', 'openPortalDataRequests']]);
         expect(entry('Kayıtlar').tabs!.filter((t) => t.badge).map((t) => [t.label, t.badge])).toEqual([['Lab sonuçları', 'requestedLabResults']]);
         expect(entry('Randevular').tabs!.filter((t) => t.badge).map((t) => [t.label, t.badge])).toEqual([['Talepler', 'pendingAppointmentRequests']]);
@@ -110,13 +110,13 @@ describe('panel-navigation', () => {
             ['Bekleme listesi', '/panel/appointments/waitlist'],
             ['Hatırlatmalar', '/panel/appointments/reminders']
         ]);
-        expect(tabs('Para')).toEqual([
+        expect(tabs('Muhasebe')).toEqual([
+            ['Kasa', '/panel/cash-registers'],
+            ['Tahsilatlar', '/panel/payments'],
             ['Ücretler', '/panel/charges'],
             ['Ücret bekleyenler', '/panel/charges/pending'],
-            ['Ödemeler', '/panel/payments'],
             ['Satışlar', '/panel/sales'],
-            ['e-Belgeler', '/panel/e-documents'],
-            ['Kasa', '/panel/cash-registers']
+            ['e-Belgeler', '/panel/e-documents']
         ]);
         expect(tabs('Stok').map(([l]) => l)).toEqual(['Ürünler', 'Stok durumu', 'Stok hareketleri', 'Mal kabul', 'Stok sayımı', 'İlaç rehberi']);
         expect(tabs('Kayıtlar').map(([l]) => l)).toEqual(['Muayeneler', 'Tedaviler', 'Reçeteler', 'Aşılar', 'Lab sonuçları', 'Görüntüleme', 'Yatışlar', 'Uygulamalar']);
@@ -185,6 +185,12 @@ describe('panel-navigation', () => {
         expect(menuLinkRoute(entry('Randevular'), only('Appointments.Read'))).toBe('/panel/appointments');
         expect(menuLinkRoute(entry('Stok'), only('StockMovements.Read'))).toBe('/panel/stock-movements');
         expect(menuLinkRoute(entry('Bugün'), () => true)).toBe('/panel/today');
+    });
+
+    it('Muhasebe bağlantısı Kasa sekmesine açılır; kasa paketi kilitliyse kilitsiz ilk sekmeye, hepsi kilitliyse yetkili ilk sekmeye', () => {
+        expect(menuLinkRoute(entry('Muhasebe'), () => true)).toBe('/panel/cash-registers');
+        expect(menuLinkRoute(entry('Muhasebe'), () => true, (f) => f === 'CashManagement')).toBe('/panel/payments');
+        expect(menuLinkRoute(entry('Muhasebe'), only('CashRegisters.Read'), () => true)).toBe('/panel/cash-registers');
     });
 
     it('Ayarlar kartları izne göre süzülür; Tanımlar yalnız tanım izni varken görünür', () => {
@@ -292,7 +298,7 @@ describe('panel-navigation', () => {
 
         expect(category('/panel/appointments')).toBe('Randevular');
         expect(category('/panel/appointments/calendar')).toBe('Randevular');
-        expect(category('/panel/payments')).toBe('Para');
+        expect(category('/panel/payments')).toBe('Muhasebe');
         expect(category('/panel/pets/abc')).toBe('Müşteri ve Hasta');
         expect(category('/panel/examinations')).toBe('Kayıtlar');
         expect(category('/panel/reports/appointments')).toBe('Raporlar');
@@ -347,13 +353,13 @@ describe('panel-navigation', () => {
         });
 
         it('Satışlar sekmesi yalnız Sales.Read ile görünür; satış detay ve hızlı satış adreslerinde çubuk çıkmaz', () => {
-            expect(tabs('/panel/payments', only('Payments.Read', 'Sales.Read'))?.tabs.map((t) => t.label)).toEqual(['Ödemeler', 'Satışlar']);
-            expect(tabs('/panel/payments', only('Charges.Read', 'Payments.Read'))?.tabs.map((t) => t.label)).toEqual(['Ücretler', 'Ücret bekleyenler', 'Ödemeler']);
+            expect(tabs('/panel/payments', only('Payments.Read', 'Sales.Read'))?.tabs.map((t) => t.label)).toEqual(['Tahsilatlar', 'Satışlar']);
+            expect(tabs('/panel/payments', only('Charges.Read', 'Payments.Read'))?.tabs.map((t) => t.label)).toEqual(['Tahsilatlar', 'Ücretler', 'Ücret bekleyenler']);
             expect(tabs('/panel/charges/pending', only('Charges.Read', 'Payments.Read'))?.active.label).toBe('Ücret bekleyenler');
             expect(tabs('/panel/sales', only('Sales.Read'))).toBeUndefined();
             expect(tabs('/panel/sales/new')).toBeUndefined();
             expect(tabs('/panel/sales/abc')).toBeUndefined();
-            expect(labels(visibleGroups(MENU_GROUPS, only('Sales.Read')))).toEqual(['Para', 'Ayarlar']);
+            expect(labels(visibleGroups(MENU_GROUPS, only('Sales.Read')))).toEqual(['Muhasebe', 'Ayarlar']);
             expect(labels(visibleGroups(MENU_GROUPS, only('Sales.Create')))).toEqual(['Ayarlar']);
         });
     });
@@ -370,8 +376,8 @@ describe('panel-navigation', () => {
         });
 
         it('etkin sekme adresi kapsayan en uzun sekme yoludur; detay sayfasında listesinin sekmesi, başka öğenin adresinde yok', () => {
-            expect(flyout('Para', '/panel/charges/pending?x=1')?.active?.label).toBe('Ücret bekleyenler');
-            expect(flyout('Para', '/panel/charges')?.active?.label).toBe('Ücretler');
+            expect(flyout('Muhasebe', '/panel/charges/pending?x=1')?.active?.label).toBe('Ücret bekleyenler');
+            expect(flyout('Muhasebe', '/panel/charges')?.active?.label).toBe('Ücretler');
             expect(flyout('Randevular', '/panel/appointments/calendar')?.active?.label).toBe('Takvim');
             expect(flyout('Randevular', '/panel/appointments/abc')?.active?.label).toBe('Liste');
             expect(flyout('Müşteri ve Hasta', '/panel/pets/abc')?.active?.label).toBe('Hastalar');
@@ -382,7 +388,7 @@ describe('panel-navigation', () => {
     it('Rapor Merkezi kartları izne göre süzülür ve gruplanır', () => {
         const all = visibleGroups(REPORT_SECTIONS, () => true);
 
-        expect(all.map((g) => g.label)).toEqual(['Yönetim', 'Randevu ve geliş', 'Klinik', 'Para', 'Kayıt defterleri', 'HBS takibi']);
+        expect(all.map((g) => g.label)).toEqual(['Yönetim', 'Randevu ve geliş', 'Klinik', 'Muhasebe', 'Kayıt defterleri', 'HBS takibi']);
         expect(labels(all)).toEqual([
             'İşletme performansı',
             'Klinikler özeti',
@@ -391,7 +397,7 @@ describe('panel-navigation', () => {
             'Aşı raporu',
             'Gün sonu',
             'Kasa hareketleri',
-            'Ödeme hareketleri',
+            'Tahsilat hareketleri',
             'Borç raporu',
             'Muayene Kayıt Defteri',
             'Reçete Kayıt Defteri',
@@ -404,7 +410,7 @@ describe('panel-navigation', () => {
         ]);
         const some = visibleGroups(REPORT_SECTIONS, only('Payments.Read', 'Payments.Create', 'Examinations.Read'));
 
-        expect(labels(some)).toEqual(['Muayene raporu', 'Gün sonu', 'Ödeme hareketleri', 'Muayene Kayıt Defteri']);
+        expect(labels(some)).toEqual(['Muayene raporu', 'Gün sonu', 'Tahsilat hareketleri', 'Muayene Kayıt Defteri']);
         expect(labels(visibleGroups(REPORT_SECTIONS, only('Visits.Read', 'CashRegisters.Read')))).toEqual(['Gün sonu', 'Kasa hareketleri']);
         expect(labels(visibleGroups(REPORT_SECTIONS, only('Charges.Read', 'Payments.Create')))).toEqual(['Borç raporu']);
         expect(labels(visibleGroups(REPORT_SECTIONS, (c) => c === 'Prescriptions.Read'))).toEqual(['Reçete Kayıt Defteri', 'HBS takibi — reçeteler']);
@@ -413,7 +419,7 @@ describe('panel-navigation', () => {
     });
 
     it('para raporları (gün sonu, ödeme hareketleri, borç) veri izniyle birlikte ödeme alma ya da kasa yetkisi ister; hekim görmez (bulgu 64)', () => {
-        const money = ['Gün sonu', 'Ödeme hareketleri', 'Borç raporu'];
+        const money = ['Gün sonu', 'Tahsilat hareketleri', 'Borç raporu'];
         const vet = only('Visits.Read', 'Payments.Read', 'Charges.Read', 'Examinations.Read', 'Vaccinations.Read', 'Appointments.Read');
         const vetReports = labels(visibleGroups(REPORT_SECTIONS, vet));
 
@@ -425,7 +431,7 @@ describe('panel-navigation', () => {
     });
 
     it('Kasa (S-05): Para sekmesi, Tanımlar kartı ve Raporlar › Kasa hareketleri; izinler eski Kasa sayfasıyla aynı', () => {
-        const kasa = entry('Para').tabs!.find((t) => t.label === 'Kasa')!;
+        const kasa = entry('Muhasebe').tabs!.find((t) => t.label === 'Kasa')!;
 
         expect(kasa).toEqual(expect.objectContaining({ route: '/panel/cash-registers', claims: ['CashRegisters.Read'], planFeature: 'CashManagement' }));
         expect(tabsForUrl(MENU_GROUPS, '/panel/cash-registers', only('CashRegisters.Read', 'Payments.Read'))?.active.label).toBe('Kasa');

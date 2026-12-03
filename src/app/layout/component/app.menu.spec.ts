@@ -13,6 +13,7 @@ describe('AppMenu', () => {
     const rail = signal(false);
     const clinicLabel = signal<string | null>(null);
     let counts: Record<string, number | null>;
+    let lockedFeatures: string[];
 
     // Varsayılan: tüm izinleri olan klinik kullanıcısı; platform yöneticisi claim'i izin değildir (ADR-037).
     const create = (hasClaim: (claim: string) => boolean = (c) => c !== PLATFORM_ADMIN_CLAIM): ComponentFixture<AppMenu> => {
@@ -23,7 +24,7 @@ describe('AppMenu', () => {
                 { provide: AuthService, useValue: { hasOperationClaim: hasClaim, activeClinicLabel: clinicLabel } },
                 { provide: LayoutService, useValue: { isMenuRail: rail, layoutState: signal({ activePath: null }) } },
                 { provide: MenuBadgeService, useValue: { count: (key: string) => counts[key] ?? null, connect: () => undefined } },
-                { provide: TenantReadOnlyContextService, useValue: { planLockHint: () => null } }
+                { provide: TenantReadOnlyContextService, useValue: { planLockHint: (f?: string) => (f && lockedFeatures.includes(f) ? 'Üst pakette' : null) } }
             ]
         });
         const fixture = TestBed.createComponent(AppMenu);
@@ -43,6 +44,7 @@ describe('AppMenu', () => {
         rail.set(false);
         clinicLabel.set(null);
         counts = {};
+        lockedFeatures = [];
     });
 
     afterEach(() => localStorage.clear());
@@ -56,7 +58,7 @@ describe('AppMenu', () => {
     it('menü ADR-023 bölüm başlıklarıyla gruplanır; başlıklar açılıp kapanmaz, Yönetim bölümü alta sabittir', () => {
         const fixture = create();
 
-        expect(outline(fixture)).toEqual(['# Günlük iş', 'Bugün', 'Randevular', '# Müşteri ve hasta', 'Müşteri ve Hasta', '# Klinik', 'Kayıtlar', '# Para ve stok', 'Para', 'Stok', '# Yönetim', 'Raporlar', 'Ayarlar', 'WhatsApp destek']);
+        expect(outline(fixture)).toEqual(['# Günlük iş', 'Bugün', 'Randevular', '# Müşteri ve hasta', 'Müşteri ve Hasta', '# Klinik', 'Kayıtlar', '# Muhasebe ve stok', 'Muhasebe', 'Stok', '# Yönetim', 'Raporlar', 'Ayarlar', 'WhatsApp destek']);
         expect(root(fixture).querySelector('.layout-menu-group-toggle')).toBeNull();
         expect(root(fixture).querySelector('.layout-menu-divider')).toBeNull();
         const pinned = root(fixture).querySelector('.layout-menu-pinned')!;
@@ -74,7 +76,7 @@ describe('AppMenu', () => {
         const fixture = create();
 
         expect(root(fixture).querySelector('.layout-menu-heading')).toBeNull();
-        expect(outline(fixture)).toEqual(['—', 'Bugün', 'Randevular', '—', 'Müşteri ve Hasta', '—', 'Kayıtlar', '—', 'Para', 'Stok', '—', 'Raporlar', 'Ayarlar', 'WhatsApp destek']);
+        expect(outline(fixture)).toEqual(['—', 'Bugün', 'Randevular', '—', 'Müşteri ve Hasta', '—', 'Kayıtlar', '—', 'Muhasebe', 'Stok', '—', 'Raporlar', 'Ayarlar', 'WhatsApp destek']);
     });
 
     it('simge şeridinde aynı öğeler görünür ve her biri tek bağlantıdır; simge ve ad aynı tıklanabilir satırın içindedir', () => {
@@ -177,7 +179,7 @@ describe('AppMenu', () => {
         const items = () => Array.from(panel()?.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]') ?? []);
         const itemLabels = () => items().map((a) => a.querySelector('.layout-menu-flyout-text')?.textContent?.trim());
         const key = (el: Element, k: string) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
-        const tabbed = ['Randevular', 'Müşteri ve Hasta', 'Kayıtlar', 'Para', 'Stok'];
+        const tabbed = ['Randevular', 'Müşteri ve Hasta', 'Kayıtlar', 'Muhasebe', 'Stok'];
 
         afterEach(() => {
             vi.useRealTimers();
@@ -233,8 +235,8 @@ describe('AppMenu', () => {
             const rowCenter = () => panel().style.getPropertyValue('--layout-menu-flyout-row-center');
             const anchorAt = (label: string, top: number) => vi.spyOn(link(fixture, label), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, top, 200, 38));
 
-            anchorAt('Para', 300);
-            hover(fixture, 'Para');
+            anchorAt('Muhasebe', 300);
+            hover(fixture, 'Muhasebe');
             expect(panel().style.top).toBe('300px');
             expect(rowCenter()).toBe('19px');
 
@@ -247,7 +249,7 @@ describe('AppMenu', () => {
         it('aynı anda tek panel açıktır', () => {
             const fixture = create();
 
-            hover(fixture, 'Para');
+            hover(fixture, 'Muhasebe');
             hover(fixture, 'Stok');
             expect(panels().length).toBe(1);
             expect(itemLabels()).toEqual(['Ürünler', 'Stok durumu', 'Stok hareketleri', 'Mal kabul', 'Stok sayımı', 'İlaç rehberi']);
@@ -256,9 +258,16 @@ describe('AppMenu', () => {
         it('dokunmatikte panel açılmaz; dokunuş satırın mevcut gezinmesini yapar', () => {
             const fixture = create();
 
-            hover(fixture, 'Para', 'touch');
+            hover(fixture, 'Muhasebe', 'touch');
             expect(panels()).toEqual([]);
-            expect(link(fixture, 'Para').getAttribute('href')).toBe('/panel/charges');
+            expect(link(fixture, 'Muhasebe').getAttribute('href')).toBe('/panel/cash-registers');
+        });
+
+        it('paketi kasayı açmayan klinikte Muhasebe bağlantısı kilitsiz ilk sekmeye (Tahsilatlar) gider', () => {
+            lockedFeatures = ['CashManagement'];
+            const fixture = create();
+
+            expect(link(fixture, 'Muhasebe').getAttribute('href')).toBe('/panel/payments');
         });
 
         it('yalnız yetkili sekmeler görünür; tek sekme kalırsa ok ve panel yoktur', () => {
@@ -283,7 +292,7 @@ describe('AppMenu', () => {
 
             await TestBed.inject(Router).navigateByUrl('/panel/charges/pending');
             fixture.detectChanges();
-            hover(fixture, 'Para');
+            hover(fixture, 'Muhasebe');
             const active = items().filter((a) => a.classList.contains('active-route'));
 
             expect(active.map((a) => a.textContent?.trim())).toEqual(['Ücret bekleyenler']);
@@ -313,12 +322,12 @@ describe('AppMenu', () => {
 
         it('klavye: Sağ ok açıp ilk sekmeye odaklanır, Aşağı/Yukarı gezinir, Escape kapatıp odağı satıra verir', () => {
             const fixture = create();
-            const para = link(fixture, 'Para');
+            const para = link(fixture, 'Muhasebe');
 
             para.focus();
             key(para, 'ArrowRight');
             fixture.detectChanges();
-            expect(itemLabels()).toEqual(['Ücretler', 'Ücret bekleyenler', 'Ödemeler', 'Satışlar', 'e-Belgeler', 'Kasa']);
+            expect(itemLabels()).toEqual(['Kasa', 'Tahsilatlar', 'Ücretler', 'Ücret bekleyenler', 'Satışlar', 'e-Belgeler']);
             expect(document.activeElement).toBe(items()[0]);
 
             key(items()[0], 'ArrowDown');
@@ -366,7 +375,7 @@ describe('AppMenu', () => {
 
         it('klavye: Boşluk açıp kapatır; Aşağı ok açıp ilk sekmeye odaklanır, açık panelde de ilk sekmeye geçer', () => {
             const fixture = create();
-            const para = link(fixture, 'Para');
+            const para = link(fixture, 'Muhasebe');
 
             para.focus();
             const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
@@ -418,7 +427,7 @@ describe('AppMenu', () => {
             const fixture = create();
             const ctrlEnter = new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true });
 
-            link(fixture, 'Para').dispatchEvent(ctrlEnter);
+            link(fixture, 'Muhasebe').dispatchEvent(ctrlEnter);
             fixture.detectChanges();
             expect(ctrlEnter.defaultPrevented).toBe(false);
             expect(panels()).toEqual([]);
@@ -431,7 +440,7 @@ describe('AppMenu', () => {
 
         it('klavye: Tab panelden çıkarken paneli kapatır ve odağı satıra verir (tarayıcı oradan devam eder)', () => {
             const fixture = create();
-            const para = link(fixture, 'Para');
+            const para = link(fixture, 'Muhasebe');
 
             para.focus();
             key(para, 'ArrowRight');
@@ -447,10 +456,10 @@ describe('AppMenu', () => {
 
         it('klavye: fareyle açık panel satırda Escape ile kapanır, odak satırda kalır; fare tıklaması satırın gezinmesini yapar', async () => {
             const fixture = create();
-            const para = link(fixture, 'Para');
+            const para = link(fixture, 'Muhasebe');
 
             para.focus();
-            hover(fixture, 'Para');
+            hover(fixture, 'Muhasebe');
             key(para, 'Escape');
             fixture.detectChanges();
             expect(panels()).toEqual([]);
@@ -458,7 +467,7 @@ describe('AppMenu', () => {
 
             para.click();
             await fixture.whenStable();
-            expect(TestBed.inject(Router).url).toBe('/panel/charges');
+            expect(TestBed.inject(Router).url).toBe('/panel/cash-registers');
         });
 
         it('daraltılmış menüde ad ipucu yerine başlıksız panel açılır (ad yalnız ekran okuyucu etiketinde); sekmesiz satırda panel yoktur', () => {

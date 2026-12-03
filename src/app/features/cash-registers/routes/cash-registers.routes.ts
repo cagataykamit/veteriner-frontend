@@ -12,7 +12,7 @@ function requireClaim(claim: string): CanActivateFn {
     };
 }
 
-/** Para › Kasa sekmesi (S-05); izin eski Raporlar › Kasa sayfasıyla aynı. */
+/** Muhasebe › Kasa sekmesi (S-05); izin eski Raporlar › Kasa sayfasıyla aynı. */
 export const CASH_REGISTER_ROUTES: Routes = [
     {
         path: '',

@@ -105,7 +105,7 @@ describe('Paket verisi (pricing-plan.utils)', () => {
         const keys = PRICING_FEATURE_ROWS.flatMap((r) => (r.key ? [r.key] : []));
         const plansOf = (key: string) => PRICING_FEATURE_ROWS.find((r) => r.key === key)?.plans;
 
-        expect(groups).toEqual(['Klinik', 'Kayıt ve KVKK', 'Para ve stok', 'Web sitesi ve randevu', 'Hasta sahibi', 'Yönetim', 'Destek']);
+        expect(groups).toEqual(['Klinik', 'Kayıt ve KVKK', 'Muhasebe ve stok', 'Web sitesi ve randevu', 'Hasta sahibi', 'Yönetim', 'Destek']);
         expect(new Set(labels).size).toBe(labels.length);
         expect(new Set(keys).size).toBe(keys.length);
         expect(PRICING_FEATURE_ROWS.length).toBeGreaterThanOrEqual(25);

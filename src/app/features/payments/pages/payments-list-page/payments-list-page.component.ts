@@ -78,7 +78,7 @@ const PAYMENTS_LIST_STATE_KEY = 'panel:payments:listState';
         <div class="card">
             <div class="flex flex-col gap-4">
                 <div class="rounded-lg border border-surface-200 dark:border-surface-700 p-3">
-                    <app-list-header title="Ödemeler" [count]="totalItems()">
+                    <app-list-header title="Tahsilatlar" [count]="totalItems()">
                         <app-filter-field label="Arama" labelFor="paySearch" [active]="isSearchActive()" width="grow">
                             <app-search-input inputId="paySearch" hint="Not, para birimi; müşteri, hasta, tür veya ırk, e-posta, telefon" [(value)]="searchInput" (searchRequested)="applySearch()" />
                         </app-filter-field>
