@@ -284,6 +284,13 @@ export class SiteBuilderPageComponent implements OnInit {
     }
 
     protected go(index: number): void {
+        // Adım değişince görsel alanı kapanır, süren yüklemenin başvurusu yazılamaz: önce yükleme biter.
+        if (this.store.uploading()) {
+            void this.store.uploadsSettled().then(() => this.go(index));
+
+            return;
+        }
+
         const next = Math.max(0, Math.min(STEPS.length - 1, index));
 
         // K8: klinik kaydı açık bir eylemle yazılır; sonraki adıma geçmek de o eylemdir. Hata adımda değil üstte görünür: klinik adımına dönülür.

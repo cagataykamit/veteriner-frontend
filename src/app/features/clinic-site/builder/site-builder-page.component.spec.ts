@@ -439,6 +439,32 @@ describe('SiteBuilderPageComponent', () => {
         }
     });
 
+    it('görsel yüklenirken sonraki adıma basılırsa önce yükleme biter; logo alana yazılır, kaybolmaz', async () => {
+        const fixture = await open();
+        const store = (fixture.componentInstance as unknown as { store: object }).store as { sendImage: () => Promise<string> };
+        let finish!: (reference: string) => void;
+
+        store.sendImage = () => new Promise<string>((resolve) => (finish = resolve));
+
+        const input = root(fixture).querySelector<HTMLInputElement>('input[aria-label="Logo yükle"]')!;
+        const files = new DataTransfer();
+
+        files.items.add(new File(['x'], 'logo.png', { type: 'image/png' }));
+        input.files = files.files;
+        input.dispatchEvent(new Event('change'));
+        root(fixture).querySelector<HTMLButtonElement>('footer.nav .next')!.click();
+        fixture.detectChanges();
+        expect(currentStep(fixture)).toBe(0);
+
+        finish('site-image:7d2f0c1e-0000-4000-8000-000000000001');
+        await new Promise((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(stored(fixture).content.clinic.logo).toBe('site-image:7d2f0c1e-0000-4000-8000-000000000001');
+        expect(currentStep(fixture)).toBe(1);
+    });
+
     it('SEO ölçümü gizli önizlemede yanlış yeşil vermez, görünür olunca ölçer; Yeniden ölç basıldığı görülür', async () => {
         const fixture = await open();
         const wait = async (ms: number) => {

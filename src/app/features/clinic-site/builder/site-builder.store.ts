@@ -154,6 +154,9 @@ export class SiteBuilderStore {
     readonly previewRoot = signal<HTMLElement | null>(null);
     /** "Düzelt" ile gidilen alan: sayfa, adım açılınca alana kaydırır ve odaklar. */
     readonly fixTarget = signal<{ readonly field: FixField; readonly tick: number } | null>(null);
+    /** Süren görsel yüklemeleri. */
+    readonly uploading = signal(0);
+    private readonly uploads = new Set<Promise<string>>();
 
     constructor() {
         const destroyRef = inject(DestroyRef);
@@ -432,7 +435,30 @@ export class SiteBuilderStore {
     }
 
     /** Dosyayı küçültür ve yükler; site yoksa önce oluşturur. Başvuruyu döner, yapılandırmaya yazmak çağıranındır. */
-    async uploadImage(file: File, maxSide: number | undefined, onProgress: (percent: number) => void): Promise<string> {
+    uploadImage(file: File, maxSide: number | undefined, onProgress: (percent: number) => void): Promise<string> {
+        const task = this.sendImage(file, maxSide, onProgress);
+
+        this.uploads.add(task);
+        this.uploading.set(this.uploads.size);
+        void task
+            .catch(() => undefined)
+            .finally(() => {
+                this.uploads.delete(task);
+                this.uploading.set(this.uploads.size);
+            });
+
+        return task;
+    }
+
+    /**
+     * Süren yüklemeler bitince çözülür. Başvuruyu yazan alan bileşenidir; adım değişip bileşen kapanırsa yüklenen görsel yapılandırmaya
+     * yazılmadan kalır (kütüphanede görünür, sitede görünmez). Adım değiştiren önce bunu bekler.
+     */
+    uploadsSettled(): Promise<unknown> {
+        return Promise.allSettled([...this.uploads]);
+    }
+
+    private async sendImage(file: File, maxSide: number | undefined, onProgress: (percent: number) => void): Promise<string> {
         const prepared = await prepareSiteImage(file, maxSide);
 
         if (!(await this.ensureSite())) {
