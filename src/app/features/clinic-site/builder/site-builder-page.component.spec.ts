@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { defaultStoredConfig } from '@site-engine';
+import { defaultStoredConfig, HOME_SECTION_LABELS } from '@site-engine';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
@@ -223,6 +223,55 @@ describe('SiteBuilderPageComponent', () => {
         fixture.detectChanges();
         expect(stored(fixture).design.conceptKey).toBe('friendly');
         expect(pressedChip(fixture)).toBe('Sıcak ve samimi');
+    });
+
+    const altCount = (fixture: ComponentFixture<SiteBuilderPageComponent>) => root(fixture).querySelector('app-design-step .alt-count')?.textContent?.trim();
+
+    it('bölüm sekmesine basınca seçenek sayısı söylenir, panel sekmelere kayar, önizleme o bölüme gider', async () => {
+        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+        const fixture = await open();
+
+        await goStep(fixture, 1);
+        expect(altCount(fixture)).toMatch(/^Giriş bölümü için \d+ seçenek — birine basın\.$/);
+
+        [...root(fixture).querySelectorAll<HTMLButtonElement>('app-design-step .tab')].find((button) => button.textContent?.trim() === 'Hizmetler')!.click();
+        fixture.detectChanges();
+
+        expect(altCount(fixture)).toMatch(/^Hizmetler için \d+ seçenek/);
+        expect(scroll.mock.contexts.some((element) => (element as Element).classList.contains('tabs'))).toBe(true);
+        expect((fixture.componentInstance as unknown as { store: { focusSection(): { type: string } | null } }).store.focusSection()?.type).toBe('services');
+        scroll.mockRestore();
+    });
+
+    it('tasarım adımında önizlemede bölüme tıklanınca o bölümün seçenekleri açılır; bağlantı tıklaması sayılmaz', async () => {
+        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+        const fixture = await open();
+
+        await goStep(fixture, 1);
+
+        const slot = root(fixture).querySelector<HTMLElement>('app-site-preview [data-anchor]')!;
+        const label = HOME_SECTION_LABELS[slot.dataset['anchor'] as keyof typeof HOME_SECTION_LABELS];
+
+        expect(label).not.toBe('Giriş bölümü');
+
+        slot.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(altCount(fixture)).toContain(`${label} için`);
+        expect(scroll.mock.contexts.some((element) => (element as Element).classList.contains('tabs'))).toBe(true);
+
+        root(fixture).querySelector<HTMLElement>('app-site-preview main a[href]')?.click();
+        fixture.detectChanges();
+        expect(altCount(fixture)).toContain(`${label} için`);
+
+        root(fixture).querySelector<HTMLElement>('app-site-preview main > :first-child')!.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(altCount(fixture)).toMatch(/^Giriş bölümü için/);
+        scroll.mockRestore();
     });
 
     async function contentStep(draft = defaultStoredConfig()) {

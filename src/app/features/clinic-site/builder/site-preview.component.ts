@@ -17,7 +17,7 @@ const WIDTHS: Readonly<Record<DeviceKey, number>> = { masaustu: 1280, tablet: 82
     template: `
         <div #area class="area">
             <div class="frame" [class.is-phone]="device() === 'mobil'" [style.width.px]="logicalWidth() * scale()" [style.height.px]="logicalHeight() * scale()">
-                <div #scroller class="scroller" data-site-scroller tabindex="0" aria-label="Sitenin önizlemesi" [style.width.px]="logicalWidth()" [style.height.px]="logicalHeight()" [style.transform]="'scale(' + scale() + ')'" (click)="keepInBuilder($event)">
+                <div #scroller class="scroller" data-site-scroller tabindex="0" aria-label="Sitenin önizlemesi" [style.width.px]="logicalWidth()" [style.height.px]="logicalHeight()" [style.transform]="'scale(' + scale() + ')'" (click)="onClick($event)">
                     <site-renderer [config]="config()" [path]="path()" (pathChange)="pathChange.emit($event)" [viewportHeight]="logicalHeight() + 'px'" />
                 </div>
             </div>
@@ -73,6 +73,11 @@ export class SitePreviewComponent {
     readonly pathChange = output<string>();
     /** Sitenin çizildiği öğe; denetim adımı bunun üzerinde ölçer. */
     readonly rootReady = output<HTMLElement>();
+    /**
+     * Ana sayfada tıklanan bölüm (bağlantı, düğme ve alan tıklamaları sayılmaz). Motor ana sayfa bölümlerini `data-anchor` ile işaretler;
+     * giriş bölümü `main` içindeki işaretsiz bölümdür. Menü ve alt bilgi işaretli olmadığı için bildirilmez.
+     */
+    readonly sectionClick = output<SectionType>();
 
     private readonly area = viewChild.required<ElementRef<HTMLElement>>('area');
     private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
@@ -107,8 +112,24 @@ export class SitePreviewComponent {
         });
     }
 
+    protected onClick(event: MouseEvent): void {
+        this.keepInBuilder(event);
+
+        const target = event.target as HTMLElement;
+
+        if (this.path() !== '/' || target.closest('a, button, input, select, textarea, label')) return;
+
+        const slot = target.closest<HTMLElement>('[data-anchor]');
+
+        if (slot) {
+            this.sectionClick.emit(slot.dataset['anchor'] as SectionType);
+        } else if (target.closest('main')) {
+            this.sectionClick.emit('hero');
+        }
+    }
+
     /** Motorun iç bağlantıları tıklamayı kendisi işler; kalan bağlantı dış adrestir (randevu, harita, sosyal medya). */
-    protected keepInBuilder(event: MouseEvent): void {
+    private keepInBuilder(event: MouseEvent): void {
         const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
 
         if (!anchor || event.defaultPrevented) return;

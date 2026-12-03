@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { type CharacterKey, conceptByKey, designFromConcept, HOME_SECTION_LABELS, sectionAlternatives, type SectionType, SITE_CONCEPTS, type SiteConfig } from '@site-engine';
 import { suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
 import { SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
@@ -81,12 +81,13 @@ interface PendingDesign {
 
         <section class="group">
             <h3 class="group-title">Bölüm alternatifleri</h3>
-            <p class="hint">Farklı konseptlerin bölümlerini karıştırabilirsiniz; renk, yazı ve köşe ortak kalır. Seçince önizleme o bölüme gider.</p>
-            <div class="tabs" role="group" aria-label="Bölüm türü">
+            <p class="hint">Bir bölüm seçin ya da önizlemede bölüme tıklayın; altında o bölümün farklı görünümleri çıkar. Farklı konseptlerin bölümlerini karıştırabilirsiniz; renk, yazı ve köşe ortak kalır.</p>
+            <div #tabs class="tabs" role="group" aria-label="Bölüm türü">
                 @for (type of sectionOrder; track type) {
                     <button type="button" class="tab" [attr.aria-pressed]="type === activeType()" (click)="openType(type)">{{ labels[type] }}</button>
                 }
             </div>
+            <p class="alt-count" role="status">{{ labels[activeType()] }} için {{ alternatives().length }} seçenek — birine basın.</p>
             <div class="alts">
                 @for (alternative of alternatives(); track alternative.key) {
                     <button type="button" class="alt" [attr.aria-pressed]="alternative.key === activeKey()" (click)="store.setSection(activeType(), alternative.key)">
@@ -170,6 +171,7 @@ interface PendingDesign {
                 display: flex;
                 flex-wrap: wrap;
                 gap: 4px;
+                scroll-margin-top: 16px;
             }
 
             .tab {
@@ -189,6 +191,11 @@ interface PendingDesign {
                 border-color: var(--w-ink);
                 background: var(--w-ink);
                 color: var(--w-panel);
+            }
+
+            .alt-count {
+                font-size: 14px;
+                font-weight: 600;
             }
         `,
         `
@@ -274,6 +281,7 @@ export class DesignStepComponent {
     protected readonly characterTarget = CHARACTER_TARGET;
     protected readonly activeType = signal<SectionType>('hero');
     protected readonly pending = signal<PendingDesign | null>(null);
+    private readonly tabs = viewChild<ElementRef<HTMLElement>>('tabs');
 
     protected readonly conceptKey = computed(() => this.store.stored().design.conceptKey);
     /** Vurgulanan karakter seçili konseptinkidir: alttan başka konsept seçilince vurgu ona uyar. */
@@ -310,8 +318,17 @@ export class DesignStepComponent {
     }
 
     protected openType(type: SectionType): void {
-        this.activeType.set(type);
+        this.showType(type);
         this.store.focus(type);
+    }
+
+    /**
+     * Bölümün alternatiflerini açar ve paneli sekmelere kaydırır: sekmeler, sayaç ve ilk seçenek birlikte görünür. Önizlemede bölüme
+     * tıklanınca da buradan açılır; önizleme zaten o bölümdedir, ayrıca kaydırılmaz.
+     */
+    showType(type: SectionType): void {
+        this.activeType.set(type);
+        this.tabs()?.nativeElement.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
 
     /** Küçük resim: yalnız bu bölümün alternatifi değişir, tasarımın kalanı kliniğin seçimi olarak kalır. */

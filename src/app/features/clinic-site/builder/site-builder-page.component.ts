@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, ElementRef, HostListener, inject, OnInit, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, ElementRef, HostListener, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PAGE_DEFS } from '@site-engine';
+import { PAGE_DEFS, type SectionType } from '@site-engine';
 import { SETTINGS_ROUTE, SUBSCRIPTION_ROUTE } from '@/app/core/routing/panel-navigation';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { type DeviceKey, SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
@@ -194,7 +194,7 @@ const FONTS_LINK_ID = 'site-fonts-css';
                     </div>
                     <div class="stage">
                         @if (store.loadState() === 'ready') {
-                            <app-site-preview [config]="store.renderConfig()" [device]="store.device()" [path]="store.previewPath()" [focus]="store.focusSection()" (pathChange)="store.previewPath.set($event)" (rootReady)="store.previewRoot.set($event)" />
+                            <app-site-preview [config]="store.renderConfig()" [device]="store.device()" [path]="store.previewPath()" [focus]="store.focusSection()" (pathChange)="store.previewPath.set($event)" (rootReady)="store.previewRoot.set($event)" (sectionClick)="pickSection($event)" />
                         }
                     </div>
                 </section>
@@ -213,6 +213,8 @@ export class SiteBuilderPageComponent implements OnInit {
     private readonly readOnly = inject(TenantReadOnlyContextService);
     private readonly document = inject(DOCUMENT);
     private readonly panelScroll = viewChild<ElementRef<HTMLElement>>('panelScroll');
+    private readonly designStep = viewChild(DesignStepComponent);
+    private readonly injector = inject(Injector);
 
     protected readonly settingsRoute = SETTINGS_ROUTE;
     protected readonly subscriptionRoute = SUBSCRIPTION_ROUTE;
@@ -284,6 +286,16 @@ export class SiteBuilderPageComponent implements OnInit {
         }
 
         this.step.set(next);
+    }
+
+    /** Tasarım adımındayken önizlemede tıklanan bölümün alternatifleri açılır; küçük ekranda önce düzenleme görünümüne dönülür. */
+    protected pickSection(type: SectionType): void {
+        const design = this.designStep();
+
+        if (!design) return;
+
+        this.view.set('duzenle');
+        afterNextRender(() => design.showType(type), { injector: this.injector });
     }
 
     /** Sitenin yazı tipleri panel paketine girmez: yalnız bu sayfada, ayrı stil dosyasından yüklenir. */
