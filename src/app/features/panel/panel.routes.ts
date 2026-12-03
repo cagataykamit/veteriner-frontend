@@ -17,6 +17,7 @@ export default [
     { path: 'examinations', loadChildren: () => import('../examinations/routes/examinations.routes') },
     { path: 'vaccinations', loadChildren: () => import('../vaccinations/routes/vaccinations.routes') },
     { path: 'payments', loadChildren: () => import('../payments/routes/payments.routes') },
+    { path: 'expenses', loadChildren: () => import('../expenses/routes/expenses.routes') },
     { path: 'sales', loadChildren: () => import('../sales/routes/sales.routes') },
     { path: 'charges', loadChildren: () => import('../charges/routes/charges.routes') },
     { path: 'e-documents', loadChildren: () => import('../e-documents/routes/e-documents.routes') },

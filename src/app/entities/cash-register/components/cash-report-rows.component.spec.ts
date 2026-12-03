@@ -45,6 +45,12 @@ describe('CashReportRowsComponent', () => {
         expect(el.querySelector('tbody tr td:last-child')?.textContent?.trim()).toBe('');
     });
 
+    it('nakit giderin kasa çıkışı kasadan iptal edilmez (Giderler\'den)', () => {
+        const { el } = render({ rows: [{ ...row('Out', '2026-11-23T09:15:00Z', 'Kira'), expenseId: 'e1' }], canVoid: true });
+
+        expect(el.querySelector('[data-testid="cash-movement-void"]')).toBeNull();
+    });
+
     it('bugünkü hareketlerde yalnız saat, en yeni üstte; kasa sütunu kapatılabilir; iptal yetkisi yoksa düğme yok', () => {
         const { el } = render({ rows, timeOnly: true, showRegister: false });
         const first = el.querySelector('tbody tr')!;
