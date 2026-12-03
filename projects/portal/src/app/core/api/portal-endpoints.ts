@@ -39,6 +39,13 @@ export const PORTAL_ENDPOINTS = {
     petVaccinations: (linkId: string, petId: string) => `${link(linkId)}/pets/${encodeURIComponent(petId)}/vaccinations`,
     /** Bakım ve taburcu talimatları (süreç denetimi bulgu 41). */
     petCareInstructions: (linkId: string, petId: string) => `${link(linkId)}/pets/${encodeURIComponent(petId)}/care-instructions`,
+    // Hekimin paylaştığı lab ve görüntüleme sonuçları (ADR-031 AK-8 eki, PORTAL-012; §15.4)
+    petResults: (linkId: string, petId: string) => `${link(linkId)}/pets/${encodeURIComponent(petId)}/results`,
+    petLabResult: (linkId: string, petId: string, resultId: string) => `${link(linkId)}/pets/${encodeURIComponent(petId)}/results/lab/${encodeURIComponent(resultId)}`,
+    petImagingResult: (linkId: string, petId: string, resultId: string) =>
+        `${link(linkId)}/pets/${encodeURIComponent(petId)}/results/imaging/${encodeURIComponent(resultId)}`,
+    petResultFile: (linkId: string, petId: string, kind: 'lab' | 'imaging', resultId: string, fileId: string) =>
+        `${link(linkId)}/pets/${encodeURIComponent(petId)}/results/${kind}/${encodeURIComponent(resultId)}/files/${encodeURIComponent(fileId)}/content`,
     appointments: (linkId: string) => `${link(linkId)}/appointments`,
     // Takvime ekle (TIER-020; APPOINTMENT_OWNER_LINK_API_CONTRACT.md §8.6)
     appointmentCalendar: (linkId: string, appointmentId: string) => `${link(linkId)}/appointments/${encodeURIComponent(appointmentId)}/calendar.ics`,

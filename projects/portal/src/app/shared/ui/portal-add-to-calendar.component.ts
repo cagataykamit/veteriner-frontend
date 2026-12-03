@@ -1,21 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { Observable } from 'rxjs';
+import { savePortalFile } from '@portal/app/shared/data/portal-file';
 
 /** İndirilen takvim dosyasının adı (sözleşme `APPOINTMENT_OWNER_LINK_API_CONTRACT.md` §8.2 ile aynı). */
 export const PORTAL_CALENDAR_FILE_NAME = 'randevu.ics';
 
-/** Tarayıcıya dosyayı kaydettirir (geçici nesne adresi, tıklamadan sonra bırakılır). */
+/** Takvim dosyasını kaydettirir. */
 export function savePortalCalendarFile(blob: Blob, fileName = PORTAL_CALENDAR_FILE_NAME): void {
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-
-    anchor.href = url;
-    anchor.download = fileName;
-    anchor.rel = 'noopener';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
+    savePortalFile(blob, fileName);
 }
 
 /**
