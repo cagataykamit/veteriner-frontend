@@ -9,6 +9,7 @@ import {
     WHATSAPP_SETTINGS_ROUTE
 } from '@/app/core/routing/panel-navigation';
 import type { ClinicFeatureStatus } from '@/app/entities/clinic/models/clinic-feature-status.model';
+import { environment } from '@/environments/environment';
 import { SITE_BOOKING_OFF_NOTE, SITE_BOOKING_ON_NOTE, settingsCardStatuses } from './settings-card-statuses';
 
 function status(patch: Partial<ClinicFeatureStatus> = {}): ClinicFeatureStatus {
@@ -52,6 +53,19 @@ describe('settingsCardStatuses', () => {
 
         expect(map.get(ONLINE_BOOKING_SETTINGS_ROUTE)).toEqual({ label: 'Açık', severity: 'success', note: SITE_BOOKING_ON_NOTE });
         expect(map.get(CLINIC_SITE_ROUTE)?.note).toBeUndefined();
+    });
+
+    it('site yayındaysa Web sayfam kartında "Siteyi aç" yayın adresine gider; yayında değilse ya da adres gelmezse bağlantı yok', () => {
+        expect(settingsCardStatuses(status({ clinicSite: { state: 'Published', slug: 'cagri-vet' } })).get(CLINIC_SITE_ROUTE)?.link).toEqual({
+            href: `${environment.siteBaseUrl}/k/cagri-vet`,
+            label: 'Siteyi aç'
+        });
+
+        for (const state of ['Draft', 'TemporarilyClosed', 'ClosedBySubscription'] as const) {
+            expect(settingsCardStatuses(status({ clinicSite: { state, slug: 'cagri-vet' } })).get(CLINIC_SITE_ROUTE)?.link).toBeUndefined();
+        }
+
+        expect(settingsCardStatuses(status({ clinicSite: { state: 'Published' } })).get(CLINIC_SITE_ROUTE)?.link).toBeUndefined();
     });
 
     it('site yayında değilse randevu açık olsa da bağ satırı yok', () => {

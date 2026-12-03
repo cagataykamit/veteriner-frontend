@@ -9,6 +9,7 @@ import {
     WHATSAPP_SETTINGS_ROUTE
 } from '@/app/core/routing/panel-navigation';
 import type { ClinicFeatureStatus, ClinicSiteFeatureState, EDocumentConnectionState } from '@/app/entities/clinic/models/clinic-feature-status.model';
+import { clinicSiteUrl, SITE_OPEN_LABEL } from '@/app/features/clinic-site/utils/clinic-site-url';
 import type { NavigationCardStatus } from '@/app/shared/ui/navigation-cards/navigation-cards.component';
 
 const ON = (label = 'Açık'): NavigationCardStatus => ({ label, severity: 'success' });
@@ -33,6 +34,21 @@ const E_DOCUMENT: Record<EDocumentConnectionState, NavigationCardStatus> = {
 /** Sitedeki randevu düğmesi online randevuya bağlıdır; bağ satırı yalnız yayındaki sitede ve tek kartta görünür. */
 export const SITE_BOOKING_ON_NOTE = 'Sitenizdeki "Randevu al" düğmesi buradan çalışıyor.';
 export const SITE_BOOKING_OFF_NOTE = 'Online randevu kapalı; sitenizdeki düğme yalnız telefonu arıyor.';
+
+/** Web sayfam kartı: yayındaysa "Siteyi aç" bağlantısı ve online randevu kapalıysa bağ satırı. */
+function clinicSite(s: ClinicFeatureStatus): NavigationCardStatus {
+    const { state, slug } = s.clinicSite;
+
+    if (state !== 'Published') {
+        return SITE[state];
+    }
+
+    return {
+        ...SITE.Published,
+        note: s.onlineBooking.isEnabled ? undefined : SITE_BOOKING_OFF_NOTE,
+        link: slug ? { href: clinicSiteUrl(slug), label: SITE_OPEN_LABEL } : undefined
+    };
+}
 
 function reminders(r: NonNullable<ClinicFeatureStatus['reminders']>): NavigationCardStatus {
     if (r.appointmentRemindersEnabled && r.vaccinationRemindersEnabled) {
@@ -67,7 +83,7 @@ export function settingsCardStatuses(s: ClinicFeatureStatus): ReadonlyMap<string
     const siteLive = s.clinicSite.state === 'Published';
     const map = new Map<string, NavigationCardStatus>([
         [ONLINE_BOOKING_SETTINGS_ROUTE, s.onlineBooking.isEnabled ? { ...ON(), note: siteLive ? SITE_BOOKING_ON_NOTE : undefined } : OFF()],
-        [CLINIC_SITE_ROUTE, { ...SITE[s.clinicSite.state], note: siteLive && !s.onlineBooking.isEnabled ? SITE_BOOKING_OFF_NOTE : undefined }],
+        [CLINIC_SITE_ROUTE, clinicSite(s)],
         [VET_FINDER_SETTINGS_ROUTE, s.vetFinder.isListed ? ON('Listeleniyor') : OFF('Listelenmiyor')],
         [E_DOCUMENT_SETTINGS_ROUTE, E_DOCUMENT[s.eDocument.status]],
         [WHATSAPP_SETTINGS_ROUTE, whatsApp(s.whatsApp)],

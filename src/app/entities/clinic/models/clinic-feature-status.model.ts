@@ -8,7 +8,8 @@ export type WhatsAppConnectionState = 'NotConnected' | 'Connected' | 'Reauthoriz
 export interface ClinicFeatureStatus {
     readonly clinicId: string;
     readonly onlineBooking: { readonly isEnabled: boolean };
-    readonly clinicSite: { readonly state: ClinicSiteFeatureState };
+    /** `slug`: sitenin adresi; site kaydı yoksa `null` (eski backend alanı göndermezse de yok sayılır). */
+    readonly clinicSite: { readonly state: ClinicSiteFeatureState; readonly slug?: string | null };
     readonly vetFinder: { readonly isListed: boolean };
     readonly eDocument: { readonly status: EDocumentConnectionState };
     /** `Reminders.Read` yoksa `null`. Değerler etkindir: anahtar ve e-posta kanalı açık. */
