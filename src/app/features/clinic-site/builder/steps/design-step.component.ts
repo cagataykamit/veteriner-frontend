@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { type CharacterKey, designFromConcept, HOME_SECTION_LABELS, sectionAlternatives, type SectionType, SITE_CONCEPTS, type SiteConfig } from '@site-engine';
-import { type DesignSuggestion, suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { type CharacterKey, conceptByKey, designFromConcept, HOME_SECTION_LABELS, sectionAlternatives, type SectionType, SITE_CONCEPTS, type SiteConfig } from '@site-engine';
+import { suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
 import { SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
 import { SiteThumbComponent } from '@/app/features/clinic-site/builder/site-preview.component';
 import { WIZARD_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
@@ -15,9 +15,9 @@ const CHARACTERS: readonly { readonly key: CharacterKey; readonly label: string 
     { key: 'dogal', label: 'Doğal ve sakin' }
 ];
 
-const SUGGESTION_TARGET = 'oneri';
+const CHARACTER_TARGET = 'karakter';
 
-/** Uygulanmayı bekleyen tasarım: onay, tıklanan kartın ya da önerinin hemen altında sorulur. */
+/** Uygulanmayı bekleyen tasarım: onay, tıklanan kartın ya da karakter seçiminin hemen altında sorulur. */
 interface PendingDesign {
     readonly target: string;
     readonly apply: () => void;
@@ -25,7 +25,7 @@ interface PendingDesign {
 
 /**
  * 2. adım: konseptler, "Bana uygun tasarım öner" ve bölüm alternatifleri. Renk ve yazıyı tasarım getirir, Marka adımı onun üzerinde ayar
- * yapar; ayar varken başka tasarım uygulanacaksa önce sorulur. Öneri kurallıdır, nedenini söyler. Küçük resimler gerçek bileşenlerin canlı çizimidir.
+ * yapar; ayar varken başka tasarım uygulanacaksa önce sorulur. Karakter seçimi kurallı öneriyi hemen uygular. Küçük resimler gerçek bileşenlerin canlı çizimidir.
  */
 @Component({
     selector: 'app-design-step',
@@ -36,13 +36,18 @@ interface PendingDesign {
         <section class="group">
             <div class="suggest">
                 <h3 class="group-title">Bana uygun tasarım öner</h3>
-                <p class="hint">Yapay zekâ değil, açık kurallar: karakter seçiminiz, logonuzun ya da ana renginizin tonu, hekim, hizmet ve galeri sayısı.</p>
+                <p class="hint">Karakter seçince tasarım hemen uygulanır. Yapay zekâ değil, açık kurallar: logonuzun ya da ana renginizin tonu, hekim, hizmet ve galeri sayısı da hesaba katılır.</p>
                 <p class="field-label">Kliniğinizin karakteri</p>
                 <div class="chips">
                     @for (item of characters; track item.key) {
-                        <button type="button" class="chip" [attr.aria-pressed]="character() === item.key" (click)="store.patchDesign({ character: item.key })">{{ item.label }}</button>
+                        <button type="button" class="chip" [attr.aria-pressed]="character() === item.key" (click)="pickCharacter(item.key)">{{ item.label }}</button>
                     }
                 </div>
+                @if (pending()?.target === characterTarget) {
+                    <ng-container [ngTemplateOutlet]="ask" />
+                } @else {
+                    <p class="why" role="status">{{ why() }}</p>
+                }
                 @if (store.stored().content.clinic.logo) {
                     @if (store.logoColor(); as color) {
                         <p class="logo-read"><span class="dot" [style.background]="color"></span>Logonuzdan çıkarılan renk: {{ color }}</p>
@@ -51,26 +56,6 @@ interface PendingDesign {
                     }
                 } @else {
                     <p class="hint">1. adımda logo yüklerseniz baskın rengini de hesaba katarız.</p>
-                }
-                <button type="button" class="wbtn main" (click)="suggest()"><i class="pi pi-sparkles" aria-hidden="true"></i>Öneri al</button>
-                @if (suggestion(); as result) {
-                    <div class="result" role="status">
-                        <p class="r-name">{{ result.conceptName }}</p>
-                        <p>{{ result.reason }}</p>
-                        <div class="swatches" aria-hidden="true">
-                            <span [style.background]="result.design.colors.primary"></span>
-                            <span [style.background]="result.design.colors.secondary"></span>
-                            <span [style.background]="result.design.colors.accent"></span>
-                        </div>
-                        @if (pending()?.target === suggestionTarget) {
-                            <ng-container [ngTemplateOutlet]="ask" />
-                        } @else {
-                            <div class="r-acts">
-                                <button type="button" class="wbtn main small" (click)="applySuggestion(result)">Uygula</button>
-                                <button type="button" class="wbtn ghost small" (click)="suggestion.set(null)">Vazgeç</button>
-                            </div>
-                        }
-                    </div>
                 }
             </div>
         </section>
@@ -96,12 +81,13 @@ interface PendingDesign {
 
         <section class="group">
             <h3 class="group-title">Bölüm alternatifleri</h3>
-            <p class="hint">Farklı konseptlerin bölümlerini karıştırabilirsiniz; renk, yazı ve köşe ortak kalır. Seçince önizleme o bölüme gider.</p>
-            <div class="tabs" role="group" aria-label="Bölüm türü">
+            <p class="hint">Bir bölüm seçin ya da önizlemede bölüme tıklayın; altında o bölümün farklı görünümleri çıkar. Farklı konseptlerin bölümlerini karıştırabilirsiniz; renk, yazı ve köşe ortak kalır.</p>
+            <div #tabs class="tabs" role="group" aria-label="Bölüm türü">
                 @for (type of sectionOrder; track type) {
                     <button type="button" class="tab" [attr.aria-pressed]="type === activeType()" (click)="openType(type)">{{ labels[type] }}</button>
                 }
             </div>
+            <p class="alt-count" role="status">{{ labels[activeType()] }} için {{ alternatives().length }} seçenek — birine basın.</p>
             <div class="alts">
                 @for (alternative of alternatives(); track alternative.key) {
                     <button type="button" class="alt" [attr.aria-pressed]="alternative.key === activeKey()" (click)="store.setSection(activeType(), alternative.key)">
@@ -185,6 +171,7 @@ interface PendingDesign {
                 display: flex;
                 flex-wrap: wrap;
                 gap: 4px;
+                scroll-margin-top: 16px;
             }
 
             .tab {
@@ -204,6 +191,11 @@ interface PendingDesign {
                 border-color: var(--w-ink);
                 background: var(--w-ink);
                 color: var(--w-panel);
+            }
+
+            .alt-count {
+                font-size: 14px;
+                font-weight: 600;
             }
         `,
         `
@@ -258,11 +250,11 @@ interface PendingDesign {
                 border-radius: 50%;
             }
 
-            .suggest .wbtn.main {
-                justify-self: start;
+            .why {
+                font-size: 14px;
+                line-height: 1.45;
             }
 
-            .result,
             .swap-ask {
                 display: grid;
                 gap: 10px;
@@ -272,26 +264,6 @@ interface PendingDesign {
                 background: var(--w-panel);
                 font-size: 14px;
                 line-height: 1.45;
-            }
-
-            .result .swap-ask {
-                padding: 0;
-                border: 0;
-            }
-
-            .r-name {
-                font-weight: 700;
-            }
-
-            .swatches {
-                display: flex;
-                gap: 4px;
-            }
-
-            .swatches span {
-                width: 32px;
-                height: 20px;
-                border-radius: 4px;
             }
 
             .r-acts {
@@ -306,13 +278,20 @@ export class DesignStepComponent {
     protected readonly labels = HOME_SECTION_LABELS;
     protected readonly sectionOrder = SECTION_ORDER;
     protected readonly characters = CHARACTERS;
-    protected readonly suggestionTarget = SUGGESTION_TARGET;
+    protected readonly characterTarget = CHARACTER_TARGET;
     protected readonly activeType = signal<SectionType>('hero');
-    protected readonly suggestion = signal<DesignSuggestion | null>(null);
     protected readonly pending = signal<PendingDesign | null>(null);
+    private readonly tabs = viewChild<ElementRef<HTMLElement>>('tabs');
 
-    protected readonly character = computed(() => this.store.stored().design.character);
     protected readonly conceptKey = computed(() => this.store.stored().design.conceptKey);
+    /** Vurgulanan karakter seçili konseptinkidir: alttan başka konsept seçilince vurgu ona uyar. */
+    protected readonly character = computed(() => conceptByKey(this.conceptKey()).character);
+    /** Tek satır gerekçe: konseptin adı ve anlatısının ilk cümlesi. */
+    protected readonly why = computed(() => {
+        const concept = conceptByKey(this.conceptKey());
+
+        return `${concept.name}: ${concept.idea.split('. ')[0].replace(/\.$/, '')}.`;
+    });
     protected readonly concepts = computed(() => {
         const config = this.store.renderConfig();
 
@@ -321,20 +300,16 @@ export class DesignStepComponent {
     protected readonly alternatives = computed(() => sectionAlternatives(this.activeType()));
     protected readonly activeKey = computed(() => this.store.stored().design.sections[this.activeType()]);
 
-    protected suggest(): void {
-        this.pending.set(null);
-        this.suggestion.set(suggestDesign(this.store.config(), this.store.logoColor()));
+    /** Karakter seçimi öneriyi hemen uygular: tek değişiklik, Geri al ile tek adımda döner. */
+    protected pickCharacter(character: CharacterKey): void {
+        const config = this.store.config();
+        const { design } = suggestDesign({ ...config, design: { ...config.design, character } }, this.store.logoColor());
+
+        this.request(CHARACTER_TARGET, () => this.store.patchDesign(design));
     }
 
     protected pickConcept(key: string): void {
         this.request(key, () => this.store.applyConcept(key));
-    }
-
-    protected applySuggestion(result: DesignSuggestion): void {
-        this.request(SUGGESTION_TARGET, () => {
-            this.store.patchDesign(result.design);
-            this.suggestion.set(null);
-        });
     }
 
     protected confirm(): void {
@@ -343,8 +318,17 @@ export class DesignStepComponent {
     }
 
     protected openType(type: SectionType): void {
-        this.activeType.set(type);
+        this.showType(type);
         this.store.focus(type);
+    }
+
+    /**
+     * Bölümün alternatiflerini açar ve paneli sekmelere kaydırır: sekmeler, sayaç ve ilk seçenek birlikte görünür. Önizlemede bölüme
+     * tıklanınca da buradan açılır; önizleme zaten o bölümdedir, ayrıca kaydırılmaz.
+     */
+    showType(type: SectionType): void {
+        this.activeType.set(type);
+        this.tabs()?.nativeElement.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
 
     /** Küçük resim: yalnız bu bölümün alternatifi değişir, tasarımın kalanı kliniğin seçimi olarak kalır. */

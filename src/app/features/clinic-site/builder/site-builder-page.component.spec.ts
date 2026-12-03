@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { defaultStoredConfig } from '@site-engine';
+import { defaultStoredConfig, HOME_SECTION_LABELS } from '@site-engine';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
@@ -165,6 +165,130 @@ describe('SiteBuilderPageComponent', () => {
         expect(stored(fixture).content.clinic.slogan).toBe('Bizim slogan');
     });
 
+    const chip = (fixture: ComponentFixture<SiteBuilderPageComponent>, label: string) => [...root(fixture).querySelectorAll<HTMLButtonElement>('app-design-step .chip')].find((button) => button.textContent?.trim() === label)!;
+    const pressedChip = (fixture: ComponentFixture<SiteBuilderPageComponent>) => root(fixture).querySelector('app-design-step .chip[aria-pressed="true"]')?.textContent?.trim();
+
+    it('karakter seçimi tasarımı hemen uygular, gerekçe tek satırdır; ayrı öneri düğmesi yoktur, geri al döndürür', async () => {
+        const fixture = await open();
+
+        await goStep(fixture, 1);
+        expect(pressedChip(fixture)).toBe('Sade ve net');
+        expect([...root(fixture).querySelectorAll('app-design-step button')].some((button) => button.textContent?.includes('Öneri al'))).toBe(false);
+
+        chip(fixture, 'Zarif ve özenli').click();
+        fixture.detectChanges();
+
+        expect(root(fixture).querySelector('app-design-step .swap-ask')).toBeNull();
+        expect(stored(fixture).design.conceptKey).toBe('premium');
+        expect(pressedChip(fixture)).toBe('Zarif ve özenli');
+        expect(root(fixture).querySelector('app-design-step .why')?.textContent).toBe('Zarif: Gece zemini, pirinç rengi ince çizgiler, iri tırnaklı yazı.');
+
+        root(fixture).querySelector<HTMLButtonElement>('button[aria-label="Geri al"]')!.click();
+        fixture.detectChanges();
+        expect(stored(fixture).design.conceptKey).toBe('modern');
+        expect(pressedChip(fixture)).toBe('Sade ve net');
+    });
+
+    it('alttan konsept seçilince vurgulanan karakter konsepte uyar', async () => {
+        const fixture = await open();
+
+        await goStep(fixture, 1);
+        concept(fixture, 3).click();
+        fixture.detectChanges();
+
+        expect(pressedChip(fixture)).toBe('Doğal ve sakin');
+    });
+
+    it('marka ayarı varken karakter önce sorulur; vazgeçilirse seçim eski hâlinde kalır', async () => {
+        const base = defaultStoredConfig();
+        const fixture = await open({ detail: { ...DETAIL, draft: { ...base, design: { ...base.design, colors: { ...base.design.colors, primary: '#123456' } } } } });
+
+        await goStep(fixture, 1);
+        chip(fixture, 'Sıcak ve samimi').click();
+        fixture.detectChanges();
+
+        const ask = root(fixture).querySelector<HTMLElement>('app-design-step .suggest .swap-ask')!;
+
+        expect(ask.textContent).toContain('Renk ve yazı ayarlarınız bu tasarımınkilerle değişecek.');
+        expect(stored(fixture).design.conceptKey).toBe('modern');
+
+        [...ask.querySelectorAll('button')].find((button) => button.textContent?.includes('Vazgeç'))!.click();
+        fixture.detectChanges();
+        expect(pressedChip(fixture)).toBe('Sade ve net');
+        expect(stored(fixture).design.colors.primary).toBe('#123456');
+
+        chip(fixture, 'Sıcak ve samimi').click();
+        fixture.detectChanges();
+        [...root(fixture).querySelectorAll<HTMLButtonElement>('app-design-step .swap-ask button')].find((button) => button.textContent?.includes('Evet, değiştir'))!.click();
+        fixture.detectChanges();
+        expect(stored(fixture).design.conceptKey).toBe('friendly');
+        expect(pressedChip(fixture)).toBe('Sıcak ve samimi');
+    });
+
+    const altCount = (fixture: ComponentFixture<SiteBuilderPageComponent>) => root(fixture).querySelector('app-design-step .alt-count')?.textContent?.trim();
+
+    /** Kaydırmayı kaydeder; başka bir spec yerel tanımı silmiş olsa da çalışır ve önceki hâli geri koyar. */
+    function stubScroll() {
+        const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+        const calls: Element[] = [];
+
+        Element.prototype.scrollIntoView = function (this: Element) {
+            calls.push(this);
+        };
+
+        return {
+            calls,
+            restore: () => (original ? Object.defineProperty(Element.prototype, 'scrollIntoView', original) : delete (Element.prototype as Partial<Element>).scrollIntoView)
+        };
+    }
+
+    it('bölüm sekmesine basınca seçenek sayısı söylenir, panel sekmelere kayar, önizleme o bölüme gider', async () => {
+        const scroll = stubScroll();
+        const fixture = await open();
+
+        await goStep(fixture, 1);
+        expect(altCount(fixture)).toMatch(/^Giriş bölümü için \d+ seçenek — birine basın\.$/);
+
+        [...root(fixture).querySelectorAll<HTMLButtonElement>('app-design-step .tab')].find((button) => button.textContent?.trim() === 'Hizmetler')!.click();
+        fixture.detectChanges();
+
+        expect(altCount(fixture)).toMatch(/^Hizmetler için \d+ seçenek/);
+        expect(scroll.calls.some((element) => element.classList.contains('tabs'))).toBe(true);
+        expect((fixture.componentInstance as unknown as { store: { focusSection(): { type: string } | null } }).store.focusSection()?.type).toBe('services');
+        scroll.restore();
+    });
+
+    it('tasarım adımında önizlemede bölüme tıklanınca o bölümün seçenekleri açılır; bağlantı tıklaması sayılmaz', async () => {
+        const scroll = stubScroll();
+        const fixture = await open();
+
+        await goStep(fixture, 1);
+
+        const slot = root(fixture).querySelector<HTMLElement>('app-site-preview [data-anchor]')!;
+        const label = HOME_SECTION_LABELS[slot.dataset['anchor'] as keyof typeof HOME_SECTION_LABELS];
+
+        expect(label).not.toBe('Giriş bölümü');
+
+        slot.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(altCount(fixture)).toContain(`${label} için`);
+        expect(scroll.calls.some((element) => element.classList.contains('tabs'))).toBe(true);
+
+        root(fixture).querySelector<HTMLElement>('app-site-preview main a[href]')?.click();
+        fixture.detectChanges();
+        expect(altCount(fixture)).toContain(`${label} için`);
+
+        root(fixture).querySelector<HTMLElement>('app-site-preview main > :first-child')!.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(altCount(fixture)).toMatch(/^Giriş bölümü için/);
+        scroll.restore();
+    });
+
     async function contentStep(draft = defaultStoredConfig()) {
         const fixture = await open({ detail: { ...DETAIL, draft } });
 
@@ -279,5 +403,98 @@ describe('SiteBuilderPageComponent', () => {
         published.detectChanges();
         expect(root(published).querySelector('app-site-share')).not.toBeNull();
         expect(text(published)).toContain('eski bağlantı çalışır');
+    });
+
+    const currentStep = (fixture: ComponentFixture<SiteBuilderPageComponent>) => (fixture.componentInstance as unknown as { step(): number }).step();
+
+    it('uyarıdaki Düzelt adımı açar, alana kayar ve odaklar; alan kapalı bölümdeyse bölüm açılır', async () => {
+        const fixture = await open();
+        const scroll = stubScroll();
+        const fix = async (part: string) => {
+            await goStep(fixture, 6);
+            [...root(fixture).querySelectorAll('app-publish-step li')].find((item) => item.textContent?.includes(part))!.querySelector('button')!.click();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+
+        try {
+            await fix('Logo yüklenmedi');
+            const logo = root(fixture).querySelector<HTMLElement>('[data-fix="logo"]')!;
+
+            expect(currentStep(fixture)).toBe(0);
+            expect(scroll.calls).toContain(logo);
+            expect(logo.contains(document.activeElement)).toBe(true);
+
+            await fix('Hizmet eklenmedi');
+            const add = root(fixture).querySelector<HTMLElement>('[data-fix="services"]')!;
+
+            expect(currentStep(fixture)).toBe(4);
+            expect(add.closest('details')?.open).toBe(true);
+            expect(document.activeElement).toBe(add);
+
+            await fix('Hazır fotoğraflar');
+            expect(root(fixture).querySelector('[data-fix="heroImage"]')!.contains(document.activeElement)).toBe(true);
+        } finally {
+            scroll.restore();
+        }
+    });
+
+    it('görsel yüklenirken sonraki adıma basılırsa önce yükleme biter; logo alana yazılır, kaybolmaz', async () => {
+        const fixture = await open();
+        const store = (fixture.componentInstance as unknown as { store: object }).store as { sendImage: () => Promise<string> };
+        let finish!: (reference: string) => void;
+
+        store.sendImage = () => new Promise<string>((resolve) => (finish = resolve));
+
+        const input = root(fixture).querySelector<HTMLInputElement>('input[aria-label="Logo yükle"]')!;
+        const files = new DataTransfer();
+
+        files.items.add(new File(['x'], 'logo.png', { type: 'image/png' }));
+        input.files = files.files;
+        input.dispatchEvent(new Event('change'));
+        root(fixture).querySelector<HTMLButtonElement>('footer.nav .next')!.click();
+        fixture.detectChanges();
+        expect(currentStep(fixture)).toBe(0);
+
+        finish('site-image:7d2f0c1e-0000-4000-8000-000000000001');
+        await new Promise((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(stored(fixture).content.clinic.logo).toBe('site-image:7d2f0c1e-0000-4000-8000-000000000001');
+        expect(currentStep(fixture)).toBe(1);
+    });
+
+    it('SEO ölçümü gizli önizlemede yanlış yeşil vermez, görünür olunca ölçer; Yeniden ölç basıldığı görülür', async () => {
+        const fixture = await open();
+        const wait = async (ms: number) => {
+            await new Promise((resolve) => setTimeout(resolve, ms));
+            fixture.detectChanges();
+        };
+        const status = () => root(fixture).querySelector('app-seo-step .measure [role="status"]')?.textContent ?? '';
+        const checks = () => root(fixture).querySelector('app-seo-step .measure')?.previousElementSibling?.textContent ?? '';
+
+        // Test tarayıcısı dar: önizleme yalnız "Önizle" görünümünde çizilir.
+        await goStep(fixture, 5);
+        await wait(500);
+        expect(status()).toContain('Önizleme gizliyken ölçülemez');
+        expect(checks()).toContain('Henüz ölçülmedi.');
+
+        [...root(fixture).querySelectorAll<HTMLButtonElement>('.switch button')].find((item) => item.textContent?.includes('Önizle'))!.click();
+        fixture.detectChanges();
+        await wait(600);
+        expect(status()).toMatch(/^Ölçüldü \d{2}:\d{2}:\d{2}$/);
+        expect(checks()).toContain('Dokunma hedefi');
+
+        const button = [...root(fixture).querySelectorAll<HTMLButtonElement>('app-seo-step button')].find((item) => item.textContent?.includes('Yeniden ölç'))!;
+
+        button.click();
+        fixture.detectChanges();
+        expect(status()).toBe('Ölçülüyor…');
+        expect(button.disabled).toBe(true);
+
+        await wait(500);
+        expect(button.disabled).toBe(false);
+        expect(status()).toMatch(/^Ölçüldü \d{2}:\d{2}:\d{2}$/);
     });
 });

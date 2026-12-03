@@ -1,5 +1,6 @@
 import { buildSiteTokens, contrast, type CopyKey, seoDescription, seoTitle, type SiteConfig, type StoredSiteConfig } from '@site-engine';
 import { COPY_LABELS } from '@/app/features/clinic-site/builder/site-claims';
+import type { ClinicSiteMissing } from '@/app/features/clinic-site/models/clinic-site.model';
 
 /** Hesaplanan kontroller: yapılandırmadan ya da önizlemenin gerçek DOM'undan. Yeşil, yalnız ölçülen şey için yeşildir. */
 export interface SiteCheck {
@@ -12,7 +13,12 @@ export interface MissingItem {
     readonly text: string;
     /** Düzeltileceği adım, 0'dan başlar. */
     readonly step: number;
+    /** O adımda kaydırılıp odaklanacak alan. */
+    readonly field?: FixField;
 }
+
+/** "Düzelt"in götürdüğü alan; adımlarda alanı saran öğe `data-fix` niteliğiyle işaretlenir. */
+export type FixField = ClinicSiteMissing | 'email' | 'logo' | 'services' | 'members' | 'heroImage' | 'aboutImage';
 
 export function isEmail(value: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -86,11 +92,11 @@ export function publishWarnings(config: SiteConfig): readonly MissingItem[] {
     const { clinic, services, members, heroImage, aboutImage } = config.content;
     const items: MissingItem[] = [];
 
-    if (!clinic.logo) items.push({ text: 'Logo yüklenmedi; baş harf çiziliyor.', step: 0 });
-    if (!clinic.email.trim()) items.push({ text: 'E-posta yok.', step: 0 });
-    if (!services.length) items.push({ text: 'Hizmet eklenmedi.', step: 4 });
-    if (!members.some((member) => member.kind === 'hekim' && member.name.trim())) items.push({ text: 'Hekim eklenmedi.', step: 4 });
-    if (!heroImage || !aboutImage) items.push({ text: 'Hazır fotoğraflar görünüyor; dilerseniz kendi fotoğrafınızı yükleyin.', step: 4 });
+    if (!clinic.logo) items.push({ text: 'Logo yüklenmedi; baş harf çiziliyor.', step: 0, field: 'logo' });
+    if (!clinic.email.trim()) items.push({ text: 'E-posta yok.', step: 0, field: 'email' });
+    if (!services.length) items.push({ text: 'Hizmet eklenmedi.', step: 4, field: 'services' });
+    if (!members.some((member) => member.kind === 'hekim' && member.name.trim())) items.push({ text: 'Hekim eklenmedi.', step: 4, field: 'members' });
+    if (!heroImage || !aboutImage) items.push({ text: 'Hazır fotoğraflar görünüyor; dilerseniz kendi fotoğrafınızı yükleyin.', step: 4, field: heroImage ? 'aboutImage' : 'heroImage' });
 
     return items;
 }

@@ -16,17 +16,17 @@ import { WFieldComponent, WImageComponent, WIZARD_STYLES } from '@/app/features/
         <section class="group">
             <h3 class="group-title">Klinik kaydı</h3>
             <p class="note"><i class="pi pi-info-circle" aria-hidden="true"></i><span>Bu bilgiler klinik kaydınızdan gelir. Burada değiştirince klinik kaydınız da değişir; panel, online randevu ve portal yeni hâlini gösterir. Geri al bu alanlara uygulanmaz.</span></p>
-            <app-w-field label="Klinik adı" [claimCheck]="false" [value]="r.name" [error]="r.name.trim() ? null : 'Klinik adı gerekli.'" (valueChange)="store.setRecord({ name: $event })" />
+            <app-w-field data-fix="name" label="Klinik adı" [claimCheck]="false" [value]="r.name" [error]="r.name.trim() ? null : 'Klinik adı gerekli.'" (valueChange)="store.setRecord({ name: $event })" />
             <div class="two">
-                <app-w-field label="Telefon" type="tel" autocomplete="off" [claimCheck]="false" [value]="r.phone" [error]="phone()" (valueChange)="store.setRecord({ phone: $event })" />
-                <app-w-field label="E-posta" type="email" [claimCheck]="false" [value]="r.email" [error]="r.email.trim() && !email() ? 'Geçerli bir e-posta yazın.' : null" (valueChange)="store.setRecord({ email: $event })" />
+                <app-w-field data-fix="phone" label="Telefon" type="tel" autocomplete="off" [claimCheck]="false" [value]="r.phone" [error]="phone()" (valueChange)="store.setRecord({ phone: $event })" />
+                <app-w-field data-fix="email" label="E-posta" type="email" [claimCheck]="false" [value]="r.email" [error]="r.email.trim() && !email() ? 'Geçerli bir e-posta yazın.' : null" (valueChange)="store.setRecord({ email: $event })" />
             </div>
-            <app-w-field label="Adres" [rows]="2" [claimCheck]="false" [value]="r.address" (valueChange)="store.setRecord({ address: $event })" />
+            <app-w-field data-fix="address" label="Adres" [rows]="2" [claimCheck]="false" [value]="r.address" (valueChange)="store.setRecord({ address: $event })" />
             <div class="two">
                 <app-w-field label="İlçe" [claimCheck]="false" [value]="r.district" (valueChange)="store.setRecord({ district: $event })" />
                 <app-w-field label="İl" [claimCheck]="false" [value]="r.city" (valueChange)="store.setRecord({ city: $event })" />
             </div>
-            <app-site-hours-editor [days]="r.workingDays" (daysChange)="store.setRecord({ workingDays: $event })" />
+            <app-site-hours-editor data-fix="workingHours" [days]="r.workingDays" (daysChange)="store.setRecord({ workingDays: $event })" />
             @if (store.recordError(); as message) {
                 <p class="bad-note" role="alert"><i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ message }}</span></p>
             }
@@ -47,7 +47,7 @@ import { WFieldComponent, WImageComponent, WIZARD_STYLES } from '@/app/features/
 
         <section class="group">
             <h3 class="group-title">Marka</h3>
-            <div>
+            <div data-fix="logo">
                 <p class="mini">Logo</p>
                 <app-w-image label="Logo yükle" [reference]="c.logo" [contain]="true" [maxSide]="1024" emptyText="Logonuzu buraya sürükleyin. Renginden palet önerebiliriz." (referenceChange)="store.patchClinic({ logo: $event })" />
             </div>

@@ -55,7 +55,7 @@ const DEVICES: readonly { readonly key: DeviceKey; readonly label: string; reado
                 @for (key of store.missingForPublish(); track key) {
                     <li class="must">
                         <span><i class="pi pi-times-circle" aria-hidden="true"></i>{{ missingLabels[key] }} eksik. Yayınlamak için gerekli.</span>
-                        <button type="button" class="wbtn ghost small" (click)="store.step.set(0)">Düzelt</button>
+                        <button type="button" class="wbtn ghost small" (click)="store.fix(0, key)">Düzelt</button>
                     </li>
                 }
                 @if (store.missingImageIds().length) {
@@ -80,7 +80,7 @@ const DEVICES: readonly { readonly key: DeviceKey; readonly label: string; reado
                     @for (item of warnings(); track item.text) {
                         <li>
                             <span><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ item.text }}</span>
-                            <button type="button" class="wbtn ghost small" (click)="store.step.set(item.step)">Düzelt</button>
+                            <button type="button" class="wbtn ghost small" (click)="store.fix(item.step, item.field)">Düzelt</button>
                         </li>
                     }
                 </ul>

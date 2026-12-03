@@ -2,7 +2,7 @@ import { type CharacterKey, conceptByKey, contrast, designFromConcept, ensureCon
 
 /**
  * "Bana uygun tasarım öner" (ADR-045 K5): yapay zekâ yok, açıklanabilir kurallar. Kliniğin karakter seçimi ve ana rengi konsepte puan
- * verir; hekim, fotoğraf, hizmet ve galeri sayısı bölüm alternatifini değiştirir. Sonuç bir tasarımdır, klinik uygular ya da uygulamaz.
+ * verir; hekim, fotoğraf, hizmet ve galeri sayısı bölüm alternatifini değiştirir. Sonuç bir tasarımdır; karakter seçilince hemen uygulanır, Geri al döndürür.
  */
 export interface DesignSuggestion {
     readonly design: SiteDesign;

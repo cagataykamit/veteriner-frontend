@@ -25,8 +25,10 @@ import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only
 import { clinicWorkingHourFormRowToWriteItem, clinicWorkingHourDayLabel } from '@/app/entities/clinic/data/clinic-working-hours.mapper';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
 import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
+import { suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
 import { dominantColor } from '@/app/features/clinic-site/builder/logo-color';
 import { prepareSiteImage } from '@/app/features/clinic-site/builder/image-resize';
+import type { FixField } from '@/app/features/clinic-site/builder/site-checks';
 import type { ClinicSiteImageDto, ClinicSiteMissing, ClinicSiteStateDto, ClinicSiteVersionDto } from '@/app/features/clinic-site/models/clinic-site.model';
 import { ClinicSiteService } from '@/app/features/clinic-site/services/clinic-site.service';
 import { ClinicSiteError, clinicSiteErrorMessage } from '@/app/features/clinic-site/utils/clinic-site-error.utils';
@@ -130,12 +132,16 @@ export class SiteBuilderStore {
     readonly isDraftDirty = computed(() => this.savedDraft() !== this.stored());
     readonly hasUnpublishedChanges = computed(() => !!this.site()?.publishedVersionNumber && (!!this.site()?.hasUnpublishedChanges || this.isDraftDirty()));
     readonly isPublished = computed(() => !!this.site()?.publishedVersionNumber);
-    /** Marka ayarları seçili konseptin getirdiğinden farklı: başka bir tasarım uygulanmadan önce kliniğe sorulur. */
+    /**
+     * Marka ayarları ne seçili konseptin ne de karakter önerisinin (logodan gelen palet) getirdiği: klinik elle ayarlamış, başka bir tasarım
+     * uygulanmadan önce sorulur.
+     */
     readonly brandCustomized = computed(() => {
         const design = this.stored().design;
-        const base = designFromConcept(conceptByKey(design.conceptKey));
+        const sources = [designFromConcept(conceptByKey(design.conceptKey)), suggestDesign(this.config(), this.logoColor()).design];
+        const differs = (base: SiteDesign) => BRAND_KEYS.some((key) => JSON.stringify(design[key]) !== JSON.stringify(base[key]));
 
-        return BRAND_KEYS.some((key) => JSON.stringify(design[key]) !== JSON.stringify(base[key]));
+        return sources.every(differs);
     });
 
     readonly step = signal(0);
@@ -146,6 +152,11 @@ export class SiteBuilderStore {
     readonly focusSection = signal<{ readonly type: SectionType; readonly tick: number } | null>(null);
     /** Önizlemedeki site kökü: denetim adımı gerçek DOM üzerinde ölçer. */
     readonly previewRoot = signal<HTMLElement | null>(null);
+    /** "Düzelt" ile gidilen alan: sayfa, adım açılınca alana kaydırır ve odaklar. */
+    readonly fixTarget = signal<{ readonly field: FixField; readonly tick: number } | null>(null);
+    /** Süren görsel yüklemeleri. */
+    readonly uploading = signal(0);
+    private readonly uploads = new Set<Promise<string>>();
 
     constructor() {
         const destroyRef = inject(DestroyRef);
@@ -312,6 +323,13 @@ export class SiteBuilderStore {
         this.focusSection.update((current) => ({ type, tick: (current?.tick ?? 0) + 1 }));
     }
 
+    /** Eksiğin düzeltileceği adıma, alan verilmişse o alana gider. */
+    fix(step: number, field?: FixField): void {
+        this.step.set(step);
+
+        if (field) this.fixTarget.update((current) => ({ field, tick: (current?.tick ?? 0) + 1 }));
+    }
+
     undo(): void {
         const previous = this.past().at(-1);
 
@@ -417,7 +435,30 @@ export class SiteBuilderStore {
     }
 
     /** Dosyayı küçültür ve yükler; site yoksa önce oluşturur. Başvuruyu döner, yapılandırmaya yazmak çağıranındır. */
-    async uploadImage(file: File, maxSide: number | undefined, onProgress: (percent: number) => void): Promise<string> {
+    uploadImage(file: File, maxSide: number | undefined, onProgress: (percent: number) => void): Promise<string> {
+        const task = this.sendImage(file, maxSide, onProgress);
+
+        this.uploads.add(task);
+        this.uploading.set(this.uploads.size);
+        void task
+            .catch(() => undefined)
+            .finally(() => {
+                this.uploads.delete(task);
+                this.uploading.set(this.uploads.size);
+            });
+
+        return task;
+    }
+
+    /**
+     * Süren yüklemeler bitince çözülür. Başvuruyu yazan alan bileşenidir; adım değişip bileşen kapanırsa yüklenen görsel yapılandırmaya
+     * yazılmadan kalır (kütüphanede görünür, sitede görünmez). Adım değiştiren önce bunu bekler.
+     */
+    uploadsSettled(): Promise<unknown> {
+        return Promise.allSettled([...this.uploads]);
+    }
+
+    private async sendImage(file: File, maxSide: number | undefined, onProgress: (percent: number) => void): Promise<string> {
         const prepared = await prepareSiteImage(file, maxSide);
 
         if (!(await this.ensureSite())) {

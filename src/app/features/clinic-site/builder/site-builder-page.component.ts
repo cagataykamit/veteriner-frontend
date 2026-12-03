@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, ElementRef, HostListener, inject, OnInit, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, ElementRef, HostListener, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PAGE_DEFS } from '@site-engine';
+import { PAGE_DEFS, type SectionType } from '@site-engine';
 import { SETTINGS_ROUTE, SUBSCRIPTION_ROUTE } from '@/app/core/routing/panel-navigation';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { type DeviceKey, SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
+import type { FixField } from '@/app/features/clinic-site/builder/site-checks';
 import { SITE_BUILDER_BAR_STYLES, SITE_BUILDER_CANVAS_STYLES, SITE_BUILDER_LAYOUT_STYLES, SITE_BUILDER_NOTICE_STYLES, SITE_BUILDER_WIDE_STYLES } from '@/app/features/clinic-site/builder/site-builder-page.styles';
 import { SitePreviewComponent } from '@/app/features/clinic-site/builder/site-preview.component';
 import { BrandStepComponent } from '@/app/features/clinic-site/builder/steps/brand-step.component';
@@ -17,7 +18,7 @@ import { WIZARD_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
 
 const STEPS: readonly { readonly short: string; readonly title: string; readonly text: string }[] = [
     { short: 'Klinik', title: 'Klinik bilgileri', text: 'Sitede görünecek temel bilgiler. Yazdıkça sağda güncellenir.' },
-    { short: 'Tasarım', title: 'Tasarım seçimi', text: 'Bir konsept seçin ya da kliniğinize uygun bir öneri alın; bölümleri tek tek değiştirin.' },
+    { short: 'Tasarım', title: 'Tasarım seçimi', text: 'Kliniğinizin karakterini ya da bir konsepti seçin; bölümleri tek tek değiştirin.' },
     { short: 'Marka', title: 'Marka kimliği', text: 'Seçtiğiniz tasarımın renk, yazı ve biçimini kliniğinize göre ayarlayın.' },
     { short: 'Sayfalar', title: 'Sayfalar', text: 'Hangi sayfalar olsun, ana sayfada neler görünsün.' },
     { short: 'İçerik', title: 'İçerik', text: 'Metinler, fotoğraflar, hekimler, hizmetler. Boş bıraktığınız metinde konseptin genel cümlesi görünür.' },
@@ -194,7 +195,7 @@ const FONTS_LINK_ID = 'site-fonts-css';
                     </div>
                     <div class="stage">
                         @if (store.loadState() === 'ready') {
-                            <app-site-preview [config]="store.renderConfig()" [device]="store.device()" [path]="store.previewPath()" [focus]="store.focusSection()" (pathChange)="store.previewPath.set($event)" (rootReady)="store.previewRoot.set($event)" />
+                            <app-site-preview [config]="store.renderConfig()" [device]="store.device()" [path]="store.previewPath()" [focus]="store.focusSection()" (pathChange)="store.previewPath.set($event)" (rootReady)="store.previewRoot.set($event)" (sectionClick)="pickSection($event)" />
                         }
                     </div>
                 </section>
@@ -213,6 +214,8 @@ export class SiteBuilderPageComponent implements OnInit {
     private readonly readOnly = inject(TenantReadOnlyContextService);
     private readonly document = inject(DOCUMENT);
     private readonly panelScroll = viewChild<ElementRef<HTMLElement>>('panelScroll');
+    private readonly designStep = viewChild(DesignStepComponent);
+    private readonly injector = inject(Injector);
 
     protected readonly settingsRoute = SETTINGS_ROUTE;
     protected readonly subscriptionRoute = SUBSCRIPTION_ROUTE;
@@ -259,6 +262,13 @@ export class SiteBuilderPageComponent implements OnInit {
             this.step();
             this.panelScroll()?.nativeElement.scrollTo({ top: 0 });
         });
+
+        // "Düzelt" alan verdiyse adım çizildikten sonra alana gidilir.
+        effect(() => {
+            const target = this.store.fixTarget();
+
+            if (target) afterNextRender(() => this.reveal(target.field), { injector: this.injector });
+        });
     }
 
     ngOnInit(): void {
@@ -274,6 +284,13 @@ export class SiteBuilderPageComponent implements OnInit {
     }
 
     protected go(index: number): void {
+        // Adım değişince görsel alanı kapanır, süren yüklemenin başvurusu yazılamaz: önce yükleme biter.
+        if (this.store.uploading()) {
+            void this.store.uploadsSettled().then(() => this.go(index));
+
+            return;
+        }
+
         const next = Math.max(0, Math.min(STEPS.length - 1, index));
 
         // K8: klinik kaydı açık bir eylemle yazılır; sonraki adıma geçmek de o eylemdir. Hata adımda değil üstte görünür: klinik adımına dönülür.
@@ -284,6 +301,31 @@ export class SiteBuilderPageComponent implements OnInit {
         }
 
         this.step.set(next);
+    }
+
+    /** Tasarım adımındayken önizlemede tıklanan bölümün alternatifleri açılır; küçük ekranda önce düzenleme görünümüne dönülür. */
+    protected pickSection(type: SectionType): void {
+        const design = this.designStep();
+
+        if (!design) return;
+
+        this.view.set('duzenle');
+        afterNextRender(() => design.showType(type), { injector: this.injector });
+    }
+
+    /** Alan kapalı bir bölümdeyse bölüm açılır; alan ortaya kaydırılır, ilk denetimi odaklanır. */
+    private reveal(field: FixField): void {
+        const target = this.panelScroll()?.nativeElement.querySelector<HTMLElement>(`[data-fix="${field}"]`);
+
+        if (!target) return;
+
+        const fold = target.closest('details');
+        const focusable = 'input, textarea, select, button';
+
+        if (fold) fold.open = true;
+
+        target.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        (target.matches(focusable) ? target : target.querySelector<HTMLElement>(focusable))?.focus({ preventScroll: true });
     }
 
     /** Sitenin yazı tipleri panel paketine girmez: yalnız bu sayfada, ayrı stil dosyasından yüklenir. */
