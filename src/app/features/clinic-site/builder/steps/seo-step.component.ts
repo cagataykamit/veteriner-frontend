@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { seoDescription, seoTitle, siteJsonLd, siteRobotsTxt, siteRootUrl, siteSitemapXml, stockSharePhoto, type StoredSiteConfig } from '@site-engine';
 import { SiteAddressComponent } from '@/app/features/clinic-site/builder/site-address.component';
 import { SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
@@ -65,7 +65,10 @@ import { environment } from '@/environments/environment';
                     <li>Henüz ölçülmedi.</li>
                 }
             </ul>
-            <button type="button" class="wbtn" (click)="runAudit()"><i class="pi pi-refresh" aria-hidden="true"></i>Yeniden ölç</button>
+            <div class="measure">
+                <button type="button" class="wbtn" [disabled]="measuring()" (click)="remeasure()"><i class="pi pi-refresh" [class.pi-spin]="measuring()" aria-hidden="true"></i>Yeniden ölç</button>
+                <span class="hint" role="status">{{ measureLabel() }}</span>
+            </div>
         </section>
 
         <section class="group">
@@ -170,6 +173,13 @@ import { environment } from '@/environments/environment';
                 white-space: nowrap;
             }
 
+            .measure {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 12px;
+            }
+
             .checks {
                 display: grid;
                 gap: 8px;
@@ -218,26 +228,74 @@ export class SeoStepComponent {
     protected readonly staticChecks = computed(() => [...seoChecks(this.store.config()), ...contrastChecks(this.store.config()), ...imageChecks(this.store.config())]);
     protected readonly deviceLabel = computed(() => ({ masaustu: 'masaüstü', tablet: 'tablet', mobil: 'mobil' })[this.store.device()]);
     protected readonly audit = signal<readonly SiteCheck[]>([]);
+    protected readonly measuring = signal(false);
+    protected readonly measuredAt = signal<Date | null>(null);
+    /** Telefonda düzenleme görünümünde önizleme çizilmez; gizli sitede ölçü yanlış yeşil verir, ölçülmez. */
+    protected readonly hidden = signal(false);
+    protected readonly measureLabel = computed(() => {
+        if (this.measuring()) return 'Ölçülüyor…';
+        if (this.hidden()) return 'Önizleme gizliyken ölçülemez; Önizle görünümüne geçince ölçülür.';
+
+        const at = this.measuredAt();
+
+        return at ? `Ölçüldü ${at.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : '';
+    });
     /** Klinik hero da yüklemediyse paylaşımda hazır fotoğraf görünür. */
     protected readonly shareStock = computed(() => (this.store.stored().content.heroImage ? null : stockSharePhoto(this.store.stored().design.conceptKey)));
     protected readonly ogPreview = computed(() => this.store.imageSrc(this.seo().ogImage ?? this.store.stored().content.heroImage?.src) ?? this.shareStock()?.src ?? null);
+
+    private timer?: ReturnType<typeof setTimeout>;
 
     constructor() {
         effect(() => {
             this.store.device();
             this.store.previewPath();
             this.store.renderConfig();
-            untracked(() => setTimeout(() => this.runAudit(), 400));
+            untracked(() => this.schedule());
         });
+
+        // Önizleme görünür olunca (telefonda Önizle görünümüne geçiş) yeniden ölçülür.
+        effect((onCleanup) => {
+            const root = this.store.previewRoot();
+
+            if (!root) return;
+
+            const observer = new ResizeObserver(() => this.schedule());
+
+            observer.observe(root);
+            onCleanup(() => observer.disconnect());
+        });
+
+        inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
     }
 
     protected set<K extends keyof StoredSiteConfig['seo']>(key: K, value: StoredSiteConfig['seo'][K]): void {
         this.store.patch((config) => ({ ...config, seo: { ...config.seo, [key]: value } }), `seo.${key}`);
     }
 
-    protected runAudit(): void {
+    /** Sonuç çoğu zaman aynıdır; ölçüldüğü saat değişir, düğmeye basıldığı görülür. */
+    protected remeasure(): void {
+        this.measuring.set(true);
+        this.schedule();
+    }
+
+    private schedule(): void {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.runAudit(), 400);
+    }
+
+    private runAudit(): void {
         const root = this.store.previewRoot();
 
-        if (root) this.audit.set(auditPreview(root));
+        this.measuring.set(false);
+
+        if (!root) return;
+
+        this.hidden.set(!root.getClientRects().length);
+
+        if (this.hidden()) return;
+
+        this.audit.set(auditPreview(root));
+        this.measuredAt.set(new Date());
     }
 }

@@ -404,4 +404,37 @@ describe('SiteBuilderPageComponent', () => {
         expect(root(published).querySelector('app-site-share')).not.toBeNull();
         expect(text(published)).toContain('eski bağlantı çalışır');
     });
+
+    it('SEO ölçümü gizli önizlemede yanlış yeşil vermez, görünür olunca ölçer; Yeniden ölç basıldığı görülür', async () => {
+        const fixture = await open();
+        const wait = async (ms: number) => {
+            await new Promise((resolve) => setTimeout(resolve, ms));
+            fixture.detectChanges();
+        };
+        const status = () => root(fixture).querySelector('app-seo-step .measure [role="status"]')?.textContent ?? '';
+        const checks = () => root(fixture).querySelector('app-seo-step .measure')?.previousElementSibling?.textContent ?? '';
+
+        // Test tarayıcısı dar: önizleme yalnız "Önizle" görünümünde çizilir.
+        await goStep(fixture, 5);
+        await wait(500);
+        expect(status()).toContain('Önizleme gizliyken ölçülemez');
+        expect(checks()).toContain('Henüz ölçülmedi.');
+
+        [...root(fixture).querySelectorAll<HTMLButtonElement>('.switch button')].find((item) => item.textContent?.includes('Önizle'))!.click();
+        fixture.detectChanges();
+        await wait(600);
+        expect(status()).toMatch(/^Ölçüldü \d{2}:\d{2}:\d{2}$/);
+        expect(checks()).toContain('Dokunma hedefi');
+
+        const button = [...root(fixture).querySelectorAll<HTMLButtonElement>('app-seo-step button')].find((item) => item.textContent?.includes('Yeniden ölç'))!;
+
+        button.click();
+        fixture.detectChanges();
+        expect(status()).toBe('Ölçülüyor…');
+        expect(button.disabled).toBe(true);
+
+        await wait(500);
+        expect(button.disabled).toBe(false);
+        expect(status()).toMatch(/^Ölçüldü \d{2}:\d{2}:\d{2}$/);
+    });
 });
