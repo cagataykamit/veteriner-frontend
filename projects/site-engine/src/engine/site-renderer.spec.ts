@@ -512,6 +512,21 @@ describe('SiteRendererComponent', () => {
         });
     });
 
+    describe('alt sayfa başlığı', () => {
+        for (const key of PACK_KEYS) {
+            it(`${key}: başlık ve alt cümle ortalı, kutu kısa; telefonda da`, async () => {
+                for (const [width, limit] of [[1280, 210], [375, 150]]) {
+                    const head = (await render(sampleConfig(key), { path: '/hizmetler', width })).querySelector<HTMLElement>('.page-head')!;
+
+                    expect(head.querySelector('.ld'), `${width}`).not.toBeNull();
+                    expect(getComputedStyle(head.querySelector('.ttl')!).textAlign, `${width}`).toBe('center');
+                    expect(getComputedStyle(head.querySelector('.ld')!).textAlign, `${width}`).toBe('center');
+                    expect(head.getBoundingClientRect().height, `${width}`).toBeLessThanOrEqual(limit);
+                }
+            });
+        }
+    });
+
     describe('başlık boyutu', () => {
         for (const key of PACK_KEYS) {
             for (const width of [375, 1280]) {
