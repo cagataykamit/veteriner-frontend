@@ -8,6 +8,7 @@ import { logoStandsAlone, type LogoDisplay } from '@site-engine/logo-display';
  * sayfası kliniğin sitesindeki logoyu verir (APPT-022); logo yüklenemezse harf rozetine döner. Logo adı da yazıyorsa ad tekrar
  * yazılmaz: kliniğin sitedeki "Logo görünümü" seçimi, seçim yoksa logonun oranı karar verir (`logoStandsAlone`, sitedeki kuralın
  * aynısı; sözleşme ONLINE_APPOINTMENT §16). Ad ana sayfaya götürür; alt sayfada (`backLink`) solda "Geri" üst sayfaya döner (PO-04).
+ * Marka, yanında "Geri" ya da "Değiştir" olsa da tam ortada durur (üç sütun; `styles.scss` `.portal-brand`).
  */
 @Component({
     selector: 'portal-brand-header',
@@ -19,7 +20,7 @@ import { logoStandsAlone, type LogoDisplay } from '@site-engine/logo-display';
             @if (backLink(); as back) {
                 <a class="portal-header-back" [routerLink]="back" data-testid="header-back">
                     <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
-                    <span>Geri</span>
+                    <span class="portal-header-label">Geri</span>
                 </a>
             }
             <a class="portal-brand-home" routerLink="/" aria-label="Ana sayfa" data-testid="brand-home">

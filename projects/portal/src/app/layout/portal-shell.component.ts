@@ -49,7 +49,7 @@ const OWNER_RIGHTS_PATHS: readonly string[] = [...ACCOUNT_LEVEL_PATHS, '/account
                 @if (session.links().length > 1) {
                     <a class="portal-header-action" routerLink="/clinics" aria-label="Klinik değiştir">
                         <i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i>
-                        <span>Değiştir</span>
+                        <span class="portal-header-label">Değiştir</span>
                     </a>
                 }
             </portal-brand-header>
