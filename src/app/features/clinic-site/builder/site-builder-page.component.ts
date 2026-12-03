@@ -4,6 +4,7 @@ import { PAGE_DEFS, type SectionType } from '@site-engine';
 import { SETTINGS_ROUTE, SUBSCRIPTION_ROUTE } from '@/app/core/routing/panel-navigation';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { type DeviceKey, SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
+import type { FixField } from '@/app/features/clinic-site/builder/site-checks';
 import { SITE_BUILDER_BAR_STYLES, SITE_BUILDER_CANVAS_STYLES, SITE_BUILDER_LAYOUT_STYLES, SITE_BUILDER_NOTICE_STYLES, SITE_BUILDER_WIDE_STYLES } from '@/app/features/clinic-site/builder/site-builder-page.styles';
 import { SitePreviewComponent } from '@/app/features/clinic-site/builder/site-preview.component';
 import { BrandStepComponent } from '@/app/features/clinic-site/builder/steps/brand-step.component';
@@ -261,6 +262,13 @@ export class SiteBuilderPageComponent implements OnInit {
             this.step();
             this.panelScroll()?.nativeElement.scrollTo({ top: 0 });
         });
+
+        // "Düzelt" alan verdiyse adım çizildikten sonra alana gidilir.
+        effect(() => {
+            const target = this.store.fixTarget();
+
+            if (target) afterNextRender(() => this.reveal(target.field), { injector: this.injector });
+        });
     }
 
     ngOnInit(): void {
@@ -296,6 +304,21 @@ export class SiteBuilderPageComponent implements OnInit {
 
         this.view.set('duzenle');
         afterNextRender(() => design.showType(type), { injector: this.injector });
+    }
+
+    /** Alan kapalı bir bölümdeyse bölüm açılır; alan ortaya kaydırılır, ilk denetimi odaklanır. */
+    private reveal(field: FixField): void {
+        const target = this.panelScroll()?.nativeElement.querySelector<HTMLElement>(`[data-fix="${field}"]`);
+
+        if (!target) return;
+
+        const fold = target.closest('details');
+        const focusable = 'input, textarea, select, button';
+
+        if (fold) fold.open = true;
+
+        target.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        (target.matches(focusable) ? target : target.querySelector<HTMLElement>(focusable))?.focus({ preventScroll: true });
     }
 
     /** Sitenin yazı tipleri panel paketine girmez: yalnız bu sayfada, ayrı stil dosyasından yüklenir. */

@@ -28,6 +28,7 @@ import { OnlineBookingService } from '@/app/entities/online-booking/services/onl
 import { suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
 import { dominantColor } from '@/app/features/clinic-site/builder/logo-color';
 import { prepareSiteImage } from '@/app/features/clinic-site/builder/image-resize';
+import type { FixField } from '@/app/features/clinic-site/builder/site-checks';
 import type { ClinicSiteImageDto, ClinicSiteMissing, ClinicSiteStateDto, ClinicSiteVersionDto } from '@/app/features/clinic-site/models/clinic-site.model';
 import { ClinicSiteService } from '@/app/features/clinic-site/services/clinic-site.service';
 import { ClinicSiteError, clinicSiteErrorMessage } from '@/app/features/clinic-site/utils/clinic-site-error.utils';
@@ -151,6 +152,8 @@ export class SiteBuilderStore {
     readonly focusSection = signal<{ readonly type: SectionType; readonly tick: number } | null>(null);
     /** Önizlemedeki site kökü: denetim adımı gerçek DOM üzerinde ölçer. */
     readonly previewRoot = signal<HTMLElement | null>(null);
+    /** "Düzelt" ile gidilen alan: sayfa, adım açılınca alana kaydırır ve odaklar. */
+    readonly fixTarget = signal<{ readonly field: FixField; readonly tick: number } | null>(null);
 
     constructor() {
         const destroyRef = inject(DestroyRef);
@@ -315,6 +318,13 @@ export class SiteBuilderStore {
 
     focus(type: SectionType): void {
         this.focusSection.update((current) => ({ type, tick: (current?.tick ?? 0) + 1 }));
+    }
+
+    /** Eksiğin düzeltileceği adıma, alan verilmişse o alana gider. */
+    fix(step: number, field?: FixField): void {
+        this.step.set(step);
+
+        if (field) this.fixTarget.update((current) => ({ field, tick: (current?.tick ?? 0) + 1 }));
     }
 
     undo(): void {

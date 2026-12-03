@@ -405,6 +405,40 @@ describe('SiteBuilderPageComponent', () => {
         expect(text(published)).toContain('eski bağlantı çalışır');
     });
 
+    const currentStep = (fixture: ComponentFixture<SiteBuilderPageComponent>) => (fixture.componentInstance as unknown as { step(): number }).step();
+
+    it('uyarıdaki Düzelt adımı açar, alana kayar ve odaklar; alan kapalı bölümdeyse bölüm açılır', async () => {
+        const fixture = await open();
+        const scroll = stubScroll();
+        const fix = async (part: string) => {
+            await goStep(fixture, 6);
+            [...root(fixture).querySelectorAll('app-publish-step li')].find((item) => item.textContent?.includes(part))!.querySelector('button')!.click();
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+
+        try {
+            await fix('Logo yüklenmedi');
+            const logo = root(fixture).querySelector<HTMLElement>('[data-fix="logo"]')!;
+
+            expect(currentStep(fixture)).toBe(0);
+            expect(scroll.calls).toContain(logo);
+            expect(logo.contains(document.activeElement)).toBe(true);
+
+            await fix('Hizmet eklenmedi');
+            const add = root(fixture).querySelector<HTMLElement>('[data-fix="services"]')!;
+
+            expect(currentStep(fixture)).toBe(4);
+            expect(add.closest('details')?.open).toBe(true);
+            expect(document.activeElement).toBe(add);
+
+            await fix('Hazır fotoğraflar');
+            expect(root(fixture).querySelector('[data-fix="heroImage"]')!.contains(document.activeElement)).toBe(true);
+        } finally {
+            scroll.restore();
+        }
+    });
+
     it('SEO ölçümü gizli önizlemede yanlış yeşil vermez, görünür olunca ölçer; Yeniden ölç basıldığı görülür', async () => {
         const fixture = await open();
         const wait = async (ms: number) => {

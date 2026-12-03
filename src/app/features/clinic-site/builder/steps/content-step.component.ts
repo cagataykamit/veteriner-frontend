@@ -75,11 +75,11 @@ const replaceAt = <T>(list: readonly T[], index: number, change: Partial<T>): T[
                         </div>
                     }
                     @if (first) {
-                        <div>
+                        <div data-fix="heroImage">
                             <p class="mini">Giriş bölümü fotoğrafı</p>
                             <app-w-image label="Giriş bölümü fotoğrafı yükle" [reference]="c.heroImage?.src ?? null" [stock]="sectionStock('hero')" (referenceChange)="setHero($event)" />
                         </div>
-                        <div>
+                        <div data-fix="aboutImage">
                             <p class="mini">Tanıtım fotoğrafı</p>
                             <app-w-image label="Tanıtım fotoğrafı yükle" [reference]="c.aboutImage?.src ?? null" [stock]="sectionStock('about')" (referenceChange)="setAbout($event)" />
                         </div>
@@ -103,7 +103,7 @@ const replaceAt = <T>(list: readonly T[], index: number, change: Partial<T>): T[
                         <app-w-image label="Hizmet görseli yükle" [reference]="service.image?.src ?? null" [stock]="serviceStock(service.slug, i)" (referenceChange)="patchService(i, { image: toImage($event, service.title) })" />
                     </div>
                 }
-                <button type="button" class="wbtn" (click)="addService()"><i class="pi pi-plus" aria-hidden="true"></i>Hizmet ekle</button>
+                <button type="button" class="wbtn" data-fix="services" (click)="addService()"><i class="pi pi-plus" aria-hidden="true"></i>Hizmet ekle</button>
                 @if (serviceTips().length) {
                     <div class="tips" role="group" aria-label="Sık eklenen hizmetler">
                         @for (tip of serviceTips(); track tip) {
@@ -134,7 +134,7 @@ const replaceAt = <T>(list: readonly T[], index: number, change: Partial<T>): T[
                         <app-w-image label="Fotoğraf yükle" [reference]="member.image?.src ?? null" emptyText="Fotoğraf yoksa baş harfler çizilir." (referenceChange)="patchMember(i, { image: toImage($event, member.name) })" />
                     </div>
                 }
-                <button type="button" class="wbtn" (click)="addMember()"><i class="pi pi-plus" aria-hidden="true"></i>Kişi ekle</button>
+                <button type="button" class="wbtn" data-fix="members" (click)="addMember()"><i class="pi pi-plus" aria-hidden="true"></i>Kişi ekle</button>
             </div>
         </details>
 
