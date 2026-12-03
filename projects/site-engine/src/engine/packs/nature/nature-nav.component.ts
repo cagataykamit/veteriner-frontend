@@ -28,7 +28,7 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
                     }
                     @if (v.menu.length) {
                         <button type="button" class="burger" data-fit="b" [attr.aria-expanded]="open()" (click)="open.set(!open())">
-                            <span class="say-all">Menü</span><span class="say-more">Diğer</span>
+                            <span class="say-all">Menü</span><span class="say-more">Diğer<site-icon class="chev" name="chevronDown" /></span>
                         </button>
                     }
                 </div>

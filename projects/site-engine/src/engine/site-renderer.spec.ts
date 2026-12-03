@@ -167,6 +167,20 @@ describe('SiteRendererComponent', () => {
             .map((element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? '');
     }
 
+    /** Öğenin ekranda görünen yazısı: gizli (`display: none` ya da `visibility: hidden`) parçalar sayılmaz. */
+    function shownText(element: HTMLElement): string {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        const parts: string[] = [];
+
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const parent = node.parentElement!;
+
+            if (parent.getClientRects().length > 0 && getComputedStyle(parent).visibility !== 'hidden') parts.push(node.textContent ?? '');
+        }
+
+        return parts.join(' ').replace(/s+/g, ' ').trim();
+    }
+
     /** Bilinen boyutta görsel: logonun oranına göre karar sınanır. */
     function png(width: number, height: number): string {
         const canvas = document.createElement('canvas');
@@ -264,7 +278,7 @@ describe('SiteRendererComponent', () => {
                 const wide = await render(sampleConfig(key), { width: 1280 });
 
                 expect(visible(wide, `${nav} .links a`)).toEqual(['Hizmetler', 'Hakkımızda', 'Hekimler', 'Galeri', 'İletişim']);
-                expect(visible(wide, `${nav} .burger span`)).toEqual(['Diğer']);
+                expect(shownText(wide.querySelector(`${nav} .burger`)!)).toBe('Diğer');
 
                 wide.querySelector<HTMLButtonElement>(`${nav} .burger`)!.click();
                 await fixture!.whenStable();
@@ -275,7 +289,7 @@ describe('SiteRendererComponent', () => {
                 const narrow = await render(sampleConfig(key), { width: 375 });
 
                 expect(visible(narrow, `${nav} .links a`)).toEqual([]);
-                expect(visible(narrow, `${nav} .burger span`)).toEqual(['Menü']);
+                expect(shownText(narrow.querySelector(`${nav} .burger`)!)).toBe('Menü');
 
                 narrow.querySelector<HTMLButtonElement>(`${nav} .burger`)!.click();
                 await fixture!.whenStable();
@@ -307,6 +321,48 @@ describe('SiteRendererComponent', () => {
                     await fixture!.whenStable();
                     expect(host.querySelector(`${nav} .panel`), `${width} dışarı`).toBeNull();
                 }
+            });
+
+            it(`${key}: "Diğer" açılınca da "Diğer" yazar, ok döner; düğme genişlemez, randevu düğmesi ve bağlantılar kaymaz`, async () => {
+                const host = await render(sampleConfig(key), { width: 1280 });
+                const nav = `site-${key}-nav`;
+                const burger = host.querySelector<HTMLButtonElement>(`${nav} .burger`)!;
+                const cta = host.querySelector<HTMLElement>(`${nav} [siteCta]`)!;
+                const lastLink = [...host.querySelectorAll<HTMLElement>(`${nav} .links a`)].at(-1)!;
+                const place = () => [burger, cta, lastLink].map((element) => Math.round(element.getBoundingClientRect().left * 10) / 10);
+                const width = () => Math.round(burger.getBoundingClientRect().width * 10) / 10;
+                const closed = { place: place(), width: width() };
+
+                expect(burger.getAttribute('aria-expanded')).toBe('false');
+                expect(getComputedStyle(burger.querySelector('.chev')!).transform).toBe('none');
+
+                burger.click();
+                await fixture!.whenStable();
+
+                expect(burger.getAttribute('aria-expanded')).toBe('true');
+                expect(shownText(burger)).toBe('Diğer');
+                expect(getComputedStyle(burger.querySelector('.chev')!).transform).not.toBe('none');
+                expect({ place: place(), width: width() }).toEqual(closed);
+
+                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+                await fixture!.whenStable();
+
+                expect(burger.getAttribute('aria-expanded')).toBe('false');
+                expect(host.querySelector(`${nav} .panel`)).toBeNull();
+            });
+
+            it(`${key}: telefonda "Menü" açılınca "Kapat" olur ama düğme genişlemez`, async () => {
+                const host = await render(sampleConfig(key), { width: 375 });
+                const burger = host.querySelector<HTMLButtonElement>(`site-${key}-nav .burger`)!;
+                const width = burger.getBoundingClientRect().width;
+
+                burger.click();
+                await fixture!.whenStable();
+
+                expect(burger.getAttribute('aria-expanded')).toBe('true');
+                // Doğal'da telefon menüsü ekranı kaplayan çekmecedir; kendi "Kapat" düğmesi vardır, üst düğme "Menü" kalır.
+                expect(shownText(burger)).toBe(key === 'nature' ? 'Menü' : 'Kapat');
+                expect(burger.getBoundingClientRect().width).toBeCloseTo(width, 1);
             });
 
             it(`${key}: masaüstünde "Diğer" listesi dar bir kart, yazıları üst menü boyuna yakın`, async () => {
