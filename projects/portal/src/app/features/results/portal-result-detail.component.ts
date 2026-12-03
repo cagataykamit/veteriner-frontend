@@ -97,7 +97,7 @@ export function referenceText(line: PortalLabValue): string {
                             }
 
                             @if (r.lines.length) {
-                                <section class="portal-stack" aria-labelledby="result-values-title">
+                                <section class="portal-stack portal-section" aria-labelledby="result-values-title">
                                     <h2 id="result-values-title" class="portal-subtitle">Değerler</h2>
                                     <ul class="portal-list" data-testid="result-values">
                                         @for (line of r.lines; track $index) {

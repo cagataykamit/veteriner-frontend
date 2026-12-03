@@ -35,7 +35,7 @@
     <!-- Aşılar hayvan bilgisi gelince gösterilir: vefat durumu bilinmeden yaklaşan aşı bölümü açılmaz. -->
     @if (pet.state() === 'ready') {
         <!-- Hekimin paylaştığı sonuçlar (PORTAL-012): kendiliğinden yayınlanmaz, hekim paylaşınca görünür. -->
-        <section class="portal-stack" aria-labelledby="pet-results-title" data-testid="pet-results">
+        <section class="portal-stack portal-section" aria-labelledby="pet-results-title" data-testid="pet-results">
             <h2 id="pet-results-title" class="portal-subtitle">Sonuçlar</h2>
             @switch (results.state()) {
                 @case ('loading') {
@@ -92,7 +92,7 @@
             @default {
                 @if (vaccinations.data(); as v) {
                     @if (!deceased()) {
-                        <section class="portal-stack" aria-labelledby="pet-upcoming-title">
+                        <section class="portal-stack portal-section" aria-labelledby="pet-upcoming-title">
                             <h2 id="pet-upcoming-title" class="portal-subtitle">Yaklaşan aşılar</h2>
                             @if (v.upcoming.length) {
                                 <ul class="portal-list" data-testid="pet-upcoming">
@@ -125,7 +125,7 @@
                         </section>
                     }
 
-                    <section class="portal-stack" aria-labelledby="pet-history-title">
+                    <section class="portal-stack portal-section" aria-labelledby="pet-history-title">
                         <h2 id="pet-history-title" class="portal-subtitle">Aşı geçmişi</h2>
                         @if (v.history.length) {
                             <ul class="portal-list" data-testid="pet-history">
@@ -154,7 +154,7 @@
                 <!-- Bakım ve taburcu talimatları (süreç denetimi bulgu 41): kliniğin yazdığı metin olduğu gibi, en yeni önce. -->
                 @if (careInstructions.data(); as care) {
                     @if (care.length) {
-                        <section class="portal-stack" aria-labelledby="pet-care-title" data-testid="pet-care-instructions">
+                        <section class="portal-stack portal-section" aria-labelledby="pet-care-title" data-testid="pet-care-instructions">
                             <h2 id="pet-care-title" class="portal-subtitle">Bakım talimatları</h2>
                             <ul class="portal-list">
                                 @for (item of care; track item.id) {

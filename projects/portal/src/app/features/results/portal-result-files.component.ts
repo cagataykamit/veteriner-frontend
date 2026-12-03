@@ -37,7 +37,7 @@ export function formatPortalFileSize(bytes: number): string {
         }
     `,
     template: `
-        <section class="portal-stack" aria-labelledby="result-files-title" data-testid="result-files">
+        <section class="portal-stack portal-section" aria-labelledby="result-files-title" data-testid="result-files">
             <h2 id="result-files-title" class="portal-subtitle">Dosyalar</h2>
             @if (files().length) {
                 <ul class="portal-list">
