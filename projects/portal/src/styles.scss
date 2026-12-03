@@ -124,9 +124,14 @@ a {
     margin: 0;
 }
 
-/* Sayfa başlığı ortada; kart içindeki başlıklar metinleriyle birlikte solda kalır. */
+/*
+ * Sayfa başlığı ortada; kart dışındaki bölümün (`.portal-section`, ör. hayvan detayında Sonuçlar, Aşılar) başlığı ve boş durum
+ * metni de onunla hizalı ortada. Kart içindeki başlıklar ve liste satırları metinleriyle birlikte solda kalır.
+ */
 .portal-stack > .portal-title,
-.portal-page-head {
+.portal-page-head,
+.portal-section > .portal-subtitle,
+.portal-section > .portal-muted {
     text-align: center;
 }
 
