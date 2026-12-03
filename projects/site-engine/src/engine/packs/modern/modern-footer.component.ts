@@ -121,7 +121,7 @@ import { SECTION_BASE } from '../../section-base';
 
             .giant {
                 margin-top: clamp(32px, 6cqi, 80px);
-                font-size: calc(var(--s-head-scale) * clamp(44px, 9.2cqi, 148px));
+                font-size: calc(var(--s-head-scale) * clamp(32px, 5cqi, 80px));
                 line-height: 0.96;
             }
 

@@ -1,4 +1,4 @@
-import type { GroundKey, RadiusKey, SiteDesign } from '../model/site.model';
+import type { GroundKey, HeadingScaleKey, RadiusKey, SiteDesign } from '../model/site.model';
 import { contrast, ensureContrast, isHex, luminance, mix, readableOn } from './site-color.utils';
 import { type ButtonStyle, conceptByKey } from './site-concepts';
 import { fontByKey } from './site-fonts';
@@ -16,7 +16,8 @@ import { fontByKey } from './site-fonts';
  * - Koyu bant: --s-band/--s-on-band, --s-band-muted, --s-band-line, --s-band-line-strong, --s-band-accent, --s-band-btn/--s-on-band-btn,
  *   --s-band-tint/--s-band-on-tint, --s-band-tint-muted, --s-band-tint-accent, --s-band-ok, --s-band-warn
  * - Durum metni: --s-ok (açık), --s-warn (mola); çerçeve: --s-line-strong; koyu zeminde logo plakası: --s-logo-plate, --s-logo-pad
- * - Yazı: --s-head, --s-body, --s-head-weight, --s-head-track, --s-head-leading, --s-head-style, --s-head-scale
+ * - Yazı: --s-head, --s-body, --s-head-weight, --s-head-track, --s-head-leading, --s-head-style; --s-font-scale yazı tipinin göz
+ *   boyu düzeltmesidir (menü, logo yazısı), --s-head-scale buna kliniğin başlık boyutu seçimini de katar (bütün başlıklar)
  * - Biçim: --s-radius (kart ve denetim), --s-radius-img; boşluk: --s-gutter, --s-space, --s-max
  * - Düğme (konseptin düğme dili): --s-radius-btn, --s-btn-case, --s-btn-track, --s-btn-size, --s-btn-weight, --s-btn-pad
  */
@@ -57,6 +58,13 @@ export const RADIUS_OPTIONS: readonly { readonly key: RadiusKey; readonly label:
     { key: 'yuvarlak', label: 'Yuvarlak' }
 ];
 
+/** Başlık boyutu seçimi: Orta konseptlerin kendi ölçüsüdür, diğerleri bütün başlıkları birlikte küçültür ya da büyütür. */
+export const HEADING_SCALE_OPTIONS: readonly { readonly key: HeadingScaleKey; readonly label: string; readonly factor: number }[] = [
+    { key: 'kucuk', label: 'Küçük', factor: 0.85 },
+    { key: 'orta', label: 'Orta', factor: 1 },
+    { key: 'buyuk', label: 'Büyük', factor: 1.15 }
+];
+
 export function groundOf(key: GroundKey): (typeof GROUNDS)[number] {
     return GROUNDS.find((ground) => ground.key === key) ?? GROUNDS[0];
 }
@@ -86,6 +94,7 @@ export function buildSiteTokens(design: SiteDesign): Record<string, string> {
     const head = fontByKey(design.headFont);
     const body = fontByKey(design.bodyFont);
     const radius = RADII[design.radius] ?? RADII.yumusak;
+    const headingFactor = HEADING_SCALE_OPTIONS.find((option) => option.key === design.headingScale)?.factor ?? 1;
 
     return {
         '--s-bg': bg,
@@ -132,7 +141,8 @@ export function buildSiteTokens(design: SiteDesign): Record<string, string> {
         '--s-head-track': head.tracking,
         '--s-head-leading': String(head.leading),
         '--s-head-style': 'normal',
-        '--s-head-scale': String(head.scale),
+        '--s-font-scale': String(head.scale),
+        '--s-head-scale': String(Number((head.scale * headingFactor).toFixed(4))),
         '--s-radius': radius.control,
         '--s-radius-img': radius.image,
         '--s-radius-btn': button.radius[design.radius] ?? button.radius.yumusak,

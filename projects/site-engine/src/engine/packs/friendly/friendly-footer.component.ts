@@ -49,7 +49,7 @@ import { SECTION_BASE } from '../../section-base';
             }
 
             .bye {
-                font-size: calc(var(--s-head-scale) * clamp(48px, 10cqi, 160px));
+                font-size: calc(var(--s-head-scale) * clamp(32px, 5cqi, 80px));
             }
 
             .cols {

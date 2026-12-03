@@ -10,7 +10,7 @@ export const PAGE_HEAD_STYLES = `
     }
 
     .ttl {
-        font-size: calc(var(--s-head-scale) * clamp(42px, 7cqi, 112px));
+        font-size: calc(var(--s-head-scale) * clamp(28px, 4.5cqi, 72px));
     }
 
     .ld {

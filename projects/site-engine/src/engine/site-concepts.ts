@@ -50,14 +50,14 @@ export const SITE_CONCEPTS: readonly SiteConcept[] = [
             heroText: 'Klinikle ilgili temel bilgileri ve iletişim bilgilerimizi bu sayfada bulabilirsiniz.',
             ctaPrimary: 'Randevu al',
             ctaSecondary: 'Hizmetlere bak',
-            aboutTitle: 'Klinik',
+            aboutTitle: 'Hakkımızda',
             aboutText: 'Evcil hayvanlar için hizmet veren bir veteriner kliniğiyiz. Sorularınız için bize ulaşabilirsiniz.',
             servicesTitle: 'Hizmetler',
             servicesIntro: 'Klinikte sunduğumuz hizmetler.',
             teamTitle: 'Hekimler',
             teamIntro: 'Kliniğimizde görev yapan veteriner hekimler.',
             featuresTitle: 'Çalışma biçimimiz',
-            galleryTitle: 'Klinikten',
+            galleryTitle: 'Galeri',
             guideTitle: 'Sağlık rehberi',
             contactTitle: 'İletişim',
             contactText: 'Randevu ve sorularınız için arayın ya da uğrayın.'
@@ -82,7 +82,7 @@ export const SITE_CONCEPTS: readonly SiteConcept[] = [
             heroText: 'Randevu ve sorularınız için bize ulaşabilirsiniz.',
             ctaPrimary: 'Randevu talep edin',
             ctaSecondary: 'Hizmetler',
-            aboutTitle: 'Klinik',
+            aboutTitle: 'Hakkımızda',
             aboutText: 'Evcil hayvanlara veteriner hekimlik hizmeti sunuyoruz. Kliniğimiz hakkında bilgi almak için bize ulaşabilirsiniz.',
             servicesTitle: 'Hizmetlerimiz',
             servicesIntro: 'Kliniğimizde sunulan hizmetler.',
@@ -91,7 +91,7 @@ export const SITE_CONCEPTS: readonly SiteConcept[] = [
             featuresTitle: 'Yaklaşımımız',
             galleryTitle: 'Klinikten kareler',
             guideTitle: 'Sağlık rehberi',
-            contactTitle: 'Ziyaret',
+            contactTitle: 'İletişim',
             contactText: 'Adresimiz, çalışma saatlerimiz ve iletişim bilgilerimiz.'
         }
     },
@@ -116,14 +116,14 @@ export const SITE_CONCEPTS: readonly SiteConcept[] = [
             ctaSecondary: 'Neler yapıyoruz?',
             aboutTitle: 'Biz kimiz?',
             aboutText: 'Evcil hayvanlar için hizmet veren bir veteriner kliniğiyiz. Sorunuz olursa çekinmeden bize ulaşın.',
-            servicesTitle: 'Neyle geldiniz?',
+            servicesTitle: 'Hizmetlerimiz',
             servicesIntro: 'Klinikte yapabildiklerimiz.',
-            teamTitle: 'Tanışalım',
+            teamTitle: 'Hekimlerimiz',
             teamIntro: 'Hekimlerimizle tanışın.',
-            featuresTitle: 'Burada işler nasıl yürür?',
+            featuresTitle: 'Nasıl çalışıyoruz',
             galleryTitle: 'Klinikten kareler',
-            guideTitle: 'Küçük notlar',
-            contactTitle: 'Bize uğrayın',
+            guideTitle: 'Sağlık rehberi',
+            contactTitle: 'İletişim',
             contactText: 'Sorunuz ne olursa olsun çekinmeyin; arayın, yazın ya da gelin.'
         }
     },
@@ -148,14 +148,14 @@ export const SITE_CONCEPTS: readonly SiteConcept[] = [
             ctaSecondary: 'Hizmetler',
             aboutTitle: 'Hakkımızda',
             aboutText: 'Evcil hayvanlara veteriner hekimlik hizmeti veren bir kliniğiz. Bilgi almak için bize ulaşabilirsiniz.',
-            servicesTitle: 'Neler yapıyoruz',
+            servicesTitle: 'Hizmetlerimiz',
             servicesIntro: 'Klinikte sunduğumuz hizmetler.',
             teamTitle: 'Hekimlerimiz',
             teamIntro: 'Kliniğimizin veteriner hekimleri.',
-            featuresTitle: 'Bize gelince',
-            galleryTitle: 'Günlük hayatımız',
-            guideTitle: 'Sağlık defteri',
-            contactTitle: 'Ziyaret edin',
+            featuresTitle: 'Yaklaşımımız',
+            galleryTitle: 'Galeri',
+            guideTitle: 'Sağlık rehberi',
+            contactTitle: 'İletişim',
             contactText: 'Sorularınız için bizi arayabilirsiniz.'
         }
     }
@@ -189,6 +189,7 @@ export function designFromConcept(concept: SiteConcept): SiteDesign {
         radius: concept.radius,
         logoPlacement: concept.logoPlacement,
         character: concept.character,
+        headingScale: 'orta',
         sections: Object.fromEntries(ALL_SECTIONS.map((type) => [type, concept.sectionKey])) as Record<SectionType, string>
     };
 }

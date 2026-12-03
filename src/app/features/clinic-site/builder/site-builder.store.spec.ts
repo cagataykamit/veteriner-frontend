@@ -176,6 +176,21 @@ describe('SiteBuilderStore', () => {
         expect(store.brandCustomized()).toBe(true);
     });
 
+    it('başlık boyutu marka ayarıdır: Orta dışı seçim işaretlenir, konsept uygulanınca Orta olur', () => {
+        vi.useFakeTimers();
+
+        const { store } = setup();
+
+        expect(store.stored().design.headingScale).toBe('orta');
+
+        store.patchDesign({ headingScale: 'buyuk' });
+        expect(store.brandCustomized()).toBe(true);
+
+        store.applyConcept('nature');
+        expect(store.stored().design.headingScale).toBe('orta');
+        expect(store.brandCustomized()).toBe(false);
+    });
+
     it('çakışmada otomatik kayıt durur, anlaşılır uyarı verir; kullanıcı benimkini derse güncel sürümle yazar', async () => {
         const { store, api } = setup();
 
