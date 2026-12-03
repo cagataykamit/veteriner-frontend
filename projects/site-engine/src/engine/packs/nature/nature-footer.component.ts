@@ -73,7 +73,7 @@ import { SECTION_BASE } from '../../section-base';
             .line {
                 position: relative;
                 max-width: 16ch;
-                font-size: calc(var(--s-head-scale) * clamp(40px, 6.4cqi, 104px));
+                font-size: calc(var(--s-head-scale) * clamp(32px, 5cqi, 80px));
                 font-style: italic;
             }
 
