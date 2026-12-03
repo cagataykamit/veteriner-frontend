@@ -2,12 +2,13 @@
     "extends": "../../tsconfig.json",
     "compilerOptions": {
         "outDir": "../../out-tsc/portal-spec",
-        "rootDir": "./src",
+        "rootDir": "..",
         "types": [
             "vitest/globals"
         ],
         "paths": {
-            "@portal/*": ["./src/*"]
+            "@portal/*": ["./src/*"],
+            "@site-engine/logo-display": ["../site-engine/src/engine/logo-display.ts"]
         }
     },
     "include": [

@@ -25,7 +25,8 @@ export const LOGIN_PASSWORD_INVALID_MESSAGE =
 export const PORTAL_ACCOUNT_DELETED_MESSAGE = 'Hesabınız silindi. Silme onayı e-posta adresinize gönderildi.';
 const ONE_TIME_CODE_LENGTH = 6;
 
-export const LOGIN_CODE_SENT_MESSAGE = 'Bu e-posta adresiyle bir hesap varsa 6 haneli giriş kodu gönderildi. Kod 10 dakika geçerlidir.';
+export const LOGIN_CODE_SENT_MESSAGE =
+    'Bu e-posta adresiyle portal hesabı varsa 6 haneli giriş kodu gönderildi; kod 10 dakika geçerlidir. Hesap yoksa e-posta gelmez: portal hesabı kliniğinizin davetiyle açılır.';
 
 /**
  * Giriş (ADR-031 AK-2: ikisi birden): e-posta + tek kullanımlık kod (§5.4) veya e-posta + parola (§5.5).

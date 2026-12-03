@@ -156,6 +156,8 @@ export class SiteBuilderStore {
     readonly isDraftDirty = computed(() => this.savedDraft() !== this.stored());
     readonly hasUnpublishedChanges = computed(() => !!this.site()?.publishedVersionNumber && (!!this.site()?.hasUnpublishedChanges || this.isDraftDirty()));
     readonly isPublished = computed(() => !!this.site()?.publishedVersionNumber);
+    /** Yayını engelleyen zorunlu eksik yok (K9: liste backend'den gelir). */
+    readonly readyToPublish = computed(() => !this.missingForPublish().length && !this.missingImageIds().length);
     /**
      * Marka ayarları ne seçili konseptin ne de karakter önerisinin (logodan gelen palet) getirdiği: klinik elle ayarlamış, başka bir tasarım
      * uygulanmadan önce sorulur.

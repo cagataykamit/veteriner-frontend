@@ -81,13 +81,21 @@ describe('PortalPublicBookingComponent (kliniğe özel bağlantı)', () => {
         const main = () => el.querySelector<HTMLElement>('main')!;
 
         it('kliniğin okunur rengi sayfa değişkenlerine yazılır, logo başlıkta çizilir', async () => {
-            api.publicPage.mockReturnValue(of({ ...BOOKING_PAGE, branding: { accentColor: '#1d3557', hasLogo: true } }));
+            api.publicPage.mockReturnValue(of({ ...BOOKING_PAGE, branding: { accentColor: '#1d3557', hasLogo: true, logoDisplay: 'logoVeAd' } }));
             await create();
 
             expect(main().style.getPropertyValue('--vetinity-navy')).toBe('#1d3557');
             expect(main().style.getPropertyValue('--p-button-primary-background')).toBe('#1d3557');
             expect(el.querySelector('[data-testid=brand-clinic-logo]')?.getAttribute('src')).toBe('/api/portal/v1/booking/k7m2p9xq4r8t/logo');
             expect(el.querySelector('.portal-brand-name')?.textContent).toContain('Merkez Veteriner');
+        });
+
+        it('sitede "Yalnız logo" seçiliyse başlıkta klinik adı tekrar yazılmaz', async () => {
+            api.publicPage.mockReturnValue(of({ ...BOOKING_PAGE, branding: { accentColor: null, hasLogo: true, logoDisplay: 'yalnizLogo' } }));
+            await create();
+
+            expect(el.querySelector('[data-testid=brand-clinic-logo]')?.getAttribute('alt')).toBe(BOOKING_PAGE.clinicName);
+            expect(el.querySelector('.portal-brand-name')).toBeNull();
         });
 
         it('kontrastı düşük renk uygulanmaz; logo yoksa harf rozeti kalır', async () => {

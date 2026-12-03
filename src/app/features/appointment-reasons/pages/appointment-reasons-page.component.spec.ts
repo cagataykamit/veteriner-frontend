@@ -93,6 +93,63 @@ describe('AppointmentReasonsPageComponent (Tanımlar, ortak neden parçası)', (
         expect(rows.map((r) => !!r.querySelector('[data-testid="reason-urgent-online"]'))).toEqual([false, true, false]);
     });
 
+    it('yeni neden penceresi alanın ne olduğunu söyler: başlık, müşterinin göreceği ad, örnekler ve açıklamalar', async () => {
+        service.list.mockReturnValue(of([]));
+        await create();
+        manager().openCreate();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const dialog = document.querySelector('.p-dialog') as HTMLElement;
+        const name = dialog.querySelector<HTMLInputElement>('#reasonName')!;
+
+        expect(dialog.querySelector('.p-dialog-title')?.textContent).toContain('Yeni randevu nedeni');
+        expect(dialog.querySelector('label[for="reasonName"]')?.textContent).toContain('Müşterinin göreceği ad');
+        expect(name.placeholder).toBe('Örn. Aşı, Genel muayene, Kontrol, Kısırlaştırma');
+        expect(document.getElementById(name.getAttribute('aria-describedby')!)?.textContent).toContain('süre ve uygun hekimler buna göre belirlenir');
+        expect(dialog.textContent).toContain('Bu nedenle alınan randevunun süresi.');
+        expect(dialog.textContent).toContain('Listede kaçıncı görünsün.');
+    });
+
+    it('liste boşken hazır nedenler tek tıkla sırayla eklenir; listede aynı adla duran neden ikinci kez eklenmez', async () => {
+        service.list.mockReturnValueOnce(of([])).mockReturnValue(of([reason('r1')]));
+        await create();
+
+        const button = el().querySelector<HTMLButtonElement>('[data-testid="reason-starters"]')!;
+
+        expect(el().textContent).toContain('Müşteri online randevu alırken bu listeden neden geldiğini seçer');
+        expect(button.textContent).toContain('Hazır nedenleri ekle');
+
+        button.click();
+
+        expect(service.create.mock.calls.map(([, value]) => [value.name, value.defaultDurationMinutes, value.sortOrder])).toEqual([
+            ['Aşı', 15, 1],
+            ['Genel muayene', 30, 2],
+            ['Kontrol', 15, 3],
+            ['İç-dış parazit', 15, 4],
+            ['Kısırlaştırma görüşmesi', 20, 5],
+            ['Tırnak/tüy bakımı', 20, 6]
+        ]);
+        expect(service.create.mock.calls.every(([, value]) => value.isOnlineBookable && value.veterinarianUserIds.length === 0)).toBe(true);
+
+        // Liste başka sekmeden dolmuşsa aynı ad atlanır.
+        service.create.mockClear();
+        manager().reasons.set([reason('r9', { name: ' aşı ' })]);
+        manager().addStarters();
+        expect(service.create.mock.calls.map(([, value]) => value.name)).not.toContain('Aşı');
+        expect(service.create).toHaveBeenCalledTimes(5);
+    });
+
+    it('hekim yoksa uyarı korkutmaz: neden tüm hekimler için geçerli olur', async () => {
+        TestBed.overrideProvider(VisitsService, { useValue: { getVeterinarians: () => of([]) } });
+        await create();
+        manager().openCreate();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(document.querySelector('.p-dialog')?.textContent).toContain('Henüz hekim eklenmemiş; bu neden tüm hekimler için geçerli olur.');
+    });
+
     it('yetkisiz kullanıcı düzenleme penceresi açamaz', async () => {
         claims = new Set(['Appointments.Create']);
         await create();

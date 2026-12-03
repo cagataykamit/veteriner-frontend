@@ -114,8 +114,10 @@ const FONTS_LINK_ID = 'site-fonts-css';
                     @if (store.hasUnpublishedChanges()) {
                         <p class="notice info" role="status">
                             <i class="pi pi-pencil" aria-hidden="true"></i>
-                            <span>Değişiklik var, yayında değil.</span>
-                            <button type="button" class="wbtn small" (click)="go(steps.length - 1)">Yayın adımına git</button>
+                            <span>Değişiklikleriniz taslağa kendiliğinden kaydedilir; sitede görünmesi için Yayınla'ya basın.</span>
+                            @if (!lastStep()) {
+                                <button type="button" class="wbtn small" (click)="go(steps.length - 1)">Yayın adımına git</button>
+                            }
                         </p>
                     }
                 </div>
@@ -173,7 +175,18 @@ const FONTS_LINK_ID = 'site-fonts-css';
                     </div>
                     <footer class="nav">
                         <button type="button" class="wbtn ghost" [disabled]="step() === 0" (click)="go(step() - 1)">Geri</button>
-                        <button type="button" class="wbtn next main" [disabled]="step() === steps.length - 1" (click)="go(step() + 1)">Devam et<i class="pi pi-arrow-right" aria-hidden="true"></i></button>
+                        @if (!lastStep()) {
+                            <button type="button" class="wbtn next main" (click)="go(step() + 1)">Devam et<i class="pi pi-arrow-right" aria-hidden="true"></i></button>
+                        } @else if (upToDate()) {
+                            <button type="button" class="wbtn next main" disabled>Yayında<i class="pi pi-check" aria-hidden="true"></i></button>
+                        } @else {
+                            <div class="next publish">
+                                @if (publishBlock(); as reason) {
+                                    <span class="why-not">{{ reason }}</span>
+                                }
+                                <button type="button" class="wbtn main" [disabled]="!!publishBlock() || store.actionBusy()" (click)="publishStep()?.requestPublish()"><i class="pi pi-send" aria-hidden="true"></i>Yayınla</button>
+                            </div>
+                        }
                     </footer>
                 </section>
 
@@ -238,6 +251,7 @@ export class SiteBuilderPageComponent implements OnInit {
     private readonly document = inject(DOCUMENT);
     private readonly panelScroll = viewChild<ElementRef<HTMLElement>>('panelScroll');
     private readonly designStep = viewChild(DesignStepComponent);
+    protected readonly publishStep = viewChild(PublishStepComponent);
     private readonly injector = inject(Injector);
 
     protected readonly settingsRoute = SETTINGS_ROUTE;
@@ -248,6 +262,17 @@ export class SiteBuilderPageComponent implements OnInit {
     protected readonly step = this.store.step;
     protected readonly current = computed(() => STEPS[this.step()]);
     protected readonly view = signal<'duzenle' | 'onizleme'>('duzenle');
+    protected readonly lastStep = computed(() => this.step() === STEPS.length - 1);
+    /** Son adımda alt çubuk yayınlar: yayınlanacak değişiklik yoksa pasif "Yayında". */
+    protected readonly upToDate = computed(() => this.store.isPublished() && !this.store.hasUnpublishedChanges());
+    /** Yayınla pasifse yanında yazan kısa neden; ayrıntısı adımın "Yayın için gerekenler" listesindedir. */
+    protected readonly publishBlock = computed(() => {
+        if (!this.store.canWrite()) return 'Düzenleme kapalı';
+        if (this.store.missingForPublish().length) return 'Zorunlu bilgi eksik';
+        if (this.store.missingImageIds().length) return 'Silinmiş görsel seçili';
+
+        return null;
+    });
 
     protected readonly pages = computed(() => {
         const { pages } = this.store.stored().structure;

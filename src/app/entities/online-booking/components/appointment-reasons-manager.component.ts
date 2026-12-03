@@ -11,6 +11,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { concatMap, from } from 'rxjs';
 import {
     APPOINTMENT_DURATION_MAX,
     APPOINTMENT_DURATION_MIN,
@@ -29,6 +30,18 @@ import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-load
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 import { FormErrorSummaryComponent } from '@/app/shared/forms/form-field/form-error-summary.component';
 import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.directive';
+
+/** Boş listede önerilen yaygın nedenler ve süreleri (dk). */
+const STARTER_REASONS: readonly { readonly name: string; readonly defaultDurationMinutes: number }[] = [
+    { name: 'Aşı', defaultDurationMinutes: 15 },
+    { name: 'Genel muayene', defaultDurationMinutes: 30 },
+    { name: 'Kontrol', defaultDurationMinutes: 15 },
+    { name: 'İç-dış parazit', defaultDurationMinutes: 15 },
+    { name: 'Kısırlaştırma görüşmesi', defaultDurationMinutes: 20 },
+    { name: 'Tırnak/tüy bakımı', defaultDurationMinutes: 20 }
+];
+
+const reasonKey = (name: string): string => name.trim().toLocaleLowerCase('tr');
 
 /**
  * Bir kliniğin randevu nedenleri (APPT-005/006/007; ADR-042 K2 ve eki): liste, ekleme/düzenleme, pasife alma ve sonda sistemin
@@ -75,7 +88,12 @@ import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.d
             <app-error-state [detail]="error()!" (retry)="reload()" />
         } @else {
             @if (reasons().length === 0) {
-                <app-empty-state message="Bu klinikte tanımlı randevu nedeni yok." [hint]="canWrite() ? 'Aşı, kontrol, muayene gibi nedenleri süreleriyle ekleyin; online talepte yalnız sistemin Diğer seçeneği görünür.' : ''" />
+                <app-empty-state message="Henüz randevu nedeni yok." [hint]="canWrite() ? 'Müşteri online randevu alırken bu listeden neden geldiğini seçer; şimdilik yalnız sistemin Diğer seçeneği görünür. Yaygın nedenleri tek tıkla ekleyip sonra düzenleyebilir ya da pasife alabilirsiniz.' : ''">
+                    @if (canWrite()) {
+                        <button pButton type="button" data-testid="reason-starters" [disabled]="mutating()" (click)="addStarters()"><i class="pi" [class.pi-plus]="!mutating()" [class.pi-spin]="mutating()" [class.pi-spinner]="mutating()"></i>Hazır nedenleri ekle</button>
+                        <p class="text-muted-color text-sm mt-2 mb-0">{{ startersLabel }}</p>
+                    }
+                </app-empty-state>
             }
             <!-- Telefonda satırlar "etiket | değer" kartına döner; sütunlar kesilmez, işlemler görünür (A-06). -->
             <div class="overflow-x-auto table-stack-phone">
@@ -135,30 +153,33 @@ import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.d
             </div>
         }
 
-        <p-dialog [appUnsavedChanges]="form.dirty" [header]="editing() ? 'Nedeni düzenle' : 'Yeni neden'" [modal]="true" [visible]="dialogVisible()" (visibleChange)="dialogVisible.set($event)" [style]="{ width: 'min(32rem, 95vw)' }" [draggable]="false">
+        <p-dialog [appUnsavedChanges]="form.dirty" [header]="editing() ? 'Randevu nedenini düzenle' : 'Yeni randevu nedeni'" [modal]="true" [visible]="dialogVisible()" (visibleChange)="dialogVisible.set($event)" [style]="{ width: 'min(32rem, 95vw)' }" [draggable]="false">
             <form appFormSubmit [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4">
                 <app-form-error-summary />
                 @if (dialogError()) {
                     <p-message severity="error" class="w-full" role="alert">{{ dialogError() }}</p-message>
                 }
                 <div class="flex flex-col gap-1">
-                    <label for="reasonName" class="block text-sm font-medium text-muted-color">Ad *</label>
-                    <input id="reasonName" pInputText class="w-full" type="text" formControlName="name" autocomplete="off" [maxlength]="nameMax" />
+                    <label for="reasonName" class="block text-sm font-medium text-muted-color">Müşterinin göreceği ad *</label>
+                    <input id="reasonName" pInputText class="w-full" type="text" formControlName="name" autocomplete="off" placeholder="Örn. Aşı, Genel muayene, Kontrol, Kısırlaştırma" aria-describedby="reasonNameHelp" [maxlength]="nameMax" />
+                    <small id="reasonNameHelp" class="text-muted-color">Müşteri online randevu alırken bu listeden neden geldiğini seçer; süre ve uygun hekimler buna göre belirlenir.</small>
                     @if (form.controls.name.invalid && form.controls.name.touched) {
-                        <small class="text-danger">Ad zorunludur.</small>
+                        <small class="text-danger">Neden adı zorunludur.</small>
                     }
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div class="flex flex-col gap-1">
                         <label for="reasonDuration" class="block text-sm font-medium text-muted-color">Varsayılan süre (dk) *</label>
-                        <input id="reasonDuration" pInputText class="w-full" type="number" step="5" [min]="durationMin" [max]="durationMax" formControlName="defaultDurationMinutes" />
+                        <input id="reasonDuration" pInputText class="w-full" type="number" step="5" [min]="durationMin" [max]="durationMax" aria-describedby="reasonDurationHelp" formControlName="defaultDurationMinutes" />
+                        <small id="reasonDurationHelp" class="text-muted-color">Bu nedenle alınan randevunun süresi.</small>
                         @if (form.controls.defaultDurationMinutes.invalid && form.controls.defaultDurationMinutes.touched) {
                             <small class="text-danger">Süre {{ durationMin }}–{{ durationMax }} dakika olmalıdır.</small>
                         }
                     </div>
                     <div class="flex flex-col gap-1">
                         <label for="reasonSortOrder" class="block text-sm font-medium text-muted-color">Sıra</label>
-                        <input id="reasonSortOrder" pInputText class="w-full" type="number" step="1" formControlName="sortOrder" />
+                        <input id="reasonSortOrder" pInputText class="w-full" type="number" step="1" aria-describedby="reasonSortHelp" formControlName="sortOrder" />
+                        <small id="reasonSortHelp" class="text-muted-color">Listede kaçıncı görünsün.</small>
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
@@ -171,7 +192,7 @@ import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.d
                 <fieldset class="flex flex-col gap-2 border-0 p-0 m-0">
                     <legend class="text-sm font-medium text-muted-color mb-1">Uygun hekimler</legend>
                     @if (veterinarians().length === 0) {
-                        <small class="text-muted-color">Bu klinikte hekim bulunamadı; neden tüm hekimlere açık kalır.</small>
+                        <small class="text-muted-color">Henüz hekim eklenmemiş; bu neden tüm hekimler için geçerli olur.</small>
                     } @else {
                         @for (vet of veterinarians(); track vet.userId) {
                             <div class="flex items-center gap-2">
@@ -206,6 +227,7 @@ export class AppointmentReasonsManagerComponent {
     readonly urgentWarning = URGENT_ONLINE_REASON_WARNING;
     readonly isUrgentOnline = isUrgentOnlineReason;
     readonly other = ONLINE_OTHER_REASON;
+    readonly startersLabel = STARTER_REASONS.map((starter) => `${starter.name} ${starter.defaultDurationMinutes} dk`).join(' · ');
 
     private readonly reasonsService = inject(AppointmentReasonsService);
     private readonly visits = inject(VisitsService);
@@ -374,6 +396,38 @@ export class AppointmentReasonsManagerComponent {
                 this.listActionError.set(e instanceof Error ? e.message : 'İşlem başarısız.');
             }
         });
+    }
+
+    /**
+     * Boş listede yaygın nedenler tek tıkla eklenir: sıradan kayıtlardır, klinik düzenler ya da pasife alır. Toplu uç yoktur; mevcut ekleme
+     * ucu sırayla çağrılır. Listede aynı adla duran neden ikinci kez eklenmez; biri hata verirse kalanlar eklenmez, eklenenler listede görünür.
+     */
+    addStarters(): void {
+        const clinicId = this.clinicId();
+
+        if (!clinicId || !this.canWrite() || this.mutating()) {
+            return;
+        }
+
+        const taken = new Set(this.reasons().map((reason) => reasonKey(reason.name)));
+        const start = this.reasons().reduce((max, reason) => Math.max(max, reason.sortOrder), 0) + 1;
+        const missing = STARTER_REASONS.filter((starter) => !taken.has(reasonKey(starter.name)));
+
+        this.mutating.set(true);
+        this.listActionError.set(null);
+        from(missing)
+            .pipe(concatMap((starter, i) => this.reasonsService.create(clinicId, { ...starter, isOnlineBookable: true, sortOrder: start + i, veterinarianUserIds: [] })))
+            .subscribe({
+                complete: () => {
+                    this.mutating.set(false);
+                    this.reload();
+                },
+                error: (e: unknown) => {
+                    this.mutating.set(false);
+                    this.listActionError.set(e instanceof Error ? e.message : 'Hazır nedenler eklenemedi.');
+                    this.reload();
+                }
+            });
     }
 
     private setReasons(reasons: AppointmentReasonVm[]): void {

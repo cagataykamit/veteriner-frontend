@@ -5,6 +5,7 @@ import { PORTAL_API_BASE_URL, PortalApiClient, portalApiUrl } from '@portal/app/
 import { PORTAL_ENDPOINTS } from '@portal/app/core/api/portal-endpoints';
 import { PortalPage, portalPageParams } from '@portal/app/core/api/portal-page';
 import { PORTAL_ERROR_CODES, portalProblemCode } from '@portal/app/core/errors/portal-errors';
+import type { LogoDisplay } from '@site-engine/logo-display';
 
 /** Klinik online talep almıyor (404 `OnlineBooking.NotFound`). */
 export function isBookingClosed(err: unknown): boolean {
@@ -39,10 +40,14 @@ export interface PortalBookingPage {
     readonly branding?: PortalBookingBranding | null;
 }
 
-/** `accentColor` `#rrggbb` ya da boş; `hasLogo` doğruysa logo `booking/{kod}/logo` ucundadır. */
+/**
+ * `accentColor` `#rrggbb` ya da boş; `hasLogo` doğruysa logo `booking/{kod}/logo` ucundadır. `logoDisplay` kliniğin sitedeki "Logo
+ * görünümü" seçimi; seçim yoksa (ya da eski sunucu alanı hiç göndermezse) başlık sitenin oran kuralını uygular (§16).
+ */
 export interface PortalBookingBranding {
     readonly accentColor: string | null;
     readonly hasLogo: boolean;
+    readonly logoDisplay?: LogoDisplay | null;
 }
 
 export interface PortalBookingSlot {
