@@ -1,13 +1,16 @@
 /* Hasta sahibi portalı (ADR-031 K5): klinik paneliyle aynı derleyici kuralları, ayrı kaynak kökü.
-   `paths` burada yeniden tanımlanır; panelin `@/*` takma adı portalda çözülmez (panel kodu portal paketine girmez). */
+   `paths` burada yeniden tanımlanır; panelin `@/*` takma adı portalda çözülmez (panel kodu portal paketine girmez). Site motorundan
+   yalnız bağımlılıksız logo görünümü kuralı gelir (`@site-engine/logo-display`, randevu sayfası başlığı); `rootDir` bu yüzden
+   `projects`tir. */
 {
     "extends": "../../tsconfig.json",
     "compilerOptions": {
         "outDir": "../../out-tsc/portal",
-        "rootDir": "./src",
+        "rootDir": "..",
         "types": [],
         "paths": {
-            "@portal/*": ["./src/*"]
+            "@portal/*": ["./src/*"],
+            "@site-engine/logo-display": ["../site-engine/src/engine/logo-display.ts"]
         }
     },
     "files": ["src/main.ts"],

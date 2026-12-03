@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PORTAL_PRIVACY_PATH, PORTAL_TERMS_PATH } from '@portal/app/features/legal/portal-legal-documents';
+import { logoStandsAlone, type LogoDisplay } from '@site-engine/logo-display';
 
 /**
  * Marka başlığı (ADR-031 AK-10): klinik biliniyorsa klinik adı ve harf rozeti, bilinmiyorsa Vetinity. Kliniğe özel bağlantı
- * sayfası kliniğin sitesindeki logoyu verir (APPT-022); logo yüklenemezse harf rozetine döner. Ad ana sayfaya götürür;
- * alt sayfada (`backLink`) solda "Geri" üst sayfaya döner (PO-04).
+ * sayfası kliniğin sitesindeki logoyu verir (APPT-022); logo yüklenemezse harf rozetine döner. Logo adı da yazıyorsa ad tekrar
+ * yazılmaz: kliniğin sitedeki "Logo görünümü" seçimi, seçim yoksa logonun oranı karar verir (`logoStandsAlone`, sitedeki kuralın
+ * aynısı; sözleşme ONLINE_APPOINTMENT §16). Ad ana sayfaya götürür; alt sayfada (`backLink`) solda "Geri" üst sayfaya döner (PO-04).
  */
 @Component({
     selector: 'portal-brand-header',
@@ -22,12 +24,23 @@ import { PORTAL_PRIVACY_PATH, PORTAL_TERMS_PATH } from '@portal/app/features/leg
             }
             <a class="portal-brand-home" routerLink="/" aria-label="Ana sayfa" data-testid="brand-home">
                 @if (clinicName(); as name) {
-                    @if (logoUrl() && !logoFailed()) {
-                        <img class="portal-brand-clinic-logo" [src]="logoUrl()" alt="" height="40" data-testid="brand-clinic-logo" (error)="logoFailed.set(true)" />
+                    @if (shownLogo(); as src) {
+                        <img
+                            class="portal-brand-clinic-logo"
+                            [class.is-alone]="logoOnly()"
+                            [src]="src"
+                            [alt]="logoOnly() ? name : ''"
+                            height="40"
+                            data-testid="brand-clinic-logo"
+                            (load)="measure($event, src)"
+                            (error)="logoFailed.set(true)"
+                        />
                     } @else {
                         <span class="portal-brand-badge" aria-hidden="true">{{ initial() }}</span>
                     }
-                    <span class="portal-brand-name" [title]="name">{{ name }}</span>
+                    @if (!logoOnly()) {
+                        <span class="portal-brand-name" [title]="name" data-testid="brand-name">{{ name }}</span>
+                    }
                 } @else {
                     <img class="portal-brand-logo" src="icons/icon-192.png" alt="" width="40" height="40" />
                     <span class="portal-brand-name">Vetinity</span>
@@ -39,13 +52,35 @@ import { PORTAL_PRIVACY_PATH, PORTAL_TERMS_PATH } from '@portal/app/features/leg
 })
 export class PortalBrandHeader {
     readonly clinicName = input<string | null>(null);
-    /** Kliniğin logosu; yalnız klinik adıyla birlikte çizilir, ad metin olarak yine yazılır (logo süstür, `alt` boş). */
+    /** Kliniğin logosu; yalnız klinik adıyla birlikte çizilir. Ad yazılıyken logo süstür (`alt` boş), yalnızken `alt` klinik adıdır. */
     readonly logoUrl = input<string | null>(null);
+    /** Kliniğin sitedeki "Logo görünümü" seçimi; yoksa logonun oranı karar verir. */
+    readonly logoDisplay = input<LogoDisplay | null>(null);
     /** Alt sayfanın üst sayfası; verilirse başlığın solunda "Geri". */
     readonly backLink = input<string | null>(null);
 
     readonly logoFailed = signal(false);
+    /** Yüklenen logonun en/boy oranı; yüklenene dek bilinmez. */
+    private readonly logoRatio = signal<{ readonly src: string; readonly ratio: number } | null>(null);
+
+    /** Yüklenemeyen logo düşer: harf rozeti ve ad yazılır. */
+    readonly shownLogo = computed(() => (this.logoFailed() ? null : this.logoUrl()));
+    readonly logoOnly = computed(() => {
+        const src = this.shownLogo();
+
+        if (!src) return false;
+
+        const measured = this.logoRatio();
+
+        return logoStandsAlone(this.logoDisplay(), measured?.src === src ? measured.ratio : null);
+    });
     readonly initial = computed(() => (this.clinicName() ?? '').trim().charAt(0).toLocaleUpperCase('tr-TR'));
+
+    protected measure(event: Event, src: string): void {
+        const image = event.target as HTMLImageElement;
+
+        if (image.naturalWidth > 0 && image.naturalHeight > 0) this.logoRatio.set({ src, ratio: image.naturalWidth / image.naturalHeight });
+    }
 }
 
 /**
