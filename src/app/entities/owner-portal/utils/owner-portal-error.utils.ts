@@ -2,8 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, type MonoTypeOperatorFunction, throwError } from 'rxjs';
 import { messageFromHttpError, problemCodeFromHttpError, type ProblemMessages } from '@/app/shared/utils/api-error.utils';
 
-/** Portal gelen kutusu ve klinik portal ayarı kodları (`PORTAL_API_CONTRACT.md` §11.2, §12) → kullanıcı mesajı. */
+/** Portal gelen kutusu, klinik portal ayarı ve sonuç paylaşımı kodları (`PORTAL_API_CONTRACT.md` §11.2, §12, §15.2) → kullanıcı mesajı. */
 const PORTAL_INBOX_PROBLEM_MESSAGES: ProblemMessages = {
+    'OwnerResultShares.NotFinal': 'Yalnız sonuçlanmış ve iptal edilmemiş kayıt paylaşılabilir.',
+    'OwnerResultShares.ConcurrencyConflict': 'Kayıt aynı anda başka biri tarafından paylaşıldı; durum yenilendi.',
+    'Subscriptions.FeatureNotInPlan': 'Hasta sahibi portalı paketinizde yok.',
+    'LabResults.NotFound': 'Kayıt bulunamadı.',
+    'ImagingRecords.NotFound': 'Kayıt bulunamadı.',
     'PortalInbox.DataRequestNotFound': 'Talep bulunamadı; liste yenilendi.',
     'PortalInbox.InvalidStatusTransition': 'Talebin durumu bu sırada değişti; liste yenilendi.',
     'PortalInbox.ConcurrencyConflict': 'Talep aynı anda başka biri tarafından güncellendi; liste yenilendi, tekrar deneyin.',

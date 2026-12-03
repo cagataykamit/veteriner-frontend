@@ -29,6 +29,7 @@ import { StoredFilesService } from '@/app/shared/files/stored-files.service';
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { LabResultLinesTableComponent } from '@/app/entities/lab-result/components/lab-result-lines-table.component';
+import { OwnerResultShareCardComponent } from '@/app/entities/owner-portal/components/owner-result-share-card.component';
 import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
 /** Düzenleme/oluşturma sonrası dönülen sayfada toast ile gösterilen kısa onay (query `saved`). */
@@ -55,6 +56,7 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
         AppStatusTagComponent,
         TrDateTimePipe,
         LabResultLinesTableComponent,
+        OwnerResultShareCardComponent,
         ToastModule
     ],
     providers: [MessageService],
@@ -185,6 +187,8 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
                         </div>
                     }
                 </section>
+                <!-- Hasta sahibi portalı (PORTAL-012): yalnız sonuçlanmış kayıt, hekim açınca; yorum ve notlar paylaşılmaz. -->
+                <app-owner-result-share-card kind="lab" [resultId]="r.id" [status]="r.status" [canUpdate]="canUpdateLabResult" />
             </div>
         }
 

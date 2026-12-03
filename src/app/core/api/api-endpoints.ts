@@ -515,7 +515,9 @@ export const ApiEndpoints = {
         /** Query: `petId`, `parameter`, `clinicId` (LAB_RESULT_LINES_API_CONTRACT.md §4). */
         parameterHistory: () => `/api/v1/lab-results/parameter-history`,
         /** Dosya uçlarının sahip kökü (`/files`, `/files/{fileId}/content`, `/files/{fileId}/access-url`; IMAGING_API_CONTRACT.md §5). */
-        filesOwner: (id: string) => `/api/v1/lab-results/${encodeURIComponent(id)}`
+        filesOwner: (id: string) => `/api/v1/lab-results/${encodeURIComponent(id)}`,
+        /** GET `LabResults.Read`, PUT/DELETE `LabResults.Update`: hasta sahibiyle paylaşım (`PORTAL_API_CONTRACT.md` §15.2). */
+        ownerShare: (id: string) => `/api/v1/lab-results/${encodeURIComponent(id)}/owner-share`
     },
     imagingRecords: {
         /** Query: `Page`, `PageSize`, `Search`, `clinicId`, `PetId`, `ExaminationId`, `Modality`, `Status`, `dateFromUtc`, `dateToUtc` (iki uç dahil, görüntüleme zamanı), `Sort`, `Order`. */
@@ -523,7 +525,9 @@ export const ApiEndpoints = {
         byId: (id: string) => `/api/v1/imaging-records/${encodeURIComponent(id)}`,
         cancel: (id: string) => `/api/v1/imaging-records/${encodeURIComponent(id)}/cancel`,
         /** Dosya uçlarının sahip kökü (IMAGING_API_CONTRACT.md §5). */
-        filesOwner: (id: string) => `/api/v1/imaging-records/${encodeURIComponent(id)}`
+        filesOwner: (id: string) => `/api/v1/imaging-records/${encodeURIComponent(id)}`,
+        /** GET `Imaging.Read`, PUT/DELETE `Imaging.Update`: hasta sahibiyle paylaşım (`PORTAL_API_CONTRACT.md` §15.2). */
+        ownerShare: (id: string) => `/api/v1/imaging-records/${encodeURIComponent(id)}/owner-share`
     },
     /** Sahip köküne göre dosya uçları (görüntüleme ve lab aynı biçim). */
     storedFiles: {
