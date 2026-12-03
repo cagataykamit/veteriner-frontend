@@ -33,12 +33,8 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
                     }
                     @if (v.menu.length) {
                         <button type="button" class="burger" data-fit="b" [attr.aria-expanded]="open()" (click)="open.set(!open())">
-                            <site-icon [name]="open() ? 'close' : 'menu'" />
-                            @if (open()) {
-                                Kapat
-                            } @else {
-                                <span class="say-all">Menü</span><span class="say-more">Diğer</span>
-                            }
+                            <span class="say-all"><site-icon [name]="open() ? 'close' : 'menu'" /><span class="swap"><span [class.off]="open()">Menü</span><span [class.off]="!open()">Kapat</span></span></span>
+                            <span class="say-more">Diğer<site-icon class="chev" name="chevronDown" /></span>
                         </button>
                     }
                 </div>

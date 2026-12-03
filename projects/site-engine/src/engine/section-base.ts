@@ -173,7 +173,8 @@ export const SECTION_KIT = `
  * Üst menünün ortak kuralı (K-01): geniş ekranda (900 px) çubukta yalnız ana bağlantılar (`navPrimary`, en çok beş) açık durur, kalanı
  * "Diğer" düğmesinin listesindedir (`.has-more`). Dar ekranda ya da ana bağlantılar sığmayınca (`siteNavFit` → `.is-tight`) hepsi
  * "Menü"dedir. Paketler kendi görünümünü yazar; sınıf adları ortaktır: `.nav`, `.links`, `.burger` (`.say-all` / `.say-more`), açılan
- * liste `.panel`, listede ana bağlantı `.prim`.
+ * liste `.panel`, listede ana bağlantı `.prim`. Düğme açılınca genişliği değişmez: "Diğer" yazısı kalır, oku döner; "Menü" yerine gelen
+ * "Kapat" aynı yerde üst üste durur (`.swap`).
  */
 export const NAV_BASE = `
     .burger {
@@ -196,8 +197,42 @@ export const NAV_BASE = `
         --icon: 20px;
     }
 
+    .say-all,
+    .say-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
     .say-more {
         display: none;
+        gap: 6px;
+    }
+
+    .swap {
+        display: inline-grid;
+    }
+
+    .swap > * {
+        grid-area: 1 / 1;
+    }
+
+    .swap > .off {
+        visibility: hidden;
+    }
+
+    .burger .chev {
+        --icon: 16px;
+    }
+
+    .burger[aria-expanded='true'] .chev {
+        transform: rotate(180deg);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .burger .chev {
+            transition: transform 0.2s ease;
+        }
     }
 
     @container site (min-width: 900px) {
@@ -217,7 +252,7 @@ export const NAV_BASE = `
         }
 
         .has-more:not(.is-tight) .say-more {
-            display: inline;
+            display: inline-flex;
         }
     }
 `;
