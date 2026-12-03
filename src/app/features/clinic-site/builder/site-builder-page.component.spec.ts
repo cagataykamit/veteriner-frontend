@@ -165,6 +165,66 @@ describe('SiteBuilderPageComponent', () => {
         expect(stored(fixture).content.clinic.slogan).toBe('Bizim slogan');
     });
 
+    const chip = (fixture: ComponentFixture<SiteBuilderPageComponent>, label: string) => [...root(fixture).querySelectorAll<HTMLButtonElement>('app-design-step .chip')].find((button) => button.textContent?.trim() === label)!;
+    const pressedChip = (fixture: ComponentFixture<SiteBuilderPageComponent>) => root(fixture).querySelector('app-design-step .chip[aria-pressed="true"]')?.textContent?.trim();
+
+    it('karakter seçimi tasarımı hemen uygular, gerekçe tek satırdır; ayrı öneri düğmesi yoktur, geri al döndürür', async () => {
+        const fixture = await open();
+
+        await goStep(fixture, 1);
+        expect(pressedChip(fixture)).toBe('Sade ve net');
+        expect([...root(fixture).querySelectorAll('app-design-step button')].some((button) => button.textContent?.includes('Öneri al'))).toBe(false);
+
+        chip(fixture, 'Zarif ve özenli').click();
+        fixture.detectChanges();
+
+        expect(root(fixture).querySelector('app-design-step .swap-ask')).toBeNull();
+        expect(stored(fixture).design.conceptKey).toBe('premium');
+        expect(pressedChip(fixture)).toBe('Zarif ve özenli');
+        expect(root(fixture).querySelector('app-design-step .why')?.textContent).toBe('Zarif: Gece zemini, pirinç rengi ince çizgiler, iri tırnaklı yazı.');
+
+        root(fixture).querySelector<HTMLButtonElement>('button[aria-label="Geri al"]')!.click();
+        fixture.detectChanges();
+        expect(stored(fixture).design.conceptKey).toBe('modern');
+        expect(pressedChip(fixture)).toBe('Sade ve net');
+    });
+
+    it('alttan konsept seçilince vurgulanan karakter konsepte uyar', async () => {
+        const fixture = await open();
+
+        await goStep(fixture, 1);
+        concept(fixture, 3).click();
+        fixture.detectChanges();
+
+        expect(pressedChip(fixture)).toBe('Doğal ve sakin');
+    });
+
+    it('marka ayarı varken karakter önce sorulur; vazgeçilirse seçim eski hâlinde kalır', async () => {
+        const base = defaultStoredConfig();
+        const fixture = await open({ detail: { ...DETAIL, draft: { ...base, design: { ...base.design, colors: { ...base.design.colors, primary: '#123456' } } } } });
+
+        await goStep(fixture, 1);
+        chip(fixture, 'Sıcak ve samimi').click();
+        fixture.detectChanges();
+
+        const ask = root(fixture).querySelector<HTMLElement>('app-design-step .suggest .swap-ask')!;
+
+        expect(ask.textContent).toContain('Renk ve yazı ayarlarınız bu tasarımınkilerle değişecek.');
+        expect(stored(fixture).design.conceptKey).toBe('modern');
+
+        [...ask.querySelectorAll('button')].find((button) => button.textContent?.includes('Vazgeç'))!.click();
+        fixture.detectChanges();
+        expect(pressedChip(fixture)).toBe('Sade ve net');
+        expect(stored(fixture).design.colors.primary).toBe('#123456');
+
+        chip(fixture, 'Sıcak ve samimi').click();
+        fixture.detectChanges();
+        [...root(fixture).querySelectorAll<HTMLButtonElement>('app-design-step .swap-ask button')].find((button) => button.textContent?.includes('Evet, değiştir'))!.click();
+        fixture.detectChanges();
+        expect(stored(fixture).design.conceptKey).toBe('friendly');
+        expect(pressedChip(fixture)).toBe('Sıcak ve samimi');
+    });
+
     async function contentStep(draft = defaultStoredConfig()) {
         const fixture = await open({ detail: { ...DETAIL, draft } });
 
