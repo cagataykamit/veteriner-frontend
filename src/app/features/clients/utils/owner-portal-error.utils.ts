@@ -12,7 +12,6 @@ export const OWNER_PORTAL_PROBLEM_MESSAGES: ProblemMessages = {
     'OwnerPortal.ClientOptedOut': 'Portal daveti bu müşteriye gönderilemez: müşteri KVKK açık rızayı reddetmiş.',
     'OwnerPortal.ClientNotInvitable': 'Portal daveti bu müşteriye gönderilemez: peşin müşteri (sistem kaydı) portala davet edilemez.',
     'OwnerPortal.AlreadyLinked': 'Bu müşterinin portal erişimi zaten açık; yeni davet gerekmez.',
-    'OwnerPortal.InvitePending': 'Bu müşterinin bekleyen portal daveti var; yeni davet gönderilmedi. Gerekirse Portal erişimi kartından daveti yenileyebilirsiniz.',
     'OwnerPortal.ClinicRequired': 'Portal daveti için önce bir klinik seçmelisiniz.',
     'OwnerPortal.ClinicContextMismatch': 'İşlem aktif klinik bağlamıyla uyuşmuyor. Sayfayı yenileyip tekrar deneyin.',
     'OwnerPortal.ClinicInvalid': 'Aktif klinik bulunamadı veya pasif; portal daveti gönderilemez.',

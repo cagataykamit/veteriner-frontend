@@ -68,21 +68,31 @@ describe('ClientCardHeaderComponent', () => {
         expect(text.classList).toContain('whitespace-pre-line');
     });
 
+    let selected: string[] = [];
+
+    beforeEach(() => (selected = []));
+
     const render = (inputs: {
         client?: ClientDetailVm;
         balance?: PetCardSection<ClientBalanceVm>;
         pendingCharges?: PetCardSection<ChargeSuggestionsPagedVm>;
         lastExamination?: PetCardSection<ExaminationListItemVm | null>;
         nextAppointment?: PetCardSection<AppointmentListItemVm | null>;
+        portalChip?: string | null;
+        canEditPreferences?: boolean;
     }) => {
         TestBed.configureTestingModule({ imports: [ClientCardHeaderComponent], providers: [provideRouter([])] });
         const fixture = TestBed.createComponent(ClientCardHeaderComponent);
+
+        fixture.componentInstance.chipSelect.subscribe((target) => selected.push(target));
 
         fixture.componentRef.setInput('client', inputs.client ?? client);
         fixture.componentRef.setInput('balance', inputs.balance ?? null);
         fixture.componentRef.setInput('pendingCharges', inputs.pendingCharges ?? null);
         fixture.componentRef.setInput('lastExamination', inputs.lastExamination ?? null);
         fixture.componentRef.setInput('nextAppointment', inputs.nextAppointment ?? null);
+        fixture.componentRef.setInput('portalChip', inputs.portalChip ?? null);
+        fixture.componentRef.setInput('canEditPreferences', inputs.canEditPreferences ?? false);
         fixture.detectChanges();
 
         return fixture.nativeElement as HTMLElement;
@@ -127,6 +137,43 @@ describe('ClientCardHeaderComponent', () => {
         expect(el.querySelector('[data-testid="client-preferred-channel"]')?.textContent).toContain('WhatsApp');
         expect(el.querySelector('[data-testid="client-reminders-opted-out"]')?.textContent).toContain('hatırlatma istemiyor');
         expect(el.querySelector('[data-testid="client-reminders-on"]')).toBeNull();
+    });
+
+    describe('durum etiketleri ilgili yere götürür (2026-12-03)', () => {
+        it('KVKK ve portal etiketi düğmedir; tıklanınca hedefi bildirir', () => {
+            const el = render({ portalChip: 'Portal: davet gönderilmedi' });
+            const kvkk = el.querySelector<HTMLButtonElement>('[data-testid="client-kvkk-chip"]')!;
+            const portal = el.querySelector<HTMLButtonElement>('[data-testid="client-portal-chip"]')!;
+
+            expect(kvkk.tagName).toBe('BUTTON');
+            expect(portal.tagName).toBe('BUTTON');
+            expect(portal.textContent).toContain('Portal: davet gönderilmedi');
+            expect(kvkk.classList).toContain('cursor-pointer');
+
+            kvkk.click();
+            portal.click();
+
+            expect(selected).toEqual(['kvkk', 'portal']);
+        });
+
+        it('düzenleme yetkisi varsa hatırlatma ve WhatsApp etiketi düzenleme formundaki alana bağlantıdır', () => {
+            const el = render({ canEditPreferences: true });
+            const reminders = el.querySelector<HTMLAnchorElement>('[data-testid="client-reminders-on"]')!;
+            const whatsApp = el.querySelector<HTMLAnchorElement>('[data-testid^="client-whatsapp-consent"]')!;
+
+            expect(reminders.tagName).toBe('A');
+            expect(reminders.getAttribute('href')).toBe('/panel/clients/c1/edit?focus=remindersOptedOut');
+            expect(whatsApp.tagName).toBe('A');
+            expect(whatsApp.getAttribute('href')).toBe('/panel/clients/c1/edit?focus=whatsAppRemindersAllowed');
+        });
+
+        it('düzenleme yetkisi yoksa hatırlatma ve WhatsApp etiketi yalnız bilgidir', () => {
+            const el = render({});
+
+            expect(el.querySelector('[data-testid="client-reminders-on"]')?.tagName).toBe('SPAN');
+            expect(el.querySelector('[data-testid^="client-whatsapp-consent"]')?.tagName).toBe('SPAN');
+            expect(el.querySelector('[data-testid="client-portal-chip"]')).toBeNull();
+        });
     });
 
     it('KVKK açık rıza: Yok iken "form alınmadı"; işaretliyken durum, tarih ve işaretleyen', () => {

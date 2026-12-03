@@ -147,17 +147,14 @@ export class ClientsService {
 
     /**
      * Davet e-postası müşteri kaydındaki adrese gider; bekleyen eski davet sunucuda iptal edilir (§4.2).
-     * `replacePending: false` (yeni müşteri kaydı, müşteri kartı etiketi): bekleyen davet varsa sunucu 409 `OwnerPortal.InvitePending` döner.
      * Klinik context-first: aktif klinik varsa gövdeye aynı `clinicId` yazılır (çok klinikli kullanıcı), yoksa gövde boş.
      */
-    sendPortalInvite(clientId: string, options: { replacePending?: boolean } = {}): Observable<ClientPortalInviteDto> {
+    sendPortalInvite(clientId: string): Observable<ClientPortalInviteDto> {
         const clinicId = this.auth.getClinicId()?.trim();
-        const body = {
-            ...(clinicId ? { clinicId } : {}),
-            ...(options.replacePending === false ? { replacePending: false } : {})
-        };
 
-        return this.api.post<ClientPortalInviteDto>(ApiEndpoints.clients.portalInvites(clientId), body).pipe(toUserError('Portal daveti gönderilemedi.'));
+        return this.api
+            .post<ClientPortalInviteDto>(ApiEndpoints.clients.portalInvites(clientId), clinicId ? { clinicId } : {})
+            .pipe(toUserError('Portal daveti gönderilemedi.'));
     }
 
     /** Bekleyen daveti iptal eder; 204 (§4.3). Abonelik salt okunurken de çalışır. */

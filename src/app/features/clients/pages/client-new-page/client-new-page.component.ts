@@ -118,7 +118,7 @@ export class ClientNewPageComponent implements HasUnsavedChanges {
     /**
      * "Portal daveti gönder" kutusu (2026-12-03 kullanıcı kararı): varsayılan işaretli; yalnız davet yetkisi (`OwnerPortal.Manage`) olan
      * kullanıcıya, kliniğin paketi ve portal ayarı izin veriyorsa (sunucu, §4.5) ve e-posta yazılmışsa görünür. Müşteriye özgü kural
-     * (KVKK Ret, bağlı, bekleyen davet) kayıttan sonra davet ucunda uygulanır; yeni kayıtta bekleyen davet yenilenmez (`replacePending: false`).
+     * (KVKK Ret, e-posta) kayıttan sonra davet ucunda uygulanır; yeni müşteriye bu tek davettir.
      */
     readonly portalInvite = new FormControl(true, { nonNullable: true });
     private readonly portalInviteAvailable = signal(false);
@@ -226,7 +226,7 @@ export class ClientNewPageComponent implements HasUnsavedChanges {
                     void this.router.navigate(['/panel/clients', id], { queryParams: { saved: '1', portalInvite } });
                 };
 
-                this.clientsService.sendPortalInvite(id, { replacePending: false }).subscribe({
+                this.clientsService.sendPortalInvite(id).subscribe({
                     next: () => done('sent'),
                     error: () => done('failed')
                 });

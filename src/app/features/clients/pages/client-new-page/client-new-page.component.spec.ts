@@ -125,7 +125,7 @@ describe('ClientNewPageComponent kaydedilmemiş değişiklik (O2)', () => {
             expect(portalInvites.availability).not.toHaveBeenCalled();
         });
 
-        it('kutu işaretliyse kayıttan sonra bekleyen daveti değiştirmeden davet gönderir', () => {
+        it('kutu işaretliyse kayıttan sonra davet gönderir', () => {
             render({ canInvite: true });
             clients.createClient.mockReturnValue(of({ id: 'c9' }));
             clients.sendPortalInvite.mockReturnValue(of({ id: 'i1' }));
@@ -133,7 +133,7 @@ describe('ClientNewPageComponent kaydedilmemiş değişiklik (O2)', () => {
             type('email', 'sahip@ornek.test');
             cmp.onSubmit();
 
-            expect(clients.sendPortalInvite).toHaveBeenCalledWith('c9', { replacePending: false });
+            expect(clients.sendPortalInvite).toHaveBeenCalledWith('c9');
             expect(router.navigate).toHaveBeenCalledWith(['/panel/clients', 'c9'], { queryParams: { saved: '1', portalInvite: 'sent' } });
         });
 
