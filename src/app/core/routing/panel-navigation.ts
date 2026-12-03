@@ -26,6 +26,8 @@ import {
     EXAMINATION_TEMPLATES_DEACTIVATE_CLAIM,
     EXAMINATION_TEMPLATES_UPDATE_CLAIM,
     EXAMINATIONS_READ_CLAIM,
+    EXPENSES_CREATE_CLAIM,
+    EXPENSES_READ_CLAIM,
     HOSPITALIZATIONS_READ_CLAIM,
     IMAGING_READ_CLAIM,
     IMPORTS_READ_CLAIM,
@@ -150,6 +152,8 @@ export const VACCINATION_SCHEDULE_ROUTE = `${DEFINITIONS_ROUTE}/vaccination-sche
 export const CASH_REGISTER_DEFINITIONS_ROUTE = `${DEFINITIONS_ROUTE}/cash-registers`;
 /** Muhasebe › Kasa sekmesi (S-05): bakiye, para girişi / çıkışı / aktarım ve bugünün hareketleri. */
 export const CASH_REGISTER_ROUTE = '/panel/cash-registers';
+/** Muhasebe › Giderler sekmesi (FIN-010): kliniğin yaptığı ödemeler; nakit gider kasadan çıkış yazar. */
+export const EXPENSES_ROUTE = '/panel/expenses';
 
 /** Ücret, tahsilat, kasa ve e-belge bölümünün adı: menü öğesi, Raporlar kart grubu ve hasta kartı eylem grubu aynı adı kullanır. */
 export const ACCOUNTING_LABEL = 'Muhasebe';
@@ -278,6 +282,13 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 claims: [PAYMENTS_READ_CLAIM],
                 alsoAnyOfClaims: MONEY_HANDLING_CLAIMS,
                 description: 'Tahsilatlar ve ödeme yöntemine göre toplam.'
+            },
+            {
+                label: 'Gelir-gider',
+                icon: 'pi pi-fw pi-chart-bar',
+                route: `${REPORTS_ROUTE}/income-expense`,
+                claims: [EXPENSES_READ_CLAIM],
+                description: 'Tahsilat eksi gider; türe göre gider ve önceki dönemle karşılaştırma.'
             },
             {
                 label: 'Borç raporu',
@@ -454,6 +465,8 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
                 { label: 'Kasa', route: CASH_REGISTER_ROUTE, claims: [CASH_REGISTERS_READ_CLAIM], planFeature: 'CashManagement' },
                 // Müşteriden alınan para; kliniğin yaptığı ödeme (gider) ile karışmasın diye "Tahsilatlar".
                 { label: 'Tahsilatlar', route: '/panel/payments', claims: [PAYMENTS_READ_CLAIM] },
+                // Kliniğin yaptığı ödeme; her pakette açık (kasa kilidinden bağımsız, nakit gider Ana kasaya yazılır).
+                { label: 'Giderler', route: EXPENSES_ROUTE, claims: [EXPENSES_READ_CLAIM] },
                 { label: 'Ücretler', route: '/panel/charges', claims: [CHARGES_READ_CLAIM] },
                 { label: 'Ücret bekleyenler', route: '/panel/charges/pending', claims: [CHARGES_READ_CLAIM] },
                 { label: 'Satışlar', route: '/panel/sales', claims: [SALES_READ_CLAIM] },
@@ -596,10 +609,10 @@ export const DEFINITION_ENTRIES: readonly CardEntry[] = [
         label: 'Kasalar ve gelir/gider türleri',
         icon: 'pi pi-fw pi-box',
         route: CASH_REGISTER_DEFINITIONS_ROUTE,
-        // Tanımları kasa yönetim yetkisi düzenler (eski Raporlar › Kasa sayfasındaki tanım kartıyla aynı izin ve paket kilidi).
-        claims: [CASH_REGISTERS_MANAGE_CLAIM],
-        planFeature: 'CashManagement',
-        description: 'Kasalar ve kasaya giriş/çıkışın gelir/gider türleri; silinmez, pasife alınır.'
+        // Kasaları kasa yöneticisi kasa paketinde düzenler (paket kilidi sayfanın Kasalar bölümünde); gelir/gider türleri gider kaydının da
+        // parçası olduğundan gider giren de düzenler, her pakette (FIN-010).
+        claims: [CASH_REGISTERS_MANAGE_CLAIM, EXPENSES_CREATE_CLAIM],
+        description: 'Kasalar ve gelir/gider türleri (kira, maaş, kasaya giriş/çıkış); silinmez, pasife alınır.'
     }
 ];
 

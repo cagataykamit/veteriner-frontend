@@ -8,7 +8,7 @@ import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { EXPENSES_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
-import { REPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
+import { EXPENSES_ROUTE, REPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
 import type { IncomeExpenseReportDto } from '@/app/entities/expense/models/expense.model';
 import { ExpensesService } from '@/app/entities/expense/services/expenses.service';
 import { IncomeExpenseSummaryComponent } from '@/app/features/reports/income-expense/components/income-expense-summary.component';
@@ -22,7 +22,6 @@ import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-hea
 import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 import { fileNameFromContentDisposition, triggerBlobDownload } from '@/app/shared/utils/file-download.utils';
 
-const EXPENSES_ROUTE = '/panel/expenses';
 
 /**
  * Raporlar › Gelir-gider (M2, `EXPENSES_API_CONTRACT.md` §5): dönemin tahsilatı, gideri ve neti; türe ve yönteme göre gider, önceki

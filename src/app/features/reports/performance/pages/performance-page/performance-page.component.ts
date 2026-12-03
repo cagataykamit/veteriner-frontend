@@ -9,7 +9,7 @@ import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { EXPENSES_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
-import { REPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
+import { EXPENSES_ROUTE, REPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { DAILY_TRANSACTION_METHOD_OPTIONS, fillEmptyDays } from '@/app/features/reports/end-of-day/utils/end-of-day.utils';
 import { IncomeExpenseSummaryComponent } from '@/app/features/reports/income-expense/components/income-expense-summary.component';
 import { PerformanceBreakdownsComponent } from '@/app/features/reports/performance/components/performance-breakdowns.component';
@@ -67,7 +67,7 @@ export class PerformancePageComponent {
     readonly reportsRoute = REPORTS_ROUTE;
     readonly incomeExpenseRoute = `${REPORTS_ROUTE}/income-expense`;
     /** Boş dönemde "Gider ekleyin" bağlantısı yalnız gider girebilene. */
-    readonly expensesRoute = inject(AuthService).hasOperationClaim(EXPENSES_CREATE_CLAIM) ? '/panel/expenses' : null;
+    readonly expensesRoute = inject(AuthService).hasOperationClaim(EXPENSES_CREATE_CLAIM) ? EXPENSES_ROUTE : null;
 
     readonly preset = signal<PerformancePreset>('thisMonth');
     readonly from = signal(performancePresetRange('thisMonth')!.from);
