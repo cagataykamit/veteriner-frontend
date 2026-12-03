@@ -26,7 +26,7 @@ import { clinicWorkingHourFormRowToWriteItem, clinicWorkingHourDayLabel } from '
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
 import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
 import { suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
-import { dominantColor } from '@/app/features/clinic-site/builder/logo-color';
+import { dominantColor, imageAspect } from '@/app/features/clinic-site/builder/logo-color';
 import { prepareSiteImage } from '@/app/features/clinic-site/builder/image-resize';
 import type { FixField } from '@/app/features/clinic-site/builder/site-checks';
 import type { ClinicSiteImageDto, ClinicSiteMissing, ClinicSiteStateDto, ClinicSiteVersionDto } from '@/app/features/clinic-site/models/clinic-site.model';
@@ -50,7 +50,7 @@ export type ClinicRecordDraft = Pick<SiteClinicRecord, 'name' | 'city' | 'distri
 const EMPTY_RECORD: ClinicRecordDraft = { name: '', city: '', district: '', address: '', phone: '', email: '', workingDays: [] };
 
 /** Marka adımında ayarlanan alanlar; başka bir konsept bunları kendi değerleriyle değiştirir. */
-const BRAND_KEYS = ['colors', 'ground', 'headFont', 'bodyFont', 'headingScale', 'radius', 'logoPlacement'] as const satisfies readonly (keyof SiteDesign)[];
+const BRAND_KEYS = ['colors', 'ground', 'headFont', 'bodyFont', 'headingScale', 'radius', 'logoPlacement', 'logoDisplay'] as const satisfies readonly (keyof SiteDesign)[];
 
 /**
  * Sihirbazın tek store'u: taslak, geri al/yinele, gecikmeli otomatik kayıt ve eşzamanlılık, klinik kaydı (K8), görseller, yayın.
@@ -113,6 +113,8 @@ export class SiteBuilderStore {
     readonly imageUrls = signal<Readonly<Record<string, string>>>({});
     /** Logodan çıkarılan renk; logo yoksa ya da belirgin renk yoksa boş. */
     readonly logoColor = signal<string | null>(null);
+    /** Logonun en/boy oranı; logo yoksa ya da okunamadıysa boş. */
+    readonly logoRatio = signal<number | null>(null);
 
     readonly saveState = signal<SaveState>('idle');
     readonly savedAt = signal<Date | null>(null);
@@ -179,11 +181,13 @@ export class SiteBuilderStore {
 
             if (!url) {
                 this.logoColor.set(null);
+                this.logoRatio.set(null);
 
                 return;
             }
 
             void dominantColor(url).then((color) => this.logoColor.set(color));
+            void imageAspect(url).then((ratio) => this.logoRatio.set(ratio));
         });
     }
 

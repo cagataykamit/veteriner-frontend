@@ -1,6 +1,6 @@
 import { afterNextRender, afterRenderEffect, computed, DestroyRef, Directive, ElementRef, HostAttributeToken, Injectable, inject, input, type Signal, signal } from '@angular/core';
 import { PAGE_DEFS, type SiteImage } from '../model/site.model';
-import type { SiteVm } from './site-vm';
+import { autoLogoDisplay, type SiteVm } from './site-vm';
 
 const CONTACT_PATH = PAGE_DEFS.find((page) => page.key === 'iletisim')!.path;
 
@@ -24,6 +24,22 @@ export class SiteContext {
     readonly heroActionsVisible = signal(true);
     /** Yüklenemeyen görsel adresleri: VM bunları düşer, bölüm görselsiz düzenini çizer. */
     readonly failedImages = signal<ReadonlySet<string>>(new Set());
+    /** Tarayıcıda yüklenen logonun en/boy oranı; sunucuda ve yüklenene dek bilinmez. */
+    readonly logoRatio = signal<{ readonly src: string; readonly ratio: number } | null>(null);
+    /**
+     * Logo klinik adı olmadan mı durur. Klinik seçtiyse o; seçmediyse logonun oranı (`autoLogoDisplay`). Oran ölçülene dek logo yalnız
+     * durur: yazılı logo bir an bile adla çift görünmez, kare amblemin adı logo yüklenince gelir.
+     */
+    readonly logoOnly = computed(() => {
+        const { logo, logoDisplay } = this.vm();
+
+        if (!logo) return false;
+
+        const measured = this.logoRatio();
+        const ratio = measured?.src === logo ? measured.ratio : null;
+
+        return (logoDisplay ?? (ratio === null ? 'yalnizLogo' : autoLogoDisplay(ratio))) === 'yalnizLogo';
+    });
 
     imageFailed(src: string): void {
         this.failedImages.update((failed) => (failed.has(src) ? failed : new Set(failed).add(src)));
@@ -140,6 +156,7 @@ export class SiteNavFitDirective {
 
         afterRenderEffect(() => {
             this.site.vm();
+            this.site.logoOnly();
             this.measure();
         });
 
@@ -233,5 +250,30 @@ export abstract class SiteSection {
         const at = text.trimEnd().lastIndexOf(' ');
 
         return at < 0 ? { lead: '', last: text } : { lead: text.slice(0, at + 1), last: text.slice(at + 1) };
+    }
+}
+
+/** Üst menülerin ortak tabanı: açılan liste Esc ile ve menünün dışına tıklanınca kapanır. */
+@Directive({
+    host: {
+        '(document:keydown.escape)': 'closeByKey()',
+        '(document:click)': 'closeOutside($event)'
+    }
+})
+export abstract class SiteNavSection extends SiteSection {
+    protected readonly open = signal(false);
+    private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+
+    protected closeByKey(): void {
+        if (!this.open()) return;
+
+        const hadFocus = this.host.contains(document.activeElement);
+
+        this.open.set(false);
+        if (hadFocus) this.host.querySelector<HTMLElement>('.burger')?.focus();
+    }
+
+    protected closeOutside(event: Event): void {
+        if (this.open() && !this.host.contains(event.target as Node)) this.open.set(false);
     }
 }

@@ -56,3 +56,14 @@ export function dominantColor(url: string): Promise<string | null> {
         image.src = url;
     });
 }
+
+/** Logonun en/boy oranı; yüklenemezse `null`. Sihirbaz "Logo görünümü"nün otomatik seçimini bununla gösterir (`autoLogoDisplay`). */
+export function imageAspect(url: string): Promise<number | null> {
+    return new Promise((resolve) => {
+        const image = new Image();
+
+        image.onerror = () => resolve(null);
+        image.onload = () => resolve(image.naturalWidth > 0 && image.naturalHeight > 0 ? image.naturalWidth / image.naturalHeight : null);
+        image.src = url;
+    });
+}

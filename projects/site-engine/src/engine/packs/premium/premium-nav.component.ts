@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { SECTION_DIRECTIVES, SiteSection } from '../../site-context';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { SECTION_DIRECTIVES, SiteNavSection } from '../../site-context';
 import { NAV_BASE, SECTION_BASE, SECTION_KIT } from '../../section-base';
 import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component';
 
@@ -199,22 +199,33 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
                     grid-area: 1 / 3;
                 }
 
-                /* "Diğer" listesi çubuğun altında, sayfayı kaplamadan açılır. */
+                /* "Diğer" listesi çubuğun altında sağda, dar bir kart olarak açılır. */
                 .panel {
+                    left: auto;
+                    right: var(--s-gutter);
+                    align-items: flex-start;
+                    gap: 0;
+                    width: 260px;
                     height: auto;
-                    padding-block: 20px 28px;
-                    border-bottom: 1px solid var(--s-line);
+                    padding: 8px 24px 12px;
+                    border: 1px solid var(--s-line);
+                    border-top: 0;
                 }
 
                 .panel a {
-                    font-size: calc(var(--s-font-scale) * 24px);
+                    justify-content: flex-start;
+                    min-height: 44px;
+                    font-size: calc(var(--s-font-scale) * 17px);
+                }
+
+                .panel a:hover {
+                    color: var(--s-accent-text);
                 }
             }
         `
     ]
 })
-export class PremiumNavComponent extends SiteSection {
-    protected readonly open = signal(false);
+export class PremiumNavComponent extends SiteNavSection {
     /** Sağda eylem düğmesi de var; sol taraf bir bağlantı fazla alınca iki yan dengelenir. */
     private readonly middle = computed(() => Math.ceil(this.vm().navPrimary.length / 2));
     protected readonly leftLinks = computed(() => this.vm().navPrimary.slice(0, this.middle()));

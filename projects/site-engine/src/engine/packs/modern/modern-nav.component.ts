@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { SECTION_DIRECTIVES, SiteSection } from '../../site-context';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { SECTION_DIRECTIVES, SiteNavSection } from '../../site-context';
 import { NAV_BASE, SECTION_BASE, SECTION_KIT } from '../../section-base';
 import { SiteIconComponent, SiteLogoComponent, SiteStatusComponent } from '../../site-parts.component';
 
@@ -210,20 +210,21 @@ import { SiteIconComponent, SiteLogoComponent, SiteStatusComponent } from '../..
                 /* "Diğer" listesi geniş ekranda sayfayı kaplamaz, çubuğun altında sağda açılır. */
                 .panel {
                     left: auto;
-                    width: min(420px, 100%);
+                    width: 280px;
                     height: auto;
                     max-height: calc(var(--s-vh) - 65px);
+                    padding: 4px 24px 12px;
                     border: 1px solid var(--s-line);
                     border-top: 0;
                 }
 
                 .panel a.h {
-                    font-size: 26px;
+                    padding: 12px 0;
+                    font-size: 17px;
                 }
             }
         `
     ]
 })
-export class ModernNavComponent extends SiteSection {
-    protected readonly open = signal(false);
+export class ModernNavComponent extends SiteNavSection {
 }

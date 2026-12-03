@@ -167,6 +167,80 @@ describe('SiteRendererComponent', () => {
             .map((element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? '');
     }
 
+    /** Bilinen boyutta görsel: logonun oranına göre karar sınanır. */
+    function png(width: number, height: number): string {
+        const canvas = document.createElement('canvas');
+
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d')!.fillRect(0, 0, width, height);
+
+        return canvas.toDataURL('image/png');
+    }
+
+    /** Üst menüdeki logo, görseli yüklenip oranı ölçüldükten sonra. */
+    async function logoIn(config: SiteConfig, key: string, width?: number): Promise<HTMLElement> {
+        const host = await render(config, { width });
+        const image = host.querySelector<HTMLImageElement>(`site-${key}-nav site-logo img`);
+
+        if (image && !image.complete) await new Promise((resolve) => image.addEventListener('load', resolve, { once: true }));
+
+        // Bileşenin kendi load dinleyicisi de çalışsın.
+        await new Promise((resolve) => setTimeout(resolve));
+
+        fixture!.detectChanges();
+        await fixture!.whenStable();
+
+        return host.querySelector<HTMLElement>(`site-${key}-nav site-logo`)!;
+    }
+
+    describe('logo görünümü', () => {
+        for (const key of PACK_KEYS) {
+            it(`${key}: geniş (yazılı) logo adsız ve büyük durur, alt metni klinik adıdır; kare amblemin yanında ad yazılır`, async () => {
+                const wide = await logoIn(patchClinic(sampleConfig(key), { logo: png(400, 100) }), key);
+
+                expect(wide.classList).toContain('is-logo-only');
+                expect(wide.querySelector('.name')).toBeNull();
+                expect(wide.querySelector('img')?.getAttribute('alt')).toBe('Örnek Veteriner Kliniği');
+
+                const square = await logoIn(patchClinic(sampleConfig(key), { logo: png(100, 100) }), key);
+
+                expect(square.classList).not.toContain('is-logo-only');
+                expect(square.querySelector('.name')?.textContent?.trim()).toBe('Örnek');
+                expect(square.querySelector('img')?.getAttribute('alt')).toBe('');
+            });
+
+            it(`${key}, 375px: yalnız logo üst çubuğa sığar, metin taşmaz`, async () => {
+                await logoIn(patchClinic(sampleConfig(key), { logo: png(600, 120) }), key, 375);
+
+                expect(overflowing(fixture!.nativeElement as HTMLElement)).toEqual([]);
+            });
+        }
+
+        it('kliniğin seçimi oranı geçer: geniş logoda ad yazılabilir, kare amblem yalnız durabilir', async () => {
+            const config = patchClinic(sampleConfig('friendly'), { logo: png(400, 100) });
+            const withName = await logoIn({ ...config, design: { ...config.design, logoDisplay: 'logoVeAd' } }, 'friendly');
+
+            expect(withName.querySelector('.name')?.textContent?.trim()).toBe('Örnek');
+
+            const square = patchClinic(sampleConfig('friendly'), { logo: png(100, 100) });
+            const alone = await logoIn({ ...square, design: { ...square.design, logoDisplay: 'yalnizLogo' } }, 'friendly');
+
+            expect(alone.querySelector('.name')).toBeNull();
+        });
+
+        it('logo yüklenemezse klinik adı yazılır', async () => {
+            const host = await render(patchClinic(sampleConfig('premium'), { logo: 'data:image/png;base64,AAAA' }));
+
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            fixture!.detectChanges();
+            await fixture!.whenStable();
+
+            expect(host.querySelector('site-premium-nav site-logo img')).toBeNull();
+            expect(host.querySelector('site-premium-nav site-logo .name')?.textContent?.trim()).toBe('Örnek');
+        });
+    });
+
     describe('K-01 düzeltmeleri, her konseptin kendi düzeninde', () => {
         for (const key of PACK_KEYS) {
             it(`${key}: logo yoksa yalnız yazı işareti çizilir (ad büyük, tür eki küçük), harfli kare yoktur; logo varsa yanında durur`, async () => {
@@ -178,9 +252,10 @@ describe('SiteRendererComponent', () => {
                 expect(plain.textContent?.trim().startsWith('Ö')).toBe(true);
                 expect(plain.querySelector('.mark')).toBeNull();
 
-                const logo = (await render(patchClinic(sampleConfig(key), { logo: 'https://example.com/logo.png' }))).querySelector(`site-${key}-nav site-logo`)!;
+                const emblem = png(100, 100);
+                const logo = await logoIn(patchClinic(sampleConfig(key), { logo: emblem }), key);
 
-                expect(logo.querySelector('img.logo')?.getAttribute('src')).toBe('https://example.com/logo.png');
+                expect(logo.querySelector('img.logo')?.getAttribute('src')).toBe(emblem);
                 expect(logo.querySelector('.name')?.textContent?.trim()).toBe('Örnek');
             });
 
@@ -206,6 +281,47 @@ describe('SiteRendererComponent', () => {
                 await fixture!.whenStable();
 
                 expect(visible(narrow, `${nav} .panel a.h`)).toHaveLength(10);
+            });
+
+            it(`${key}: açılan menü içeriğin üstüne biner, sayfayı itmez; Esc ve dışarı tıklama kapatır`, async () => {
+                for (const width of [1280, 375]) {
+                    const host = await render(sampleConfig(key), { path: '/sss', width });
+                    const nav = `site-${key}-nav`;
+                    const headTop = () => host.querySelector('.page-head')!.getBoundingClientRect().top;
+                    const before = headTop();
+                    const openMenu = async () => {
+                        host.querySelector<HTMLButtonElement>(`${nav} .burger`)!.click();
+                        await fixture!.whenStable();
+                        expect(host.querySelector(`${nav} .panel`), `${width}`).not.toBeNull();
+                    };
+
+                    await openMenu();
+                    expect(headTop(), `${width}`).toBe(before);
+
+                    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+                    await fixture!.whenStable();
+                    expect(host.querySelector(`${nav} .panel`), `${width} Esc`).toBeNull();
+
+                    await openMenu();
+                    document.body.click();
+                    await fixture!.whenStable();
+                    expect(host.querySelector(`${nav} .panel`), `${width} dışarı`).toBeNull();
+                }
+            });
+
+            it(`${key}: masaüstünde "Diğer" listesi dar bir kart, yazıları üst menü boyuna yakın`, async () => {
+                const host = await render(sampleConfig(key), { width: 1280 });
+                const nav = `site-${key}-nav`;
+
+                host.querySelector<HTMLButtonElement>(`${nav} .burger`)!.click();
+                await fixture!.whenStable();
+
+                const links = [...host.querySelectorAll<HTMLElement>(`${nav} .panel a.h`)].filter((link) => link.getClientRects().length > 0);
+                const list = links[0].closest('.panel, .drawer')!;
+
+                expect(links.length).toBeGreaterThan(0);
+                expect(Math.max(...links.map((link) => parseFloat(getComputedStyle(link).fontSize)))).toBeLessThanOrEqual(20);
+                expect(list.getBoundingClientRect().width).toBeLessThanOrEqual(300);
             });
 
             it(`${key}: ana bağlantılar hepsiyse ve sığıyorsa "Diğer" düğmesi yoktur`, async () => {
@@ -394,6 +510,21 @@ describe('SiteRendererComponent', () => {
             expect(host.querySelector('site-nature-nav')).not.toBeNull();
             expect(host.querySelector('site-nature-footer')).not.toBeNull();
         });
+    });
+
+    describe('alt sayfa başlığı', () => {
+        for (const key of PACK_KEYS) {
+            it(`${key}: başlık ve alt cümle ortalı, kutu kısa; telefonda da`, async () => {
+                for (const [width, limit] of [[1280, 210], [375, 150]]) {
+                    const head = (await render(sampleConfig(key), { path: '/hizmetler', width })).querySelector<HTMLElement>('.page-head')!;
+
+                    expect(head.querySelector('.ld'), `${width}`).not.toBeNull();
+                    expect(getComputedStyle(head.querySelector('.ttl')!).textAlign, `${width}`).toBe('center');
+                    expect(getComputedStyle(head.querySelector('.ld')!).textAlign, `${width}`).toBe('center');
+                    expect(head.getBoundingClientRect().height, `${width}`).toBeLessThanOrEqual(limit);
+                }
+            });
+        }
     });
 
     describe('başlık boyutu', () => {

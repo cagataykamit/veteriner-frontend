@@ -191,6 +191,21 @@ describe('SiteBuilderStore', () => {
         expect(store.brandCustomized()).toBe(false);
     });
 
+    it('logo görünümü marka ayarıdır: açık seçim işaretlenir, konsept uygulanınca otomatiğe döner', () => {
+        vi.useFakeTimers();
+
+        const { store } = setup();
+
+        expect(store.stored().design.logoDisplay).toBeUndefined();
+
+        store.patchDesign({ logoDisplay: 'yalnizLogo' });
+        expect(store.brandCustomized()).toBe(true);
+
+        store.applyConcept('nature');
+        expect(store.stored().design.logoDisplay).toBeUndefined();
+        expect(store.brandCustomized()).toBe(false);
+    });
+
     it('çakışmada otomatik kayıt durur, anlaşılır uyarı verir; kullanıcı benimkini derse güncel sürümle yazar', async () => {
         const { store, api } = setup();
 

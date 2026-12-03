@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { colorWarnings, conceptByKey, GROUNDS, type GroundKey, HEADING_SCALE_OPTIONS, isHex, RADIUS_OPTIONS, SITE_FONTS, SITE_PALETTES, type SiteColors, type SitePalette } from '@site-engine';
+import { autoLogoDisplay, colorWarnings, conceptByKey, GROUNDS, type GroundKey, HEADING_SCALE_OPTIONS, isHex, LOGO_DISPLAY_OPTIONS, RADIUS_OPTIONS, SITE_FONTS, SITE_PALETTES, type SiteColors, type SitePalette } from '@site-engine';
 import { SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
 import { WIZARD_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
 
@@ -94,6 +94,17 @@ const COLOR_FIELDS: readonly { readonly key: keyof SiteColors; readonly label: s
 
         <section class="group">
             <h3 class="group-title">Biçim</h3>
+            @if (store.stored().content.clinic.logo) {
+                <p class="field-label">Logo görünümü</p>
+                <div class="seg">
+                    @for (option of logoDisplays; track option.key) {
+                        <button type="button" [attr.aria-pressed]="logoDisplay() === option.key" (click)="store.patchDesign({ logoDisplay: option.key })">{{ option.label }}</button>
+                    }
+                </div>
+                @if (!d.logoDisplay) {
+                    <p class="hint">Logonuzun biçimine göre seçildi: içinde adınız yazan geniş logolarda ad yanına tekrar yazılmaz.</p>
+                }
+            }
             <p class="field-label">Logo yerleşimi</p>
             <div class="seg">
                 <button type="button" [attr.aria-pressed]="d.logoPlacement === 'sol'" (click)="store.patchDesign({ logoPlacement: 'sol' })">Solda</button>
@@ -273,6 +284,12 @@ export class BrandStepComponent {
     protected readonly store = inject(SiteBuilderStore);
     protected readonly design = computed(() => this.store.stored().design);
     protected readonly warnings = computed(() => colorWarnings(this.design()));
+    /** Kliniğin seçimi; yoksa sitenin de uyguladığı oran kuralı. Oran okunana dek hiçbiri seçili görünmez. */
+    protected readonly logoDisplay = computed(() => {
+        const ratio = this.store.logoRatio();
+
+        return this.design().logoDisplay ?? (ratio === null ? null : autoLogoDisplay(ratio));
+    });
     protected readonly conceptName = computed(() => conceptByKey(this.design().conceptKey).name);
 
     protected readonly palettes = SITE_PALETTES;
@@ -280,6 +297,7 @@ export class BrandStepComponent {
     protected readonly grounds = GROUNDS;
     protected readonly radii = RADIUS_OPTIONS;
     protected readonly headingScales = HEADING_SCALE_OPTIONS;
+    protected readonly logoDisplays = LOGO_DISPLAY_OPTIONS;
     protected readonly headFonts = SITE_FONTS.filter((font) => font.forHeading);
     protected readonly bodyFonts = SITE_FONTS.filter((font) => font.forBody);
 

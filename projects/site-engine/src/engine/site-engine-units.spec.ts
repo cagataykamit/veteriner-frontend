@@ -6,7 +6,7 @@ import { SITE_FONTS } from './site-fonts';
 import { clinicStatus, hasWorkingHours, hoursGroups, nextSlotDays } from './site-hours';
 import { safeHref, safeImageSrc, socialLinks } from './site-links';
 import { buildSiteTokens, colorWarnings } from './site-tokens';
-import { buildSiteVm, displayPhone, memberInitials, whatsappNumber, wordmark } from './site-vm';
+import { autoLogoDisplay, buildSiteVm, displayPhone, memberInitials, WIDE_LOGO_RATIO, whatsappNumber, wordmark } from './site-vm';
 import record from '../../stock/KAYNAKLAR.json';
 import { isStockPhoto, STOCK_GALLERY, STOCK_LIBRARY, STOCK_PHOTOS, stockArticlePhoto, stockSectionPhoto, stockServicePhoto, stockSharePhoto } from './stock-photos';
 
@@ -320,6 +320,20 @@ describe('token sözleşmesi', () => {
         expect(sharp['--s-radius-img']).not.toBe(round['--s-radius-img']);
         expect(sharp['--s-radius-btn']).not.toBe(round['--s-radius-btn']);
         expect(buildSiteTokens({ ...design('friendly'), radius: 'keskin' })['--s-radius-btn']).toBe('999px');
+    });
+
+    it('logo görünümü: geniş (yazılı) logo yalnız, kare amblem adla; geçersiz seçim yok sayılır, yüklenemeyen logo düşer', () => {
+        expect(autoLogoDisplay(WIDE_LOGO_RATIO)).toBe('yalnizLogo');
+        expect(autoLogoDisplay(3.9)).toBe('yalnizLogo');
+        expect(autoLogoDisplay(2.1)).toBe('logoVeAd');
+        expect(autoLogoDisplay(1)).toBe('logoVeAd');
+
+        const config = patchClinic(sampleConfig(), { logo: '/logo.png' });
+
+        expect(buildSiteVm(config, voice, NOW).logoDisplay).toBeNull();
+        expect(buildSiteVm({ ...config, design: { ...config.design, logoDisplay: 'yalnizLogo' } }, voice, NOW).logoDisplay).toBe('yalnizLogo');
+        expect(buildSiteVm({ ...config, design: { ...config.design, logoDisplay: 'yok' as SiteDesign['logoDisplay'] } }, voice, NOW).logoDisplay).toBeNull();
+        expect(buildSiteVm(config, voice, NOW, new Set(['/logo.png'])).logo).toBeNull();
     });
 
     it('başlık boyutu yalnız başlık ölçeğini değiştirir: Orta konseptin ölçüsüdür, menü ve logo yazısının ölçeği aynı kalır', () => {

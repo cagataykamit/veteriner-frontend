@@ -99,6 +99,11 @@ export const SECTION_BASE = `
         display: none;
     }
 
+    /* Alt sayfada bölüm sayfa başlığının hemen altında başlar. */
+    :host-context([data-place='page']) .sec {
+        padding-top: clamp(24px, 3cqi, 48px);
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *,
         *::before,

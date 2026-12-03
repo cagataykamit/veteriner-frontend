@@ -3,10 +3,11 @@
  * göre ayrı öğelerdir.
  */
 export const PAGE_HEAD_STYLES = `
-    /* Sayfa başlığı: duruşu seçili hero'dan gelir. */
+    /* Sayfa başlığı: duruşu seçili hero'dan gelir. Ortalı ve kısa; sayfanın asıl içeriği ilk ekranda görünür. */
     .page-head {
-        padding-block: clamp(40px, 7cqi, 96px) clamp(24px, 3cqi, 48px);
+        padding-block: clamp(24px, 3.5cqi, 48px) clamp(16px, 2cqi, 28px);
         color: var(--s-ink);
+        text-align: center;
     }
 
     .ttl {
@@ -15,7 +16,7 @@ export const PAGE_HEAD_STYLES = `
 
     .ld {
         max-width: 48ch;
-        margin-top: 16px;
+        margin: 12px auto 0;
         font-size: 18px;
         line-height: 1.5;
     }
@@ -41,16 +42,14 @@ export const PAGE_HEAD_STYLES = `
 
     .page-head[data-style='premium'] {
         border-bottom: 1px solid var(--s-line);
-        text-align: center;
     }
 
     .page-head[data-style='premium'] .ld {
-        margin-inline: auto;
         color: var(--s-muted);
     }
 
     .page-head[data-style='friendly'] .inner {
-        padding-block: clamp(24px, 4cqi, 56px);
+        padding-block: clamp(16px, 2.5cqi, 36px);
         border-radius: var(--s-radius-img);
         background: var(--s-tint);
         color: var(--s-on-tint);
