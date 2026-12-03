@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -28,7 +28,11 @@ import type { HasUnsavedChanges } from '@/app/shared/ui/unsaved-changes/unsaved-
 import { FormErrorSummaryComponent } from '@/app/shared/forms/form-field/form-error-summary.component';
 import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.directive';
 import { FormFieldComponent } from '@/app/shared/forms/form-field/form-field.component';
+import { revealSection } from '@/app/shared/utils/reveal-section.utils';
 import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-only-reason.directive';
+
+/** Kimlik kartı rozetinden `?focus=` ile gelinebilen tercih alanları (2026-12-03). */
+const REVEALABLE_FIELDS: readonly string[] = ['remindersOptedOut', 'whatsAppRemindersAllowed'];
 
 @Component({
     selector: 'app-client-edit-page',
@@ -98,6 +102,8 @@ export class ClientEditPageComponent implements OnInit, HasUnsavedChanges {
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly injector = inject(Injector);
     readonly ro = inject(TenantReadOnlyContextService);
 
     readonly loading = signal(false);
@@ -186,12 +192,36 @@ export class ClientEditPageComponent implements OnInit, HasUnsavedChanges {
                 });
                 this.loading.set(false);
                 this.loadInvoicing(id);
+                this.revealRequestedField();
             },
             error: (e: unknown) => {
                 this.loadError.set(panelHttpFailureMessage(e, 'Müşteri bilgileri yüklenemedi.'));
                 this.loading.set(false);
             }
         });
+    }
+
+    /**
+     * Kimlik kartındaki hatırlatma / WhatsApp rozetinden gelindiyse (`?focus=`, 2026-12-03) form çizildikten sonra alan ortaya kaydırılır,
+     * kısa süre vurgulanır ve kutu odaklanır.
+     */
+    private revealRequestedField(): void {
+        const field = this.route.snapshot.queryParamMap.get('focus');
+
+        if (!field || !REVEALABLE_FIELDS.includes(field)) {
+            return;
+        }
+
+        afterNextRender(
+            () => {
+                const wrapper = this.host.nativeElement.querySelector<HTMLElement>(`[data-field="${field}"]`);
+
+                if (wrapper) {
+                    revealSection(wrapper, wrapper.querySelector<HTMLElement>(`#${field}`));
+                }
+            },
+            { injector: this.injector }
+        );
     }
 
     private loadInvoicing(id: string): void {
