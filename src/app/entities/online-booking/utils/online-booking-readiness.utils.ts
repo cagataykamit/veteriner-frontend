@@ -68,3 +68,43 @@ export function onlineBookingReadiness(input: OnlineBookingReadinessInput): Onli
 export function onlineBookingGaps(items: readonly OnlineBookingReadinessItem[]): OnlineBookingReadinessItem[] {
     return items.filter((i) => i.level !== 'ok');
 }
+
+/** Eksiği gideren bağlantının metni: ayar sayfası ve yerinde köprüler aynısını yazar, hedefi bulunduğu yer seçer. */
+export const ONLINE_BOOKING_GAP_ACTIONS: Readonly<Record<OnlineBookingReadinessKey, string>> = {
+    reasons: 'Neden ekle',
+    workingHours: 'Çalışma saatlerini ayarla',
+    phone: 'Telefonu ekle'
+};
+
+const GAP_LINES: Readonly<Record<OnlineBookingReadinessKey, string>> = {
+    reasons: `Randevu nedeni eklemediniz; müşteri yalnız "${ONLINE_OTHER_REASON.name}" seçeneğini görür.`,
+    workingHours: 'Çalışma saati tanımlı değil; müşteri boş saat göremez, talep de gönderemez.',
+    phone: 'Klinik telefonu yok; acil durum uyarısında aranacak numara görünmez.'
+};
+
+export interface OnlineBookingGapLine {
+    readonly key: OnlineBookingReadinessKey;
+    readonly level: Exclude<OnlineBookingReadinessLevel, 'ok'>;
+    readonly text: string;
+    readonly actionLabel: string;
+}
+
+/**
+ * Yerinde köprüde açıldıktan sonra gösterilen tek satır (açmaya engel değil): önce `missing`, yoksa ilk `warn`; eksik yoksa `null`.
+ */
+export function onlineBookingGapLine(items: readonly OnlineBookingReadinessItem[]): OnlineBookingGapLine | null {
+    const gap = items.find((i) => i.level === 'missing') ?? items.find((i) => i.level === 'warn');
+
+    return gap && gap.level !== 'ok' ? { key: gap.key, level: gap.level, text: GAP_LINES[gap.key], actionLabel: ONLINE_BOOKING_GAP_ACTIONS[gap.key] } : null;
+}
+
+const READINESS_ICONS:Readonly<Record<OnlineBookingReadinessLevel, string>> = {
+    ok: 'pi-check-circle text-green-600 dark:text-green-400',
+    warn: 'pi-exclamation-triangle text-amber-600 dark:text-amber-400',
+    missing: 'pi-times-circle text-red-600 dark:text-red-400'
+};
+
+/** Kurulum kontrolü maddesinin simgesi ve rengi: ayar sayfası ve yerinde köprüler aynısını çizer. */
+export function onlineBookingReadinessIcon(level: OnlineBookingReadinessLevel): string {
+    return READINESS_ICONS[level];
+}

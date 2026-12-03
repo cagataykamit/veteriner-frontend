@@ -5,7 +5,8 @@ import { defaultStoredConfig, type StoredSiteConfig } from '@site-engine';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
-import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
+import { AppointmentReasonsService, OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
+import { VetFinderService } from '@/app/entities/vet-finder/services/vet-finder.service';
 import { suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
 import { SiteBuilderStore, workingDaysError } from '@/app/features/clinic-site/builder/site-builder.store';
 import type { ClinicSiteDetailDto, ClinicSiteStateDto } from '@/app/features/clinic-site/models/clinic-site.model';
@@ -30,7 +31,11 @@ const NO_SITE: ClinicSiteDetailDto = { exists: false, suggestedSlug: 'cagri-vet'
 const CLINIC = { id: 'c1', name: 'Çağrı', city: 'Ankara', district: 'Çankaya', isActive: true, phone: '03120000000', email: 'a@example.com', address: 'Adres', description: 'Açıklama' };
 const HOURS = [{ dayOfWeek: 1, dayLabel: 'Pazartesi', isClosed: false, opensAt: '09:00:00', closesAt: '18:00:00', breakStartsAt: null, breakEndsAt: null }];
 
-function setup(options: { detail?: ClinicSiteDetailDto; canUpdate?: boolean; readOnly?: boolean } = {}) {
+const BOOKING_OFF = { clinicId: 'c1', isEnabled: false, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: true, bookingCode: null, bookingUrl: null, bookingCodeGeneratedAtUtc: null };
+const BOOKING_ON = { ...BOOKING_OFF, isEnabled: true, bookingCode: 'kod', bookingUrl: 'https://portal.example.com/randevu/kod' };
+const LISTING = { clinicId: 'c1', isListed: false, services: ['asi'], latitude: 39.9, longitude: 32.8, publicPath: '/veteriner/ankara/cankaya', missing: [], availableServices: [] };
+
+function setup(options: { detail?: ClinicSiteDetailDto; canUpdate?: boolean; readOnly?: boolean; booking?: typeof BOOKING_OFF | null } = {}) {
     const api = {
         get: vi.fn(() => of(options.detail ?? DETAIL)),
         saveDraft: vi.fn((_clinicId: string, _config: StoredSiteConfig, rowVersion: string | null) => of({ ...STATE, rowVersion: `${rowVersion ?? 'yeni'}+` })),
@@ -51,13 +56,24 @@ function setup(options: { detail?: ClinicSiteDetailDto; canUpdate?: boolean; rea
         updateClinicFromForm: vi.fn(() => of(CLINIC)),
         updateWorkingHours: vi.fn(() => of(HOURS))
     };
+    const booking = {
+        getSettings: vi.fn(() => (options.booking === null ? throwError(() => new Error('Yetki yok')) : of(options.booking ?? BOOKING_ON))),
+        saveSettings: vi.fn((_clinicId: string, value: { isEnabled: boolean }) => of({ ...(value.isEnabled ? BOOKING_ON : BOOKING_OFF), ...value }))
+    };
+    const reasons = { list: vi.fn(() => of([])) };
+    const vetFinder = {
+        get: vi.fn(() => of(LISTING)),
+        save: vi.fn((_clinicId: string, value: object) => of({ ...LISTING, ...value }))
+    };
 
     TestBed.configureTestingModule({
         providers: [
             SiteBuilderStore,
             { provide: ClinicSiteService, useValue: api },
             { provide: ClinicsService, useValue: clinics },
-            { provide: OnlineBookingService, useValue: { getSettings: () => of({ isEnabled: true, bookingUrl: 'https://portal.example.com/randevu/kod' }) } },
+            { provide: OnlineBookingService, useValue: booking },
+            { provide: AppointmentReasonsService, useValue: reasons },
+            { provide: VetFinderService, useValue: vetFinder },
             { provide: AuthService, useValue: { hasOperationClaim: () => options.canUpdate ?? true, getClinicId: () => 'c1', getClinicName: () => 'Çağrı' } },
             { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: signal(options.readOnly ?? false) } }
         ]
@@ -68,7 +84,7 @@ function setup(options: { detail?: ClinicSiteDetailDto; canUpdate?: boolean; rea
     store.clinicId.set('c1');
     store.reload();
 
-    return { store, api, clinics };
+    return { store, api, clinics, booking, vetFinder };
 }
 
 const conflict = () => new ClinicSiteError('Değiştirildi.', 'ClinicSites.ConcurrencyConflict');
@@ -87,6 +103,78 @@ describe('SiteBuilderStore', () => {
         expect(store.stored().content.clinic).not.toHaveProperty('name');
         expect(store.stored().content.clinic).not.toHaveProperty('bookingUrl');
         expect(store.stored().seo).not.toHaveProperty('slug');
+    });
+
+    describe('sitenizle birlikte çalışanlar', () => {
+        it('anahtar onay sormadan açar: bağlantı o an gelir, Randevu sayfası işaretli gelir, en yakın saatler ayarı korunur, tek eksik okunur', async () => {
+            const { store, booking } = setup({ booking: { ...BOOKING_OFF, showNextAvailableSlots: false } });
+
+            expect(store.config().content.clinic.bookingUrl).toBeNull();
+            expect(store.stored().structure.pages.randevu).toBe(false);
+
+            expect(await store.setBookingEnabled(true)).toBe(true);
+
+            expect(booking.saveSettings).toHaveBeenCalledWith('c1', { isEnabled: true, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: false });
+            expect(store.bookingSettings()?.showNextAvailableSlots).toBe(false);
+            expect(store.config().content.clinic.bookingUrl).toBe('https://portal.example.com/randevu/kod');
+            expect(store.stored().structure.pages.randevu).toBe(true);
+            expect(store.canUndo()).toBe(true);
+            expect(store.bookingGap()).toMatchObject({ key: 'reasons', level: 'warn', actionLabel: 'Neden ekle' });
+        });
+
+        it('geri almak aynı anahtar: kapanınca düğme telefona döner, eksik satırı kalkar, diğer ayarlar olduğu gibi gider', async () => {
+            const { store, booking } = setup({ booking: BOOKING_OFF });
+
+            await store.setBookingEnabled(true);
+            expect(await store.setBookingEnabled(false)).toBe(true);
+
+            expect(booking.saveSettings).toHaveBeenLastCalledWith('c1', { isEnabled: false, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: true });
+            expect(store.config().content.clinic.bookingUrl).toBeNull();
+            expect(store.bookingGap()).toBeNull();
+        });
+
+        it('açılamazsa durum değişmez, hata kartta görünür; çalışma saati yoksa satır "missing" olur', async () => {
+            const failing = setup({ booking: BOOKING_OFF });
+
+            failing.booking.saveSettings.mockReturnValueOnce(throwError(() => new Error('Sunucu hatası')));
+            expect(await failing.store.setBookingEnabled(true)).toBe(false);
+            expect(failing.store.bookingSettings()?.isEnabled).toBe(false);
+            expect(failing.store.linkedError()).toBe('Sunucu hatası');
+
+            TestBed.resetTestingModule();
+            const { store, clinics } = setup({ booking: BOOKING_OFF });
+
+            clinics.getWorkingHours.mockReturnValue(of([]));
+            await store.setBookingEnabled(true);
+
+            expect(store.bookingGap()).toMatchObject({ key: 'workingHours', level: 'missing', actionLabel: 'Çalışma saatlerini ayarla' });
+        });
+
+        it('en yakın saatler online randevu ayarına yazılır, diğer ayarlar olduğu gibi gider', async () => {
+            const { store, booking } = setup();
+
+            expect(await store.setNextSlots(false)).toBe(true);
+            expect(booking.saveSettings).toHaveBeenCalledWith('c1', { isEnabled: true, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: false });
+            expect(store.bookingSettings()?.showNextAvailableSlots).toBe(false);
+        });
+
+        it('Veteriner bul listelemesi hizmet ve konumu koruyarak açılır', async () => {
+            const { store, vetFinder } = setup();
+
+            expect(await store.listInVetFinder()).toBe(true);
+            expect(vetFinder.save).toHaveBeenCalledWith('c1', { isListed: true, services: ['asi'], latitude: 39.9, longitude: 32.8 });
+            expect(store.vetFinder()?.isListed).toBe(true);
+        });
+
+        it('durum okunamazsa köprü için bilgi yoktur; yetkisiz kullanıcı ayar yazamaz', async () => {
+            expect(setup({ booking: null }).store.bookingSettings()).toBeNull();
+
+            TestBed.resetTestingModule();
+            const { store, vetFinder } = setup({ canUpdate: false });
+
+            expect(await store.listInVetFinder()).toBe(false);
+            expect(vetFinder.save).not.toHaveBeenCalled();
+        });
     });
 
     it('sayfayı açmak site oluşturmaz; ilk kayıt sürüm numarasız gider', async () => {

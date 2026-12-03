@@ -260,6 +260,54 @@ export const SITE_BUILDER_NOTICE_STYLES = `
     .notice .wbtn {
         color: var(--w-ink);
     }
+
+    .booking-note {
+        display: flex;
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        margin: 0;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--w-ink);
+        color: var(--w-panel);
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .booking-note span {
+        flex: 1 1 200px;
+        min-width: 0;
+    }
+
+    .booking-note small {
+        flex: 1 1 100%;
+        opacity: 0.7;
+        font-size: 12px;
+    }
+
+    .booking-note.on {
+        background: var(--w-ok-ink);
+    }
+
+    .booking-note .note-gap,
+    .booking-note .note-error {
+        flex: 1 1 100%;
+        font-weight: 600;
+    }
+
+    .booking-note a,
+    .booking-note .note-link {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+    }
 `;
 
 export const SITE_BUILDER_CANVAS_STYLES = `

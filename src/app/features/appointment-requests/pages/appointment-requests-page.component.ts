@@ -3,15 +3,18 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { CLINICS_READ_CLAIM, CLINICS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
-import { ONLINE_BOOKING_SETTINGS_ROUTE } from '@/app/core/routing/panel-navigation';
+import { APPOINTMENT_REASONS_ROUTE, CLINIC_DETAIL_ROUTE, ONLINE_BOOKING_SETTINGS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { MenuBadgeFeed } from '@/app/core/routing/menu-badge-feed';
-import { AppointmentRequestStatus, type AppointmentRequestListItemVm } from '@/app/entities/online-booking/models/online-booking.model';
-import { AppointmentRequestsService } from '@/app/entities/online-booking/services/online-booking.service';
+import { AppointmentRequestStatus, type AppointmentRequestListItemVm, type OnlineBookingSettingsVm } from '@/app/entities/online-booking/models/online-booking.model';
+import { AppointmentRequestsService, OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
+import { OnlineBookingSwitchService } from '@/app/entities/online-booking/services/online-booking-switch.service';
+import { onlineBookingReadinessIcon, type OnlineBookingGapLine } from '@/app/entities/online-booking/utils/online-booking-readiness.utils';
 import {
     APPOINTMENT_REQUEST_STATUS_FILTER_OPTIONS,
     appointmentRequestChannelLabel,
@@ -63,6 +66,7 @@ function statusFromSavedValue(value: string | undefined): AppointmentRequestStat
         FormsModule,
         RouterLink,
         ButtonModule,
+        InputTextModule,
         SelectModule,
         TableModule,
         AppPageHeaderComponent,
@@ -100,7 +104,41 @@ function statusFromSavedValue(value: string | undefined): AppointmentRequestStat
             } @else if (error()) {
                 <app-error-state [detail]="error()!" (retry)="load()" />
             } @else if (items().length === 0) {
-                <app-empty-state [message]="status() === pending ? 'Bekleyen talep yok.' : 'Bu filtreye uyan talep yok.'" [hint]="status() === pending ? 'Online randevu açıksa yeni talepler burada ve bildirimlerde görünür.' : ''" />
+                @if (status() !== pending || !booking()) {
+                    <app-empty-state [message]="status() === pending ? 'Bekleyen talep yok.' : 'Bu filtreye uyan talep yok.'" [hint]="status() === pending ? 'Online randevu açıksa yeni talepler burada ve bildirimlerde görünür.' : ''" />
+                } @else if (booking()!.isEnabled) {
+                    <app-empty-state message="Bekleyen talep yok." hint="Online randevu açık. Yeni talepler burada ve bildirimlerde görünür. Bağlantınızı müşterilerinizle paylaşın:" iconClass="pi pi-check-circle" data-testid="requests-empty-open">
+                        @if (booking()!.bookingUrl; as url) {
+                            <div class="flex flex-wrap items-center justify-center gap-2">
+                                <input pInputText readonly class="w-full sm:w-96 max-w-full text-sm" [value]="url" aria-label="Randevu bağlantısı" />
+                                <button pButton type="button" severity="secondary" (click)="copyLink(url)"><i class="pi pi-copy"></i>{{ copied() ? 'Kopyalandı' : 'Kopyala' }}</button>
+                            </div>
+                        }
+                        @if (gap(); as g) {
+                            <p class="flex items-start justify-center gap-2 text-sm mt-3 mb-0" [class.font-medium]="g.level === 'missing'" data-testid="requests-gap">
+                                <i class="pi mt-1" [class]="gapIcon(g)" aria-hidden="true"></i>
+                                <span>{{ g.text }} <a class="font-medium text-primary underline" [routerLink]="gapLink(g)">{{ g.actionLabel }}</a></span>
+                            </p>
+                        }
+                    </app-empty-state>
+                } @else {
+                    <app-empty-state
+                        message="Online randevu kapalı, bu yüzden talep düşmüyor."
+                        hint="Açarsanız hasta sahipleri sitenizden ya da size özel bağlantıdan, mesai dışında bile randevu talebi gönderir; siz onaylayınca randevuya dönüşür."
+                        iconClass="pi pi-globe"
+                        data-testid="requests-empty-closed"
+                    >
+                        <button pButton type="button" data-testid="requests-enable" [disabled]="!!blockedReason() || enabling()" (click)="enableBooking()">
+                            <i [class]="enabling() ? 'pi pi-spin pi-spinner' : 'pi pi-power-off'"></i>Online randevuyu aç
+                        </button>
+                        @if (blockedReason(); as reason) {
+                            <p class="text-sm text-muted-color mt-3 mb-0">{{ reason }}</p>
+                        }
+                        @if (enableError(); as message) {
+                            <p class="text-sm text-danger mt-3 mb-0" role="alert">{{ message }}</p>
+                        }
+                    </app-empty-state>
+                }
             } @else {
                 <div class="overflow-x-auto">
                     <p-table [value]="items()" [tableStyle]="{ 'min-width': '52rem' }" [rowHover]="true">
@@ -153,6 +191,8 @@ export class AppointmentRequestsPageComponent implements OnInit {
     readonly copy = PANEL_COPY;
 
     private readonly service = inject(AppointmentRequestsService);
+    private readonly bookingSettings = inject(OnlineBookingService);
+    private readonly bookingSwitch = inject(OnlineBookingSwitchService);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly destroyRef = inject(DestroyRef);
@@ -162,6 +202,18 @@ export class AppointmentRequestsPageComponent implements OnInit {
 
     readonly canSeeSettings = [CLINICS_READ_CLAIM, CLINICS_UPDATE_CLAIM].some((c) => this.auth.hasOperationClaim(c));
     readonly canDecide = computed(() => !this.ro.mutationBlocked());
+
+    /**
+     * Boş durumun köprüsü: etkin kliniğin online randevu durumu. Okunamazsa (yetki, ağ) boş kalır ve genel metin görünür; durum
+     * bilinmeden "kapalı" denmez. Düğme pencere açmadan doğrudan açar; sonuç ve varsa tek eksik aynı yerde görünür.
+     */
+    readonly clinicId = this.auth.getClinicId()?.trim() ?? '';
+    readonly booking = signal<OnlineBookingSettingsVm | null>(null);
+    readonly blockedReason = computed(() => this.bookingSwitch.blockedReason());
+    readonly enabling = signal(false);
+    readonly enableError = signal<string | null>(null);
+    readonly gap = signal<OnlineBookingGapLine | null>(null);
+    readonly copied = signal(false);
 
     readonly status = signal<AppointmentRequestStatus | null>(AppointmentRequestStatus.Pending);
     readonly page = signal(1);
@@ -187,6 +239,46 @@ export class AppointmentRequestsPageComponent implements OnInit {
         this.destroyRef.onDestroy(() => this.badgeFeed.release('pendingAppointmentRequests'));
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => this.openId.set(params.get('requestId')));
         this.load();
+
+        if (this.clinicId && this.canSeeSettings) {
+            this.bookingSettings.getSettings(this.clinicId).subscribe({ next: (s) => this.booking.set(s), error: () => undefined });
+        }
+    }
+
+    enableBooking(): void {
+        const current = this.booking();
+
+        if (!current || current.isEnabled || this.blockedReason() || this.enabling()) return;
+
+        this.enabling.set(true);
+        this.enableError.set(null);
+        this.bookingSwitch.setEnabled(this.clinicId, current, true).subscribe({
+            next: (saved) => {
+                this.enabling.set(false);
+                this.booking.set(saved);
+                this.bookingSwitch.gapLine(this.clinicId).subscribe((gap) => this.gap.set(gap));
+            },
+            error: (e: unknown) => {
+                this.enabling.set(false);
+                this.enableError.set(e instanceof Error && e.message ? e.message : 'Online randevu açılamadı.');
+            }
+        });
+    }
+
+    gapIcon(gap: OnlineBookingGapLine): string {
+        return onlineBookingReadinessIcon(gap.level);
+    }
+
+    /** Nedenler Tanımlar'da, saat ve telefon klinik kartında (ayar sayfasıyla aynı hedefler). */
+    gapLink(gap: OnlineBookingGapLine): string {
+        return gap.key === 'reasons' ? APPOINTMENT_REASONS_ROUTE : `${CLINIC_DETAIL_ROUTE}/${this.clinicId}`;
+    }
+
+    copyLink(url: string): void {
+        void navigator.clipboard?.writeText(url).then(() => {
+            this.copied.set(true);
+            setTimeout(() => this.copied.set(false), 2000);
+        });
     }
 
     /** Kayıtlı filtreler (APPT-026): durum filtresi kaydedilir; uygulanınca liste ilk sayfadan yüklenir. */

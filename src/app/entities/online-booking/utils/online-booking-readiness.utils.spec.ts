@@ -1,5 +1,5 @@
 import type { AppointmentReasonVm } from '@/app/entities/online-booking/models/online-booking.model';
-import { onlineBookingGaps, onlineBookingReadiness, onlineVisibleReasons } from './online-booking-readiness.utils';
+import { onlineBookingGapLine, onlineBookingGaps, onlineBookingReadiness, onlineVisibleReasons } from './online-booking-readiness.utils';
 
 const reason = (over: Partial<AppointmentReasonVm>): AppointmentReasonVm => ({
     id: 'r',
@@ -42,5 +42,15 @@ describe('onlineBookingReadiness', () => {
     it('her şey hazırsa eksik yok; okunamayan saat ve telefon maddesi gösterilmez', () => {
         expect(onlineBookingGaps(onlineBookingReadiness({ reasons: [reason({})], workingHours: [open], clinicPhone: '0212' }))).toEqual([]);
         expect(onlineBookingReadiness({ reasons: [reason({})], workingHours: null, clinicPhone: undefined }).map((i) => i.key)).toEqual(['reasons']);
+    });
+
+    it('yerinde köprünün tek satırı: önce engelleyen eksik, yoksa ilk uyarı; eksik yoksa satır yok', () => {
+        expect(onlineBookingGapLine(onlineBookingReadiness({ reasons: [], workingHours: [closed], clinicPhone: '' }))).toMatchObject({
+            key: 'workingHours',
+            level: 'missing',
+            actionLabel: 'Çalışma saatlerini ayarla'
+        });
+        expect(onlineBookingGapLine(onlineBookingReadiness({ reasons: [], workingHours: [open], clinicPhone: '' }))).toMatchObject({ key: 'reasons', level: 'warn', actionLabel: 'Neden ekle' });
+        expect(onlineBookingGapLine(onlineBookingReadiness({ reasons: [reason({})], workingHours: [open], clinicPhone: '0212' }))).toBeNull();
     });
 });

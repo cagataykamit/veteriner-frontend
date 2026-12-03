@@ -230,6 +230,47 @@ const WIZARD_FOLD_STYLES = `
 
 export const WIZARD_STYLES: readonly string[] = [WIZARD_LAYOUT_STYLES, WIZARD_CONTROL_STYLES, WIZARD_FOLD_STYLES];
 
+/** Sihirbazın aç-kapa anahtarı (`<input type="checkbox" role="switch">`): kullanan adım kendi stillerine ekler. */
+export const WIZARD_SWITCH_STYLES = `
+    input[role='switch'] {
+        position: relative;
+        flex: none;
+        width: 44px;
+        height: 26px;
+        margin: 0;
+        border-radius: 999px;
+        background: var(--w-line-strong);
+        appearance: none;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    input[role='switch']::before {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #ffffff;
+        transition: transform 0.15s ease;
+    }
+
+    input[role='switch']:checked {
+        background: var(--w-ink);
+    }
+
+    input[role='switch']:checked::before {
+        transform: translateX(18px);
+    }
+
+    input[role='switch']:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+`;
+
 /** Etiketli metin alanı: sayaç, doğrulama mesajı, ipucu ve K14 uyarısı tek yerde. */
 @Component({
     selector: 'app-w-field',
