@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService, type MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -12,6 +12,7 @@ import { ClientCardHeaderComponent } from '@/app/features/clients/components/cli
 import { ClientKvkkConsentDialogComponent } from '@/app/features/clients/components/client-kvkk-consent-dialog.component';
 import { ClientPetsPanelComponent } from '@/app/features/clients/components/client-pets-panel.component';
 import { ClientPortalAccessPanelComponent } from '@/app/features/clients/components/client-portal-access-panel.component';
+import type { ClientPortalChip } from '@/app/features/clients/utils/client-portal-access.utils';
 import { ClientCreditsPanelComponent } from '@/app/features/clients/components/client-credits-panel.component';
 import type { ClientBalanceVm } from '@/app/entities/client/models/client-balance-vm.model';
 import type { ExaminationListItemVm } from '@/app/entities/examination/models/examination-vm.model';
@@ -105,7 +106,7 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                 }
             }
 
-            <app-client-card-header [client]="c" [balance]="balance()" [pendingCharges]="pendingCharges()" [lastExamination]="lastExamination()" [nextAppointment]="nextAppointment()" [portalChip]="portalChip()">
+            <app-client-card-header [client]="c" [balance]="balance()" [pendingCharges]="pendingCharges()" [lastExamination]="lastExamination()" [nextAppointment]="nextAppointment()" [portalChip]="portalChip()" (portalChipClick)="portalPanel()?.promptInviteFromChip()">
                 <!-- Eylemler tek kökte: denetim akışı bloğunda birden çok kök [editAction] yuvasına yansıtılmaz. -->
                 <ng-container editAction>
                     @if (!deleted()) {
@@ -313,7 +314,7 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                 <!-- 3. satır: portal erişimi | belgeler ve rıza (yarım genişlik, eşit yükseklik) -->
                 <div class="grid grid-cols-12 gap-4">
                     @if (canManagePortal) {
-                        <app-client-portal-access-panel class="col-span-12 @4xl:col-span-6 min-w-0" [client]="c" [entryClosed]="deleted()" (chipLabelChange)="portalChip.set($event)" />
+                        <app-client-portal-access-panel class="col-span-12 @4xl:col-span-6 min-w-0" [client]="c" [entryClosed]="deleted()" (chipChange)="portalChip.set($event)" />
                     }
 
                     <div class="card mb-0 min-w-0 h-full col-span-12 @4xl:col-span-6" aria-labelledby="client-documents-title" data-testid="client-documents">
@@ -365,8 +366,10 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     readonly error = this.loader.error;
     readonly client = this.loader.value;
     readonly kvkkDialogOpen = signal(false);
-    /** Kimlik kartı portal rozeti; etiketi "Portal erişimi" paneli verir (yetki yoksa panel çizilmez, rozet de yok). */
-    readonly portalChip = signal<string | null>(null);
+    /** Kimlik kartı portal rozeti; durumu "Portal erişimi" paneli verir (yetki yoksa panel çizilmez, rozet de yok). */
+    readonly portalChip = signal<ClientPortalChip | null>(null);
+    /** Rozete tıklanınca davet akışı paneldedir (kural ve neden metni tek yerde). */
+    protected readonly portalPanel = viewChild(ClientPortalAccessPanelComponent);
 
     readonly pets = signal<PetCardSection<PetListItemVm[]>>(null);
     readonly balance = signal<PetCardSection<ClientBalanceVm>>(null);
@@ -471,16 +474,23 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     private cardSubscriptions = new Subscription();
 
     ngOnInit(): void {
-        // Yeni oluşturma sonrası kısa onay (query `saved=1`).
+        // Yeni oluşturma sonrası kısa onay (query `saved=1`); formdan portal daveti istendiyse sonucu (`portalInvite=sent|failed`).
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
+            const portalInvite = this.route.snapshot.queryParamMap.get('portalInvite');
+
             addTracedToastOnOpen(this.messages, 'ClientDetailPage', this.router.url, {
-                severity: 'success',
+                severity: portalInvite === 'failed' ? 'warn' : 'success',
                 summary: 'Tamam',
-                detail: 'Müşteri kaydedildi.'
+                detail:
+                    portalInvite === 'sent'
+                        ? 'Müşteri kaydedildi ve portal daveti gönderildi.'
+                        : portalInvite === 'failed'
+                          ? 'Müşteri kaydedildi; portal daveti gönderilemedi. Nedeni "Portal erişimi" kartında.'
+                          : 'Müşteri kaydedildi.'
             });
             void this.router.navigate([], {
                 relativeTo: this.route,
-                queryParams: { saved: null },
+                queryParams: { saved: null, portalInvite: null },
                 queryParamsHandling: '',
                 replaceUrl: true
             });

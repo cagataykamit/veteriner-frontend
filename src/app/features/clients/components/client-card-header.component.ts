@@ -1,10 +1,11 @@
-import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { AppointmentListItemVm } from '@/app/entities/appointment/models/appointment-vm.model';
 import type { ChargeSuggestionsPagedVm } from '@/app/entities/charge/models/charge-suggestion-vm.model';
 import type { ClientBalanceVm } from '@/app/entities/client/models/client-balance-vm.model';
 import type { ClientDetailVm } from '@/app/entities/client/models/client-vm.model';
 import { pendingChargesSummary } from '@/app/features/clients/utils/client-card.utils';
+import type { ClientPortalChip } from '@/app/features/clients/utils/client-portal-access.utils';
 import { clientContactChannelLabel } from '@/app/entities/client/utils/client-contact-preference.utils';
 import { clientWhatsAppConsentSourceLabel } from '@/app/entities/client/models/client-whatsapp-consent.model';
 import { formatClientInvoicingSummary } from '@/app/entities/client/utils/client-invoicing.utils';
@@ -30,7 +31,8 @@ const KVKK_CHIP_CLASS: Record<'Accepted' | 'Declined' | 'None', string> = {
  * iletişim (aranabilir telefon öne çıkar, e-posta, adres ve tercih edilen kanal — boşsa "yok" yazılır; hatırlatma açık/kapalı rozeti),
  * durum rozetleri ve gösterge şeridi (açık borç, ücret bekleyen işlem, son muayene, sonraki randevu).
  * KVKK açık rıza (ADR-021) rozet + ayrıntı: durum, form tarihi, işaretleyen ve işaretleme anındaki metin sürümü (ADR-032); işaretleme eylemi sayfanın "Belgeler ve rıza" kartındadır.
- * Portal rozeti etiketi sayfadan gelir (`portalChip`, durum "Portal erişimi" panelinde okunur).
+ * Portal rozeti sayfadan gelir (`portalChip`, durum "Portal erişimi" panelinde okunur); davet hiç gönderilmemişse rozet düğmedir ve
+ * `portalChipClick` ile kartın davet akışını açar.
  * "Fatura bilgileri" satırı (ADR-036): kişi türü, unvan, TCKN/VKN yalnız maskeli, vergi dairesi ve fatura adresi.
  * Kliniğin iç notu (varsa) satır sonları korunarak en altta; portalda gösterilmez.
  */
@@ -92,10 +94,23 @@ const KVKK_CHIP_CLASS: Record<'Accepted' | 'Declined' | 'None', string> = {
                                 <span class="text-muted-color" data-testid="client-kvkk-text-version" [attr.title]="kvkkTextHashTitle()">· metin sürümü: {{ kvkkTextVersion() }}</span>
                             }
                         </p>
-                        @if (portalChip(); as label) {
-                            <span class="inline-flex items-center gap-1.5 rounded-full border border-surface-300 bg-surface-50 px-2.5 py-0.5 font-medium whitespace-nowrap dark:border-surface-600 dark:bg-surface-800" data-testid="client-portal-chip">
-                                <span class="w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true"></span>{{ label }}
-                            </span>
+                        @if (portalChip(); as chip) {
+                            @if (chip.invitable) {
+                                <!-- Davet hiç gönderilmedi: rozet "Portal erişimi" kartının davet akışını açar (gönderilemiyorsa nedeni söyler). -->
+                                <button
+                                    type="button"
+                                    class="inline-flex items-center gap-1.5 rounded-full border border-primary-300 bg-surface-50 px-2.5 py-0.5 font-medium whitespace-nowrap cursor-pointer text-color hover:border-primary hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-primary dark:border-primary-700 dark:bg-surface-800 dark:hover:bg-primary-950"
+                                    title="Portal daveti gönder"
+                                    data-testid="client-portal-chip"
+                                    (click)="portalChipClick.emit()"
+                                >
+                                    <span class="w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true"></span>{{ chip.label }}<i class="pi pi-send text-xs text-primary" aria-hidden="true"></i>
+                                </button>
+                            } @else {
+                                <span class="inline-flex items-center gap-1.5 rounded-full border border-surface-300 bg-surface-50 px-2.5 py-0.5 font-medium whitespace-nowrap dark:border-surface-600 dark:bg-surface-800" data-testid="client-portal-chip">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true"></span>{{ chip.label }}
+                                </span>
+                            }
                         }
                         @if (client().remindersOptedOut) {
                             <span
@@ -214,8 +229,10 @@ export class ClientCardHeaderComponent {
     /** Müşteri son özetinden; `ok` + `null` = kayıt yok. */
     readonly lastExamination = input<PetCardSection<ExaminationListItemVm | null>>(null);
     readonly nextAppointment = input<PetCardSection<AppointmentListItemVm | null>>(null);
-    /** Portal rozeti etiketi (`clientPortalChipLabel`); yetki yoksa veya durum okunamadıysa `null` (rozet çizilmez). */
-    readonly portalChip = input<string | null>(null);
+    /** Portal rozeti (`clientPortalChip`); yetki yoksa veya durum okunamadıysa `null` (rozet çizilmez). */
+    readonly portalChip = input<ClientPortalChip | null>(null);
+    /** Davet gönderilmemiş rozete tıklandı; sayfa "Portal erişimi" kartının davet akışını açar. */
+    readonly portalChipClick = output<void>();
 
     readonly hasText = (v: string | null | undefined) => !!v && !!v.trim() && v.trim() !== '—';
 

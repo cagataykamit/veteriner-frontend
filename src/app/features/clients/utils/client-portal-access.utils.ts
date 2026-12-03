@@ -76,3 +76,17 @@ export function clientPortalChipLabel(kind: ClientPortalState['kind']): string {
             return 'Portal: davet gönderilmedi';
     }
 }
+
+/**
+ * Kimlik kartı portal rozeti. `invitable`: rozet tıklanınca davet akışı açılır — yalnız davet hiç gönderilmemiş durumda (bekleyen davette
+ * yeni davet gitmez, bağlıya hiç gitmez: sunucu kuralı, `PORTAL_API_CONTRACT.md` §3). Gönderilebilir mi, değilse neden, "Portal erişimi" kartının
+ * sunucudan okuduğu `canInvite` / `inviteBlockedCode`'dur.
+ */
+export interface ClientPortalChip {
+    readonly label: string;
+    readonly invitable: boolean;
+}
+
+export function clientPortalChip(kind: ClientPortalState['kind']): ClientPortalChip {
+    return { label: clientPortalChipLabel(kind), invitable: kind === 'none' };
+}

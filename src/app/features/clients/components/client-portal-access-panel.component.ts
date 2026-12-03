@@ -4,10 +4,10 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import type { Observable } from 'rxjs';
-import type { ClientPortalAccessDto } from '@/app/entities/client/models/client-portal-access-api.model';
+import type { ClientPortalAccessDto, ClientPortalInviteDto } from '@/app/entities/client/models/client-portal-access-api.model';
 import type { ClientDetailVm } from '@/app/entities/client/models/client-vm.model';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
-import { clientPortalChipLabel, clientPortalClosedLabels, clientPortalLastInviteNote, clientPortalState } from '@/app/features/clients/utils/client-portal-access.utils';
+import { type ClientPortalChip, clientPortalChip, clientPortalClosedLabels, clientPortalLastInviteNote, clientPortalState } from '@/app/features/clients/utils/client-portal-access.utils';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
 import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
@@ -138,8 +138,8 @@ export class ClientPortalAccessPanelComponent {
     readonly client = input.required<ClientDetailVm>();
     /** Yeni davet kapalı (silinen müşteri, ADR-054 K3/K9): davet düğmesi çizilmez; durum ve kapatma eylemleri kalır. */
     readonly entryClosed = input(false);
-    /** Kimlik kartı rozeti için kısa durum etiketi; durum okunamadıysa `null`. */
-    readonly chipLabelChange = output<string | null>();
+    /** Kimlik kartı rozeti (etiket + tıklanınca davet akışı açılır mı); durum okunamadıysa `null`. */
+    readonly chipChange = output<ClientPortalChip | null>();
 
     private readonly clientsService = inject(ClientsService);
     private readonly confirmation = inject(ConfirmationService);
@@ -211,7 +211,7 @@ export class ClientPortalAccessPanelComponent {
         effect(() => {
             const s = this.state();
 
-            this.chipLabelChange.emit(s ? clientPortalChipLabel(s.kind) : null);
+            this.chipChange.emit(s ? clientPortalChip(s.kind) : null);
         });
     }
 
@@ -233,10 +233,62 @@ export class ClientPortalAccessPanelComponent {
             return;
         }
 
-        this.run('invite', this.clientsService.sendPortalInvite(this.client().id), (invite) => ({
+        this.run('invite', this.clientsService.sendPortalInvite(this.client().id), (invite) => this.inviteSentToast(invite));
+    }
+
+    /**
+     * Kimlik kartındaki "Portal: davet gönderilmedi" rozetinden (2026-12-03): gönderilebiliyorsa onay sorup gönderir, gönderilemiyorsa nedeni
+     * söyler. Kart telefonda sayfanın altında kaldığı için kaydırıp vurgulamak yerine kartın kendi onay penceresi kullanılır (iptal ve erişimi
+     * kapatma ile aynı desen); düğme kuralı ve neden metni kartla aynı yerden gelir. Bekleyen davet yenilenmez (`replacePending: false`).
+     */
+    promptInviteFromChip(): void {
+        const a = this.access();
+
+        if (!a || this.state()?.kind !== 'none' || this.busy()) {
+            return;
+        }
+
+        const blockedReason = this.ro.mutationBlocked()
+            ? 'Abonelik durumu nedeniyle panel salt okunur; şu an davet gönderilemez.'
+            : this.entryClosed()
+              ? 'Silinen müşteriye portal daveti gönderilemez.'
+              : a.canInvite
+                ? null
+                : (ownerPortalProblemUserMessageByCode(a.inviteBlockedCode) ?? 'Portal daveti bu müşteriye şu an gönderilemez.');
+
+        if (blockedReason) {
+            this.confirmation.confirm({
+                key: 'client-portal',
+                header: 'Portal daveti gönderilemiyor',
+                message: blockedReason,
+                icon: 'pi pi-info-circle',
+                acceptLabel: 'Tamam',
+                rejectVisible: false,
+                acceptButtonStyleClass: 'p-button-secondary'
+            });
+
+            return;
+        }
+
+        this.confirmation.confirm({
+            key: 'client-portal',
+            header: 'Portal daveti gönder',
+            message: `${this.client().email} adresine hasta sahibi portalı daveti gider. Müşteri e-postadaki bağlantıyla hesabını açar; bağlantı süreli ve tek kullanımlıktır.`,
+            icon: 'pi pi-send',
+            acceptLabel: 'Daveti gönder',
+            rejectLabel: 'Vazgeç',
+            acceptButtonStyleClass: 'p-button-primary',
+            rejectButtonStyleClass: 'p-button-secondary',
+            accept: () =>
+                this.run('invite', this.clientsService.sendPortalInvite(this.client().id, { replacePending: false }), (invite) => this.inviteSentToast(invite))
+        });
+    }
+
+    private inviteSentToast(invite: ClientPortalInviteDto): { summary: string; detail: string } {
+        return {
             summary: 'Portal daveti gönderildi.',
             detail: `${invite.email} adresine gitti; bağlantı ${this.formatDt(invite.expiresAtUtc)} tarihine kadar geçerli.`
-        }));
+        };
     }
 
     /**

@@ -277,6 +277,63 @@ describe('ClientPortalAccessPanelComponent (müşteri kartı portal erişimi)', 
         expect(messages.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error', detail: expect.stringContaining('gönderilemez') }));
     });
 
+    describe('kimlik kartı rozetinden davet (2026-12-03)', () => {
+        let captured: Confirmation | undefined;
+
+        const createAndCapture = () => {
+            create();
+            captured = undefined;
+            vi.spyOn(confirmation(), 'confirm').mockImplementation((c: Confirmation) => {
+                captured = c;
+
+                return confirmation();
+            });
+        };
+
+        it('onay sorar; kabulde bekleyen davet yenilenmeden gönderilir', () => {
+            createAndCapture();
+            fixture.componentInstance.promptInviteFromChip();
+
+            expect(captured?.header).toBe('Portal daveti gönder');
+            expect(captured?.message).toContain('ali@ornek.com');
+            expect(service.sendPortalInvite).not.toHaveBeenCalled();
+
+            captured!.accept!();
+
+            expect(service.sendPortalInvite).toHaveBeenCalledWith('c1', { replacePending: false });
+            expect(messages.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', summary: 'Portal daveti gönderildi.' }));
+        });
+
+        it('gönderilemiyorsa nedeni gösterir, servis çağrılmaz', () => {
+            access = { ...none, canInvite: false, inviteBlockedCode: 'OwnerPortal.ClientOptedOut' };
+            createAndCapture();
+            fixture.componentInstance.promptInviteFromChip();
+
+            expect(captured?.header).toBe('Portal daveti gönderilemiyor');
+            expect(captured?.message).toContain('KVKK açık rızayı reddetmiş');
+            expect(captured?.rejectVisible).toBe(false);
+            expect(service.sendPortalInvite).not.toHaveBeenCalled();
+        });
+
+        it('salt okunur kiracıda gönderilmez, nedeni söylenir', () => {
+            readOnly.set(true);
+            createAndCapture();
+            fixture.componentInstance.promptInviteFromChip();
+
+            expect(captured?.message).toContain('salt okunur');
+            expect(service.sendPortalInvite).not.toHaveBeenCalled();
+        });
+
+        it('bekleyen davette rozetten akış açılmaz', () => {
+            access = { ...none, invites: [pendingInvite] };
+            createAndCapture();
+            fixture.componentInstance.promptInviteFromChip();
+
+            expect(captured).toBeUndefined();
+            expect(service.sendPortalInvite).not.toHaveBeenCalled();
+        });
+    });
+
     it('daveti iptal et: onay penceresi; kabulde servis çağrılır, vazgeçte çağrılmaz', () => {
         access = { ...none, invites: [pendingInvite] };
         create();

@@ -1,5 +1,5 @@
 import type { ClientPortalAccessDto, ClientPortalInviteDto, ClientPortalLinkDto } from '@/app/entities/client/models/client-portal-access-api.model';
-import { clientPortalClosedLabels, clientPortalLastInviteNote, clientPortalState } from '@/app/features/clients/utils/client-portal-access.utils';
+import { clientPortalChip, clientPortalClosedLabels, clientPortalLastInviteNote, clientPortalState } from '@/app/features/clients/utils/client-portal-access.utils';
 
 const link = (status: ClientPortalLinkDto['status'], closedAtUtc: string | null = null, linkId = 'l1'): ClientPortalLinkDto => ({
     linkId,
@@ -65,5 +65,18 @@ describe('clientPortalClosedLabels', () => {
             title: 'Müşteri silindi; portal erişimi kapandı',
             dateLabel: 'kapatılma'
         });
+    });
+});
+
+/** 2026-12-03: rozet yalnız davet hiç gönderilmemişken davet akışını açar; bekleyen ve bağlı müşteride değil. */
+describe('clientPortalChip', () => {
+    it('davet yokken tıklanabilir', () => {
+        expect(clientPortalChip('none')).toEqual({ label: 'Portal: davet gönderilmedi', invitable: true });
+    });
+
+    it('bekleyen, bağlı ve kapalı durumda tıklanamaz', () => {
+        expect(clientPortalChip('pending').invitable).toBe(false);
+        expect(clientPortalChip('linked').invitable).toBe(false);
+        expect(clientPortalChip('closed').invitable).toBe(false);
     });
 });
