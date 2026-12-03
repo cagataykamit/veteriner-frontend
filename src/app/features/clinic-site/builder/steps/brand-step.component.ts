@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { colorWarnings, conceptByKey, GROUNDS, type GroundKey, isHex, RADIUS_OPTIONS, SITE_FONTS, SITE_PALETTES, type SiteColors, type SitePalette } from '@site-engine';
+import { colorWarnings, conceptByKey, GROUNDS, type GroundKey, HEADING_SCALE_OPTIONS, isHex, RADIUS_OPTIONS, SITE_FONTS, SITE_PALETTES, type SiteColors, type SitePalette } from '@site-engine';
 import { SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
 import { WIZARD_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
 
@@ -84,6 +84,12 @@ const COLOR_FIELDS: readonly { readonly key: keyof SiteColors; readonly label: s
                     }
                 </select>
             </label>
+            <p class="field-label">Başlık boyutu</p>
+            <div class="seg">
+                @for (option of headingScales; track option.key) {
+                    <button type="button" [attr.aria-pressed]="d.headingScale === option.key" (click)="store.patchDesign({ headingScale: option.key })">{{ option.label }}</button>
+                }
+            </div>
         </section>
 
         <section class="group">
@@ -273,6 +279,7 @@ export class BrandStepComponent {
     protected readonly colorFields = COLOR_FIELDS;
     protected readonly grounds = GROUNDS;
     protected readonly radii = RADIUS_OPTIONS;
+    protected readonly headingScales = HEADING_SCALE_OPTIONS;
     protected readonly headFonts = SITE_FONTS.filter((font) => font.forHeading);
     protected readonly bodyFonts = SITE_FONTS.filter((font) => font.forBody);
 

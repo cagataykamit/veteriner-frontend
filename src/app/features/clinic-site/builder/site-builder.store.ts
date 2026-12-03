@@ -48,7 +48,7 @@ export type ClinicRecordDraft = Pick<SiteClinicRecord, 'name' | 'city' | 'distri
 const EMPTY_RECORD: ClinicRecordDraft = { name: '', city: '', district: '', address: '', phone: '', email: '', workingDays: [] };
 
 /** Marka adımında ayarlanan alanlar; başka bir konsept bunları kendi değerleriyle değiştirir. */
-const BRAND_KEYS = ['colors', 'ground', 'headFont', 'bodyFont', 'radius', 'logoPlacement'] as const satisfies readonly (keyof SiteDesign)[];
+const BRAND_KEYS = ['colors', 'ground', 'headFont', 'bodyFont', 'headingScale', 'radius', 'logoPlacement'] as const satisfies readonly (keyof SiteDesign)[];
 
 /**
  * Sihirbazın tek store'u: taslak, geri al/yinele, gecikmeli otomatik kayıt ve eşzamanlılık, klinik kaydı (K8), görseller, yayın.
