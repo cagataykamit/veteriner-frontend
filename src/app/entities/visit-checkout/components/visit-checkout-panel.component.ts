@@ -359,17 +359,15 @@ const CARE_SEVERITY = { Waiting: 'warn', InProgress: 'info', Completed: 'success
                                                 }
                                             </div>
                                         </div>
-                                        @if (line.method === 'cash') {
-                                            <app-cash-register-select
-                                                fieldClass="block mt-2"
-                                                [inputId]="'line-register-' + line.id"
-                                                [clinicId]="s.clinicId"
-                                                method="cash"
-                                                [disabled]="phase() !== 'edit' || saved"
-                                                [value]="line.cashRegisterId"
-                                                (valueChange)="setRegister(line.id, $event)"
-                                            />
-                                        }
+                                        <app-cash-register-select
+                                            fieldClass="block mt-2"
+                                            [inputId]="'line-register-' + line.id"
+                                            [clinicId]="s.clinicId"
+                                            [method]="line.method"
+                                            [disabled]="phase() !== 'edit' || saved"
+                                            [value]="line.cashRegisterId"
+                                            (valueChange)="setRegister(line.id, $event)"
+                                        />
                                         @if (!saved && lineErrorOf(line); as err) {
                                             <small class="text-red-500 block mt-1">{{ err }}</small>
                                         }
@@ -1136,7 +1134,7 @@ export class VisitCheckoutPanelComponent {
                         requestId: line.requestId,
                         allocations: part.allocations,
                         creditAmount: part.creditAmount > 0 ? part.creditAmount : undefined,
-                        cashRegisterId: line.method === 'cash' ? line.cashRegisterId : null
+                        cashRegisterId: line.cashRegisterId
                     })
                 );
 

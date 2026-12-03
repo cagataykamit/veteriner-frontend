@@ -227,8 +227,8 @@ describe('CashCountPanelComponent', () => {
     it('birden fazla kasada kasa seçilir; giriş/çıkış ve aktarım beklenen nakde ayrı satırda girer, kayıt kasayla gider', () => {
         claims.add('CashRegisters.Read');
         const registers = [
-            { id: 'r-main', clinicId: 'k1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true },
-            { id: 'r2', clinicId: 'k1', code: 'K2', name: 'Arka kasa', isMain: false, isActive: true }
+            { id: 'r-main', clinicId: 'k1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true, kind: 'Cash', isDefault: false },
+            { id: 'r2', clinicId: 'k1', code: 'K2', name: 'Arka kasa', isMain: false, isActive: true, kind: 'Cash', isDefault: false }
         ];
 
         api.get.mockImplementation(((path: string, params?: HttpParams) => {

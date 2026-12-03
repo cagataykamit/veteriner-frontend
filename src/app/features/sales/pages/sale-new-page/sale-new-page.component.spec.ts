@@ -264,8 +264,8 @@ describe('SaleNewPageComponent', () => {
 
     it('peşin müşteride nakitte kasa sorulur ve seçilen kasa gider; veresiyede kasa sorulmaz', async () => {
         registers = [
-            { id: 'r-main', clinicId: 'c1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true },
-            { id: 'r2', clinicId: 'c1', code: 'ONB', name: 'Ön büro', isMain: false, isActive: true }
+            { id: 'r-main', clinicId: 'c1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true, kind: 'Cash', isDefault: false },
+            { id: 'r2', clinicId: 'c1', code: 'ONB', name: 'Ön büro', isMain: false, isActive: true, kind: 'Cash', isDefault: false }
         ];
         fixture = TestBed.createComponent(SaleNewPageComponent);
         cmp = fixture.componentInstance;

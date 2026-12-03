@@ -106,7 +106,7 @@ describe('VisitCheckoutPanelComponent (CHECKOUT-001)', () => {
                 { provide: VisitsService, useValue: visits },
                 { provide: EDocumentsService, useValue: eDocuments },
                 // Nakit satırındaki kasa seçimi: tek kasa (Ana kasa) olduğu için alan görünmez, kasa sunucuda Ana kasa olur.
-                { provide: CashRegistersService, useValue: { list: () => of([{ id: 'r1', clinicId: 'c1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true }]) } },
+                { provide: CashRegistersService, useValue: { list: () => of([{ id: 'r1', clinicId: 'c1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true, kind: 'Cash', isDefault: false }]) } },
                 { provide: TenantReadOnlyContextService, useValue: { lockedPlanFeature: () => null } }
             ]
         });

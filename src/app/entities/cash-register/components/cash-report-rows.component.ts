@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
-import { CASH_REGISTER_REPORT_KIND_LABELS, type CashRegisterReportRowDto } from '@/app/entities/cash-register/models/cash-register.model';
+import { cashRegisterReportRowLabel, type CashRegisterReportRowDto } from '@/app/entities/cash-register/models/cash-register.model';
 import { CashRegistersService } from '@/app/entities/cash-register/services/cash-registers.service';
 import { MoneyPipe } from '@/app/shared/pipes/money.pipe';
 import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dialog/reason-confirm-dialog.component';
@@ -133,7 +133,7 @@ export class CashReportRowsComponent {
     }
 
     kindLabel(row: CashRegisterReportRowDto): string {
-        return CASH_REGISTER_REPORT_KIND_LABELS[row.kind] ?? row.kind;
+        return cashRegisterReportRowLabel(row);
     }
 
     when(utcIso: string): string {

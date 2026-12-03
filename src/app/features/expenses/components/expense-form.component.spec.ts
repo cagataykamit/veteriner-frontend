@@ -9,8 +9,9 @@ import { StoredFilesService } from '@/app/shared/files/stored-files.service';
 import { ExpenseFormComponent } from './expense-form.component';
 
 const REGISTERS = [
-    { id: 'r1', clinicId: 'c1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true },
-    { id: 'r2', clinicId: 'c1', code: 'K2', name: 'Resepsiyon', isMain: false, isActive: true }
+    { id: 'r1', clinicId: 'c1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true, kind: 'Cash', isDefault: false },
+    { id: 'r2', clinicId: 'c1', code: 'K2', name: 'Resepsiyon', isMain: false, isActive: true, kind: 'Cash', isDefault: false },
+    { id: 'p1', clinicId: 'c1', code: 'POS1', name: 'Banka POS', isMain: false, isActive: true, kind: 'Pos', isDefault: true }
 ];
 
 describe('ExpenseFormComponent', () => {
@@ -56,7 +57,7 @@ describe('ExpenseFormComponent', () => {
         expect(cmp.canSubmit()).toBe(true);
     });
 
-    it('havale giderinde kasa gönderilmez; açıklama ve belge no kırpılır', async () => {
+    it('banka hesabı yokken havale gideri hesapsız gönderilir; açıklama ve belge no kırpılır', async () => {
         const { cmp, createExpense } = create();
         const saved = vi.fn();
 
@@ -80,13 +81,30 @@ describe('ExpenseFormComponent', () => {
         cmp.setMethod('Cash');
         fixture.detectChanges();
         expect(el.querySelector('#exRegister')).not.toBeNull();
-        expect(el.querySelector('[data-testid="expense-cash-hint"]')?.textContent).toContain('seçilen kasadan');
+        expect(el.textContent).toContain('Nakit bu kasadan çıkar.');
+        expect(el.querySelector('[data-testid="expense-cash-hint"]')).toBeNull();
+        expect(cmp.registerId()).toBe('r1');
 
         cmp.categoryId.set('k1');
         cmp.amount.set(300);
         cmp.registerId.set('r2');
         await cmp.submit();
         expect(createExpense).toHaveBeenCalledWith(expect.objectContaining({ method: 'Cash', cashRegisterId: 'r2' }));
+    });
+
+    it('kartla giderde POS hesabı sorulur, varsayılan POS önerilir (M3)', async () => {
+        const { cmp, fixture, createExpense, el } = create();
+
+        cmp.setMethod('Card');
+        fixture.detectChanges();
+        expect(el.querySelector('#exRegister')).not.toBeNull();
+        expect(el.textContent).toContain('Tutar bu POS hesabından çıkar.');
+        expect(cmp.registerId()).toBe('p1');
+
+        cmp.categoryId.set('k1');
+        cmp.amount.set(80);
+        await cmp.submit();
+        expect(createExpense).toHaveBeenCalledWith(expect.objectContaining({ method: 'Card', cashRegisterId: 'p1' }));
     });
 
     it('Temel pakette kasa listesi istenmez; nakit gider Ana kasaya yazılır', async () => {
