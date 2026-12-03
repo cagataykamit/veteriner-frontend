@@ -4,6 +4,7 @@ import {
     CASH_REGISTERS_READ_CLAIM,
     CHARGES_READ_CLAIM,
     EXAMINATIONS_READ_CLAIM,
+    EXPENSES_READ_CLAIM,
     PAYMENTS_CREATE_CLAIM,
     PAYMENTS_READ_CLAIM,
     PRESCRIPTIONS_READ_CLAIM,
@@ -23,6 +24,7 @@ const ALL = [
     CASH_REGISTERS_READ_CLAIM,
     CHARGES_READ_CLAIM,
     EXAMINATIONS_READ_CLAIM,
+    EXPENSES_READ_CLAIM,
     PAYMENTS_READ_CLAIM,
     PRESCRIPTIONS_READ_CLAIM,
     PRODUCTS_READ_CLAIM,
@@ -72,7 +74,7 @@ function summary(overrides: Partial<ReportHubSummaryDto> = {}): ReportHubSummary
 const subText = (q: { figure: { when: string | null; parts: readonly { text: string }[] } | null }) => (q.figure?.when ? `${q.figure.when} · ` : '') + (q.figure?.parts.map((p) => p.text).join('') ?? '');
 
 describe('report-hub.rules (ADR-052, tasarım B)', () => {
-    it('17 raporun her biri bir soruya bağlı; tam yetkide sekiz kart taslak sırasıyla', () => {
+    it('18 raporun her biri bir soruya bağlı; tam yetkide sekiz kart taslak sırasıyla', () => {
         const questions = visibleQuestions(visibleReports(has(ALL)), null, 'week');
 
         expect(questions.map((q) => q.id)).toEqual(['cash', 'period', 'collections', 'outstanding', 'appointments', 'clinical', 'hbs', 'registers']);

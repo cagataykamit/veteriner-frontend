@@ -6,7 +6,6 @@ import {
     APPOINTMENTS_READ_CLAIM,
     CASH_REGISTERS_READ_CLAIM,
     EXAMINATIONS_READ_CLAIM,
-    EXPENSES_READ_CLAIM,
     PRESCRIPTIONS_READ_CLAIM,
     PRODUCTS_READ_CLAIM,
     STOCK_MOVEMENTS_READ_CLAIM,
@@ -86,9 +85,9 @@ export default [
             import('@/app/features/reports/end-of-day/pages/end-of-day-page/end-of-day-page.component').then((m) => m.EndOfDayPageComponent)
     },
     {
-        // Gelir-gider (M2): gider izniyle; para yetkisi olmayan kullanıcıda tahsilat ve net sunucuda boş gelir.
+        // Gelir-gider (M2): kartla aynı izin (gider okuma); para yetkisi olmayan kullanıcıda tahsilat ve net sunucuda boş gelir.
         path: 'income-expense',
-        canActivate: [requireAnyClaim([EXPENSES_READ_CLAIM])],
+        canActivate: [requireReportEntry('income-expense')],
         loadComponent: () =>
             import('@/app/features/reports/income-expense/pages/income-expense-page.component').then((m) => m.IncomeExpensePageComponent)
     },
