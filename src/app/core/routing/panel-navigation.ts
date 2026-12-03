@@ -168,6 +168,7 @@ export const CLINIC_SITE_ROUTE = '/panel/settings/web-page';
 export const VET_FINDER_SETTINGS_ROUTE = '/panel/settings/vet-finder';
 export const E_DOCUMENT_SETTINGS_ROUTE = '/panel/settings/e-documents';
 export const WHATSAPP_SETTINGS_ROUTE = '/panel/settings/whatsapp';
+export const REMINDERS_SETTINGS_ROUTE = '/panel/settings/reminders';
 export const IMPORTS_ROUTE = '/panel/settings/imports';
 /** Geçiş desteği ve kurulum görüşmesi talebi (TIER-021); içe aktarma sayfasından ve abonelik sayfasından açılır. */
 export const MIGRATION_SUPPORT_ROUTE = '/panel/settings/imports/migration-support';
@@ -690,7 +691,7 @@ export const SETTINGS_SECTIONS: readonly CardSection[] = [
     {
         label: 'İletişim',
         entries: [
-            { label: 'Hatırlatmalar', icon: 'pi pi-fw pi-bell', route: '/panel/settings/reminders', claims: [REMINDERS_READ_CLAIM], description: 'Hatırlatma ayarları.' },
+            { label: 'Hatırlatmalar', icon: 'pi pi-fw pi-bell', route: REMINDERS_SETTINGS_ROUTE, claims: [REMINDERS_READ_CLAIM], description: 'Hatırlatma ayarları.' },
             { label: 'Hatırlatma geçmişi', icon: 'pi pi-fw pi-history', route: '/panel/settings/reminders/logs', claims: [REMINDERS_READ_CLAIM], description: 'Gönderilen hatırlatmaların kaydı.' },
             {
                 label: 'WhatsApp',
