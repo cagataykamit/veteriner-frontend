@@ -1,6 +1,7 @@
 import { afterNextRender, afterRenderEffect, computed, DestroyRef, Directive, ElementRef, HostAttributeToken, Injectable, inject, input, type Signal, signal } from '@angular/core';
 import { PAGE_DEFS, type SiteImage } from '../model/site.model';
-import { autoLogoDisplay, type SiteVm } from './site-vm';
+import { logoStandsAlone } from './logo-display';
+import { type SiteVm } from './site-vm';
 
 const CONTACT_PATH = PAGE_DEFS.find((page) => page.key === 'iletisim')!.path;
 
@@ -26,19 +27,15 @@ export class SiteContext {
     readonly failedImages = signal<ReadonlySet<string>>(new Set());
     /** Tarayıcıda yüklenen logonun en/boy oranı; sunucuda ve yüklenene dek bilinmez. */
     readonly logoRatio = signal<{ readonly src: string; readonly ratio: number } | null>(null);
-    /**
-     * Logo klinik adı olmadan mı durur. Klinik seçtiyse o; seçmediyse logonun oranı (`autoLogoDisplay`). Oran ölçülene dek logo yalnız
-     * durur: yazılı logo bir an bile adla çift görünmez, kare amblemin adı logo yüklenince gelir.
-     */
+    /** Logo klinik adı olmadan mı durur (`logoStandsAlone`: kliniğin seçimi, yoksa ölçülen oran). */
     readonly logoOnly = computed(() => {
         const { logo, logoDisplay } = this.vm();
 
         if (!logo) return false;
 
         const measured = this.logoRatio();
-        const ratio = measured?.src === logo ? measured.ratio : null;
 
-        return (logoDisplay ?? (ratio === null ? 'yalnizLogo' : autoLogoDisplay(ratio))) === 'yalnizLogo';
+        return logoStandsAlone(logoDisplay, measured?.src === logo ? measured.ratio : null);
     });
 
     imageFailed(src: string): void {
