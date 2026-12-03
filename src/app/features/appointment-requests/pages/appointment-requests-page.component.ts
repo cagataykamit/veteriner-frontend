@@ -117,7 +117,7 @@ function statusFromSavedValue(value: string | undefined): AppointmentRequestStat
                         @if (gap(); as g) {
                             <p class="flex items-start justify-center gap-2 text-sm mt-3 mb-0" [class.font-medium]="g.level === 'missing'" data-testid="requests-gap">
                                 <i class="pi mt-1" [class]="gapIcon(g)" aria-hidden="true"></i>
-                                <span>{{ g.text }} <a [routerLink]="gapLink(g)">{{ g.actionLabel }}</a></span>
+                                <span>{{ g.text }} <a class="font-medium text-primary underline" [routerLink]="gapLink(g)">{{ g.actionLabel }}</a></span>
                             </p>
                         }
                     </app-empty-state>
