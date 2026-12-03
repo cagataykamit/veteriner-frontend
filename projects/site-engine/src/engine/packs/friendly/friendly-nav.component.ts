@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { SECTION_DIRECTIVES, SiteSection } from '../../site-context';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { SECTION_DIRECTIVES, SiteNavSection } from '../../site-context';
 import { NAV_BASE, SECTION_BASE, SECTION_KIT } from '../../section-base';
 import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component';
 
@@ -113,10 +113,13 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
         `,
         `
             .sheet {
+                position: absolute;
+                top: calc(100% + 8px);
+                right: clamp(10px, 2cqi, 28px);
+                left: clamp(10px, 2cqi, 28px);
                 display: flex;
                 flex-direction: column;
                 max-height: calc(var(--s-vh) - 90px);
-                margin-top: 8px;
                 padding: 12px 20px;
                 overflow-y: auto;
                 border: 1px solid var(--s-line);
@@ -196,13 +199,13 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
 
                 /* "Diğer" listesi kapsülün altında sağda, kısa bir kart olarak açılır. */
                 .sheet {
-                    max-width: 360px;
-                    margin-left: auto;
+                    right: max(clamp(10px, 2cqi, 28px), (100% - 1320px) / 2);
+                    left: auto;
+                    width: 360px;
                 }
             }
         `
     ]
 })
-export class FriendlyNavComponent extends SiteSection {
-    protected readonly open = signal(false);
+export class FriendlyNavComponent extends SiteNavSection {
 }

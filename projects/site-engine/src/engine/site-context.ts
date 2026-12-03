@@ -252,3 +252,28 @@ export abstract class SiteSection {
         return at < 0 ? { lead: '', last: text } : { lead: text.slice(0, at + 1), last: text.slice(at + 1) };
     }
 }
+
+/** Üst menülerin ortak tabanı: açılan liste Esc ile ve menünün dışına tıklanınca kapanır. */
+@Directive({
+    host: {
+        '(document:keydown.escape)': 'closeByKey()',
+        '(document:click)': 'closeOutside($event)'
+    }
+})
+export abstract class SiteNavSection extends SiteSection {
+    protected readonly open = signal(false);
+    private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+
+    protected closeByKey(): void {
+        if (!this.open()) return;
+
+        const hadFocus = this.host.contains(document.activeElement);
+
+        this.open.set(false);
+        if (hadFocus) this.host.querySelector<HTMLElement>('.burger')?.focus();
+    }
+
+    protected closeOutside(event: Event): void {
+        if (this.open() && !this.host.contains(event.target as Node)) this.open.set(false);
+    }
+}

@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { SECTION_DIRECTIVES, SiteSection } from '../../site-context';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { SECTION_DIRECTIVES, SiteNavSection } from '../../site-context';
 import { NAV_BASE, SECTION_BASE, SECTION_KIT } from '../../section-base';
 import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component';
 
@@ -213,8 +213,7 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
         `
     ]
 })
-export class PremiumNavComponent extends SiteSection {
-    protected readonly open = signal(false);
+export class PremiumNavComponent extends SiteNavSection {
     /** Sağda eylem düğmesi de var; sol taraf bir bağlantı fazla alınca iki yan dengelenir. */
     private readonly middle = computed(() => Math.ceil(this.vm().navPrimary.length / 2));
     protected readonly leftLinks = computed(() => this.vm().navPrimary.slice(0, this.middle()));

@@ -283,6 +283,32 @@ describe('SiteRendererComponent', () => {
                 expect(visible(narrow, `${nav} .panel a.h`)).toHaveLength(10);
             });
 
+            it(`${key}: açılan menü içeriğin üstüne biner, sayfayı itmez; Esc ve dışarı tıklama kapatır`, async () => {
+                for (const width of [1280, 375]) {
+                    const host = await render(sampleConfig(key), { path: '/sss', width });
+                    const nav = `site-${key}-nav`;
+                    const headTop = () => host.querySelector('.page-head')!.getBoundingClientRect().top;
+                    const before = headTop();
+                    const openMenu = async () => {
+                        host.querySelector<HTMLButtonElement>(`${nav} .burger`)!.click();
+                        await fixture!.whenStable();
+                        expect(host.querySelector(`${nav} .panel`), `${width}`).not.toBeNull();
+                    };
+
+                    await openMenu();
+                    expect(headTop(), `${width}`).toBe(before);
+
+                    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+                    await fixture!.whenStable();
+                    expect(host.querySelector(`${nav} .panel`), `${width} Esc`).toBeNull();
+
+                    await openMenu();
+                    document.body.click();
+                    await fixture!.whenStable();
+                    expect(host.querySelector(`${nav} .panel`), `${width} dışarı`).toBeNull();
+                }
+            });
+
             it(`${key}: ana bağlantılar hepsiyse ve sığıyorsa "Diğer" düğmesi yoktur`, async () => {
                 const config = sampleConfig(key);
                 const host = await render({ ...config, structure: { ...config.structure, pages: { ...config.structure.pages, rehber: false, sss: false, acil: false, ekibimiz: false, subeler: false } } });

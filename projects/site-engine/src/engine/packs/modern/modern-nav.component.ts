@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { SECTION_DIRECTIVES, SiteSection } from '../../site-context';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { SECTION_DIRECTIVES, SiteNavSection } from '../../site-context';
 import { NAV_BASE, SECTION_BASE, SECTION_KIT } from '../../section-base';
 import { SiteIconComponent, SiteLogoComponent, SiteStatusComponent } from '../../site-parts.component';
 
@@ -224,6 +224,5 @@ import { SiteIconComponent, SiteLogoComponent, SiteStatusComponent } from '../..
         `
     ]
 })
-export class ModernNavComponent extends SiteSection {
-    protected readonly open = signal(false);
+export class ModernNavComponent extends SiteNavSection {
 }

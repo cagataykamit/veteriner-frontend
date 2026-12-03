@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { SECTION_DIRECTIVES, SiteSection } from '../../site-context';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { SECTION_DIRECTIVES, SiteNavSection } from '../../site-context';
 import { NAV_BASE, SECTION_BASE, SECTION_KIT } from '../../section-base';
 import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component';
 
@@ -27,7 +27,7 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
                         <a siteCta class="btn main cta" data-fit="b">{{ cta.label }}</a>
                     }
                     @if (v.menu.length) {
-                        <button type="button" class="burger" data-fit="b" [attr.aria-expanded]="open()" (click)="open.set(true)">
+                        <button type="button" class="burger" data-fit="b" [attr.aria-expanded]="open()" (click)="open.set(!open())">
                             <span class="say-all">Menü</span><span class="say-more">Diğer</span>
                         </button>
                     }
@@ -235,6 +235,5 @@ import { SiteIconComponent, SiteLogoComponent } from '../../site-parts.component
         `
     ]
 })
-export class NatureNavComponent extends SiteSection {
-    protected readonly open = signal(false);
+export class NatureNavComponent extends SiteNavSection {
 }
