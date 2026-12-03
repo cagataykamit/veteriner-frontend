@@ -57,6 +57,39 @@ export interface ClinicPortalSettingsVm {
     pendingInviteCount: number;
 }
 
+/** `GET clinics/{id}/portal-invites/availability` (§4.5): paket ve klinik portal ayarı davete izin veriyor mu. */
+export interface ClinicPortalInviteAvailabilityVm {
+    clinicId: string;
+    canInvite: boolean;
+    blockedCode: string | null;
+}
+
+/**
+ * Toplu davette atlananlar, nedene göre (her müşteri ilk uymadığı kurala sayılır). `previouslyInvited`: daha önce davet edilmiş (bekleyen,
+ * süresi dolmuş, iptal) ya da portala bağlanmış; toplu davet yalnız hiç davet almamış müşteriye gider.
+ */
+export interface BulkPortalInviteSkippedVm {
+    emailMissing: number;
+    kvkkDeclined: number;
+    previouslyInvited: number;
+}
+
+/** `GET clinics/{id}/portal-invites/bulk-preview` (§4.5). */
+export interface BulkPortalInvitePreviewVm {
+    clinicId: string;
+    eligibleCount: number;
+    skipped: BulkPortalInviteSkippedVm;
+    maxPerRequest: number;
+}
+
+/** `POST clinics/{id}/portal-invites/bulk` (§4.5): `remainingCount` > 0 ise istek yeniden çağrılınca kalanlar gider. */
+export interface BulkPortalInviteResultVm {
+    clinicId: string;
+    sentCount: number;
+    remainingCount: number;
+    skipped: BulkPortalInviteSkippedVm;
+}
+
 export type OwnerNotificationChannel = 'Email' | 'Push' | 'WhatsAppLink';
 export type OwnerNotificationChannelMode = 'Always' | 'Preference' | 'StaffManual' | 'NotConfigured' | 'Disabled';
 export type OwnerNotificationCategory = 'Transactional' | 'Reminder' | 'Marketing';

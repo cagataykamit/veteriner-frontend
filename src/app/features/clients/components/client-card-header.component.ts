@@ -1,4 +1,5 @@
-import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import type { AppointmentListItemVm } from '@/app/entities/appointment/models/appointment-vm.model';
 import type { ChargeSuggestionsPagedVm } from '@/app/entities/charge/models/charge-suggestion-vm.model';
@@ -18,6 +19,16 @@ import { clientPhoneTelHref, formatClientPhoneForDisplay } from '@/app/shared/ut
 import { MoneyPipe } from '@/app/shared/pipes/money.pipe';
 import { TrDatePipe, TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 
+/** Durum rozeti iskeleti; renk ayrı verilir. */
+const CHIP = 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium whitespace-nowrap';
+/** Nötr rozet rengi. */
+const CHIP_NEUTRAL = 'border-surface-300 bg-surface-50 text-color dark:border-surface-600 dark:bg-surface-800';
+/** Tıklanabilir rozet (2026-12-03): görünüm aynı kalır; imleç, üzerine gelince birincil kenar, klavye odağında halka. */
+const CHIP_ACTION = 'cursor-pointer no-underline hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+
+/** Kimlik kartında tıklanınca sayfada ilgili karta götüren rozetler (hatırlatma ve WhatsApp rozetleri düzenleme formuna bağlantıdır). */
+export type ClientCardChipTarget = 'kvkk' | 'portal';
+
 /** KVKK rıza rozeti: durum rengi (kabul yeşil, ret amber, yok nötr). */
 const KVKK_CHIP_CLASS: Record<'Accepted' | 'Declined' | 'None', string> = {
     Accepted: 'border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-900/30 dark:text-green-400',
@@ -31,13 +42,15 @@ const KVKK_CHIP_CLASS: Record<'Accepted' | 'Declined' | 'None', string> = {
  * durum rozetleri ve gösterge şeridi (açık borç, ücret bekleyen işlem, son muayene, sonraki randevu).
  * KVKK açık rıza (ADR-021) rozet + ayrıntı: durum, form tarihi, işaretleyen ve işaretleme anındaki metin sürümü (ADR-032); işaretleme eylemi sayfanın "Belgeler ve rıza" kartındadır.
  * Portal rozeti etiketi sayfadan gelir (`portalChip`, durum "Portal erişimi" panelinde okunur).
+ * Durum rozetleri tıklanır (2026-12-03, kullanıcı: "orada görünüyor, insan tıklamak istiyor"): KVKK ve portal rozeti `chipSelect` ile sayfadaki
+ * kartı açtırır; hatırlatma ve WhatsApp rozeti, düzenleme yetkisi varsa (`canEditPreferences`) düzenleme formundaki alana götüren bağlantıdır.
  * "Fatura bilgileri" satırı (ADR-036): kişi türü, unvan, TCKN/VKN yalnız maskeli, vergi dairesi ve fatura adresi.
  * Kliniğin iç notu (varsa) satır sonları korunarak en altta; portalda gösterilmez.
  */
 @Component({
     selector: 'app-client-card-header',
     standalone: true,
-    imports: [RouterLink, CardAccountStatusComponent, MoneyPipe, TrDatePipe, TrDateTimePipe],
+    imports: [RouterLink, NgTemplateOutlet, CardAccountStatusComponent, MoneyPipe, TrDatePipe, TrDateTimePipe],
     /** `.card:last-child` alt boşluğu sıfırladığından boşluk ana öğede (bölüm bileşenin tek çocuğu). */
     host: { class: 'block mb-4' },
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,15 +86,19 @@ const KVKK_CHIP_CLASS: Record<'Accepted' | 'Declined' | 'None', string> = {
                         >
                     </p>
 
-                    <!-- Durum rozetleri: KVKK rıza (+ ayrıntı), portal, hatırlatma; işaretleme eylemi "Belgeler ve rıza" kartındadır. -->
+                    <!--
+                        Durum rozetleri: KVKK rıza (+ ayrıntı), portal, hatırlatma, WhatsApp. Her rozet ilgili yere götürür: KVKK → "Belgeler ve rıza",
+                        portal → "Portal erişimi" (sayfa kaydırır, vurgular); hatırlatma ve WhatsApp → düzenleme formundaki alan.
+                    -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
                         <p class="m-0 inline-flex flex-wrap items-center gap-x-2 gap-y-1.5" aria-label="KVKK açık rıza" data-testid="client-kvkk">
                             <!-- Rozet tek satır (kırılmaz); "Yok" durumu rozetin içinde söylenir (M-04: rozet + düz yazı + rozet karışıktı), ayrıntı yanına düz yazı. -->
-                            <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium whitespace-nowrap" [class]="kvkkChipClass()">
+                            <button type="button" [class]="kvkkChipClass()" title="Belgeler ve rıza kartına git" data-testid="client-kvkk-chip" (click)="chipSelect.emit('kvkk')">
                                 <span class="w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true"></span>
                                 <span class="font-normal">KVKK rıza:</span>
                                 <span data-testid="client-kvkk-status">{{ client().kvkkConsent.status === 'None' ? 'Yok, imzalı form alınmadı' : kvkkLabel() }}</span>
-                            </span>
+                                <span class="sr-only">, Belgeler ve rıza kartına git</span>
+                            </button>
                             @if (client().kvkkConsent.recordedOn; as on) {
                                 <span class="text-muted-color" data-testid="client-kvkk-date">{{ on | trDate }}</span>
                             }
@@ -93,34 +110,32 @@ const KVKK_CHIP_CLASS: Record<'Accepted' | 'Declined' | 'None', string> = {
                             }
                         </p>
                         @if (portalChip(); as label) {
-                            <span class="inline-flex items-center gap-1.5 rounded-full border border-surface-300 bg-surface-50 px-2.5 py-0.5 font-medium whitespace-nowrap dark:border-surface-600 dark:bg-surface-800" data-testid="client-portal-chip">
-                                <span class="w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true"></span>{{ label }}
-                            </span>
+                            <button type="button" [class]="portalChipClass" title="Portal erişimi kartına git" data-testid="client-portal-chip" (click)="chipSelect.emit('portal')">
+                                <span class="w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true"></span>{{ label }}<span class="sr-only">, Portal erişimi kartına git</span>
+                            </button>
                         }
-                        @if (client().remindersOptedOut) {
-                            <span
-                                class="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 font-medium whitespace-nowrap text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
-                                role="note"
-                                title="Aşı ve randevu hatırlatmaları (e-posta ve WhatsApp) gönderilmez."
-                                data-testid="client-reminders-opted-out"
-                                ><i class="pi pi-bell-slash text-xs" aria-hidden="true"></i>Otomatik hatırlatma istemiyor</span
-                            >
-                        } @else {
-                            <span
-                                class="inline-flex items-center gap-1.5 rounded-full border border-surface-300 bg-surface-50 px-2.5 py-0.5 font-medium whitespace-nowrap dark:border-surface-600 dark:bg-surface-800"
-                                title="Aşı ve randevu hatırlatma e-postaları gönderilir."
-                                data-testid="client-reminders-on"
-                                ><i class="pi pi-bell text-xs" aria-hidden="true"></i>Hatırlatmalar açık</span
-                            >
-                        }
+                        <ng-template #remindersContent>
+                            @if (client().remindersOptedOut) {
+                                <i class="pi pi-bell-slash text-xs" aria-hidden="true"></i>Otomatik hatırlatma istemiyor
+                            } @else {
+                                <i class="pi pi-bell text-xs" aria-hidden="true"></i>Hatırlatmalar açık
+                            }
+                        </ng-template>
                         <!-- ADR-057 K7: WhatsApp hatırlatması yalnız izinli müşteriye gider; izin formdan, toplu beyandan, portaldan ya da "İPTAL" yanıtıyla değişir. -->
-                        <span
-                            class="inline-flex items-center gap-1.5 rounded-full border border-surface-300 bg-surface-50 px-2.5 py-0.5 font-medium whitespace-nowrap dark:border-surface-600 dark:bg-surface-800"
-                            [class.text-muted-color]="!whatsAppAllowed()"
-                            [attr.title]="whatsAppConsentTitle()"
-                            [attr.data-testid]="whatsAppAllowed() ? 'client-whatsapp-consent-on' : 'client-whatsapp-consent-off'"
-                            ><i class="pi pi-whatsapp text-xs" aria-hidden="true"></i>{{ whatsAppAllowed() ? 'WhatsApp izni var' : 'WhatsApp izni yok' }}</span
-                        >
+                        <ng-template #whatsAppContent><i class="pi pi-whatsapp text-xs" aria-hidden="true"></i>{{ whatsAppAllowed() ? 'WhatsApp izni var' : 'WhatsApp izni yok' }}</ng-template>
+                        @if (canEditPreferences()) {
+                            <a [routerLink]="editLink()" [queryParams]="{ focus: 'remindersOptedOut' }" [class]="remindersChipClass() + ' ' + chipAction" [attr.title]="remindersTitle()" [attr.data-testid]="remindersTestId()">
+                                <ng-container [ngTemplateOutlet]="remindersContent" /><span class="sr-only">, düzenleme formunda değiştir</span>
+                            </a>
+                            <a [routerLink]="editLink()" [queryParams]="{ focus: 'whatsAppRemindersAllowed' }" [class]="whatsAppChipClass() + ' ' + chipAction" [attr.title]="whatsAppConsentTitle()" [attr.data-testid]="whatsAppTestId()">
+                                <ng-container [ngTemplateOutlet]="whatsAppContent" /><span class="sr-only">, düzenleme formunda değiştir</span>
+                            </a>
+                        } @else {
+                            <span [class]="remindersChipClass()" [attr.role]="client().remindersOptedOut ? 'note' : null" [attr.title]="remindersTitle()" [attr.data-testid]="remindersTestId()">
+                                <ng-container [ngTemplateOutlet]="remindersContent" />
+                            </span>
+                            <span [class]="whatsAppChipClass()" [attr.title]="whatsAppConsentTitle()" [attr.data-testid]="whatsAppTestId()"><ng-container [ngTemplateOutlet]="whatsAppContent" /></span>
+                        }
                     </div>
                     @if (invoicingSummary(); as summary) {
                         <p class="m-0 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" aria-label="Fatura bilgileri" data-testid="client-invoicing">
@@ -216,6 +231,21 @@ export class ClientCardHeaderComponent {
     readonly nextAppointment = input<PetCardSection<AppointmentListItemVm | null>>(null);
     /** Portal rozeti etiketi (`clientPortalChipLabel`); yetki yoksa veya durum okunamadıysa `null` (rozet çizilmez). */
     readonly portalChip = input<string | null>(null);
+    /** Hatırlatma ve WhatsApp rozeti düzenleme formuna götürür (yetki var, kayıt silinmemiş, panel salt okunur değil). */
+    readonly canEditPreferences = input(false);
+    /** KVKK ya da portal rozetine tıklandı; sayfa ilgili kartı açar. */
+    readonly chipSelect = output<ClientCardChipTarget>();
+
+    protected readonly chipAction = CHIP_ACTION;
+    protected readonly portalChipClass = `${CHIP} ${CHIP_NEUTRAL} ${CHIP_ACTION}`;
+    readonly editLink = computed(() => ['/panel/clients', this.client().id, 'edit']);
+    readonly remindersChipClass = computed(() =>
+        this.client().remindersOptedOut ? `${CHIP} border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300` : `${CHIP} ${CHIP_NEUTRAL}`
+    );
+    readonly remindersTitle = computed(() =>
+        this.client().remindersOptedOut ? 'Aşı ve randevu hatırlatmaları (e-posta ve WhatsApp) gönderilmez.' : 'Aşı ve randevu hatırlatma e-postaları gönderilir.'
+    );
+    readonly remindersTestId = computed(() => (this.client().remindersOptedOut ? 'client-reminders-opted-out' : 'client-reminders-on'));
 
     readonly hasText = (v: string | null | undefined) => !!v && !!v.trim() && v.trim() !== '—';
 
@@ -236,6 +266,8 @@ export class ClientCardHeaderComponent {
     readonly phoneHref = computed(() => clientPhoneTelHref(this.client().phone));
     readonly channelLabel = computed(() => clientContactChannelLabel(this.client().preferredContactChannel));
     readonly whatsAppAllowed = computed(() => this.client().whatsAppConsent?.allowed === true);
+    readonly whatsAppChipClass = computed(() => `${CHIP} ${CHIP_NEUTRAL}${this.whatsAppAllowed() ? '' : ' text-muted-color'}`);
+    readonly whatsAppTestId = computed(() => (this.whatsAppAllowed() ? 'client-whatsapp-consent-on' : 'client-whatsapp-consent-off'));
     /** Rozet ipucu: son değişikliğin kaynağı, zamanı ve kişisi; hiç değişmediyse açıklama. */
     readonly whatsAppConsentTitle = computed(() => {
         const consent = this.client().whatsAppConsent;
@@ -250,7 +282,7 @@ export class ClientCardHeaderComponent {
         return `${consent.allowed ? 'İzin verildi' : 'İzin kapatıldı'}: ${formatUtcIsoAsLocalDateTimeDisplay(consent.changedAtUtc)} (${source}${by})`;
     });
     readonly kvkkLabel = computed(() => kvkkConsentStatusLabel(this.client().kvkkConsent.status));
-    readonly kvkkChipClass = computed(() => KVKK_CHIP_CLASS[this.client().kvkkConsent.status]);
+    readonly kvkkChipClass = computed(() => `${CHIP} ${CHIP_ACTION} ${KVKK_CHIP_CLASS[this.client().kvkkConsent.status]}`);
     readonly kvkkTextVersion = computed(() => kvkkTextVersionLabel(this.client().kvkkConsent.templateVersion));
     /** Tam özet ipucu olarak (ispat için karşılaştırılır); bilinmiyorsa ipucu yok. */
     readonly kvkkTextHashTitle = computed(() => {

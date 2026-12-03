@@ -1,7 +1,6 @@
-import { Component, computed, effect, inject, input, output, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, output, signal, untracked, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import type { Observable } from 'rxjs';
 import type { ClientPortalAccessDto } from '@/app/entities/client/models/client-portal-access-api.model';
@@ -16,6 +15,11 @@ import { AppPlanUpgradeNoticeComponent } from '@/app/entities/subscription/compo
 import { formatUtcIsoAsLocalDateTimeDisplay } from '@/app/shared/utils/date.utils';
 import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
+import { flashHighlight, revealSection } from '@/app/shared/utils/reveal-section.utils';
+
+/** Eylem satırı: "Belgeler ve rıza" kartındaki "Rıza durumunu işaretle" düğmesiyle aynı sınıflar (renk ayrı verilir). */
+const ACTION_BASE =
+    'inline-flex items-center gap-2 py-1.5 p-0 border-0 bg-transparent font-medium text-left cursor-pointer rounded-sm disabled:text-muted-color disabled:cursor-not-allowed touch:min-h-(--touch-target)';
 
 /**
  * Müşteri kartı "Portal erişimi" (ADR-031 K3, `PORTAL_API_CONTRACT.md` §4): bağ/davet durumu, davet gönder, daveti iptal et, erişimi kapat.
@@ -24,112 +28,136 @@ import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
  * Müşteri kaydı değişince (ör. KVKK Ret) durum yeniden okunur; davet uygunluğu sunucudadır (`canInvite`).
  * Bekleyen davette davet bilgisi WhatsApp'ta açılabilir (§13.2); gönderimi personel yapar.
  * Paket portalı içermiyorsa (TIER-001) davet yerine "üst pakete geç" çıkar; mevcut bağ ve davet yönetilebilir kalır.
+ * Kimlik kartındaki portal etiketi sayfayı bu karta getirir (`reveal`, 2026-12-03).
  */
 @Component({
     selector: 'app-client-portal-access-panel',
     standalone: true,
-    imports: [ButtonModule, ConfirmDialogModule, AppErrorStateComponent, AppPlanUpgradeNoticeComponent, TrDateTimePipe],
+    imports: [ConfirmDialogModule, AppErrorStateComponent, AppPlanUpgradeNoticeComponent, TrDateTimePipe],
     providers: [ConfirmationService],
     /** Boşluğu ve genişliği sayfadaki ızgara verir (öğeye `col-span-*` yazılır); kart kendi kenar boşluğu taşımaz, satırla eşit yüksekliktedir. */
     host: { class: 'block' },
     changeDetection: ChangeDetectionStrategy.OnPush,
+    styles: `
+        .portal-facts {
+            display: grid;
+            grid-template-columns: max-content minmax(0, 1fr);
+            column-gap: 0.75rem;
+            row-gap: 0.25rem;
+            margin: 0.5rem 0 0;
+        }
+        .portal-facts:empty {
+            display: none;
+        }
+        .portal-facts dt {
+            color: var(--p-text-muted-color);
+        }
+        .portal-facts dd {
+            margin: 0;
+        }
+    `,
     template: `
         <p-confirmdialog key="client-portal" [style]="{ width: 'min(450px, 95vw)' }" />
-        <section class="card mb-0 h-full" aria-labelledby="client-portal-title" data-testid="client-portal">
-            <h5 id="client-portal-title" class="mt-0 mb-3">Portal erişimi</h5>
+        <!--
+            Yazı ölçüsü yanındaki "Belgeler ve rıza" kartıyla aynı (2026-12-03): gövde boyu; eylemler o kartın bağlantı satırları gibi alt alta.
+            Durum bilgisi tek uzun satır değil, etiket–değer satırları.
+        -->
+        <section #section class="card mb-0 h-full" aria-labelledby="client-portal-title" data-testid="client-portal">
+            <h5 id="client-portal-title" class="mt-0 mb-2">Portal erişimi</h5>
             @if (loadError(); as err) {
                 <app-error-state [detail]="err" (retry)="load()" />
             } @else if (access(); as a) {
-                @switch (state()?.kind) {
-                    @case ('linked') {
-                        <p class="m-0 text-sm flex flex-wrap items-center gap-x-2 gap-y-1" data-testid="client-portal-status">
-                            <span class="font-medium text-green-700 dark:text-green-400"><i class="pi pi-check-circle mr-1" aria-hidden="true"></i>Portal erişimi açık</span>
-                            <span class="text-muted-color">· bağlanma: {{ linked()!.linkedAtUtc | trDateTime }}</span>
-                            @if (linked()!.accountEmail; as email) {
-                                <span class="text-muted-color break-all">· hesap: {{ email }}</span>
-                            }
-                            @if (linked()!.clinicName; as clinic) {
-                                <span class="text-muted-color">· klinik: {{ clinic }}</span>
-                            }
-                        </p>
-                    }
-                    @case ('pending') {
-                        <p class="m-0 text-sm flex flex-wrap items-center gap-x-2 gap-y-1" data-testid="client-portal-status">
-                            <span class="font-medium text-amber-800 dark:text-amber-300"><i class="pi pi-clock mr-1" aria-hidden="true"></i>Davet bekliyor</span>
-                            <span class="text-muted-color break-all">· {{ pending()!.email }}</span>
-                            <span class="text-muted-color">· gönderim: {{ pending()!.createdAtUtc | trDateTime }}</span>
-                            <span class="text-muted-color">· son geçerlilik: {{ pending()!.expiresAtUtc | trDateTime }}</span>
-                        </p>
-                    }
-                    @case ('closed') {
-                        <p class="m-0 text-sm flex flex-wrap items-center gap-x-2 gap-y-1" data-testid="client-portal-status">
-                            <span class="font-medium"><i class="pi pi-ban mr-1" aria-hidden="true"></i>{{ closedLabels()!.title }}</span>
-                            @if (closed()!.closedAtUtc; as at) {
-                                <span class="text-muted-color">· {{ closedLabels()!.dateLabel }}: {{ at | trDateTime }}</span>
-                            }
-                            <span class="text-muted-color">· müşteri yeniden davet edilebilir</span>
-                        </p>
-                    }
-                    @default {
-                        <p class="m-0 text-sm flex flex-wrap items-center gap-x-2 gap-y-1" data-testid="client-portal-status">
-                            <span class="font-medium">Davet gönderilmedi</span>
+                <div data-testid="client-portal-status">
+                    @switch (state()?.kind) {
+                        @case ('linked') {
+                            <p class="m-0 font-medium text-green-700 dark:text-green-400"><i class="pi pi-check-circle text-sm mr-2" aria-hidden="true"></i>Portal erişimi açık</p>
+                            <dl class="portal-facts">
+                                <dt>Bağlanma:</dt>
+                                <dd>{{ linked()!.linkedAtUtc | trDateTime }}</dd>
+                                @if (linked()!.accountEmail; as email) {
+                                    <dt>Hesap:</dt>
+                                    <dd class="break-all">{{ email }}</dd>
+                                }
+                                @if (linked()!.clinicName; as clinic) {
+                                    <dt>Klinik:</dt>
+                                    <dd>{{ clinic }}</dd>
+                                }
+                            </dl>
+                        }
+                        @case ('pending') {
+                            <p class="m-0 font-medium text-amber-800 dark:text-amber-300"><i class="pi pi-clock text-sm mr-2" aria-hidden="true"></i>Davet bekliyor</p>
+                            <dl class="portal-facts">
+                                <dt>E-posta:</dt>
+                                <dd class="break-all">{{ pending()!.email }}</dd>
+                                <dt>Gönderim:</dt>
+                                <dd>{{ pending()!.createdAtUtc | trDateTime }}</dd>
+                                <dt>Son geçerlilik:</dt>
+                                <dd>{{ pending()!.expiresAtUtc | trDateTime }}</dd>
+                            </dl>
+                        }
+                        @case ('closed') {
+                            <p class="m-0 font-medium"><i class="pi pi-ban text-sm mr-2" aria-hidden="true"></i>{{ closedLabels()!.title }}</p>
+                            <dl class="portal-facts">
+                                @if (closed()!.closedAtUtc; as at) {
+                                    <dt class="first-letter:uppercase">{{ closedLabels()!.dateLabel }}:</dt>
+                                    <dd>{{ at | trDateTime }}</dd>
+                                }
+                            </dl>
+                            <p class="m-0 mt-1 text-muted-color">Müşteri yeniden davet edilebilir.</p>
+                        }
+                        @default {
+                            <p class="m-0 font-medium">Davet gönderilmedi</p>
                             @if (lastInviteNote(); as note) {
-                                <span class="text-muted-color">· {{ note }}</span>
+                                <p class="m-0 mt-1 text-muted-color first-letter:uppercase">{{ note }}</p>
                             }
-                        </p>
-                    }
-                }
-
-                <div class="flex flex-wrap items-center gap-2 mt-2">
-                    @if (state()?.kind !== 'linked' && !planLocked() && !entryClosed()) {
-                        <button
-                            pButton
-                            type="button"
-                            class="p-button-text p-button-sm"
-                            [disabled]="!a.canInvite || ro.mutationBlocked() || busy()"
-                            data-testid="client-portal-invite"
-                            (click)="sendInvite()"
-                        ><i [class]="busy() === 'invite' ? 'pi pi-spin pi-spinner' : (ro.mutationBlocked() ? 'pi pi-lock' : 'pi pi-send')"></i>{{ inviteLabel() }}</button>
-                    }
-                    @if (pending(); as inv) {
-                        <button
-                            pButton
-                            type="button"
-                            class="p-button-text p-button-sm p-button-danger"
-                            [disabled]="!!busy()"
-                            data-testid="client-portal-revoke"
-                            (click)="confirmRevoke()"
-                        ><i [class]="busy() === 'revoke' ? 'pi pi-spin pi-spinner' : 'pi pi-times'"></i>Daveti iptal et</button>
-                        @if (!planLocked()) {
-                            <button
-                                pButton
-                                type="button"
-                                class="p-button-text p-button-sm"
-                                [disabled]="!!busy()"
-                                data-testid="client-portal-whatsapp"
-                                title="Davet bilgisi metni WhatsApp'ta açılır; mesajı siz gönderirsiniz. Davet bağlantısı yalnız e-postayla gider."
-                                (click)="openWhatsAppInvite()"
-                            ><i [class]="busy() === 'whatsapp' ? 'pi pi-spin pi-spinner' : 'pi pi-whatsapp'"></i>Davet bilgisini WhatsApp'ta aç</button>
                         }
                     }
-                    @if (linked()) {
-                        <button
-                            pButton
-                            type="button"
-                            class="p-button-text p-button-sm p-button-danger"
-                            [disabled]="!!busy()"
-                            data-testid="client-portal-close"
-                            (click)="confirmClose()"
-                        ><i [class]="busy() === 'close' ? 'pi pi-spin pi-spinner' : 'pi pi-ban'"></i>Erişimi kapat</button>
-                    }
                 </div>
+
+                <ul class="list-none m-0 mt-2 p-0 flex flex-col items-start">
+                    @if (state()?.kind !== 'linked' && !planLocked() && !entryClosed()) {
+                        <li>
+                            <button #inviteButton type="button" [class]="actionClass" [disabled]="!a.canInvite || ro.mutationBlocked() || busy()" data-testid="client-portal-invite" (click)="sendInvite()">
+                                <i class="text-sm" [class]="busy() === 'invite' ? 'pi pi-spin pi-spinner' : ro.mutationBlocked() ? 'pi pi-lock' : 'pi pi-send'" aria-hidden="true"></i>{{ inviteLabel() }}
+                            </button>
+                        </li>
+                    }
+                    @if (pending(); as inv) {
+                        @if (!planLocked()) {
+                            <li>
+                                <button
+                                    type="button"
+                                    [class]="actionClass"
+                                    [disabled]="!!busy()"
+                                    data-testid="client-portal-whatsapp"
+                                    title="Davet bilgisi metni WhatsApp'ta açılır; mesajı siz gönderirsiniz. Davet bağlantısı yalnız e-postayla gider."
+                                    (click)="openWhatsAppInvite()"
+                                >
+                                    <i class="text-sm" [class]="busy() === 'whatsapp' ? 'pi pi-spin pi-spinner' : 'pi pi-whatsapp'" aria-hidden="true"></i>Davet bilgisini WhatsApp'ta aç
+                                </button>
+                            </li>
+                        }
+                        <li>
+                            <button type="button" [class]="dangerActionClass" [disabled]="!!busy()" data-testid="client-portal-revoke" (click)="confirmRevoke()">
+                                <i class="text-sm" [class]="busy() === 'revoke' ? 'pi pi-spin pi-spinner' : 'pi pi-times'" aria-hidden="true"></i>Daveti iptal et
+                            </button>
+                        </li>
+                    }
+                    @if (linked()) {
+                        <li>
+                            <button type="button" [class]="dangerActionClass" [disabled]="!!busy()" data-testid="client-portal-close" (click)="confirmClose()">
+                                <i class="text-sm" [class]="busy() === 'close' ? 'pi pi-spin pi-spinner' : 'pi pi-ban'" aria-hidden="true"></i>Erişimi kapat
+                            </button>
+                        </li>
+                    }
+                </ul>
                 @if (planLocked() && !linked()) {
                     <app-plan-upgrade-notice class="block mt-2" feature="OwnerPortal" detail="Hasta sahipleri portalda hayvanlarını, randevularını, aşılarını ve bakiyelerini görür; randevu talebi gönderir." />
                 } @else if (inviteBlockedReason(); as reason) {
-                    <p class="m-0 mt-1 text-sm text-muted-color" role="note" data-testid="client-portal-invite-blocked"><i class="pi pi-info-circle mr-1" aria-hidden="true"></i>{{ reason }}</p>
+                    <p class="m-0 mt-1 text-muted-color" role="note" data-testid="client-portal-invite-blocked"><i class="pi pi-info-circle text-sm mr-2" aria-hidden="true"></i>{{ reason }}</p>
                 }
             } @else {
-                <p class="m-0 text-muted-color text-sm">Yükleniyor…</p>
+                <p class="m-0 text-muted-color">Yükleniyor…</p>
             }
         </section>
     `
@@ -200,6 +228,13 @@ export class ClientPortalAccessPanelComponent {
 
     readonly formatDt = (v: string | null) => formatUtcIsoAsLocalDateTimeDisplay(v);
 
+    /** "Belgeler ve rıza" kartındaki eylem satırıyla aynı görünüm. */
+    protected readonly actionClass = `${ACTION_BASE} text-primary`;
+    protected readonly dangerActionClass = `${ACTION_BASE} text-red-600 dark:text-red-400`;
+
+    private readonly section = viewChild.required<ElementRef<HTMLElement>>('section');
+    private readonly inviteButton = viewChild<ElementRef<HTMLButtonElement>>('inviteButton');
+
     /** Müşteri kaydı her değiştiğinde (kimlik veya `rowVersion`, ör. KVKK Ret) durum yeniden okunur. */
     private readonly reloadKey = computed(() => `${this.client().id}|${this.client().rowVersion}`);
 
@@ -213,6 +248,21 @@ export class ClientPortalAccessPanelComponent {
 
             this.chipLabelChange.emit(s ? clientPortalChipLabel(s.kind) : null);
         });
+    }
+
+    /**
+     * Kimlik kartındaki "Portal: …" etiketinden gelinir (2026-12-03): kart görünür alana kayar ve kısa süre vurgulanır. Davet
+     * gönderilebiliyorsa odak ve vurgu "Portal daveti gönder" / "Yeni davet gönder" düğmesine geçer; kural ve neden metni kartta kalır.
+     */
+    reveal(): void {
+        const button = this.inviteButton()?.nativeElement;
+        const invitable = !!button && !button.disabled;
+
+        revealSection(this.section().nativeElement, invitable ? button : null);
+
+        if (invitable) {
+            flashHighlight(button);
+        }
     }
 
     load(): void {

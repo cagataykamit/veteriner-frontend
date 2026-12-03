@@ -8,7 +8,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { CLINICS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { CLINICS_UPDATE_CLAIM, OWNER_PORTAL_MANAGE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { CLINIC_DETAIL_ROUTE, SETTINGS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
@@ -30,6 +30,7 @@ import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-load
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
 import { AppPlanUpgradeNoticeComponent } from '@/app/entities/subscription/components/app-plan-upgrade-notice.component';
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
+import { ClinicPortalBulkInviteComponent } from '@/app/features/clinic-portal/components/clinic-portal-bulk-invite.component';
 
 /**
  * Hasta sahibi portalı (PORTAL-009/010; `PORTAL_API_CONTRACT.md` §12, §13), Ayarlar altında: portalı klinik için açma/kapatma
@@ -53,7 +54,8 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
         AppLoadingStateComponent,
         AppErrorStateComponent,
         AppPlanUpgradeNoticeComponent,
-        AppStatusTagComponent
+        AppStatusTagComponent,
+        ClinicPortalBulkInviteComponent
     ],
     providers: [ConfirmationService],
     styles: `
@@ -100,7 +102,7 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
             [categoryLink]="settingsRoute"
             categoryLinkLabel="Ayarlar"
             title="Hasta sahibi portalı"
-            description="Hasta sahipleri portalda hayvanlarını, randevularını, aşılarını ve bakiyelerini görür; randevu ve veri talebi gönderir. Portal daveti müşteri kartından gönderilir."
+            description="Hasta sahipleri portalda hayvanlarını, randevularını, aşılarını ve bakiyelerini görür; randevu ve veri talebi gönderir. Portal daveti yeni müşteri kaydında ya da müşteri kartından gönderilir; e-postası olan müşterileri aşağıdan topluca davet edebilirsiniz."
         />
 
         @if (ro.mutationBlocked()) {
@@ -156,6 +158,12 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
                                 <span class="whitespace-nowrap">Son değişiklik: {{ fmt(s.updatedAtUtc) }}</span>
                             }
                         </small>
+                        <!-- Toplu davet (§4.5): portal açık, paket içeriyor, davet yetkisi var; sunucu aktif klinikten gönderir. -->
+                        @if (s.isEnabled && !planLocked() && canInvite && isActiveClinic()) {
+                            <div class="border-t border-surface pt-3">
+                                <app-clinic-portal-bulk-invite [clinicId]="clinicId()" [canWrite]="!ro.mutationBlocked()" (sent)="refreshCounts()" />
+                            </div>
+                        }
                     </div>
                 }
             </section>
@@ -243,6 +251,9 @@ export class ClinicPortalSettingsPageComponent implements OnInit {
 
     readonly canManage = this.auth.hasOperationClaim(CLINICS_UPDATE_CLAIM);
     readonly canWrite = computed(() => this.canManage && !this.ro.mutationBlocked());
+    /** Toplu davet `OwnerPortal.Manage` ister (ayar yetkisinden ayrı) ve aktif klinikten gider (sunucu klinik bağlamı, §4.5). */
+    readonly canInvite = this.auth.hasOperationClaim(OWNER_PORTAL_MANAGE_CLAIM);
+    readonly isActiveClinic = computed(() => !!this.clinicId() && this.clinicId() === this.auth.getClinicId()?.trim());
     readonly planLocked = computed(() => this.ro.lockedPlanFeature('OwnerPortal') !== null);
     /** Paket düşmüş kiracıda portalı kullanan var mı; yoksa yönetilecek bir şey de yoktur. */
     readonly hasPortalUse = computed(() => {
@@ -418,6 +429,16 @@ export class ClinicPortalSettingsPageComponent implements OnInit {
                 this.toggle.set(this.settings()?.isEnabled ?? true);
                 this.message.set({ text: e instanceof Error ? e.message : 'Portal ayarı kaydedilemedi.', severity: 'error' });
             }
+        });
+    }
+
+    /** Toplu davetten sonra sayıları sessizce yeniler (yükleniyor durumu kartı yeniden çizmesin). */
+    refreshCounts(): void {
+        const clinicId = this.clinicId();
+
+        this.service.get(clinicId).subscribe({
+            next: (s) => clinicId === this.clinicId() && this.apply(s),
+            error: () => undefined
         });
     }
 

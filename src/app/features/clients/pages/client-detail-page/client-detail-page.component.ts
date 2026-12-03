@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnDestroy, OnInit, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService, type MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -8,7 +8,7 @@ import { ToastModule } from 'primeng/toast';
 import type { AppointmentListItemVm } from '@/app/entities/appointment/models/appointment-vm.model';
 import { appointmentStatusLabel } from '@/app/entities/appointment/utils/appointment-status.utils';
 import type { ChargeSuggestionsPagedVm, ChargeSuggestionVm } from '@/app/entities/charge/models/charge-suggestion-vm.model';
-import { ClientCardHeaderComponent } from '@/app/features/clients/components/client-card-header.component';
+import { type ClientCardChipTarget, ClientCardHeaderComponent } from '@/app/features/clients/components/client-card-header.component';
 import { ClientKvkkConsentDialogComponent } from '@/app/features/clients/components/client-kvkk-consent-dialog.component';
 import { ClientPetsPanelComponent } from '@/app/features/clients/components/client-pets-panel.component';
 import { ClientPortalAccessPanelComponent } from '@/app/features/clients/components/client-portal-access-panel.component';
@@ -33,6 +33,7 @@ import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-hea
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import { formatMoney } from '@/app/shared/utils/money.utils';
 import { addTracedToast, addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
+import { flashHighlight, revealSection } from '@/app/shared/utils/reveal-section.utils';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
@@ -105,7 +106,7 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                 }
             }
 
-            <app-client-card-header [client]="c" [balance]="balance()" [pendingCharges]="pendingCharges()" [lastExamination]="lastExamination()" [nextAppointment]="nextAppointment()" [portalChip]="portalChip()">
+            <app-client-card-header [client]="c" [balance]="balance()" [pendingCharges]="pendingCharges()" [lastExamination]="lastExamination()" [nextAppointment]="nextAppointment()" [portalChip]="portalChip()" [canEditPreferences]="canUpdateClient && !ro.mutationBlocked() && !deleted()" (chipSelect)="onChipSelect($event)">
                 <!-- Eylemler tek kökte: denetim akışı bloğunda birden çok kök [editAction] yuvasına yansıtılmaz. -->
                 <ng-container editAction>
                     @if (!deleted()) {
@@ -316,7 +317,7 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                         <app-client-portal-access-panel class="col-span-12 @4xl:col-span-6 min-w-0" [client]="c" [entryClosed]="deleted()" (chipLabelChange)="portalChip.set($event)" />
                     }
 
-                    <div class="card mb-0 min-w-0 h-full col-span-12 @4xl:col-span-6" aria-labelledby="client-documents-title" data-testid="client-documents">
+                    <div #documentsCard class="card mb-0 min-w-0 h-full col-span-12 @4xl:col-span-6" aria-labelledby="client-documents-title" data-testid="client-documents">
                         <h5 id="client-documents-title" class="mt-0 mb-2">Belgeler ve rıza</h5>
                         <ul class="list-none m-0 p-0 flex flex-col">
                             <li><a [routerLink]="['/panel/clients', c.id, 'kvkk-form']" class="inline-flex items-center gap-2 py-1.5 text-primary font-medium no-underline touch:min-h-(--touch-target)" data-testid="kvkk-print-action"><i class="pi pi-print text-sm" aria-hidden="true"></i>KVKK formu yazdır</a></li>
@@ -325,8 +326,9 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                             @if (canUpdateClient && !deleted()) {
                                 <li>
                                     <button
+                                        #kvkkMarkButton
                                         type="button"
-                                        class="inline-flex items-center gap-2 py-1.5 p-0 border-0 bg-transparent text-primary font-medium cursor-pointer disabled:text-muted-color disabled:cursor-not-allowed touch:min-h-(--touch-target)"
+                                        class="inline-flex items-center gap-2 py-1.5 p-0 border-0 bg-transparent text-primary font-medium cursor-pointer rounded-sm disabled:text-muted-color disabled:cursor-not-allowed touch:min-h-(--touch-target)"
                                         [disabled]="ro.mutationBlocked()"
                                         data-testid="kvkk-mark-action"
                                         (click)="kvkkDialogOpen.set(true)"
@@ -367,6 +369,10 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     readonly kvkkDialogOpen = signal(false);
     /** Kimlik kartı portal rozeti; etiketi "Portal erişimi" paneli verir (yetki yoksa panel çizilmez, rozet de yok). */
     readonly portalChip = signal<string | null>(null);
+    /** Kimlik kartı rozetlerinin götürdüğü kartlar (2026-12-03). */
+    private readonly portalPanel = viewChild(ClientPortalAccessPanelComponent);
+    private readonly documentsCard = viewChild<ElementRef<HTMLElement>>('documentsCard');
+    private readonly kvkkMarkButton = viewChild<ElementRef<HTMLButtonElement>>('kvkkMarkButton');
 
     readonly pets = signal<PetCardSection<PetListItemVm[]>>(null);
     readonly balance = signal<PetCardSection<ClientBalanceVm>>(null);
@@ -470,17 +476,51 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
 
     private cardSubscriptions = new Subscription();
 
+    /**
+     * Kimlik kartı rozeti tıklandı (2026-12-03): KVKK → "Belgeler ve rıza" (işaretleme düğmesi açıksa odak onda), portal → "Portal erişimi"
+     * (davet gönderilebiliyorsa düğmesi vurgulu). Kart kaydırılır ve kısa süre vurgulanır.
+     */
+    onChipSelect(target: ClientCardChipTarget): void {
+        if (target === 'portal') {
+            this.portalPanel()?.reveal();
+
+            return;
+        }
+
+        const card = this.documentsCard()?.nativeElement;
+        const mark = this.kvkkMarkButton()?.nativeElement;
+
+        if (!card) {
+            return;
+        }
+
+        const markEnabled = !!mark && !mark.disabled;
+
+        revealSection(card, markEnabled ? mark : null);
+
+        if (markEnabled) {
+            flashHighlight(mark);
+        }
+    }
+
     ngOnInit(): void {
-        // Yeni oluşturma sonrası kısa onay (query `saved=1`).
+        // Yeni oluşturma sonrası kısa onay (query `saved=1`); formdan portal daveti istendiyse sonucu (`portalInvite=sent|failed`).
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
+            const portalInvite = this.route.snapshot.queryParamMap.get('portalInvite');
+
             addTracedToastOnOpen(this.messages, 'ClientDetailPage', this.router.url, {
-                severity: 'success',
+                severity: portalInvite === 'failed' ? 'warn' : 'success',
                 summary: 'Tamam',
-                detail: 'Müşteri kaydedildi.'
+                detail:
+                    portalInvite === 'sent'
+                        ? 'Müşteri kaydedildi ve portal daveti gönderildi.'
+                        : portalInvite === 'failed'
+                          ? 'Müşteri kaydedildi; portal daveti gönderilemedi. Nedeni "Portal erişimi" kartında.'
+                          : 'Müşteri kaydedildi.'
             });
             void this.router.navigate([], {
                 relativeTo: this.route,
-                queryParams: { saved: null },
+                queryParams: { saved: null, portalInvite: null },
                 queryParamsHandling: '',
                 replaceUrl: true
             });

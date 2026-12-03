@@ -4,6 +4,9 @@ import { map, Observable } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api.client';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
 import type {
+    BulkPortalInvitePreviewVm,
+    BulkPortalInviteResultVm,
+    ClinicPortalInviteAvailabilityVm,
     ClinicPortalSettingsVm,
     DataRequestListQuery,
     DataRequestPageVm,
@@ -74,5 +77,26 @@ export class ClinicPortalSettingsService {
             map((rows) => rows ?? []),
             toPortalInboxError('Bildirim kanalları yüklenemedi.')
         );
+    }
+}
+
+/**
+ * Klinik düzeyinde portal daveti (§4.5); `OwnerPortal.Manage`. Kim davet edilir kuralı sunucuda tek yerdedir (bağlı ve daveti
+ * bekleyen müşteriye toplu davet gitmez); panel yalnız sayıları ve sonucu gösterir.
+ */
+@Injectable({ providedIn: 'root' })
+export class ClinicPortalInvitesService {
+    private readonly api = inject(ApiClient);
+
+    availability(clinicId: string): Observable<ClinicPortalInviteAvailabilityVm> {
+        return this.api.get<ClinicPortalInviteAvailabilityVm>(ApiEndpoints.clinics.portalInviteAvailability(clinicId)).pipe(toPortalInboxError('Portal daveti durumu okunamadı.'));
+    }
+
+    bulkPreview(clinicId: string): Observable<BulkPortalInvitePreviewVm> {
+        return this.api.get<BulkPortalInvitePreviewVm>(ApiEndpoints.clinics.portalBulkInvitePreview(clinicId)).pipe(toPortalInboxError('Toplu davet özeti yüklenemedi.'));
+    }
+
+    sendBulk(clinicId: string): Observable<BulkPortalInviteResultVm> {
+        return this.api.post<BulkPortalInviteResultVm>(ApiEndpoints.clinics.portalBulkInvite(clinicId), {}).pipe(toPortalInboxError('Toplu davet gönderilemedi.'));
     }
 }

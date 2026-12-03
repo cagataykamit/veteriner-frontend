@@ -23,7 +23,7 @@ import { CLIENT_CONTACT_CHANNEL_OPTIONS } from '@/app/entities/client/utils/clie
                 <small class="text-muted-color">Bilgi amaçlıdır; otomatik hatırlatmaların gönderim kanalını değiştirmez.</small>
             </div>
             <!-- Sol alanla aynı iskelet: etiket satırı, seçim yüksekliğinde denetim satırı, açıklama; böylece kutu ve açıklama hizalı kalır. -->
-            <div class="col-span-12 md:col-span-6">
+            <div class="col-span-12 md:col-span-6 rounded-sm" data-field="remindersOptedOut">
                 <span class="block text-sm font-medium text-muted-color mb-2">Otomatik hatırlatmalar</span>
                 <label for="remindersOptedOut" class="flex items-center gap-2 min-h-[2.3rem] cursor-pointer mb-0">
                     <p-checkbox inputId="remindersOptedOut" [binary]="true" [formControl]="form().controls.remindersOptedOut" />
@@ -31,7 +31,7 @@ import { CLIENT_CONTACT_CHANNEL_OPTIONS } from '@/app/entities/client/utils/clie
                 </label>
                 <small class="text-muted-color">İşaretliyse otomatik aşı ve randevu hatırlatmaları (e-posta ve WhatsApp) bu müşteriye gönderilmez.</small>
             </div>
-            <div class="col-span-12 md:col-span-6 md:col-start-7">
+            <div class="col-span-12 md:col-span-6 md:col-start-7 rounded-sm" data-field="whatsAppRemindersAllowed">
                 <span class="block text-sm font-medium text-muted-color mb-2">WhatsApp</span>
                 <label for="whatsAppRemindersAllowed" class="flex items-center gap-2 min-h-[2.3rem] cursor-pointer mb-0">
                     <p-checkbox inputId="whatsAppRemindersAllowed" [binary]="true" [formControl]="form().controls.whatsAppRemindersAllowed" data-testid="client-whatsapp-consent" />

@@ -63,6 +63,11 @@ describe('ClientPortalAccessPanelComponent (müşteri kartı portal erişimi)', 
     const el = () => fixture.nativeElement as HTMLElement;
     const q = (id: string) => el().querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
     const status = () => q('client-portal-status')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    /** Durum bilgisi etiket–değer satırlarıdır (dt/dd, 2026-12-03). */
+    const fact = (label: string) =>
+        Array.from(el().querySelectorAll('[data-testid="client-portal-status"] dt'))
+            .find((dt) => dt.textContent?.trim().toLocaleLowerCase('tr') === `${label.toLocaleLowerCase('tr')}:`)
+            ?.nextElementSibling?.textContent?.trim();
     const confirmation = () => fixture.debugElement.injector.get(ConfirmationService);
 
     const create = () => {
@@ -144,9 +149,9 @@ describe('ClientPortalAccessPanelComponent (müşteri kartı portal erişimi)', 
         create();
 
         expect(status()).toContain('Davet bekliyor');
-        expect(status()).toContain('ali@ornek.com');
-        expect(status()).toContain('gönderim: 10.10.2026');
-        expect(status()).toContain('son geçerlilik: 17.10.2026');
+        expect(fact('E-posta')).toBe('ali@ornek.com');
+        expect(fact('Gönderim')).toContain('10.10.2026');
+        expect(fact('Son geçerlilik')).toContain('17.10.2026');
         expect(q('client-portal-revoke')).not.toBeNull();
         expect(q('client-portal-invite')?.textContent).toContain('Yeni davet gönder');
     });
@@ -156,7 +161,7 @@ describe('ClientPortalAccessPanelComponent (müşteri kartı portal erişimi)', 
         create();
 
         expect(status()).toContain('Portal erişimi açık');
-        expect(status()).toContain('bağlanma: 01.10.2026');
+        expect(fact('Bağlanma')).toContain('01.10.2026');
         expect(q('client-portal-invite')).toBeNull();
         expect(q('client-portal-close')).not.toBeNull();
         expect(q('client-portal-invite-blocked')).toBeNull();
@@ -167,7 +172,7 @@ describe('ClientPortalAccessPanelComponent (müşteri kartı portal erişimi)', 
         create();
 
         expect(status()).toContain('Portal erişimi kapalı');
-        expect(status()).toContain('kapatılma: 12.10.2026');
+        expect(fact('kapatılma')).toContain('12.10.2026');
         expect(q('client-portal-invite')?.disabled).toBe(false);
     });
 
@@ -176,7 +181,7 @@ describe('ClientPortalAccessPanelComponent (müşteri kartı portal erişimi)', 
         create();
 
         expect(status()).toContain('Hasta sahibi portal hesabını sildi');
-        expect(status()).toContain('silinme: 28.10.2026');
+        expect(fact('silinme')).toContain('28.10.2026');
         expect(q('client-portal-invite')?.disabled).toBe(false);
     });
 
@@ -338,5 +343,40 @@ describe('ClientPortalAccessPanelComponent (müşteri kartı portal erişimi)', 
 
         expect(el().textContent).toContain('Portal erişim durumu yüklenemedi.');
         expect(q('client-portal-invite')).toBeNull();
+    });
+
+    describe('kimlik kartı etiketinden gelme (2026-12-03)', () => {
+        const createAttached = () => {
+            create();
+            document.body.appendChild(el());
+        };
+
+        beforeEach(() => {
+            Element.prototype.scrollIntoView = vi.fn();
+        });
+
+        afterEach(() => el()?.remove());
+
+        it('davet gönderilebiliyorsa kart ve davet düğmesi vurgulanır, odak düğmeye geçer', () => {
+            createAttached();
+            fixture.componentInstance.reveal();
+
+            const button = q('client-portal-invite')!;
+
+            expect(q('client-portal')!.scrollIntoView).toHaveBeenCalled();
+            expect(q('client-portal')!.classList).toContain('ring-2');
+            expect(button.classList).toContain('ring-2');
+            expect(document.activeElement).toBe(button);
+        });
+
+        it('davet gönderilemiyorsa yalnız kart vurgulanır, odak karta geçer', () => {
+            access = { ...none, canInvite: false, inviteBlockedCode: 'OwnerPortal.ClientEmailMissing' };
+            createAttached();
+            fixture.componentInstance.reveal();
+
+            expect(q('client-portal')!.classList).toContain('ring-2');
+            expect(q('client-portal-invite')!.classList).not.toContain('ring-2');
+            expect(document.activeElement).toBe(q('client-portal'));
+        });
     });
 });
