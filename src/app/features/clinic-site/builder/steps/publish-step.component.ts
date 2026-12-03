@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
 import { siteRootUrl, type StoredSiteConfig } from '@site-engine';
 import { draftClaims } from '@/app/features/clinic-site/builder/site-claims';
 import { type DeviceKey, SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
@@ -64,7 +64,7 @@ const DEVICES: readonly { readonly key: DeviceKey; readonly label: string; reado
                         <button type="button" class="wbtn ghost small" (click)="store.step.set(4)">Düzelt</button>
                     </li>
                 }
-                @if (ready()) {
+                @if (store.readyToPublish()) {
                     <li class="good"><span><i class="pi pi-check" aria-hidden="true"></i>Zorunlu bilgiler tamam.</span></li>
                 }
                 @if (store.recordDirty()) {
@@ -141,7 +141,7 @@ const DEVICES: readonly { readonly key: DeviceKey; readonly label: string; reado
                 </div>
             } @else {
                 <div class="row">
-                    <button type="button" class="wbtn main pub" [disabled]="!store.canWrite() || !ready()" (click)="confirming.set(true)"><i class="pi pi-send" aria-hidden="true"></i>Yayınla</button>
+                    <button type="button" class="wbtn main pub" [disabled]="!store.canWrite() || !store.readyToPublish()" (click)="requestPublish()"><i class="pi pi-send" aria-hidden="true"></i>Yayınla</button>
                     @if (store.isPublished()) {
                         <a class="wbtn" [href]="publicUrl()" target="_blank" rel="noopener">Siteyi aç<i class="pi pi-external-link" aria-hidden="true"></i></a>
                     }
@@ -337,6 +337,8 @@ const DEVICES: readonly { readonly key: DeviceKey; readonly label: string; reado
 })
 export class PublishStepComponent {
     protected readonly store = inject(SiteBuilderStore);
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    private readonly injector = inject(Injector);
     protected readonly devices = DEVICES;
     protected readonly missingLabels = CLINIC_SITE_MISSING_LABELS;
 
@@ -345,7 +347,6 @@ export class PublishStepComponent {
     protected readonly seo = computed(() => seoChecks(this.store.config()));
     protected readonly claims = computed(() => draftClaims(this.store.stored()));
     protected readonly defaultCopy = computed(() => defaultCopyLabels(this.store.stored()));
-    protected readonly ready = computed(() => !this.store.missingForPublish().length && !this.store.missingImageIds().length);
     protected readonly publicUrl = computed(() => siteRootUrl(environment.siteBaseUrl, this.store.slug()));
 
     protected readonly confirming = signal(false);
@@ -363,6 +364,20 @@ export class PublishStepComponent {
 
     protected setSiteName(value: string): void {
         this.store.patch((config: StoredSiteConfig) => ({ ...config, publish: { ...config.publish, siteName: value } }), 'publish.siteName');
+    }
+
+    /** Alt çubuktaki "Yayınla" da bu onayı açar: kural ve onay tek yerde. Onay görünür yere kaydırılır, onay düğmesi odaklanır. */
+    requestPublish(): void {
+        this.confirming.set(true);
+        afterNextRender(
+            () => {
+                const dialog = this.host.querySelector<HTMLElement>('[aria-label="Yayınlama onayı"]');
+
+                dialog?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                dialog?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+            },
+            { injector: this.injector }
+        );
     }
 
     protected async publish(): Promise<void> {

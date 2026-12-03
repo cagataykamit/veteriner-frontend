@@ -72,16 +72,63 @@ describe('SiteBuilderPageComponent', () => {
         expect(text(fixture)).toContain('Klinik bilgileri');
     });
 
-    it('"değişiklik var, yayında değil" şeridi görünür, yayın adımına götürür', async () => {
+    it('yayınlanmamış değişiklik şeridi taslağın kendiliğinden kaydedildiğini ve Yayınla gerektiğini söyler, yayın adımına götürür', async () => {
         const fixture = await open();
-        const notice = [...root(fixture).querySelectorAll('.notice')].find((item) => item.textContent?.includes('Değişiklik var, yayında değil'));
+        const notice = () => [...root(fixture).querySelectorAll('.notice')].find((item) => item.textContent?.includes('taslağa kendiliğinden kaydedilir'));
 
-        expect(notice).toBeTruthy();
-        notice?.querySelector('button')?.click();
+        expect(notice()?.textContent).toContain("sitede görünmesi için Yayınla'ya basın");
+        notice()?.querySelector('button')?.click();
         await fixture.whenStable();
         fixture.detectChanges();
         expect(text(fixture)).toContain('Son kontrol ve yayınlama');
         expect(text(fixture)).toContain('vetinity.com/k/cagri-vet');
+        expect(notice()?.querySelector('button')).toBeFalsy();
+    });
+
+    const footer = (fixture: ComponentFixture<SiteBuilderPageComponent>) => root(fixture).querySelector<HTMLElement>('footer.nav')!;
+    const footerMain = (fixture: ComponentFixture<SiteBuilderPageComponent>) => [...footer(fixture).querySelectorAll<HTMLButtonElement>('button.main')].at(-1)!;
+    const toLast = async (fixture: ComponentFixture<SiteBuilderPageComponent>) => {
+        (fixture.componentInstance as unknown as { step: { set(value: number): void } }).step.set(6);
+        await fixture.whenStable();
+        fixture.detectChanges();
+    };
+
+    it('son adımda alttaki birincil düğme Yayınla olur ve adımdaki onayı açar; diğer adımlarda Devam et kalır', async () => {
+        const fixture = await open();
+
+        expect(footerMain(fixture).textContent?.trim()).toBe('Devam et');
+
+        await toLast(fixture);
+        expect(footer(fixture).textContent).not.toContain('Devam et');
+        expect(footerMain(fixture).textContent?.trim()).toBe('Yayınla');
+        expect(footerMain(fixture).disabled).toBe(false);
+
+        footerMain(fixture).click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const dialog = root(fixture).querySelector<HTMLElement>('app-publish-step [aria-label="Yayınlama onayı"]');
+
+        expect(dialog?.textContent).toContain('vetinity.com/k/cagri-vet');
+        expect(document.activeElement).toBe(dialog?.querySelector('button'));
+    });
+
+    it('zorunlu eksik varsa alttaki Yayınla pasiftir ve kısa nedeni yanında yazar', async () => {
+        const fixture = await open({ detail: { ...DETAIL, missingForPublish: ['phone'] } });
+
+        await toLast(fixture);
+        expect(footerMain(fixture).textContent?.trim()).toBe('Yayınla');
+        expect(footerMain(fixture).disabled).toBe(true);
+        expect(footer(fixture).querySelector('.why-not')?.textContent).toBe('Zorunlu bilgi eksik');
+    });
+
+    it('yayınlanacak değişiklik yoksa alttaki düğme pasif "Yayında" yazar', async () => {
+        const fixture = await open({ detail: { ...DETAIL, site: { ...PUBLISHED, hasUnpublishedChanges: false } } });
+
+        await toLast(fixture);
+        expect(footerMain(fixture).textContent?.trim()).toBe('Yayında');
+        expect(footerMain(fixture).disabled).toBe(true);
+        expect(footerMain(fixture).querySelector('.pi-check')).not.toBeNull();
     });
 
     it('abonelik salt okunurken alanlar kapalıdır ve durum söylenir', async () => {
