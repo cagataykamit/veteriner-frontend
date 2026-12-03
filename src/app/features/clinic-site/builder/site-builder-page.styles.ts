@@ -145,6 +145,12 @@ export const SITE_BUILDER_BAR_STYLES = `
         color: var(--w-ok-ink);
     }
 
+    .live-link {
+        flex: none;
+        margin-left: -4px;
+        color: var(--w-ok-ink);
+    }
+
     .clinic select {
         max-width: 180px;
         min-height: 36px;
@@ -531,6 +537,17 @@ export const SITE_BUILDER_WIDE_STYLES = `
 
         .switch {
             display: none;
+        }
+    }
+
+    /* "Siteyi aç" adıyla görünür: sol sütun içeriğe göre genişler (en çok 420 px), adımlar ortadaki boşlukta ortalanır. */
+    @media (min-width: 1280px) {
+        .top {
+            grid-template-columns: fit-content(420px) minmax(0, 1fr) fit-content(320px);
+        }
+
+        .stepper {
+            justify-self: center;
         }
     }
 `;
