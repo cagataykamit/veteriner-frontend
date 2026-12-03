@@ -99,7 +99,7 @@ export interface MenuEntry extends NavigationEntry {
     /** Birleşik öğe: sekmeler mevcut liste rotalarıdır; öğe yetkili ilk sekmeye açılır, tek sekme kalırsa sekme çubuğu çıkmaz. */
     readonly tabs?: readonly MenuTab[];
     readonly icon: string;
-    /** Sayfa başlığı üstündeki etiket; yoksa grubun adı/kategorisi kullanılır (ör. Para altındaki Raporlar). */
+    /** Sayfa başlığı üstündeki etiket; yoksa grubun adı/kategorisi kullanılır (ör. Muhasebe altındaki Raporlar). */
     readonly category?: string;
 }
 
@@ -148,8 +148,11 @@ export const LAB_TESTS_ROUTE = `${DEFINITIONS_ROUTE}/lab-tests`;
 export const VACCINATION_SCHEDULE_ROUTE = `${DEFINITIONS_ROUTE}/vaccination-schedule`;
 /** Kasa ve gelir/gider türü tanımları (S-05): Raporlar › Kasa sayfasından Tanımlar'a taşındı. */
 export const CASH_REGISTER_DEFINITIONS_ROUTE = `${DEFINITIONS_ROUTE}/cash-registers`;
-/** Para › Kasa sekmesi (S-05): bakiye, para girişi / çıkışı / aktarım ve bugünün hareketleri. */
+/** Muhasebe › Kasa sekmesi (S-05): bakiye, para girişi / çıkışı / aktarım ve bugünün hareketleri. */
 export const CASH_REGISTER_ROUTE = '/panel/cash-registers';
+
+/** Ücret, tahsilat, kasa ve e-belge bölümünün adı: menü öğesi, Raporlar kart grubu ve hasta kartı eylem grubu aynı adı kullanır. */
+export const ACCOUNTING_LABEL = 'Muhasebe';
 export const ONLINE_BOOKING_SETTINGS_ROUTE = '/panel/settings/online-booking';
 export const APPOINTMENT_REQUESTS_ROUTE = '/panel/appointments/requests';
 
@@ -249,7 +252,7 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
         ]
     },
     {
-        label: 'Para',
+        label: ACCOUNTING_LABEL,
         entries: [
             {
                 label: 'Gün sonu',
@@ -260,7 +263,7 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 description: 'Günün ücret, tahsilat ve açık işleri; işlem dökümü ve yazdırma.'
             },
             {
-                // Adres eskisiyle aynı (rapor anahtarı `cash-registers`); günlük işlem Para › Kasa sekmesinde (S-05).
+                // Adres eskisiyle aynı (rapor anahtarı `cash-registers`); günlük işlem Muhasebe › Kasa sekmesinde (S-05).
                 label: 'Kasa hareketleri',
                 icon: 'pi pi-fw pi-box',
                 route: `${REPORTS_ROUTE}/cash-registers`,
@@ -269,7 +272,7 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 description: 'Kasa bazında nakit hareketleri; tarih aralığı, CSV ve Excel.'
             },
             {
-                label: 'Ödeme hareketleri',
+                label: 'Tahsilat hareketleri',
                 icon: 'pi pi-fw pi-file-export',
                 route: `${REPORTS_ROUTE}/payments`,
                 claims: [PAYMENTS_READ_CLAIM],
@@ -443,16 +446,18 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
         ]
     },
     {
-        heading: 'Para ve stok',
+        heading: `${ACCOUNTING_LABEL} ve stok`,
         entries: [
-            tabbedEntry('Para', 'fa-solid fa-fw fa-wallet', [
+            tabbedEntry(ACCOUNTING_LABEL, 'fa-solid fa-fw fa-wallet', [
+                // Kasa günün ilk ve son işi olduğu için ilk sekme (S-05 A); izin ve paket kilidi eski Raporlar › Kasa kartıyla aynı.
+                // Paketi kasayı açmayan klinikte menü bağlantısı kilitsiz ilk sekmeye gider (`menuLinkRoute`).
+                { label: 'Kasa', route: CASH_REGISTER_ROUTE, claims: [CASH_REGISTERS_READ_CLAIM], planFeature: 'CashManagement' },
+                // Müşteriden alınan para; kliniğin yaptığı ödeme (gider) ile karışmasın diye "Tahsilatlar".
+                { label: 'Tahsilatlar', route: '/panel/payments', claims: [PAYMENTS_READ_CLAIM] },
                 { label: 'Ücretler', route: '/panel/charges', claims: [CHARGES_READ_CLAIM] },
                 { label: 'Ücret bekleyenler', route: '/panel/charges/pending', claims: [CHARGES_READ_CLAIM] },
-                { label: 'Ödemeler', route: '/panel/payments', claims: [PAYMENTS_READ_CLAIM] },
                 { label: 'Satışlar', route: '/panel/sales', claims: [SALES_READ_CLAIM] },
-                { label: 'e-Belgeler', route: '/panel/e-documents', claims: [EDOCUMENTS_READ_CLAIM], badge: 'eDocumentReminders' },
-                // Kasa günlük işlem aracıdır (S-05 A): para işinin sekmesi; izin ve paket kilidi eski Raporlar › Kasa kartıyla aynı.
-                { label: 'Kasa', route: CASH_REGISTER_ROUTE, claims: [CASH_REGISTERS_READ_CLAIM], planFeature: 'CashManagement' }
+                { label: 'e-Belgeler', route: '/panel/e-documents', claims: [EDOCUMENTS_READ_CLAIM], badge: 'eDocumentReminders' }
             ], { badge: 'eDocumentReminders', badgeText: 'belgesi kesilmemiş ödenmiş ücret' }),
             tabbedEntry('Stok', 'fa-solid fa-fw fa-boxes-stacked', [
                 { label: 'Ürünler', route: '/panel/products', claims: [PRODUCTS_READ_CLAIM] },
@@ -826,9 +831,15 @@ export function visibleGroups<T extends { readonly entries: readonly NavigationE
     return groups.map((g) => ({ ...g, entries: visibleEntries(g.entries, hasClaim) })).filter((g) => g.entries.length > 0);
 }
 
-/** Menü bağlantısının gittiği yol: birleşik öğede yetkili ilk sekme (tek sekme kalırsa doğrudan o), değilse öğenin yolu. */
-export function menuLinkRoute(entry: MenuEntry, hasClaim: HasClaim): string {
-    return (entry.tabs && visibleEntries(entry.tabs, hasClaim)[0]?.route) || entry.route;
+/**
+ * Menü bağlantısının gittiği yol: birleşik öğede yetkili ve paketi açık ilk sekme (hepsi kilitliyse yetkili ilk sekme; tek sekme
+ * kalırsa doğrudan o), değilse öğenin yolu. Paket bilgisi verilmezse sekmeler kilitsiz sayılır.
+ */
+export function menuLinkRoute(entry: MenuEntry, hasClaim: HasClaim, isPlanLocked: (feature: PlanFeatureCode) => boolean = () => false): string {
+    const tabs = entry.tabs ? visibleEntries(entry.tabs, hasClaim) : [];
+    const open = tabs.find((tab) => !tab.planFeature || !isPlanLocked(tab.planFeature));
+
+    return (open ?? tabs[0])?.route || entry.route;
 }
 
 /** Menüdeki ilk erişilebilir öğenin yolu; açılış kuralı `panelHomeRoute` içindedir, bu onun son seçeneğidir. */

@@ -9,7 +9,7 @@ import { formatUtcIsoAsLocalDateTimeDisplay, toIstanbulTimeInputValue } from '@/
 const MOVEMENT_KINDS: ReadonlySet<string> = new Set(['In', 'Out', 'TransferIn', 'TransferOut']);
 
 /**
- * Kasa hareketi satırları (`CASH_REGISTERS_API_CONTRACT.md` §3.6): Para › Kasa sekmesinde bugünün hareketleri, Raporlar › Kasa hareketleri'nde
+ * Kasa hareketi satırları (`CASH_REGISTERS_API_CONTRACT.md` §3.6): Muhasebe › Kasa sekmesinde bugünün hareketleri, Raporlar › Kasa hareketleri'nde
  * dönemin satırları. Yalnız kasa giriş/çıkışı ve aktarım gerekçeyle iptal edilir (tahsilat ödeme ekranından); kayıt silinmez.
  */
 @Component({

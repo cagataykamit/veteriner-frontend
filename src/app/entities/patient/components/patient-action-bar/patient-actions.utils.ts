@@ -11,7 +11,7 @@ import {
     VISITS_CREATE_CLAIM,
     VISITS_READ_CLAIM
 } from '@/app/core/auth/operation-claims.constants';
-import { TODAY_ROUTE } from '@/app/core/routing/panel-navigation';
+import { ACCOUNTING_LABEL, TODAY_ROUTE } from '@/app/core/routing/panel-navigation';
 import type { PetCardEmphasis } from '@/app/entities/patient/utils/pet-card.utils';
 
 export type PatientActionKey =
@@ -116,12 +116,12 @@ export interface PatientActionGroup {
 const GROUPS: readonly { key: PatientActionGroupKey; label: string; keys: readonly PatientActionKey[] }[] = [
     { key: 'visit', label: 'Geliş ve randevu', keys: ['arrive', 'openToday', 'appointment'] },
     { key: 'clinic', label: 'Klinik', keys: ['examination', 'takeIn', 'vaccination', 'labResult', 'imaging', 'hospitalization'] },
-    { key: 'money', label: 'Para', keys: ['charge', 'payment'] }
+    { key: 'money', label: ACCOUNTING_LABEL, keys: ['charge', 'payment'] }
 ];
 
 /**
  * Rol grubu: rol hasta kartı vurgusundan (`petCardEmphasis`, tek kural) gelir. Hekim (muayene açabilen) için Klinik açık; ön büro
- * (ücret ya da ödeme alan, muayene açamayan) için Geliş ve randevu ile Para açık. Açık gruplar önce, sıra rolün iş sırası.
+ * (ücret ya da ödeme alan, muayene açamayan) için Geliş ve randevu ile Muhasebe açık. Açık gruplar önce, sıra rolün iş sırası.
  */
 const ROLE_GROUP_ORDER: Record<PetCardEmphasis, { open: readonly PatientActionGroupKey[]; order: readonly PatientActionGroupKey[] }> = {
     clinical: { open: ['clinic'], order: ['clinic', 'visit', 'money'] },

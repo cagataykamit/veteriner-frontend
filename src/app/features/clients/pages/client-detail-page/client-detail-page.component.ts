@@ -229,7 +229,7 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                                 @if (canReadCharges) {
                                     <a routerLink="/panel/charges" [queryParams]="{ clientId: c.id }" class="text-primary font-medium no-underline text-sm whitespace-nowrap touch:touch-hit">Ücretler →</a>
                                 }
-                                <a routerLink="/panel/payments" [queryParams]="{ clientId: c.id }" class="text-primary font-medium no-underline text-sm whitespace-nowrap touch:touch-hit">Ödemeler →</a>
+                                <a routerLink="/panel/payments" [queryParams]="{ clientId: c.id }" class="text-primary font-medium no-underline text-sm whitespace-nowrap touch:touch-hit">Tahsilatlar →</a>
                             </span>
                         </div>
                         @if (paymentSummaryLoading()) {

@@ -109,7 +109,7 @@ describe('CashRegistersPageComponent', () => {
         expect((f.nativeElement as HTMLElement).querySelectorAll('[data-testid="cash-movement-void"]').length).toBe(1);
     });
 
-    it('yalnız rapor (S-05): işlem formu ve tanımlar yok; işlemin yeri Para › Kasa bağlantısıyla söylenir', () => {
+    it('yalnız rapor (S-05): işlem formu ve tanımlar yok; işlemin yeri Muhasebe › Kasa bağlantısıyla söylenir', () => {
         const f = create();
 
         expect((f.nativeElement as HTMLElement).textContent).toContain('Kasa hareketleri');

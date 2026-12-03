@@ -94,7 +94,7 @@ export const FIRST_WEEK_GUIDE_STEPS: Readonly<Record<FirstWeekGuideRole, readonl
             key: 'payment',
             title: 'Ödeme alma',
             icon: 'pi pi-wallet',
-            text: 'Ödemeyi Bugün satırındaki ⋯ → Ödeme al ile ya da Ödemeler sayfasından alıp açık ücrete bağlayın.',
+            text: 'Ödemeyi Bugün satırındaki ⋯ → Ödeme al ile ya da Muhasebe › Tahsilatlar sayfasından alıp açık ücrete bağlayın.',
             label: 'Yeni ödeme',
             route: '/panel/payments/new',
             claims: [PAYMENTS_CREATE_CLAIM],
