@@ -25,6 +25,7 @@ import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only
 import { clinicWorkingHourFormRowToWriteItem, clinicWorkingHourDayLabel } from '@/app/entities/clinic/data/clinic-working-hours.mapper';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
 import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
+import { suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
 import { dominantColor } from '@/app/features/clinic-site/builder/logo-color';
 import { prepareSiteImage } from '@/app/features/clinic-site/builder/image-resize';
 import type { ClinicSiteImageDto, ClinicSiteMissing, ClinicSiteStateDto, ClinicSiteVersionDto } from '@/app/features/clinic-site/models/clinic-site.model';
@@ -130,12 +131,16 @@ export class SiteBuilderStore {
     readonly isDraftDirty = computed(() => this.savedDraft() !== this.stored());
     readonly hasUnpublishedChanges = computed(() => !!this.site()?.publishedVersionNumber && (!!this.site()?.hasUnpublishedChanges || this.isDraftDirty()));
     readonly isPublished = computed(() => !!this.site()?.publishedVersionNumber);
-    /** Marka ayarları seçili konseptin getirdiğinden farklı: başka bir tasarım uygulanmadan önce kliniğe sorulur. */
+    /**
+     * Marka ayarları ne seçili konseptin ne de karakter önerisinin (logodan gelen palet) getirdiği: klinik elle ayarlamış, başka bir tasarım
+     * uygulanmadan önce sorulur.
+     */
     readonly brandCustomized = computed(() => {
         const design = this.stored().design;
-        const base = designFromConcept(conceptByKey(design.conceptKey));
+        const sources = [designFromConcept(conceptByKey(design.conceptKey)), suggestDesign(this.config(), this.logoColor()).design];
+        const differs = (base: SiteDesign) => BRAND_KEYS.some((key) => JSON.stringify(design[key]) !== JSON.stringify(base[key]));
 
-        return BRAND_KEYS.some((key) => JSON.stringify(design[key]) !== JSON.stringify(base[key]));
+        return sources.every(differs);
     });
 
     readonly step = signal(0);

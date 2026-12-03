@@ -6,6 +6,7 @@ import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
 import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
+import { suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
 import { SiteBuilderStore, workingDaysError } from '@/app/features/clinic-site/builder/site-builder.store';
 import type { ClinicSiteDetailDto, ClinicSiteStateDto } from '@/app/features/clinic-site/models/clinic-site.model';
 import { ClinicSiteService } from '@/app/features/clinic-site/services/clinic-site.service';
@@ -158,6 +159,21 @@ describe('SiteBuilderStore', () => {
         expect(store.stored().design.colors.primary).not.toBe('#123456');
         expect(store.stored().content.clinic.slogan).toBe('Bizim slogan');
         expect(store.brandCustomized()).toBe(false);
+    });
+
+    it('logodan gelen öneri paleti elle ayar sayılmaz; üzerine yapılan değişiklik sayılır', () => {
+        vi.useFakeTimers();
+
+        const { store } = setup();
+        const config = store.config();
+
+        store.logoColor.set('#2a6f97');
+        store.patchDesign(suggestDesign({ ...config, design: { ...config.design, character: 'zarif' } }, '#2a6f97').design);
+        expect(store.stored().design.conceptKey).toBe('premium');
+        expect(store.brandCustomized()).toBe(false);
+
+        store.patchDesign({ radius: store.stored().design.radius === 'keskin' ? 'yuvarlak' : 'keskin' });
+        expect(store.brandCustomized()).toBe(true);
     });
 
     it('çakışmada otomatik kayıt durur, anlaşılır uyarı verir; kullanıcı benimkini derse güncel sürümle yazar', async () => {
