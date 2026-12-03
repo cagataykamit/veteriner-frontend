@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { WorkingDay } from '@site-engine';
 import { CLINIC_WEEK_DAY_ORDER, clinicWorkingHourDayLabel } from '@/app/entities/clinic/data/clinic-working-hours.mapper';
+import { WIZARD_SWITCH_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
 
 /** Haftalık saat düzenleyici. Değişikliği bütün liste olarak verir; yazmak klinik saat ucuyladır (K8). */
 @Component({
@@ -94,6 +95,7 @@ import { CLINIC_WEEK_DAY_ORDER, clinicWorkingHourDayLabel } from '@/app/entities
                 border-top: 1px solid var(--w-line);
             }
         `,
+        WIZARD_SWITCH_STYLES,
         `
             .day {
                 display: flex;
@@ -102,39 +104,6 @@ import { CLINIC_WEEK_DAY_ORDER, clinicWorkingHourDayLabel } from '@/app/entities
                 font-size: 14px;
                 font-weight: 600;
                 cursor: pointer;
-            }
-
-            input[role='switch'] {
-                position: relative;
-                flex: none;
-                width: 44px;
-                height: 26px;
-                margin: 0;
-                border-radius: 999px;
-                background: var(--w-line-strong);
-                appearance: none;
-                cursor: pointer;
-                transition: background-color 0.15s ease;
-            }
-
-            input[role='switch']::before {
-                content: '';
-                position: absolute;
-                top: 3px;
-                left: 3px;
-                width: 20px;
-                height: 20px;
-                border-radius: 50%;
-                background: #ffffff;
-                transition: transform 0.15s ease;
-            }
-
-            input[role='switch']:checked {
-                background: var(--w-ink);
-            }
-
-            input[role='switch']:checked::before {
-                transform: translateX(18px);
             }
 
             .closed {

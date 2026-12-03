@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { HOME_SECTION_LABELS, type HomeSectionType, PAGE_DEFS, type PageKey } from '@site-engine';
 import { SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
-import { WIZARD_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
+import { WIZARD_STYLES, WIZARD_SWITCH_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
 
 /** 4. adım: sayfaları aç-kapat, ana sayfa bölümlerini aç-kapat ve sırala. Site menüsü buna uyar. */
 @Component({
@@ -101,40 +101,8 @@ import { WIZARD_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
                 font-size: 13px;
             }
         `,
+        WIZARD_SWITCH_STYLES,
         `
-            input[role='switch'] {
-                position: relative;
-                flex: none;
-                width: 44px;
-                height: 26px;
-                margin: 0;
-                border-radius: 999px;
-                background: var(--w-line-strong);
-                appearance: none;
-                cursor: pointer;
-                transition: background-color 0.15s ease;
-            }
-
-            input[role='switch']::before {
-                content: '';
-                position: absolute;
-                top: 3px;
-                left: 3px;
-                width: 20px;
-                height: 20px;
-                border-radius: 50%;
-                background: #ffffff;
-                transition: transform 0.15s ease;
-            }
-
-            input[role='switch']:checked {
-                background: var(--w-ink);
-            }
-
-            input[role='switch']:checked::before {
-                transform: translateX(18px);
-            }
-
             .arrows {
                 display: flex;
                 flex: none;
