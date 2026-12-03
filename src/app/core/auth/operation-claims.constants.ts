@@ -121,6 +121,11 @@ export const CASH_MOVEMENTS_CREATE_CLAIM = 'CashMovements.Create' as const;
 /** Kasa hareketi ve aktarım iptali (yönetici düzeyi, ADR-012 K2). */
 export const CASH_MOVEMENTS_VOID_CLAIM = 'CashMovements.Void' as const;
 
+/** Gider kaydı (M1) — `EXPENSES_API_CONTRACT.md` §7; liste, gelir-gider raporu, yeni gider ve belge, iptal. Admin/Owner/ClinicAdmin, her pakette. */
+export const EXPENSES_READ_CLAIM = 'Expenses.Read' as const;
+export const EXPENSES_CREATE_CLAIM = 'Expenses.Create' as const;
+export const EXPENSES_VOID_CLAIM = 'Expenses.Void' as const;
+
 /** Dış API anahtarları (TIER-009) — `EXTERNAL_API_CONTRACT.md` §6; oluşturma, liste ve iptal. Yalnız Admin/Owner. */
 export const API_KEYS_MANAGE_CLAIM = 'ApiKeys.Manage' as const;
 

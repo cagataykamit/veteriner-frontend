@@ -10,7 +10,8 @@ const MOVEMENT_KINDS: ReadonlySet<string> = new Set(['In', 'Out', 'TransferIn', 
 
 /**
  * Kasa hareketi satırları (`CASH_REGISTERS_API_CONTRACT.md` §3.6): Muhasebe › Kasa sekmesinde bugünün hareketleri, Raporlar › Kasa hareketleri'nde
- * dönemin satırları. Yalnız kasa giriş/çıkışı ve aktarım gerekçeyle iptal edilir (tahsilat ödeme ekranından); kayıt silinmez.
+ * dönemin satırları. Yalnız kasa giriş/çıkışı ve aktarım gerekçeyle iptal edilir (tahsilat ödeme ekranından, nakit giderin çıkışı Giderler'den);
+ * kayıt silinmez.
  */
 @Component({
     selector: 'app-cash-report-rows',
@@ -80,7 +81,7 @@ const MOVEMENT_KINDS: ReadonlySet<string> = new Set(['In', 'Out', 'TransferIn', 
                             <td>{{ row.performedByName || '—' }}</td>
                             @if (canVoid()) {
                                 <td>
-                                    @if (isMovement(row)) {
+                                    @if (isVoidable(row)) {
                                         <button pButton type="button" class="p-button-text p-button-sm p-button-danger" (click)="openVoid(row)" data-testid="cash-movement-void"><i class="pi pi-times"></i>İptal et</button>
                                     }
                                 </td>
@@ -126,8 +127,9 @@ export class CashReportRowsComponent {
         this.voidVisible = true;
     }
 
-    isMovement(row: CashRegisterReportRowDto): boolean {
-        return MOVEMENT_KINDS.has(row.kind);
+    /** Kasa giriş/çıkışı ve aktarım; nakit giderin çıkışı giderle birlikte iptal edilir. */
+    isVoidable(row: CashRegisterReportRowDto): boolean {
+        return MOVEMENT_KINDS.has(row.kind) && !row.expenseId;
     }
 
     kindLabel(row: CashRegisterReportRowDto): string {

@@ -19,14 +19,14 @@ type QuestionScope = 'period' | 'today' | 'now' | 'static';
 
 interface ReportHubQuestionDefinition {
     readonly id: ReportHubQuestionId;
-    /** Cevabı veren raporların anahtarları (`reportKeyFromRoute`); 17 raporun her biri en az bir soruda. */
+    /** Cevabı veren raporların anahtarları (`reportKeyFromRoute`); 18 raporun her biri en az bir soruda. */
     readonly reports: readonly string[];
     readonly scope: QuestionScope;
 }
 
 const QUESTIONS: readonly ReportHubQuestionDefinition[] = [
     { id: 'cash', reports: ['end-of-day', 'cash-registers'], scope: 'today' },
-    { id: 'period', reports: ['performance', 'clinics-overview'], scope: 'period' },
+    { id: 'period', reports: ['performance', 'clinics-overview', 'income-expense'], scope: 'period' },
     { id: 'collections', reports: ['payments'], scope: 'period' },
     { id: 'outstanding', reports: ['outstanding-balances'], scope: 'now' },
     { id: 'appointments', reports: ['appointments'], scope: 'period' },

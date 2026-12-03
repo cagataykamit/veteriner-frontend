@@ -1,3 +1,4 @@
+import type { IncomeExpensePeriodDto } from '@/app/entities/expense/models/expense.model';
 import type { CashSummaryAmountsDto, CashSummaryDayDto, CashSummaryMethodDto, CashSummaryUserDto, DailyTransactionTotalsDto } from '@/app/features/reports/end-of-day/models/end-of-day.model';
 
 /**
@@ -32,6 +33,8 @@ export interface PerformancePeriodDto {
     examinationCount: number | null;
     vaccinations: PerformanceVaccinationCountsDto | null;
     appointments: PerformanceAppointmentCountsDto | null;
+    /** Gelir-gider (M2): `Expenses.Read` yoksa `null`; tahsilat görülmüyorsa içinde tahsilat ve net `null`. */
+    incomeExpense: IncomeExpensePeriodDto | null;
 }
 
 export interface PerformanceSummaryDto {

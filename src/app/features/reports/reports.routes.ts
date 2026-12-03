@@ -85,6 +85,13 @@ export default [
             import('@/app/features/reports/end-of-day/pages/end-of-day-page/end-of-day-page.component').then((m) => m.EndOfDayPageComponent)
     },
     {
+        // Gelir-gider (M2): kartla aynı izin (gider okuma); para yetkisi olmayan kullanıcıda tahsilat ve net sunucuda boş gelir.
+        path: 'income-expense',
+        canActivate: [requireReportEntry('income-expense')],
+        loadComponent: () =>
+            import('@/app/features/reports/income-expense/pages/income-expense-page.component').then((m) => m.IncomeExpensePageComponent)
+    },
+    {
         path: 'cash-registers',
         canActivate: [requireAnyClaim([CASH_REGISTERS_READ_CLAIM])],
         loadComponent: () =>

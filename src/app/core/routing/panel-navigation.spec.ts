@@ -113,6 +113,7 @@ describe('panel-navigation', () => {
         expect(tabs('Muhasebe')).toEqual([
             ['Kasa', '/panel/cash-registers'],
             ['Tahsilatlar', '/panel/payments'],
+            ['Giderler', '/panel/expenses'],
             ['Ücretler', '/panel/charges'],
             ['Ücret bekleyenler', '/panel/charges/pending'],
             ['Satışlar', '/panel/sales'],
@@ -398,6 +399,7 @@ describe('panel-navigation', () => {
             'Gün sonu',
             'Kasa hareketleri',
             'Tahsilat hareketleri',
+            'Gelir-gider',
             'Borç raporu',
             'Muayene Kayıt Defteri',
             'Reçete Kayıt Defteri',
@@ -413,6 +415,7 @@ describe('panel-navigation', () => {
         expect(labels(some)).toEqual(['Muayene raporu', 'Gün sonu', 'Tahsilat hareketleri', 'Muayene Kayıt Defteri']);
         expect(labels(visibleGroups(REPORT_SECTIONS, only('Visits.Read', 'CashRegisters.Read')))).toEqual(['Gün sonu', 'Kasa hareketleri']);
         expect(labels(visibleGroups(REPORT_SECTIONS, only('Charges.Read', 'Payments.Create')))).toEqual(['Borç raporu']);
+        expect(labels(visibleGroups(REPORT_SECTIONS, only('Expenses.Read')))).toEqual(['Gelir-gider']);
         expect(labels(visibleGroups(REPORT_SECTIONS, (c) => c === 'Prescriptions.Read'))).toEqual(['Reçete Kayıt Defteri', 'HBS takibi — reçeteler']);
         expect(labels(visibleGroups(REPORT_SECTIONS, (c) => c === 'Vaccinations.Read'))).toEqual(['Aşı raporu', 'HBS takibi — aşılar']);
         expect(visibleGroups(REPORT_SECTIONS, () => false)).toEqual([]);
@@ -437,6 +440,9 @@ describe('panel-navigation', () => {
         expect(tabsForUrl(MENU_GROUPS, '/panel/cash-registers', only('CashRegisters.Read', 'Payments.Read'))?.active.label).toBe('Kasa');
         expect(visibleEntries(DEFINITION_ENTRIES, only('CashRegisters.Read'))).toEqual([]);
         expect(visibleEntries(DEFINITION_ENTRIES, only('CashRegisters.Manage')).map((e) => e.route)).toEqual(['/panel/settings/definitions/cash-registers']);
+        // Gelir/gider türleri gider kaydının da parçası (FIN-010): gider giren de girer; kart paket kilitli değil (kasalar bölümü kilitli).
+        expect(visibleEntries(DEFINITION_ENTRIES, only('Expenses.Create')).map((e) => e.route)).toEqual(['/panel/settings/definitions/cash-registers']);
+        expect(DEFINITION_ENTRIES.find((e) => e.route === '/panel/settings/definitions/cash-registers')?.planFeature).toBeUndefined();
         expect(listLabelForUrl('/panel/reports/cash-registers')).toBe('Kasa hareketleri');
     });
 });
