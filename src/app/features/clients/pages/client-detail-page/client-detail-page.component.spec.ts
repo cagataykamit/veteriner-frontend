@@ -19,6 +19,7 @@ import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only
 import { VisitsService } from '@/app/entities/visit/services/visits.service';
 import { RecentlyViewedService } from '@/app/entities/patient/services/recently-viewed.service';
 import { RecordDeletionService } from '@/app/entities/record-deletion/services/record-deletion.service';
+import { ClientPortalAccessPanelComponent } from '@/app/features/clients/components/client-portal-access-panel.component';
 import { ClientDetailPageComponent } from './client-detail-page.component';
 
 const client: ClientDetailVm = {
@@ -243,15 +244,25 @@ describe('ClientDetailPageComponent (müşteri kartı)', () => {
         expect(el().querySelector('[data-testid="todo-failed"]')?.textContent).toContain('Ücret bekleyen işlem');
     });
 
-    it('Portal erişimi bölümü yalnız OwnerPortal.Manage ile çizilir (ADR-031)', () => {
+    it('Portal erişimi bölümü davet yetkisiyle çizilir; iptal/kapatma yalnız OwnerPortal.Manage (ADR-031, 2026-12-03)', () => {
+        const panel = () => fixture.debugElement.query((d) => d.componentInstance instanceof ClientPortalAccessPanelComponent)?.componentInstance as ClientPortalAccessPanelComponent | undefined;
+
         create();
         expect(el().querySelector('[data-testid="client-portal"]')).toBeNull();
 
         TestBed.resetTestingModule();
-        claims.add('OwnerPortal.Manage');
+        claims.add('OwnerPortal.Invite');
         create();
         expect(el().querySelector('[data-testid="client-portal"]')).not.toBeNull();
         expect(el().querySelector('[data-testid="client-portal-invite"]')).not.toBeNull();
+        expect(panel()?.canManage()).toBe(false);
+
+        TestBed.resetTestingModule();
+        claims.delete('OwnerPortal.Invite');
+        claims.add('OwnerPortal.Manage');
+        create();
+        expect(el().querySelector('[data-testid="client-portal"]')).not.toBeNull();
+        expect(panel()?.canManage()).toBe(true);
     });
 
     describe('silme (ADR-054)', () => {

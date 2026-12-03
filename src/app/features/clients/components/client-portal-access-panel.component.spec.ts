@@ -70,7 +70,7 @@ describe('ClientPortalAccessPanelComponent (müşteri kartı portal erişimi)', 
             ?.nextElementSibling?.textContent?.trim();
     const confirmation = () => fixture.debugElement.injector.get(ConfirmationService);
 
-    const create = () => {
+    const create = (opts: { canManage?: boolean } = {}) => {
         TestBed.configureTestingModule({
             imports: [ClientPortalAccessPanelComponent],
             providers: [provideRouter([]), MessageService, { provide: AuthService, useValue: { hasOperationClaim: () => true } }, { provide: ClientsService, useValue: service }, { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: readOnly, lockedPlanFeature: () => ({ feature: 'OwnerPortal', isEnabled: false, requiredPlanCode: 'Pro' }) } }]
@@ -79,6 +79,7 @@ describe('ClientPortalAccessPanelComponent (müşteri kartı portal erişimi)', 
         vi.spyOn(messages, 'add').mockReturnValue(undefined);
         fixture = TestBed.createComponent(ClientPortalAccessPanelComponent);
         fixture.componentRef.setInput('client', client);
+        fixture.componentRef.setInput('canManage', opts.canManage ?? true);
         fixture.detectChanges();
     };
 
@@ -154,6 +155,22 @@ describe('ClientPortalAccessPanelComponent (müşteri kartı portal erişimi)', 
         expect(fact('Son geçerlilik')).toContain('17.10.2026');
         expect(q('client-portal-revoke')).not.toBeNull();
         expect(q('client-portal-invite')?.textContent).toContain('Yeni davet gönder');
+    });
+
+    it('yalnız davet yetkisi (Sekreter, Veteriner; 2026-12-03): yeni davet ve WhatsApp var, iptal ve kapatma yok', () => {
+        access = { ...none, invites: [pendingInvite] };
+        create({ canManage: false });
+
+        expect(q('client-portal-invite')?.textContent).toContain('Yeni davet gönder');
+        expect(q('client-portal-whatsapp')).not.toBeNull();
+        expect(q('client-portal-revoke')).toBeNull();
+
+        TestBed.resetTestingModule();
+        access = { ...none, canInvite: false, inviteBlockedCode: 'OwnerPortal.AlreadyLinked', links: [activeLink] };
+        create({ canManage: false });
+
+        expect(status()).toContain('Portal erişimi açık');
+        expect(q('client-portal-close')).toBeNull();
     });
 
     it('bağ aktif: bağlanma tarihi; davet düğmesi yok, "Erişimi kapat" var', () => {

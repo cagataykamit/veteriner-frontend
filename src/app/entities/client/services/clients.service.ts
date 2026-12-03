@@ -140,7 +140,7 @@ export class ClientsService {
         return this.api.get<ClientDataExportDto>(ApiEndpoints.clients.dataExport(clientId)).pipe(toUserError('Veri kopyası hazırlanamadı.'));
     }
 
-    /** `OwnerPortal.Manage` — müşterinin portal bağ durumu ve son davetleri (`PORTAL_API_CONTRACT.md` §4.1). */
+    /** `OwnerPortal.Invite` ya da `Manage` — müşterinin portal bağ durumu ve son davetleri (`PORTAL_API_CONTRACT.md` §4.1). */
     getPortalAccess(clientId: string): Observable<ClientPortalAccessDto> {
         return this.api.get<ClientPortalAccessDto>(ApiEndpoints.clients.portalAccess(clientId)).pipe(toUserError('Portal erişim durumu yüklenemedi.'));
     }

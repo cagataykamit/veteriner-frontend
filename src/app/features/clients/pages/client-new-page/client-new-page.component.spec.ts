@@ -23,7 +23,9 @@ describe('ClientNewPageComponent kaydedilmemiş değişiklik (O2)', () => {
         fixture.detectChanges();
     };
 
-    const render = (opts: { canInvite?: boolean; hasClaim?: boolean } = {}) => {
+    const render = (opts: { canInvite?: boolean; claims?: string[] } = {}) => {
+        const claims = new Set(opts.claims ?? ['OwnerPortal.Manage']);
+
         clients = { createClient: vi.fn(), sendPortalInvite: vi.fn() };
         portalInvites = { availability: vi.fn(() => of({ clinicId: 'k1', canInvite: opts.canInvite ?? false, blockedCode: null })) };
         TestBed.configureTestingModule({
@@ -31,7 +33,7 @@ describe('ClientNewPageComponent kaydedilmemiş değişiklik (O2)', () => {
             providers: [
                 provideRouter([]),
                 { provide: ClientsService, useValue: clients },
-                { provide: AuthService, useValue: { getClinicId: () => 'k1', hasOperationClaim: () => opts.hasClaim ?? true } },
+                { provide: AuthService, useValue: { getClinicId: () => 'k1', hasOperationClaim: (c: string) => claims.has(c) } },
                 { provide: ClinicPortalInvitesService, useValue: portalInvites }
             ]
         });
@@ -118,8 +120,14 @@ describe('ClientNewPageComponent kaydedilmemiş değişiklik (O2)', () => {
             expect(box()).toBeNull();
         });
 
-        it('portal yönetme yetkisi yoksa kutu çıkmaz, sunucuya sorulmaz', () => {
-            render({ canInvite: true, hasClaim: false });
+        it('yalnız davet yetkisiyle (Sekreter, Veteriner; 2026-12-03) kutu çıkar', () => {
+            render({ canInvite: true, claims: ['OwnerPortal.Invite'] });
+            type('email', 'sahip@ornek.test');
+            expect(box()).not.toBeNull();
+        });
+
+        it('portal davet yetkisi yoksa kutu çıkmaz, sunucuya sorulmaz', () => {
+            render({ canInvite: true, claims: [] });
             type('email', 'sahip@ornek.test');
             expect(box()).toBeNull();
             expect(portalInvites.availability).not.toHaveBeenCalled();

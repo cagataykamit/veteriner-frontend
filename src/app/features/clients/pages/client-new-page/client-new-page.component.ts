@@ -9,7 +9,7 @@ import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { OWNER_PORTAL_MANAGE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { OWNER_PORTAL_INVITE_ACCESS_CLAIMS } from '@/app/core/auth/operation-claims.constants';
 import { ClinicPortalInvitesService } from '@/app/entities/owner-portal/services/owner-portal.service';
 import { ClientContactPreferenceFieldsComponent } from '@/app/features/clients/components/client-contact-preference-fields.component';
 import { ClientInvoicingFieldsComponent } from '@/app/features/clients/components/client-invoicing-fields.component';
@@ -116,7 +116,7 @@ export class ClientNewPageComponent implements HasUnsavedChanges {
     readonly invoicingApiErrors = signal<Partial<Record<ClientInvoicingFieldKey, string>>>({});
 
     /**
-     * "Portal daveti gönder" kutusu (2026-12-03 kullanıcı kararı): varsayılan işaretli; yalnız davet yetkisi (`OwnerPortal.Manage`) olan
+     * "Portal daveti gönder" kutusu (2026-12-03 kullanıcı kararı): varsayılan işaretli; yalnız davet yetkisi (`OwnerPortal.Invite` ya da `Manage`) olan
      * kullanıcıya, kliniğin paketi ve portal ayarı izin veriyorsa (sunucu, §4.5) ve e-posta yazılmışsa görünür. Müşteriye özgü kural
      * (KVKK Ret, e-posta) kayıttan sonra davet ucunda uygulanır; yeni müşteriye bu tek davettir.
      */
@@ -148,7 +148,7 @@ export class ClientNewPageComponent implements HasUnsavedChanges {
     private loadPortalInviteAvailability(): void {
         const clinicId = this.auth.getClinicId()?.trim();
 
-        if (!clinicId || !this.auth.hasOperationClaim(OWNER_PORTAL_MANAGE_CLAIM)) {
+        if (!clinicId || !OWNER_PORTAL_INVITE_ACCESS_CLAIMS.some((c) => this.auth.hasOperationClaim(c))) {
             return;
         }
 
