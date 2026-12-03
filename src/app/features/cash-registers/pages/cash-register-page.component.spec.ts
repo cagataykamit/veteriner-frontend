@@ -34,7 +34,7 @@ const rows: CashRegisterReportDto['rows'] = [
     { businessDate: '2026-11-23', atUtc: '2026-11-23T08:30:00Z', kind: 'Out', referenceId: 'm1', cashRegisterId: 'r-main', cashRegisterName: 'Ana kasa', description: 'Kırtasiye', inAmount: 0, outAmount: 50, balance: 1150, performedByName: 'Selin' }
 ];
 
-describe('CashRegisterPageComponent (Para › Kasa, S-05)', () => {
+describe('CashRegisterPageComponent (Muhasebe › Kasa, S-05)', () => {
     let api: MockedObject<ApiClient>;
     let claims: Set<string>;
     let registers: CashRegisterDto[];

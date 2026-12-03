@@ -177,7 +177,7 @@ describe('ReportsHubPageComponent — tasarım B (ADR-052) ve favoriler (REPORT-
         const root = el(render());
 
         expect(root.querySelector('[data-testid="hub-load-error"]')).not.toBeNull();
-        expect(root.textContent).toContain('Ödeme hareketleri');
+        expect(root.textContent).toContain('Tahsilat hareketleri');
         expect(root.querySelector('[data-testid="figure-value"]')).toBeNull();
         expect(root.querySelector('[data-testid="figure-placeholder"]')).toBeNull();
         expect(root.querySelector('[data-testid="attention-placeholder"]')).toBeNull();
@@ -186,8 +186,8 @@ describe('ReportsHubPageComponent — tasarım B (ADR-052) ve favoriler (REPORT-
     it('favoriler en üstte, eklenme sırasıyla; izni olmayan rapor favoride olsa da görünmez', () => {
         const root = el(render(['payments', 'registers.vaccines', 'appointments']));
 
-        expect(favoriteLabels(root)).toEqual(['Ödeme hareketleri', 'Randevu hareketleri']);
-        expect(starFor(root, 'Ödeme hareketleri').getAttribute('aria-pressed')).toBe('true');
+        expect(favoriteLabels(root)).toEqual(['Tahsilat hareketleri', 'Randevu hareketleri']);
+        expect(starFor(root, 'Tahsilat hareketleri').getAttribute('aria-pressed')).toBe('true');
     });
 
     it('yıldız favoriye ekler ve kısayol satırına taşır', () => {

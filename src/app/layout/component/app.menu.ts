@@ -8,6 +8,7 @@ import { AppMenuitem } from './app.menuitem';
 import { readMenuGroupPreferences, writeMenuGroupPreferences } from './menu-group-state';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
+import type { PlanFeatureCode } from '@/app/core/tenant/models/tenant-access-state-vm.model';
 import { supportWhatsAppUrl } from '@/app/core/support/vetinity-support.constants';
 import { LayoutService } from '@/app/layout/service/layout.service';
 import { MenuBadgeService, menuBadgeLabel } from '@/app/layout/service/menu-badge.service';
@@ -97,6 +98,7 @@ export class AppMenu {
         const url = this.currentUrl();
         const current = entryForUrl(MENU_GROUPS, url);
         const hasClaim = (claim: string) => this.auth.hasOperationClaim(claim);
+        const isPlanLocked = (feature: PlanFeatureCode) => this.ro.planLockHint(feature) !== null;
 
         return visibleGroups(MENU_GROUPS, hasClaim).map((group) => ({
             label: group.label,
@@ -106,7 +108,7 @@ export class AppMenu {
             items: group.entries.map((entry) => ({
                 label: entry.label,
                 icon: entry.icon,
-                routerLink: [menuLinkRoute(entry, hasClaim)],
+                routerLink: [menuLinkRoute(entry, hasClaim, isPlanLocked)],
                 badge: this.badgeLabel(entry.badge) || undefined,
                 badgeText: entry.badgeText,
                 active: entry === current,

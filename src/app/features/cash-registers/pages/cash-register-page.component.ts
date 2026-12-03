@@ -32,7 +32,7 @@ interface RegisterBalance {
 type FormOpen = { kind: CashFormKind; direction: CashMovementDirection } | null;
 
 /**
- * Para › Kasa sekmesi (S-05 A, TIER-008): kasa bakiyeleri, para girişi / çıkışı / kasalar arası aktarım (form pencerede) ve bugünün
+ * Muhasebe › Kasa sekmesi (S-05 A, TIER-008): kasa bakiyeleri, para girişi / çıkışı / kasalar arası aktarım (form pencerede) ve bugünün
  * hareketleri. Bakiye için yeni uç nokta yok: kasa başına bugünün raporu (`GET cash-registers/report`, dönem sonu bakiye) ve tüm kasalar
  * için bir rapor (bugünün satırları ve toplam). Dönem raporu Raporlar › Kasa hareketleri'nde, tanımlar Ayarlar › Tanımlar'da.
  * İzin ve paket kilidi eski Raporlar › Kasa sayfasıyla aynı: okuma `CashRegisters.Read`, giriş `CashMovements.Create`, iptal

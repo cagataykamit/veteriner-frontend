@@ -115,11 +115,11 @@ describe('PatientActionBarComponent', () => {
         expect(clinic.querySelector('a[href^="/panel/examinations/new"]')?.classList).toContain('p-button-primary');
         expect(el.querySelector('[data-testid="patient-action-group-visit"] a')).toBeNull();
         expect(el.querySelector('[data-testid="patient-action-menu-visit"]')?.textContent).toContain('Geliş ve randevu');
-        expect(el.querySelector('[data-testid="patient-action-menu-money"]')?.textContent).toContain('Para');
+        expect(el.querySelector('[data-testid="patient-action-menu-money"]')?.textContent).toContain('Muhasebe');
         expect(el.querySelector('[data-testid="patient-action-phone"]')?.textContent).toContain('Muayene başlat');
         expect(fixture.componentInstance.phoneMenuItems().map((g) => [g.label, g.items!.map((i) => i.label)])).toEqual([
             ['Geliş ve randevu', ['Geldi', 'Randevu al']],
-            ['Para', ['Ödeme al']]
+            ['Muhasebe', ['Ödeme al']]
         ]);
     });
 

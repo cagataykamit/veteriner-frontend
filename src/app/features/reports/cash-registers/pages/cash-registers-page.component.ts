@@ -27,7 +27,7 @@ import { fileNameFromContentDisposition, triggerBlobDownload } from '@/app/share
 
 /**
  * Raporlar › Kasa hareketleri (TIER-008, `CASH_REGISTERS_API_CONTRACT.md` §3.6): devreden, dönemin hareketleri ve dönem sonu; CSV/Excel.
- * Günlük işlem (para girişi, çıkışı, aktarım) Para › Kasa sekmesinde, kasa ve tür tanımları Ayarlar › Tanımlar'da (S-05). Adres eskisiyle
+ * Günlük işlem (para girişi, çıkışı, aktarım) Muhasebe › Kasa sekmesinde, kasa ve tür tanımları Ayarlar › Tanımlar'da (S-05). Adres eskisiyle
  * aynı kaldı (rapor anahtarı ve kayıtlı tercihler bozulmasın). Tek klinik: aktif klinik. Temel pakette "üst pakete geç" kutusu; paket
  * düşmüşse kayıtlar okunur.
  */
@@ -72,7 +72,7 @@ import { fileNameFromContentDisposition, triggerBlobDownload } from '@/app/share
     template: `
         <app-page-header [categoryLink]="reportsRoute" categoryLinkLabel="Raporlar" title="Kasa hareketleri" description="Kasaların nakit hareketleri; tarih aralığı, kasa ve dışa aktarma." />
         <p class="m-0 mb-4 text-sm text-muted-color" data-testid="cash-report-where">
-            Para girişi, çıkışı ve kasalar arası aktarım <a [routerLink]="cashRoute" class="text-primary font-medium hover:underline">Para › Kasa</a> sekmesinde yapılır.
+            Para girişi, çıkışı ve kasalar arası aktarım <a [routerLink]="cashRoute" class="text-primary font-medium hover:underline">Muhasebe › Kasa</a> sekmesinde yapılır.
         </p>
 
         @if (!clinicId) {

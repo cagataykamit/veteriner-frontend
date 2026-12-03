@@ -88,7 +88,7 @@ export const PANEL_COPY = {
     reportsColClinic: 'Klinik',
     reportsColNotes: 'Not',
     reportsColPrimaryLocalTime: 'Zaman',
-    paymentsReportTitle: 'Ödeme hareketleri',
+    paymentsReportTitle: 'Tahsilat hareketleri',
     paymentsReportDescription: 'Tahsilat hareketlerini tarih, klinik ve ödeme yöntemine göre inceleyin.',
     paymentsReportDefaultPeriodHint:
         'Başlangıç ve bitiş tarihi seçmezseniz ayın başından bugüne kadar olan tahsilatlar gösterilir.',
