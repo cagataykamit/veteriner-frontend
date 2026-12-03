@@ -30,6 +30,7 @@ import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dialog/reason-confirm-dialog.component';
 import { ADMINISTRATION_LATE_ENTRY_LABEL } from '@/app/entities/administration/utils/administration-labels';
 import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
+import { VaccinationReminderNudgeComponent } from '@/app/entities/reminder/components/vaccination-reminder-nudge.component';
 
 @Component({
     selector: 'app-vaccination-detail-page',
@@ -48,6 +49,7 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
         AppStatusTagComponent,
         HbsSectionComponent,
         ReasonConfirmDialogComponent,
+        VaccinationReminderNudgeComponent,
         TrDateTimePipe,
         ToastModule
     ],
@@ -67,6 +69,9 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
             </div>
         } @else if (vac(); as v) {
             <app-page-header categoryLink="/panel/vaccinations" categoryLinkLabel="Aşı listesine dön" />
+            @if (justSaved() && v.status !== 2) {
+                <app-vaccination-reminder-nudge class="block mb-4" [nextDueAtUtc]="v.dueAtUtc" />
+            }
 
             <!-- Kimlik kartı: aşı adı + durum rozeti, tarih, kayıt satırı, hasta/sahip; sağda Düzenle ve geçmiş; gösterge şeridi (tarihler, yol/bölge, muayene). -->
             <app-detail-identity-card icon="pi pi-shield" [title]="v.vaccineName" [subtitle]="headerDate(v)" [meta]="'Oluşturulma: ' + (v.createdAtUtc | trDateTime) + ' · Güncellenme: ' + (v.updatedAtUtc | trDateTime)" ariaLabel="Aşı kimliği" testId="vaccination-identity-card">
@@ -251,6 +256,8 @@ export class VaccinationDetailPageComponent implements OnInit {
 
     protected readonly lateEntryLabel = ADMINISTRATION_LATE_ENTRY_LABEL;
     readonly cancelVisible = signal(false);
+    /** Kayıt/düzenleme sonrası açıldı: sonraki doz varsa ve aşı hatırlatması gitmiyorsa uyarı gösterilir. */
+    protected readonly justSaved = signal(false);
     protected readonly cancelSummary = computed(() => {
         const v = this.vac();
 
@@ -276,6 +283,7 @@ export class VaccinationDetailPageComponent implements OnInit {
 
     ngOnInit(): void {
         if (this.route.snapshot.queryParamMap.get('saved') === '1') {
+            this.justSaved.set(true);
             addTracedToastOnOpen(this.messages, 'VaccinationDetailPage', this.router.url, {
                 severity: 'success',
                 summary: 'Tamam',
