@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { catchError, type Observable, throwError } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api.client';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
-import type { ClinicVetFinderListingDto, VetFinderListingInput } from '@/app/features/vet-finder/models/vet-finder.model';
+import type { ClinicVetFinderListingDto, VetFinderListingInput } from '@/app/entities/vet-finder/models/vet-finder.model';
 import { type ProblemMessages, userErrorFromHttp } from '@/app/shared/utils/api-error.utils';
 
 /** Sözleşme §7 kodları → kullanıcı mesajı. `VetFinder.Validation` backend `detail` ile gösterilir. */

@@ -4,8 +4,8 @@ import { of } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
-import { type ClinicVetFinderListingDto, parseCoordinates } from '@/app/features/vet-finder/models/vet-finder.model';
-import { VetFinderService } from '@/app/features/vet-finder/services/vet-finder.service';
+import { type ClinicVetFinderListingDto, parseCoordinates } from '@/app/entities/vet-finder/models/vet-finder.model';
+import { VetFinderService } from '@/app/entities/vet-finder/services/vet-finder.service';
 import { environment } from '@/environments/environment';
 import { VetFinderSettingsPageComponent } from './vet-finder-settings-page.component';
 

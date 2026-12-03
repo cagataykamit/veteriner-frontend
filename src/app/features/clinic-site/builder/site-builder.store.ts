@@ -1,5 +1,5 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, type Observable, of } from 'rxjs';
 import {
     composeSiteConfig,
     conceptByKey,
@@ -24,7 +24,10 @@ import { CLINICS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { clinicWorkingHourFormRowToWriteItem, clinicWorkingHourDayLabel } from '@/app/entities/clinic/data/clinic-working-hours.mapper';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
+import type { OnlineBookingSettingsVm } from '@/app/entities/online-booking/models/online-booking.model';
 import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
+import type { ClinicVetFinderListingDto } from '@/app/entities/vet-finder/models/vet-finder.model';
+import { VetFinderService } from '@/app/entities/vet-finder/services/vet-finder.service';
 import { suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
 import { dominantColor, imageAspect } from '@/app/features/clinic-site/builder/logo-color';
 import { prepareSiteImage } from '@/app/features/clinic-site/builder/image-resize';
@@ -61,6 +64,7 @@ export class SiteBuilderStore {
     private readonly api = inject(ClinicSiteService);
     private readonly clinics = inject(ClinicsService);
     private readonly booking = inject(OnlineBookingService);
+    private readonly vetFinderApi = inject(VetFinderService);
     private readonly auth = inject(AuthService);
     private readonly readOnly = inject(TenantReadOnlyContextService);
 
@@ -95,7 +99,22 @@ export class SiteBuilderStore {
 
     readonly stored = signal<StoredSiteConfig>(defaultStoredConfig());
     readonly record = signal<ClinicRecordDraft>(EMPTY_RECORD);
-    readonly bookingUrl = signal<string | null>(null);
+    /**
+     * Sitenin sonucunu değiştiren ayrı ayarlar ("Sitenizle birlikte çalışanlar"): okunamazsa (yetki, ağ) boş kalır ve köprü gösterilmez,
+     * durum bilinmeden "kapalı" denmez.
+     */
+    readonly bookingSettings = signal<OnlineBookingSettingsVm | null>(null);
+    readonly vetFinder = signal<ClinicVetFinderListingDto | null>(null);
+    readonly linkedBusy = signal(false);
+    readonly linkedError = signal<string | null>(null);
+    /** Ortak "Online randevuyu aç" penceresi: Yayın adımındaki satır da önizleme notu da aynı pencereyi açar. */
+    readonly bookingDialogOpen = signal(false);
+    /** Sitedeki düğme online randevu açıkken talep formuna gider (K11); kapalıyken telefona düşer. */
+    readonly bookingUrl = computed(() => {
+        const booking = this.bookingSettings();
+
+        return booking?.isEnabled && booking.bookingUrl ? booking.bookingUrl : null;
+    });
     readonly slug = computed(() => this.site()?.slug ?? this.suggestedSlug());
 
     /**
@@ -238,13 +257,15 @@ export class SiteBuilderStore {
         this.past.set([]);
         this.future.set([]);
         this.versions.set([]);
+        this.linkedError.set(null);
         forkJoin({
             detail: this.api.get(clinicId),
             clinic: this.clinics.getClinicById(clinicId),
             hours: this.clinics.getWorkingHours(clinicId).pipe(catchError(() => of([]))),
-            booking: this.booking.getSettings(clinicId).pipe(catchError(() => of(null)))
+            booking: this.booking.getSettings(clinicId).pipe(catchError(() => of(null))),
+            vetFinder: this.vetFinderApi.get(clinicId).pipe(catchError(() => of(null)))
         }).subscribe({
-            next: ({ detail, clinic, hours, booking }) => {
+            next: ({ detail, clinic, hours, booking, vetFinder }) => {
                 if (generation !== this.generation) return;
 
                 const stored = detail.exists && detail.draft ? readStoredConfig(detail.draft) : defaultStoredConfig();
@@ -254,7 +275,8 @@ export class SiteBuilderStore {
                 this.savedRecord = record;
                 this.recordBaseline.set(record);
                 this.record.set(record);
-                this.bookingUrl.set(booking?.isEnabled && booking.bookingUrl ? booking.bookingUrl : null);
+                this.bookingSettings.set(booking);
+                this.vetFinder.set(vetFinder);
                 this.stored.set(stored);
                 // Site henüz yoksa ilk değişikliğe kadar yazılmaz: sayfayı açmak site oluşturmaz.
                 this.savedDraft.set(stored);
@@ -587,6 +609,40 @@ export class SiteBuilderStore {
         return this.api.checkAddress(this.clinicId(), slug);
     }
 
+    /** Açma penceresinden döndü: önizlemedeki düğme o an "Randevu al" olur; seçildiyse sitede Randevu sayfası taslağa yazılır. */
+    bookingEnabled(settings: OnlineBookingSettingsVm, sitePage: boolean): void {
+        this.bookingSettings.set(settings);
+
+        if (sitePage) this.setBookingPage(true);
+    }
+
+    /** Sitedeki Randevu sayfası site taslağındadır (Sayfalar adımıyla aynı alan). */
+    setBookingPage(on: boolean): void {
+        this.patch((config) => (config.structure.pages.randevu === on ? config : { ...config, structure: { ...config.structure, pages: { ...config.structure.pages, randevu: on } } }));
+    }
+
+    /** En yakın müsait saatler online randevu ayarıdır (TIER-017): site taslağına değil ayara yazılır, diğer ayarlar olduğu gibi gider. */
+    setNextSlots(on: boolean): Promise<boolean> {
+        const current = this.bookingSettings();
+
+        if (!current) return Promise.resolve(false);
+
+        const { isEnabled, minLeadMinutes, maxAdvanceDays } = current;
+
+        return this.runLinked(() => this.booking.saveSettings(this.clinicId(), { isEnabled, minLeadMinutes, maxAdvanceDays, showNextAvailableSlots: on }), (saved) => this.bookingSettings.set(saved), 'Ayar kaydedilemedi.');
+    }
+
+    /** Veteriner bul'da listelenmeyi açar; seçili hizmetler ve konum olduğu gibi kalır (ADR-047 K4). */
+    listInVetFinder(): Promise<boolean> {
+        const current = this.vetFinder();
+
+        if (!current) return Promise.resolve(false);
+
+        const { services, latitude, longitude } = current;
+
+        return this.runLinked(() => this.vetFinderApi.save(this.clinicId(), { isListed: true, services, latitude, longitude }), (saved) => this.vetFinder.set(saved), 'Veteriner bul ayarı kaydedilemedi.');
+    }
+
     /** Sözleşme §4: site yoksa adres değişmez; önce taslak yazılır. */
     async changeAddress(slug: string): Promise<boolean> {
         this.actionError.set(null);
@@ -731,6 +787,30 @@ export class SiteBuilderStore {
             return false;
         } finally {
             this.actionBusy.set(false);
+        }
+    }
+
+    /** Site dışı ayar yazımı: taslağı ve yayın işlemlerini beklemez, hatası kendi satırında görünür. Klinik değiştiyse yanıt yok sayılır. */
+    private async runLinked<T>(request: () => Observable<T>, apply: (value: T) => void, fallback: string): Promise<boolean> {
+        if (!this.canWrite() || this.linkedBusy()) return false;
+
+        const generation = this.generation;
+
+        this.linkedBusy.set(true);
+        this.linkedError.set(null);
+
+        try {
+            const value = await firstValueFrom(request());
+
+            if (generation === this.generation) apply(value);
+
+            return true;
+        } catch (err) {
+            if (generation === this.generation) this.linkedError.set(err instanceof Error && err.message ? err.message : fallback);
+
+            return false;
+        } finally {
+            this.linkedBusy.set(false);
         }
     }
 

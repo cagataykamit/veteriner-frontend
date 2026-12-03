@@ -6,6 +6,7 @@ import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
 import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
+import { VetFinderService } from '@/app/entities/vet-finder/services/vet-finder.service';
 import { SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
 import type { ClinicSiteDetailDto } from '@/app/features/clinic-site/models/clinic-site.model';
 import { ClinicSiteService } from '@/app/features/clinic-site/services/clinic-site.service';
@@ -47,6 +48,7 @@ describe('ContentStepComponent — görsel silme onayı (H12)', () => {
                     useValue: { listClinics: () => of([]), getClinicById: () => of({ id: 'c1', name: 'Çağrı', isActive: true, phone: '03120000000' }), getWorkingHours: () => of([]) }
                 },
                 { provide: OnlineBookingService, useValue: { getSettings: () => of({ isEnabled: false, bookingUrl: null }) } },
+                { provide: VetFinderService, useValue: { get: () => of(null) } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true, getClinicId: () => 'c1', getClinicName: () => 'Çağrı' } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: signal(false) } }
             ]

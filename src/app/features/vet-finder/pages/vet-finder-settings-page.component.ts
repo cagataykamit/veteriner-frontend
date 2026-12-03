@@ -12,8 +12,8 @@ import { CLINICS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants
 import { SETTINGS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
-import { type ClinicVetFinderListingDto, formatCoordinates, parseCoordinates, VET_FINDER_MISSING_LABELS } from '@/app/features/vet-finder/models/vet-finder.model';
-import { VetFinderService } from '@/app/features/vet-finder/services/vet-finder.service';
+import { type ClinicVetFinderListingDto, formatCoordinates, parseCoordinates, VET_FINDER_MISSING_LABELS } from '@/app/entities/vet-finder/models/vet-finder.model';
+import { VetFinderService } from '@/app/entities/vet-finder/services/vet-finder.service';
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import type { SelectOption } from '@/app/shared/forms/client-pet-selection.utils';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
