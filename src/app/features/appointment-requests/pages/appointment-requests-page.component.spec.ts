@@ -3,12 +3,19 @@ import { By } from '@angular/platform-browser';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { API_BASE_URL } from '@/app/core/api/api-base-url.token';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
-import { AppointmentRequestChannel, AppointmentRequestSource, AppointmentRequestStatus, type AppointmentRequestChannelSummaryVm, type AppointmentRequestListItemVm } from '@/app/entities/online-booking/models/online-booking.model';
-import { AppointmentRequestsService } from '@/app/entities/online-booking/services/online-booking.service';
+import {
+    AppointmentRequestChannel,
+    AppointmentRequestSource,
+    AppointmentRequestStatus,
+    type AppointmentRequestChannelSummaryVm,
+    type AppointmentRequestListItemVm,
+    type OnlineBookingSettingsVm
+} from '@/app/entities/online-booking/models/online-booking.model';
+import { AppointmentRequestsService, OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
 import { MenuBadgeFeed } from '@/app/core/routing/menu-badge-feed';
 import { AppointmentRequestChannelSummaryComponent } from '@/app/features/appointment-requests/components/appointment-request-channel-summary.component';
 import { ReportPreferencesService } from '@/app/entities/report-preference/services/report-preferences.service';
@@ -56,8 +63,19 @@ describe('AppointmentRequestsPageComponent', () => {
     let listSavedFilters: ReturnType<typeof vi.fn>;
     let query: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
-    async function create(): Promise<void> {
-        list = vi.fn().mockReturnValue(of({ items: [row('q1'), row('q2', { source: AppointmentRequestSource.Portal, channel: null, clientName: 'Portal Sahip' })], totalCount: 2, page: 1, pageSize: 20 }));
+    async function create(options: { empty?: boolean; booking?: Partial<OnlineBookingSettingsVm> | 'error' } = {}): Promise<void> {
+        list = vi
+            .fn()
+            .mockReturnValue(
+                of(
+                    options.empty
+                        ? { items: [], totalCount: 0, page: 1, pageSize: 20 }
+                        : { items: [row('q1'), row('q2', { source: AppointmentRequestSource.Portal, channel: null, clientName: 'Portal Sahip' })], totalCount: 2, page: 1, pageSize: 20 }
+                )
+            );
+        const settings = { clinicId: 'c1', isEnabled: false, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: true, bookingCode: null, bookingUrl: null, bookingCodeGeneratedAtUtc: null };
+        const getSettings = vi.fn().mockReturnValue(options.booking === 'error' ? throwError(() => new Error('Yetki yok')) : of({ ...settings, ...options.booking }));
+
         channelSummary = vi.fn().mockReturnValue(of(SUMMARY));
         listSavedFilters = vi.fn().mockReturnValue(of([]));
         query = new BehaviorSubject(convertToParamMap({}));
@@ -70,8 +88,9 @@ describe('AppointmentRequestsPageComponent', () => {
                 { provide: API_BASE_URL, useValue: 'http://api.test' },
                 { provide: ActivatedRoute, useValue: { queryParamMap: query.asObservable(), snapshot: { queryParamMap: convertToParamMap({}) } } },
                 { provide: AppointmentRequestsService, useValue: { list, channelSummary, get: vi.fn().mockReturnValue(of(null)) } },
+                { provide: OnlineBookingService, useValue: { getSettings } },
 
-                { provide: AuthService, useValue: { hasOperationClaim: () => true } },
+                { provide: AuthService, useValue: { hasOperationClaim: () => true, getClinicId: () => 'c1' } },
                 { provide: ReportPreferencesService, useValue: { listSavedFilters } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
             ]
@@ -82,6 +101,39 @@ describe('AppointmentRequestsPageComponent', () => {
         await fixture.whenStable();
         fixture.detectChanges();
     }
+
+    describe('boş durum köprüsü', () => {
+        const el = () => fixture.nativeElement as HTMLElement;
+
+        it('online randevu kapalıysa nedenini söyler ve açma penceresini açar', async () => {
+            await create({ empty: true });
+            const closed = el().querySelector('[data-testid="requests-empty-closed"]')!;
+
+            expect(closed.textContent).toContain('Online randevu kapalı, bu yüzden talep düşmüyor.');
+            closed.querySelector<HTMLButtonElement>('button')!.click();
+            fixture.detectChanges();
+            expect(fixture.componentInstance.enableOpen()).toBe(true);
+        });
+
+        it('açılınca köprü yerinde kaybolur; açıksa bağlantı kopyalanabilir', async () => {
+            await create({ empty: true });
+            fixture.componentInstance.booking.set({ ...fixture.componentInstance.booking()!, isEnabled: true, bookingUrl: 'https://portal.test/randevu/kod' });
+            fixture.detectChanges();
+
+            expect(el().querySelector('[data-testid="requests-empty-closed"]')).toBeNull();
+            const open = el().querySelector('[data-testid="requests-empty-open"]')!;
+
+            expect(open.textContent).toContain('Online randevu açık.');
+            expect(open.querySelector<HTMLInputElement>('input')!.value).toBe('https://portal.test/randevu/kod');
+        });
+
+        it('durum okunamazsa genel metin kalır, "kapalı" denmez', async () => {
+            await create({ empty: true, booking: 'error' });
+
+            expect(el().querySelector('[data-testid="requests-empty-closed"]')).toBeNull();
+            expect(el().textContent).toContain('Online randevu açıksa yeni talepler burada');
+        });
+    });
 
     it('varsayılan olarak bekleyenleri listeler; saat İstanbul duvar saatiyle, portal satırında müşteri adı görünür', async () => {
         await create();
