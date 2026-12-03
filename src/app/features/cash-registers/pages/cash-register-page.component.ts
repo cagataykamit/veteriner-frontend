@@ -85,12 +85,15 @@ type FormOpen = { kind: CashFormKind; direction: CashMovementDirection } | null;
                                         <span class="truncate">{{ b.register.name }}</span>
                                         @if (b.register.isMain && b.register.name !== 'Ana kasa') {
                                             <span class="shrink-0 rounded px-1.5 text-xs font-semibold bg-surface-100 dark:bg-surface-800 text-color">Ana kasa</span>
-                                        } @else if (b.register.kind !== 'Cash') {
-                                            <span class="shrink-0 rounded px-1.5 text-xs font-semibold bg-surface-100 dark:bg-surface-800 text-color" data-testid="cash-balance-kind">{{ kindLabels[b.register.kind] }}</span>
                                         }
                                     </span>
                                     <b class="text-2xl font-semibold tabular-nums">{{ b.balance | money }}</b>
-                                    <span class="text-xs text-muted-color tabular-nums">Bugün {{ b.todayNet >= 0 ? '+' : '−' }}{{ abs(b.todayNet) | money }}</span>
+                                    <span class="text-xs text-muted-color tabular-nums">
+                                        @if (b.register.kind !== 'Cash') {
+                                            <span data-testid="cash-balance-kind">{{ kindLabels[b.register.kind] }} · </span>
+                                        }
+                                        <span class="whitespace-nowrap">Bugün {{ b.todayNet >= 0 ? '+' : '−' }}{{ abs(b.todayNet) | money }}</span>
+                                    </span>
                                 </div>
                             }
                             @if (balances().length > 1 && today(); as t) {

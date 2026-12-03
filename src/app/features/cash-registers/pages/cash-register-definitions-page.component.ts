@@ -80,14 +80,18 @@ type Editing = { kind: 'register' | 'category'; id: string } | null;
                                             <span class="flex-1 min-w-32 font-medium" [class.text-muted-color]="!r.isActive">
                                                 {{ r.name }}
                                                 @if (r.kind !== 'Cash') {
-                                                    <span class="block text-xs font-normal text-muted-color" data-testid="cash-register-kind">{{ kindLabels[r.kind] }}</span>
+                                                    <span class="flex flex-wrap items-center gap-x-2 text-xs font-normal text-muted-color">
+                                                        <span data-testid="cash-register-kind">{{ kindLabels[r.kind] }}</span>
+                                                        @if (r.isDefault) {
+                                                            <span class="rounded px-1.5 font-semibold bg-primary-50 dark:bg-primary-950/40 text-primary" data-testid="cash-register-default">Varsayılan</span>
+                                                        } @else if (r.isActive && canWrite()) {
+                                                            <button type="button" class="min-h-6 text-primary font-medium hover:underline cursor-pointer disabled:opacity-50" (click)="makeDefault(r)" [disabled]="busy()" data-testid="cash-register-make-default">
+                                                                Varsayılan yap
+                                                            </button>
+                                                        }
+                                                    </span>
                                                 }
                                             </span>
-                                            @if (r.isDefault) {
-                                                <span class="rounded px-2 py-0.5 text-xs font-semibold bg-primary-50 dark:bg-primary-950/40 text-primary" data-testid="cash-register-default">Varsayılan</span>
-                                            } @else if (r.kind !== 'Cash' && r.isActive && canWrite()) {
-                                                <button pButton type="button" size="small" severity="secondary" [text]="true" (click)="makeDefault(r)" [disabled]="busy()" data-testid="cash-register-make-default">Varsayılan yap</button>
-                                            }
                                             @if (r.isMain) {
                                                 <span class="text-xs text-muted-color">Ana kasa</span>
                                             } @else {
