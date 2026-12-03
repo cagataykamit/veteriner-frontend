@@ -26,6 +26,8 @@ import { clinicWorkingHourFormRowToWriteItem, clinicWorkingHourDayLabel } from '
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
 import type { OnlineBookingSettingsVm } from '@/app/entities/online-booking/models/online-booking.model';
 import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
+import { OnlineBookingSwitchService } from '@/app/entities/online-booking/services/online-booking-switch.service';
+import type { OnlineBookingGapLine } from '@/app/entities/online-booking/utils/online-booking-readiness.utils';
 import type { ClinicVetFinderListingDto } from '@/app/entities/vet-finder/models/vet-finder.model';
 import { VetFinderService } from '@/app/entities/vet-finder/services/vet-finder.service';
 import { suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
@@ -64,6 +66,7 @@ export class SiteBuilderStore {
     private readonly api = inject(ClinicSiteService);
     private readonly clinics = inject(ClinicsService);
     private readonly booking = inject(OnlineBookingService);
+    private readonly bookingSwitch = inject(OnlineBookingSwitchService);
     private readonly vetFinderApi = inject(VetFinderService);
     private readonly auth = inject(AuthService);
     private readonly readOnly = inject(TenantReadOnlyContextService);
@@ -107,8 +110,8 @@ export class SiteBuilderStore {
     readonly vetFinder = signal<ClinicVetFinderListingDto | null>(null);
     readonly linkedBusy = signal(false);
     readonly linkedError = signal<string | null>(null);
-    /** Ortak "Online randevuyu aç" penceresi: Yayın adımındaki satır da önizleme notu da aynı pencereyi açar. */
-    readonly bookingDialogOpen = signal(false);
+    /** Online randevu açıldıktan sonra kartta görünen tek eksik (açmaya engel değil); kapanınca ya da klinik değişince silinir. */
+    readonly bookingGap = signal<OnlineBookingGapLine | null>(null);
     /** Sitedeki düğme online randevu açıkken talep formuna gider (K11); kapalıyken telefona düşer. */
     readonly bookingUrl = computed(() => {
         const booking = this.bookingSettings();
@@ -258,6 +261,7 @@ export class SiteBuilderStore {
         this.future.set([]);
         this.versions.set([]);
         this.linkedError.set(null);
+        this.bookingGap.set(null);
         forkJoin({
             detail: this.api.get(clinicId),
             clinic: this.clinics.getClinicById(clinicId),
@@ -609,11 +613,30 @@ export class SiteBuilderStore {
         return this.api.checkAddress(this.clinicId(), slug);
     }
 
-    /** Açma penceresinden döndü: önizlemedeki düğme o an "Randevu al" olur; seçildiyse sitede Randevu sayfası taslağa yazılır. */
-    bookingEnabled(settings: OnlineBookingSettingsVm, sitePage: boolean): void {
-        this.bookingSettings.set(settings);
+    /**
+     * Online randevu anahtarı (pencere ve onay yok; Yayın adımındaki kart, önizleme notu ve yayın uyarısı aynısını çağırır). Önizlemedeki
+     * düğme o an değişir. Açılınca sitede Randevu sayfası taslakta işaretli gelir ve varsa tek eksik satırı okunur.
+     */
+    async setBookingEnabled(on: boolean): Promise<boolean> {
+        const current = this.bookingSettings();
 
-        if (sitePage) this.setBookingPage(true);
+        if (!current || current.isEnabled === on) return false;
+
+        const generation = this.generation;
+        const done = await this.runLinked(() => this.bookingSwitch.setEnabled(this.clinicId(), current, on), (saved) => this.bookingSettings.set(saved), on ? 'Online randevu açılamadı.' : 'Online randevu kapatılamadı.');
+
+        if (!done || generation !== this.generation) return done;
+
+        this.bookingGap.set(null);
+
+        if (on) {
+            this.setBookingPage(true);
+            this.bookingSwitch.gapLine(this.clinicId()).subscribe((gap) => {
+                if (generation === this.generation && this.bookingSettings()?.isEnabled) this.bookingGap.set(gap);
+            });
+        }
+
+        return true;
     }
 
     /** Sitedeki Randevu sayfası site taslağındadır (Sayfalar adımıyla aynı alan). */

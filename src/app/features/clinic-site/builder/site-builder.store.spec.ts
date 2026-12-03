@@ -5,7 +5,7 @@ import { defaultStoredConfig, type StoredSiteConfig } from '@site-engine';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
-import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
+import { AppointmentReasonsService, OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
 import { VetFinderService } from '@/app/entities/vet-finder/services/vet-finder.service';
 import { suggestDesign } from '@/app/features/clinic-site/builder/design-suggest';
 import { SiteBuilderStore, workingDaysError } from '@/app/features/clinic-site/builder/site-builder.store';
@@ -58,8 +58,9 @@ function setup(options: { detail?: ClinicSiteDetailDto; canUpdate?: boolean; rea
     };
     const booking = {
         getSettings: vi.fn(() => (options.booking === null ? throwError(() => new Error('Yetki yok')) : of(options.booking ?? BOOKING_ON))),
-        saveSettings: vi.fn((_clinicId: string, value: object) => of({ ...(options.booking ?? BOOKING_ON), ...value }))
+        saveSettings: vi.fn((_clinicId: string, value: { isEnabled: boolean }) => of({ ...(value.isEnabled ? BOOKING_ON : BOOKING_OFF), ...value }))
     };
+    const reasons = { list: vi.fn(() => of([])) };
     const vetFinder = {
         get: vi.fn(() => of(LISTING)),
         save: vi.fn((_clinicId: string, value: object) => of({ ...LISTING, ...value }))
@@ -71,6 +72,7 @@ function setup(options: { detail?: ClinicSiteDetailDto; canUpdate?: boolean; rea
             { provide: ClinicSiteService, useValue: api },
             { provide: ClinicsService, useValue: clinics },
             { provide: OnlineBookingService, useValue: booking },
+            { provide: AppointmentReasonsService, useValue: reasons },
             { provide: VetFinderService, useValue: vetFinder },
             { provide: AuthService, useValue: { hasOperationClaim: () => options.canUpdate ?? true, getClinicId: () => 'c1', getClinicName: () => 'Çağrı' } },
             { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: signal(options.readOnly ?? false) } }
@@ -104,26 +106,47 @@ describe('SiteBuilderStore', () => {
     });
 
     describe('sitenizle birlikte çalışanlar', () => {
-        it('online randevu kapalıyken düğme telefona düşer; pencereden açılınca bağlantı o an gelir, Randevu sayfası taslağa yazılır', () => {
-            const { store } = setup({ booking: BOOKING_OFF });
+        it('anahtar onay sormadan açar: bağlantı o an gelir, Randevu sayfası işaretli gelir, en yakın saatler kapalı gelir, tek eksik okunur', async () => {
+            const { store, booking } = setup({ booking: BOOKING_OFF });
 
             expect(store.config().content.clinic.bookingUrl).toBeNull();
             expect(store.stored().structure.pages.randevu).toBe(false);
 
-            store.bookingEnabled(BOOKING_ON, true);
+            expect(await store.setBookingEnabled(true)).toBe(true);
 
+            expect(booking.saveSettings).toHaveBeenCalledWith('c1', { isEnabled: true, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: false });
             expect(store.config().content.clinic.bookingUrl).toBe('https://portal.example.com/randevu/kod');
             expect(store.stored().structure.pages.randevu).toBe(true);
             expect(store.canUndo()).toBe(true);
+            expect(store.bookingGap()).toMatchObject({ key: 'reasons', level: 'warn', actionLabel: 'Neden ekle' });
         });
 
-        it('Randevu sayfası seçilmeden açılırsa taslak değişmez', () => {
-            const { store } = setup({ booking: BOOKING_OFF });
-            const before = store.stored();
+        it('geri almak aynı anahtar: kapanınca düğme telefona döner, eksik satırı kalkar, diğer ayarlar olduğu gibi gider', async () => {
+            const { store, booking } = setup({ booking: BOOKING_OFF });
 
-            store.bookingEnabled(BOOKING_ON, false);
+            await store.setBookingEnabled(true);
+            expect(await store.setBookingEnabled(false)).toBe(true);
 
-            expect(store.stored()).toBe(before);
+            expect(booking.saveSettings).toHaveBeenLastCalledWith('c1', { isEnabled: false, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: false });
+            expect(store.config().content.clinic.bookingUrl).toBeNull();
+            expect(store.bookingGap()).toBeNull();
+        });
+
+        it('açılamazsa durum değişmez, hata kartta görünür; çalışma saati yoksa satır "missing" olur', async () => {
+            const failing = setup({ booking: BOOKING_OFF });
+
+            failing.booking.saveSettings.mockReturnValueOnce(throwError(() => new Error('Sunucu hatası')));
+            expect(await failing.store.setBookingEnabled(true)).toBe(false);
+            expect(failing.store.bookingSettings()?.isEnabled).toBe(false);
+            expect(failing.store.linkedError()).toBe('Sunucu hatası');
+
+            TestBed.resetTestingModule();
+            const { store, clinics } = setup({ booking: BOOKING_OFF });
+
+            clinics.getWorkingHours.mockReturnValue(of([]));
+            await store.setBookingEnabled(true);
+
+            expect(store.bookingGap()).toMatchObject({ key: 'workingHours', level: 'missing', actionLabel: 'Çalışma saatlerini ayarla' });
         });
 
         it('en yakın saatler online randevu ayarına yazılır, diğer ayarlar olduğu gibi gider', async () => {

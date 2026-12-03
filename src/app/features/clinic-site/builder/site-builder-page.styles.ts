@@ -286,6 +286,28 @@ export const SITE_BUILDER_NOTICE_STYLES = `
         opacity: 0.7;
         font-size: 12px;
     }
+
+    .booking-note.on {
+        background: var(--w-ok-ink);
+    }
+
+    .booking-note .note-gap,
+    .booking-note .note-error {
+        flex: 1 1 100%;
+        font-weight: 600;
+    }
+
+    .booking-note a,
+    .booking-note .note-link {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+    }
 `;
 
 export const SITE_BUILDER_CANVAS_STYLES = `

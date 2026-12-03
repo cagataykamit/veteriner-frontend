@@ -32,7 +32,7 @@ import {
     type OnlineBookingSettingsVm
 } from '@/app/entities/online-booking/models/online-booking.model';
 import { OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
-import { onlineBookingGaps, onlineBookingReadiness, onlineBookingReadinessIcon, type OnlineBookingReadinessLevel } from '@/app/entities/online-booking/utils/online-booking-readiness.utils';
+import { ONLINE_BOOKING_GAP_ACTIONS, onlineBookingGaps, onlineBookingReadiness, onlineBookingReadinessIcon, type OnlineBookingReadinessLevel } from '@/app/entities/online-booking/utils/online-booking-readiness.utils';
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import type { SelectOption } from '@/app/shared/forms/client-pet-selection.utils';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
@@ -130,7 +130,7 @@ export const MIN_LEAD_OPTIONS: { label: string; value: number }[] = [
                                     <span class="font-medium">{{ item.title }}</span>
                                     <span class="text-sm text-muted-color">{{ item.detail }}</span>
                                     @if (item.level !== 'ok' && item.key !== 'reasons') {
-                                        <a class="text-sm" [routerLink]="clinicDetailLink()">{{ item.key === 'workingHours' ? 'Çalışma saatlerini ayarla' : 'Telefonu ekle' }}</a>
+                                        <a class="text-sm" [routerLink]="clinicDetailLink()">{{ gapActions[item.key] }}</a>
                                     }
                                 </div>
                             </li>
@@ -269,6 +269,7 @@ export const MIN_LEAD_OPTIONS: { label: string; value: number }[] = [
 export class OnlineBookingSettingsPageComponent implements OnInit {
     readonly copy = PANEL_COPY;
     readonly settingsRoute = SETTINGS_ROUTE;
+    readonly gapActions = ONLINE_BOOKING_GAP_ACTIONS;
     /** Hazır seçenekler; sunucudaki değer listede yoksa (ör. API ile ayarlanmış) o da eklenir. */
     readonly minLeadOptions = computed(() => {
         const current = this.settings()?.minLeadMinutes;

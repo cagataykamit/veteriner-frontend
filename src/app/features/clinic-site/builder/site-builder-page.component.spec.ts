@@ -28,7 +28,9 @@ const PUBLISHED: ClinicSiteStateDto = {
 
 const DETAIL: ClinicSiteDetailDto = { exists: true, suggestedSlug: null, site: PUBLISHED, draft: defaultStoredConfig(), isClosedBySubscription: false, missingForPublish: [], missingImageIds: [], images: [] };
 
-async function open(options: { detail?: ClinicSiteDetailDto; canUpdate?: boolean; readOnly?: boolean; clinics?: number; bookingOn?: boolean } = {}): Promise<ComponentFixture<SiteBuilderPageComponent>> {
+const bookingSettings = (on: boolean) => ({ clinicId: 'c1', isEnabled: on, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: true, bookingCode: null, bookingUrl: on ? 'https://portal.example.com/randevu/kod' : null, bookingCodeGeneratedAtUtc: null });
+
+async function open(options:{ detail?: ClinicSiteDetailDto; canUpdate?: boolean; readOnly?: boolean; clinics?: number; bookingOn?: boolean } = {}): Promise<ComponentFixture<SiteBuilderPageComponent>> {
     const list = Array.from({ length: options.clinics ?? 1 }, (_, i) => ({ id: `c${i + 1}`, name: `Klinik ${i + 1}`, city: '', isActive: true, phone: '', email: '' }));
 
     TestBed.configureTestingModule({
@@ -47,7 +49,13 @@ async function open(options: { detail?: ClinicSiteDetailDto; canUpdate?: boolean
                     getWorkingHours: () => of([])
                 }
             },
-            { provide: OnlineBookingService, useValue: { getSettings: () => of({ isEnabled: options.bookingOn ?? false, bookingUrl: options.bookingOn ? 'https://portal.example.com/randevu/kod' : null, showNextAvailableSlots: true }) } },
+            {
+                provide: OnlineBookingService,
+                useValue: {
+                    getSettings: () => of(bookingSettings(options.bookingOn ?? false)),
+                    saveSettings: (_clinicId: string, value: { isEnabled: boolean }) => of({ ...bookingSettings(value.isEnabled), ...value })
+                }
+            },
             { provide: AppointmentReasonsService, useValue: { list: () => of([]) } },
             { provide: VetFinderService, useValue: { get: () => of({ clinicId: 'c1', isListed: false, services: [], latitude: null, longitude: null, publicPath: '', missing: [], availableServices: [] }) } },
             { provide: AuthService, useValue: { hasOperationClaim: () => options.canUpdate ?? true, getClinicId: () => 'c1', getClinicName: () => 'Klinik 1' } },
@@ -420,12 +428,13 @@ describe('SiteBuilderPageComponent', () => {
             return fixture;
         }
 
-        it('online randevu kapalıysa satır "Kapalı · Aç", önizlemede neden telefonu aradığını söyleyen not ve yayın sonrası uyarı çıkar', async () => {
+        it('online randevu kapalıysa kartta kapalı anahtar, önizlemede neden telefonu aradığını söyleyen not ve yayın sonrası uyarı çıkar', async () => {
             const fixture = await publishStep();
             const booking = root(fixture).querySelector('[data-testid="linked-booking"]')!;
 
             expect(booking.textContent).toContain('Kapalı');
-            expect([...booking.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['Aç']);
+            expect(booking.querySelector<HTMLInputElement>('[data-testid="booking-switch"]')!.checked).toBe(false);
+            expect(booking.querySelectorAll('button')).toHaveLength(0);
             expect(root(fixture).querySelector('[data-testid="linked-vet-finder"]')?.textContent).toContain('Listelenmiyor');
             expect(root(fixture).querySelector('[data-testid="preview-booking-note"]')?.textContent).toContain('Bu düğme şu an telefonu arıyor, çünkü online randevu kapalı.');
             expect(root(fixture).querySelector('[data-testid="published-without-booking"]')?.textContent).toContain('Sitenizde randevu düğmesi yok.');
@@ -442,22 +451,43 @@ describe('SiteBuilderPageComponent', () => {
             expect(root(fixture).querySelector('[data-testid="preview-booking-note"]')).toBeNull();
         });
 
-        it('Aç ve not ortak açma penceresini açar', async () => {
+        it('anahtar pencere açmadan açar: kart açık olur, seçimler ve tek eksik satırı kartta, not yeşil sonuca döner', async () => {
+            const fixture = await publishStep();
+            const switchInput = root(fixture).querySelector<HTMLInputElement>('[data-testid="booking-switch"]')!;
+
+            switchInput.click();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            const booking = root(fixture).querySelector('[data-testid="linked-booking"]')!;
+
+            expect(booking.classList).toContain('on');
+            expect(booking.textContent).toContain('Açık');
+            expect(booking.querySelectorAll('.options input[type="checkbox"]')).toHaveLength(2);
+            // Saat yok (sahte uç boş döner): en belirgin eksik çalışma saati, düzeltmesi Klinik adımında.
+            expect(booking.querySelector('[data-testid="booking-gap"]')?.textContent).toContain('Çalışma saatlerini ayarla');
+            expect(root(fixture).querySelector('[data-testid="preview-booking-note"]')?.textContent).toContain('Online randevu açık.');
+            expect(root(fixture).querySelector('[data-testid="published-without-booking"]')).toBeNull();
+        });
+
+        it('nottaki düğme de doğrudan açar', async () => {
             const fixture = await publishStep();
 
             root(fixture).querySelector<HTMLButtonElement>('[data-testid="preview-booking-note"] button')!.click();
+            await fixture.whenStable();
             fixture.detectChanges();
 
-            expect(fixture.debugElement.injector.get(SiteBuilderStore).bookingDialogOpen()).toBe(true);
+            expect(fixture.debugElement.injector.get(SiteBuilderStore).bookingSettings()?.isEnabled).toBe(true);
+            expect(root(fixture).querySelector('[data-testid="preview-booking-gap"]')?.textContent).toContain('Çalışma saati tanımlı değil');
         });
 
-        it('online randevu açıksa köprü ve not kaybolur, iki seçim görünür', async () => {
+        it('online randevu zaten açıksa anahtar açık, iki seçim görünür, eksik satırı yalnız açıldıktan sonra okunur', async () => {
             const fixture = await publishStep({ bookingOn: true });
             const booking = root(fixture).querySelector('[data-testid="linked-booking"]')!;
 
             expect(booking.textContent).toContain('Açık');
-            expect(booking.querySelectorAll('input[type="checkbox"]')).toHaveLength(2);
-            expect(root(fixture).querySelector('[data-testid="preview-booking-note"]')).toBeNull();
+            expect(booking.querySelectorAll('.options input[type="checkbox"]')).toHaveLength(2);
+            expect(booking.querySelector('[data-testid="booking-gap"]')).toBeNull();
             expect(root(fixture).querySelector('[data-testid="published-without-booking"]')).toBeNull();
         });
     });

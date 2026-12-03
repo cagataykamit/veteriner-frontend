@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { siteRootUrl, type StoredSiteConfig } from '@site-engine';
+import { APPOINTMENT_REASONS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { draftClaims } from '@/app/features/clinic-site/builder/site-claims';
 import { type DeviceKey, SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
 import { defaultCopyLabels, publishWarnings, seoChecks } from '@/app/features/clinic-site/builder/site-checks';
 import { SiteThumbComponent } from '@/app/features/clinic-site/builder/site-preview.component';
 import { SiteShareComponent } from '@/app/features/clinic-site/builder/site-share.component';
-import { WFieldComponent, WIZARD_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
+import { WFieldComponent, WIZARD_STYLES, WIZARD_SWITCH_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
 import { CLINIC_SITE_MISSING_LABELS } from '@/app/features/clinic-site/models/clinic-site.model';
 import { formatUtcToLocalDateTime } from '@/app/shared/utils/date.utils';
 import { environment } from '@/environments/environment';
@@ -20,7 +22,7 @@ const DEVICES: readonly { readonly key: DeviceKey; readonly label: string; reado
 @Component({
     selector: 'app-publish-step',
     standalone: true,
-    imports: [SiteThumbComponent, WFieldComponent, SiteShareComponent],
+    imports: [RouterLink, SiteThumbComponent, WFieldComponent, SiteShareComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         @if (store.isPublished()) {
@@ -100,22 +102,33 @@ const DEVICES: readonly { readonly key: DeviceKey; readonly label: string; reado
                 <h3 class="group-title" id="linkedTitle">Sitenizle birlikte çalışanlar</h3>
                 <p class="hint">Bunlar ayrı ayarlardır ama sonucu sitenizde görünür. Sihirbazdan çıkmadan buradan açarsınız.</p>
                 @if (store.bookingSettings(); as booking) {
-                    <div class="linked" data-testid="linked-booking">
-                        <div class="linked-head">
+                    <div class="linked" [class.on]="booking.isEnabled" data-testid="linked-booking">
+                        <label class="linked-head">
                             <strong>Online randevu</strong>
                             <span class="state" [class.on]="booking.isEnabled">{{ booking.isEnabled ? 'Açık' : 'Kapalı' }}</span>
-                            @if (!booking.isEnabled) {
-                                <button type="button" class="wbtn small" [disabled]="!store.canWrite()" (click)="store.bookingDialogOpen.set(true)">Aç</button>
-                            }
-                        </div>
+                            <input type="checkbox" role="switch" data-testid="booking-switch" [checked]="booking.isEnabled" [disabled]="!store.canWrite() || store.linkedBusy()" (change)="toggleBooking($event)" />
+                        </label>
                         @if (booking.isEnabled) {
                             <p class="hint">Sitenizdeki düğme "Randevu al" oldu. Talepler onayınız için Randevular › Talepler'e düşer.</p>
                             <div class="options">
                                 <label><input type="checkbox" [checked]="bookingPage()" [disabled]="!store.canWrite()" (change)="store.setBookingPage($any($event.target).checked)" />Sitede ayrı bir Randevu sayfası olsun</label>
                                 <label><input type="checkbox" [checked]="booking.showNextAvailableSlots" [disabled]="!store.canWrite() || store.linkedBusy()" (change)="store.setNextSlots($any($event.target).checked)" />En yakın müsait saatleri sitede göster</label>
+                                @if (store.bookingGap(); as gap) {
+                                    <p class="gap" [class.missing]="gap.level === 'missing'" data-testid="booking-gap">
+                                        <i class="pi" [class.pi-exclamation-triangle]="gap.level === 'warn'" [class.pi-times-circle]="gap.level === 'missing'" aria-hidden="true"></i>
+                                        <span>
+                                            {{ gap.text }}
+                                            @if (gap.key === 'reasons') {
+                                                <a [routerLink]="reasonsRoute">{{ gap.actionLabel }}</a>
+                                            } @else {
+                                                <button type="button" class="link" (click)="store.fix(0, gap.key)">{{ gap.actionLabel }}</button>
+                                            }
+                                        </span>
+                                    </p>
+                                }
                             </div>
                         } @else {
-                            <p class="hint">Sitenizdeki düğme şu an yalnız telefonu arıyor. Açarsanız "Randevu al" olur; talepler onayınız için Randevular › Talepler'e düşer.</p>
+                            <p class="hint">Sitenizdeki düğme şu an yalnız telefonu arıyor. Açın, "Randevu al" olsun.</p>
                         }
                     </div>
                 }
@@ -170,7 +183,7 @@ const DEVICES: readonly { readonly key: DeviceKey; readonly label: string; reado
                     <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
                     <span class="grow">
                         <strong>Sitenizde randevu düğmesi yok.</strong> Ziyaretçi yalnız arayabiliyor; mesai dışında gelen talep kaçar.
-                        <button type="button" class="wbtn small" [disabled]="!store.canWrite()" (click)="store.bookingDialogOpen.set(true)">Online randevuyu aç</button>
+                        <button type="button" class="wbtn small" [disabled]="!store.canWrite() || store.linkedBusy()" (click)="store.setBookingEnabled(true)">Online randevuyu aç</button>
                     </span>
                 </div>
             }
@@ -253,6 +266,7 @@ const DEVICES: readonly { readonly key: DeviceKey; readonly label: string; reado
     `,
     styles: [
         ...WIZARD_STYLES,
+        WIZARD_SWITCH_STYLES,
         `
             .address {
                 display: grid;
@@ -401,8 +415,53 @@ const DEVICES: readonly { readonly key: DeviceKey; readonly label: string; reado
                 font-size: 14px;
             }
 
-            .linked-head .wbtn {
+            .linked.on {
+                border-color: var(--w-ok-ink);
+                background: var(--w-ok-bg);
+            }
+
+            label.linked-head {
+                cursor: pointer;
+            }
+
+            .linked-head .wbtn,
+            .linked-head input[role='switch'] {
                 margin-left: auto;
+            }
+
+            .gap {
+                display: flex;
+                gap: 8px;
+                margin: 4px 0 0;
+                color: var(--w-warn-ink);
+                font-size: 13px;
+                line-height: 1.4;
+            }
+
+            .gap.missing {
+                padding: 8px 10px;
+                border-radius: 8px;
+                background: var(--w-bad-bg);
+                color: var(--w-bad);
+                font-weight: 600;
+            }
+
+            .gap .pi {
+                margin-top: 2px;
+                font-size: 12px;
+            }
+
+            .gap a,
+            .gap .link {
+                padding: 0;
+                border: 0;
+                background: none;
+                color: inherit;
+                font: inherit;
+                font-weight: 600;
+                text-decoration: underline;
+                text-underline-offset: 3px;
+                cursor: pointer;
             }
 
             .state {
@@ -495,4 +554,13 @@ export class PublishStepComponent {
     }
 
     protected readonly bookingPage = computed(() => this.store.stored().structure.pages.randevu);
+    protected readonly reasonsRoute = APPOINTMENT_REASONS_ROUTE;
+
+    /** Anahtar sunucu yanıtını bekler; yazılamazsa (yetki, ağ) kayıttaki duruma geri döner, hata kartın altında görünür. */
+    protected async toggleBooking(event: Event): Promise<void> {
+        const input = event.target as HTMLInputElement;
+
+        await this.store.setBookingEnabled(input.checked);
+        input.checked = !!this.store.bookingSettings()?.isEnabled;
+    }
 }

@@ -1,9 +1,8 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, ElementRef, HostListener, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PAGE_DEFS, type SectionType } from '@site-engine';
-import { SETTINGS_ROUTE, SUBSCRIPTION_ROUTE } from '@/app/core/routing/panel-navigation';
+import { APPOINTMENT_REASONS_ROUTE, SETTINGS_ROUTE, SUBSCRIPTION_ROUTE } from '@/app/core/routing/panel-navigation';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
-import { OnlineBookingEnableDialogComponent } from '@/app/entities/online-booking/components/online-booking-enable-dialog.component';
 import { type DeviceKey, SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
 import type { FixField } from '@/app/features/clinic-site/builder/site-checks';
 import { SITE_BUILDER_BAR_STYLES, SITE_BUILDER_CANVAS_STYLES, SITE_BUILDER_LAYOUT_STYLES, SITE_BUILDER_NOTICE_STYLES, SITE_BUILDER_WIDE_STYLES } from '@/app/features/clinic-site/builder/site-builder-page.styles';
@@ -42,7 +41,7 @@ const FONTS_LINK_ID = 'site-fonts-css';
 @Component({
     selector: 'app-site-builder-page',
     standalone: true,
-    imports: [RouterLink, OnlineBookingEnableDialogComponent, SitePreviewComponent, ClinicStepComponent, BrandStepComponent, DesignStepComponent, PagesStepComponent, ContentStepComponent, SeoStepComponent, PublishStepComponent],
+    imports: [RouterLink, SitePreviewComponent, ClinicStepComponent, BrandStepComponent, DesignStepComponent, PagesStepComponent, ContentStepComponent, SeoStepComponent, PublishStepComponent],
     providers: [SiteBuilderStore],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
@@ -195,10 +194,24 @@ const FONTS_LINK_ID = 'site-fonts-css';
                         </label>
                         <!-- Önizlemenin dışında, sihirbazın kendi çubuğunda: yayındaki siteye hiçbir zaman girmez. -->
                         @if (bookingNote(); as note) {
-                            <p class="booking-note" role="status" data-testid="preview-booking-note">
-                                <i class="pi pi-info-circle" aria-hidden="true"></i>
-                                <span>{{ note }}</span>
-                                <button type="button" class="wbtn small" [disabled]="!store.canWrite()" (click)="store.bookingDialogOpen.set(true)">Online randevuyu aç</button>
+                            <p class="booking-note" [class.on]="note.on" role="status" data-testid="preview-booking-note">
+                                <i class="pi" [class.pi-info-circle]="!note.on" [class.pi-check-circle]="note.on" aria-hidden="true"></i>
+                                <span>{{ note.text }}</span>
+                                @if (!note.on) {
+                                    <button type="button" class="wbtn small" [disabled]="!store.canWrite() || store.linkedBusy()" (click)="store.setBookingEnabled(true)">Online randevuyu aç</button>
+                                    @if (store.linkedError(); as message) {
+                                        <span class="note-error" role="alert">{{ message }}</span>
+                                    }
+                                } @else if (store.bookingGap(); as gap) {
+                                    <span class="note-gap" data-testid="preview-booking-gap">
+                                        {{ gap.text }}
+                                        @if (gap.key === 'reasons') {
+                                            <a [routerLink]="reasonsRoute">{{ gap.actionLabel }}</a>
+                                        } @else {
+                                            <button type="button" class="note-link" (click)="store.fix(0, gap.key)">{{ gap.actionLabel }}</button>
+                                        }
+                                    </span>
+                                }
                                 <small>Bu not yalnız sihirbazda görünür, sitede çıkmaz.</small>
                             </p>
                         }
@@ -216,10 +229,6 @@ const FONTS_LINK_ID = 'site-fonts-css';
                 <button type="button" [attr.aria-pressed]="view() === 'onizleme'" (click)="view.set('onizleme')">Önizle</button>
             </div>
         </div>
-
-        @if (store.clinicId()) {
-            <app-online-booking-enable-dialog [clinicId]="store.clinicId()" [siteOptions]="true" [visible]="store.bookingDialogOpen()" (visibleChange)="store.bookingDialogOpen.set($event)" (enabled)="store.bookingEnabled($event.settings, $event.sitePage)" />
-        }
     `,
     styles: [...WIZARD_STYLES, SITE_BUILDER_LAYOUT_STYLES, SITE_BUILDER_BAR_STYLES, SITE_BUILDER_NOTICE_STYLES, SITE_BUILDER_CANVAS_STYLES, SITE_BUILDER_WIDE_STYLES]
 })
@@ -233,6 +242,7 @@ export class SiteBuilderPageComponent implements OnInit {
 
     protected readonly settingsRoute = SETTINGS_ROUTE;
     protected readonly subscriptionRoute = SUBSCRIPTION_ROUTE;
+    protected readonly reasonsRoute = APPOINTMENT_REASONS_ROUTE;
     protected readonly steps = STEPS;
     protected readonly devices = DEVICES;
     protected readonly step = this.store.step;
@@ -271,13 +281,16 @@ export class SiteBuilderPageComponent implements OnInit {
     });
 
     /**
-     * Önizlemedeki düğme neden telefona düşüyor: yalnız Yayın adımında ve online randevu kapalıyken (durum okunamadıysa söylenmez).
-     * Açılınca kendiliğinden kalkar.
+     * Önizlemedeki düğme nereye gidiyor, yalnız Yayın adımında: kapalıyken nedeni ve yerinde açma, açılınca sonucu ve varsa tek eksik.
+     * Durum okunamadıysa söylenmez.
      */
     protected readonly bookingNote = computed(() => {
-        if (this.step() !== STEPS.length - 1 || this.store.bookingSettings()?.isEnabled !== false) return null;
+        const booking = this.store.bookingSettings();
 
-        return this.store.record().phone.trim() ? 'Bu düğme şu an telefonu arıyor, çünkü online randevu kapalı.' : 'Sitede randevu düğmesi yok, çünkü online randevu kapalı.';
+        if (this.step() !== STEPS.length - 1 || !booking) return null;
+        if (booking.isEnabled) return this.store.bookingUrl() ? { on: true, text: 'Online randevu açık. Bu düğme talep formuna gidiyor.' } : null;
+
+        return { on: false, text: this.store.record().phone.trim() ? 'Bu düğme şu an telefonu arıyor, çünkü online randevu kapalı.' : 'Sitede randevu düğmesi yok, çünkü online randevu kapalı.' };
     });
 
     constructor() {
