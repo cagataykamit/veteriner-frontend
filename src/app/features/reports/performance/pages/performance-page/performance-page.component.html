@@ -72,6 +72,16 @@
         </p>
     }
 
+    @if (d.current.incomeExpense; as ie) {
+        <section class="card mb-4" aria-labelledby="perfIncomeExpenseTitle" data-testid="perf-income-expense" [class.opacity-60]="loading()">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
+                <h5 id="perfIncomeExpenseTitle" class="m-0">Gelir ve gider</h5>
+                <a [routerLink]="incomeExpenseRoute" class="text-sm text-primary font-medium hover:underline">Gelir-gider raporu, Excel ve PDF</a>
+            </div>
+            <app-income-expense-summary [current]="ie" [previous]="d.previous?.incomeExpense ?? null" [currency]="d.currency" [expensesRoute]="expensesRoute" />
+        </section>
+    }
+
     <div class="grid grid-cols-12 gap-4">
         @if (d.current.cash) {
             <div class="col-span-12 xl:col-span-8">

@@ -7,8 +7,11 @@ import { Subscription } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { AuthService } from '@/app/core/auth/auth.service';
+import { EXPENSES_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { REPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { DAILY_TRANSACTION_METHOD_OPTIONS, fillEmptyDays } from '@/app/features/reports/end-of-day/utils/end-of-day.utils';
+import { IncomeExpenseSummaryComponent } from '@/app/features/reports/income-expense/components/income-expense-summary.component';
 import { PerformanceBreakdownsComponent } from '@/app/features/reports/performance/components/performance-breakdowns.component';
 import type { PerformanceSummaryDto } from '@/app/features/reports/performance/models/performance-summary.model';
 import { PerformanceSummaryService } from '@/app/features/reports/performance/services/performance-summary.service';
@@ -19,6 +22,7 @@ import {
     ymdToDisplay,
     PERFORMANCE_PRESET_OPTIONS,
     performanceDelta,
+    performanceDeltaLabel,
     performancePresetRange,
     type PerformanceDelta,
     type PerformancePreset
@@ -44,12 +48,13 @@ const LOAD_ERROR = 'Performans özeti yüklenemedi. Lütfen tekrar deneyin.';
 
 /**
  * İşletme performansı (REPORT-008 dilim 1): dönem göstergeleri ve önceki dönemle karşılaştırma. Her sayı ilgili raporun
- * hesabından gelir (tek uç); izni olmayan bölüm çizilmez. Klinik panelin aktif klinik bağlamıdır.
+ * hesabından gelir (tek uç); izni olmayan bölüm çizilmez. Klinik panelin aktif klinik bağlamıdır. Gelir-gider bölümü (M2) gider raporuyla
+ * aynı bileşendir.
  */
 @Component({
     selector: 'app-performance-page',
     standalone: true,
-    imports: [FormsModule, RouterLink, ButtonModule, SelectModule, ToggleSwitchModule, AppPageHeaderComponent, FilterFieldComponent, DateInputComponent, PerformanceBreakdownsComponent],
+    imports: [FormsModule, RouterLink, ButtonModule, SelectModule, ToggleSwitchModule, AppPageHeaderComponent, FilterFieldComponent, DateInputComponent, PerformanceBreakdownsComponent, IncomeExpenseSummaryComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './performance-page.component.html'
 })
@@ -60,6 +65,9 @@ export class PerformancePageComponent {
 
     readonly presetOptions = PERFORMANCE_PRESET_OPTIONS;
     readonly reportsRoute = REPORTS_ROUTE;
+    readonly incomeExpenseRoute = `${REPORTS_ROUTE}/income-expense`;
+    /** Boş dönemde "Gider ekleyin" bağlantısı yalnız gider girebilene. */
+    readonly expensesRoute = inject(AuthService).hasOperationClaim(EXPENSES_CREATE_CLAIM) ? '/panel/expenses' : null;
 
     readonly preset = signal<PerformancePreset>('thisMonth');
     readonly from = signal(performancePresetRange('thisMonth')!.from);
@@ -85,7 +93,7 @@ export class PerformancePageComponent {
         const add = (key: string, label: string, value: number, previous: number | null | undefined, format: (n: number) => string, hint: string, route: string) => {
             const delta = performanceDelta(value, previous);
 
-            kpis.push({ key, label, value: format(value), delta, deltaText: delta ? deltaLabel(delta, format) : null, hint, route });
+            kpis.push({ key, label, value: format(value), delta, deltaText: delta ? performanceDeltaLabel(delta, format) : null, hint, route });
         };
 
         if (cur.charges) {
@@ -239,11 +247,4 @@ export class PerformancePageComponent {
                 }
             });
     }
-}
-
-function deltaLabel(delta: PerformanceDelta, format: (n: number) => string): string {
-    const sign = delta.diff > 0 ? '+' : delta.diff < 0 ? '−' : '';
-    const amount = `${sign}${format(Math.abs(delta.diff))}`;
-
-    return delta.percent == null ? `${amount} önceki döneme göre` : `${amount} (${formatPercent(Math.abs(delta.percent))}) önceki döneme göre`;
 }

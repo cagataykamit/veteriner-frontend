@@ -72,6 +72,14 @@ export function deltaPercentText(delta: PerformanceDelta | null): string | null 
     return `${formatPercent(Math.abs(delta.percent))} ${delta.diff > 0 ? 'artış' : 'düşüş'}`;
 }
 
+/** Gösterge kartı için fark: "+1.250,00 ₺ (%12) önceki döneme göre"; önceki dönem 0 ise yüzdesiz. */
+export function performanceDeltaLabel(delta: PerformanceDelta, format: (n: number) => string): string {
+    const sign = delta.diff > 0 ? '+' : delta.diff < 0 ? '−' : '';
+    const amount = `${sign}${format(Math.abs(delta.diff))}`;
+
+    return delta.percent == null ? `${amount} önceki döneme göre` : `${amount} (${formatPercent(Math.abs(delta.percent))}) önceki döneme göre`;
+}
+
 /**
  * Net tahsilat ÷ net ciro (yüzde). Önceki dönem ücretlerinin tahsilatı da girdiği için "tahsilat oranı" değildir; ciro 0 ise `null`.
  */

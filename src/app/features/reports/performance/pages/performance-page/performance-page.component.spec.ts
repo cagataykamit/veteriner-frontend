@@ -40,7 +40,21 @@ const period = (from: string, to: string, ciro: number, cash: number): Performan
     },
     examinationCount: 4,
     vaccinations: { applied: 2, scheduled: 1 },
-    appointments: { scheduled: 1, completed: 6, cancelled: 2, noShow: 1 }
+    appointments: { scheduled: 1, completed: 6, cancelled: 2, noShow: 1 },
+    incomeExpense: {
+        from,
+        to,
+        collectedAmount: cash,
+        expenseAmount: 250,
+        expenseCount: 2,
+        netAmount: cash - 250,
+        byCategory: [{ categoryId: 'k1', name: 'Kira', amount: 250, count: 2 }],
+        byMethod: [
+            { method: 'Cash', amount: 0, count: 0 },
+            { method: 'Card', amount: 0, count: 0 },
+            { method: 'Transfer', amount: 250, count: 2 }
+        ]
+    }
 });
 
 const SUMMARY: PerformanceSummaryDto = {
@@ -92,14 +106,39 @@ describe('PerformancePageComponent', () => {
         expect(text('perf-methods')).toContain('Nakit');
     });
 
+    it('gelir-gider bölümü: tahsilat − gider = net, giderde artış kötü yön, rapora bağlantı', async () => {
+        await create({ ...SUMMARY, previous: { ...SUMMARY.previous!, incomeExpense: { ...SUMMARY.previous!.incomeExpense!, expenseAmount: 100, netAmount: 500 } } });
+
+        expect(text('income-expense-collected')).toContain('₺600,00');
+        expect(text('income-expense-expense')).toContain('Gider (2)');
+        expect(text('income-expense-expense')).toContain('+₺150,00 (%150) önceki döneme göre');
+        expect(el.querySelector('[data-testid="income-expense-expense"] .text-danger')).not.toBeNull();
+        expect(text('income-expense-net')).toContain('₺350,00');
+        expect(el.querySelector('[data-testid="income-expense-net"] .text-danger')).not.toBeNull();
+        expect(text('income-expense-categories')).toContain('Kira');
+        expect(text('income-expense-methods')).toContain('Havale / EFT');
+        expect(el.querySelector('[data-testid="perf-income-expense"] a')?.getAttribute('href')).toBe('/panel/reports/income-expense');
+    });
+
+    it('tahsilatı göremeyen kullanıcıda gelir-gider yalnız gideri gösterir', async () => {
+        const ie = { ...SUMMARY.current.incomeExpense!, collectedAmount: null, netAmount: null };
+
+        await create({ ...SUMMARY, current: { ...SUMMARY.current, incomeExpense: ie }, previous: null });
+
+        expect(el.querySelector('[data-testid="income-expense-collected"]')).toBeNull();
+        expect(el.querySelector('[data-testid="income-expense-net"]')).toBeNull();
+        expect(text('income-expense-expense')).toContain('₺250,00');
+    });
+
     it('izni olmayan bölümler çizilmez', async () => {
         await create({
             currency: 'TRY',
-            current: { ...SUMMARY.current, charges: null, examinationCount: null, vaccinations: null, appointments: null },
+            current: { ...SUMMARY.current, charges: null, examinationCount: null, vaccinations: null, appointments: null, incomeExpense: null },
             previous: null,
             outstanding: null
         });
 
+        expect(el.querySelector('[data-testid="perf-income-expense"]')).toBeNull();
         expect(el.querySelector('[data-testid="perf-kpi-charges"]')).toBeNull();
         expect(el.querySelector('[data-testid="perf-kpi-outstanding"]')).toBeNull();
         expect(el.querySelector('[data-testid="perf-kpi-examinations"]')).toBeNull();
