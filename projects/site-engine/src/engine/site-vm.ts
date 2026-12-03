@@ -148,14 +148,6 @@ export const LOGO_DISPLAY_OPTIONS: readonly { readonly key: LogoDisplay; readonl
     { key: 'yalnizLogo', label: 'Yalnız logo' }
 ];
 
-/** En/boy oranı bunu geçen logo büyük ihtimalle kliniğin adını da yazar; ad yanına tekrar yazılmaz. */
-export const WIDE_LOGO_RATIO = 2.2;
-
-/** Klinik seçmediyse logonun biçimi karar verir: geniş (yazılı) logo yalnız, kare amblem adla birlikte. */
-export function autoLogoDisplay(ratio: number): LogoDisplay {
-    return ratio >= WIDE_LOGO_RATIO ? 'yalnizLogo' : 'logoVeAd';
-}
-
 /** "Merkez Pati Veteriner Kliniği" → "Merkez Pati" + "Veteriner Kliniği". Ek yoksa ya da adın tamamıysa ad tek satırdır. */
 export function wordmark(name: string): WordmarkVm {
     const match = NAME_KIND.exec(name.toLocaleLowerCase('tr'));

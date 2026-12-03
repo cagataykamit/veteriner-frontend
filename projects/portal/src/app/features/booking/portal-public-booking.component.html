@@ -1,6 +1,6 @@
 <main #root class="portal-page portal-stack" [class.booking-embedded]="embedded" [style]="accent()">
     @if (!embedded) {
-        <portal-brand-header [clinicName]="page()?.clinicName ?? null" [logoUrl]="logoUrl()" />
+        <portal-brand-header [clinicName]="page()?.clinicName ?? null" [logoUrl]="logoUrl()" [logoDisplay]="page()?.branding?.logoDisplay ?? null" />
     }
 
     @switch (state()) {

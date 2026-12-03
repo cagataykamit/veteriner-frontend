@@ -524,13 +524,32 @@ label.portal-option {
     border-radius: 0.75rem;
 }
 
-/* Kliniğin logosu (APPT-022): oranı korunur, yatay logo da sığar. */
+/*
+ * Kliniğin logosu (APPT-022): oranı korunur, yatay logo da sığar. Ad yanındayken dar ekranda logo küçülür, ad sığsın. Yalnız logoda
+ * (adı da yazan logo) ad yoktur: logo biraz büyür ve genişlik sınırı açılır (sitedeki üst menüyle aynı ölçü: 240, telefonda 168 px).
+ */
 .portal-brand-clinic-logo {
     flex: 0 0 auto;
     width: auto;
     max-width: 8rem;
     height: 2.5rem;
     object-fit: contain;
+}
+
+.portal-brand-clinic-logo.is-alone {
+    max-width: min(15rem, 100%);
+    height: 2.75rem;
+}
+
+@media (max-width: 30rem) {
+    .portal-brand-clinic-logo {
+        max-width: 6rem;
+    }
+
+    .portal-brand-clinic-logo.is-alone {
+        max-width: min(10.5rem, 100%);
+        height: 2.5rem;
+    }
 }
 
 /* Ad tek satır; sığmayan uzun adın sonu üç noktayla kısalır, tam ad `title`'da. */

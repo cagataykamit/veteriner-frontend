@@ -6,7 +6,8 @@ import { SITE_FONTS } from './site-fonts';
 import { clinicStatus, hasWorkingHours, hoursGroups, nextSlotDays } from './site-hours';
 import { safeHref, safeImageSrc, socialLinks } from './site-links';
 import { buildSiteTokens, colorWarnings } from './site-tokens';
-import { autoLogoDisplay, buildSiteVm, displayPhone, memberInitials, WIDE_LOGO_RATIO, whatsappNumber, wordmark } from './site-vm';
+import { autoLogoDisplay, logoStandsAlone, WIDE_LOGO_RATIO } from './logo-display';
+import { buildSiteVm, displayPhone, memberInitials, whatsappNumber, wordmark } from './site-vm';
 import record from '../../stock/KAYNAKLAR.json';
 import { isStockPhoto, STOCK_GALLERY, STOCK_LIBRARY, STOCK_PHOTOS, stockArticlePhoto, stockSectionPhoto, stockServicePhoto, stockSharePhoto } from './stock-photos';
 
@@ -327,6 +328,12 @@ describe('token sözleşmesi', () => {
         expect(autoLogoDisplay(3.9)).toBe('yalnizLogo');
         expect(autoLogoDisplay(2.1)).toBe('logoVeAd');
         expect(autoLogoDisplay(1)).toBe('logoVeAd');
+        // Seçim orandan önce gelir; oran ölçülene dek logo yalnız durur.
+        expect(logoStandsAlone('logoVeAd', 4)).toBe(false);
+        expect(logoStandsAlone('yalnizLogo', 1)).toBe(true);
+        expect(logoStandsAlone(null, null)).toBe(true);
+        expect(logoStandsAlone(undefined, 1)).toBe(false);
+        expect(logoStandsAlone(null, 4.33)).toBe(true);
 
         const config = patchClinic(sampleConfig(), { logo: '/logo.png' });
 
