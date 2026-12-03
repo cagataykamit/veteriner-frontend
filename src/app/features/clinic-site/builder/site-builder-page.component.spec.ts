@@ -227,8 +227,23 @@ describe('SiteBuilderPageComponent', () => {
 
     const altCount = (fixture: ComponentFixture<SiteBuilderPageComponent>) => root(fixture).querySelector('app-design-step .alt-count')?.textContent?.trim();
 
+    /** Kaydırmayı kaydeder; başka bir spec yerel tanımı silmiş olsa da çalışır ve önceki hâli geri koyar. */
+    function stubScroll() {
+        const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+        const calls: Element[] = [];
+
+        Element.prototype.scrollIntoView = function (this: Element) {
+            calls.push(this);
+        };
+
+        return {
+            calls,
+            restore: () => (original ? Object.defineProperty(Element.prototype, 'scrollIntoView', original) : delete (Element.prototype as Partial<Element>).scrollIntoView)
+        };
+    }
+
     it('bölüm sekmesine basınca seçenek sayısı söylenir, panel sekmelere kayar, önizleme o bölüme gider', async () => {
-        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+        const scroll = stubScroll();
         const fixture = await open();
 
         await goStep(fixture, 1);
@@ -238,13 +253,13 @@ describe('SiteBuilderPageComponent', () => {
         fixture.detectChanges();
 
         expect(altCount(fixture)).toMatch(/^Hizmetler için \d+ seçenek/);
-        expect(scroll.mock.contexts.some((element) => (element as Element).classList.contains('tabs'))).toBe(true);
+        expect(scroll.calls.some((element) => element.classList.contains('tabs'))).toBe(true);
         expect((fixture.componentInstance as unknown as { store: { focusSection(): { type: string } | null } }).store.focusSection()?.type).toBe('services');
-        scroll.mockRestore();
+        scroll.restore();
     });
 
     it('tasarım adımında önizlemede bölüme tıklanınca o bölümün seçenekleri açılır; bağlantı tıklaması sayılmaz', async () => {
-        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+        const scroll = stubScroll();
         const fixture = await open();
 
         await goStep(fixture, 1);
@@ -260,7 +275,7 @@ describe('SiteBuilderPageComponent', () => {
         fixture.detectChanges();
 
         expect(altCount(fixture)).toContain(`${label} için`);
-        expect(scroll.mock.contexts.some((element) => (element as Element).classList.contains('tabs'))).toBe(true);
+        expect(scroll.calls.some((element) => element.classList.contains('tabs'))).toBe(true);
 
         root(fixture).querySelector<HTMLElement>('app-site-preview main a[href]')?.click();
         fixture.detectChanges();
@@ -271,7 +286,7 @@ describe('SiteBuilderPageComponent', () => {
         await fixture.whenStable();
         fixture.detectChanges();
         expect(altCount(fixture)).toMatch(/^Giriş bölümü için/);
-        scroll.mockRestore();
+        scroll.restore();
     });
 
     async function contentStep(draft = defaultStoredConfig()) {
