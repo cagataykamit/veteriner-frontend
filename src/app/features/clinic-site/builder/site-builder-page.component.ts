@@ -15,6 +15,8 @@ import { PagesStepComponent } from '@/app/features/clinic-site/builder/steps/pag
 import { PublishStepComponent } from '@/app/features/clinic-site/builder/steps/publish-step.component';
 import { SeoStepComponent } from '@/app/features/clinic-site/builder/steps/seo-step.component';
 import { WIZARD_STYLES } from '@/app/features/clinic-site/builder/wizard-kit';
+import { clinicSiteUrl, SITE_OPEN_LABEL } from '@/app/features/clinic-site/utils/clinic-site-url';
+import { ExternalLinkComponent } from '@/app/shared/ui/external-link/external-link.component';
 
 const STEPS: readonly { readonly short: string; readonly title: string; readonly text: string }[] = [
     { short: 'Klinik', title: 'Klinik bilgileri', text: 'Sitede görünecek temel bilgiler. Yazdıkça sağda güncellenir.' },
@@ -41,7 +43,7 @@ const FONTS_LINK_ID = 'site-fonts-css';
 @Component({
     selector: 'app-site-builder-page',
     standalone: true,
-    imports: [RouterLink, SitePreviewComponent, ClinicStepComponent, BrandStepComponent, DesignStepComponent, PagesStepComponent, ContentStepComponent, SeoStepComponent, PublishStepComponent],
+    imports: [RouterLink, ExternalLinkComponent, SitePreviewComponent, ClinicStepComponent, BrandStepComponent, DesignStepComponent, PagesStepComponent, ContentStepComponent, SeoStepComponent, PublishStepComponent],
     providers: [SiteBuilderStore],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
@@ -51,6 +53,9 @@ const FONTS_LINK_ID = 'site-fonts-css';
                     <a class="back" [routerLink]="settingsRoute" title="Panele dön"><i class="pi pi-arrow-left" aria-hidden="true"></i><span>Panele dön</span></a>
                     <strong>Web sayfam</strong>
                     <span class="draft" [class.is-live]="statusLabel() === 'Yayında'">{{ statusLabel() }}</span>
+                    @if (liveUrl(); as url) {
+                        <app-external-link class="live-link" [href]="url" [label]="siteOpenLabel" [collapsible]="true" data-testid="site-open-link" />
+                    }
                     @if (store.clinicOptions().length > 1) {
                         <label class="clinic">
                             <span class="sr">Klinik</span>
@@ -287,6 +292,15 @@ export class SiteBuilderPageComponent implements OnInit {
 
         return site?.publishedVersionNumber ? 'Yayında' : 'Taslak';
     });
+
+    /** Yayındaki sitenin adresi; kapalı ya da hiç yayınlanmamış sitede bağlantı yok (rozet durumu söyler). */
+    protected readonly liveUrl = computed(() => {
+        const site = this.store.site();
+
+        return site && this.statusLabel() === 'Yayında' ? clinicSiteUrl(site.slug) : null;
+    });
+
+    protected readonly siteOpenLabel = SITE_OPEN_LABEL;
 
     protected readonly saveLabel = computed(() => {
         switch (this.store.saveState()) {

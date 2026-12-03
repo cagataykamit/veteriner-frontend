@@ -12,6 +12,7 @@ import { SiteBuilderPageComponent } from '@/app/features/clinic-site/builder/sit
 import { SiteBuilderStore } from '@/app/features/clinic-site/builder/site-builder.store';
 import type { ClinicSiteDetailDto, ClinicSiteStateDto } from '@/app/features/clinic-site/models/clinic-site.model';
 import { ClinicSiteService } from '@/app/features/clinic-site/services/clinic-site.service';
+import { environment } from '@/environments/environment';
 
 const PUBLISHED: ClinicSiteStateDto = {
     siteId: 's1',
@@ -437,6 +438,20 @@ describe('SiteBuilderPageComponent', () => {
 
         expect(text(fixture)).toContain('geçici olarak kapalı');
         expect(root(fixture).querySelector('.draft')?.textContent).toBe('Kapalı');
+    });
+
+    it('yayındaki sitede üst bantta "Siteyi aç" yeni sekmede yayın adresini açar; taslakta ve kapalıyken bağlantı yok', async () => {
+        const link = root(await open()).querySelector<HTMLAnchorElement>('[data-testid="site-open-link"] a')!;
+
+        expect(link.getAttribute('href')).toBe(`${environment.siteBaseUrl}/k/cagri-vet`);
+        expect(link.target).toBe('_blank');
+        expect(link.rel).toBe('noopener');
+        expect(link.textContent?.replace(/\s+/g, ' ').trim()).toBe('Siteyi aç (yeni sekmede açılır)');
+
+        for (const site of [{ ...PUBLISHED, publishedVersionNumber: null }, { ...PUBLISHED, isTemporarilyClosed: true }]) {
+            TestBed.resetTestingModule();
+            expect(root(await open({ detail: { ...DETAIL, site } })).querySelector('[data-testid="site-open-link"]')).toBeNull();
+        }
     });
 
     it('çok klinikte seçici çıkar, tek klinikte çıkmaz', async () => {
