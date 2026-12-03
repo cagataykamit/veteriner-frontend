@@ -4,7 +4,7 @@ import { map } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
-import { CASH_MOVEMENT_DESCRIPTION_MAX, CASH_MOVEMENT_MAX_AMOUNT, type CashMovementCategoryDto, type CashMovementDirection, type CashRegisterDto } from '@/app/entities/cash-register/models/cash-register.model';
+import { CASH_MOVEMENT_DESCRIPTION_MAX, CASH_MOVEMENT_MAX_AMOUNT, CASH_REGISTER_KIND_LABELS, type CashMovementCategoryDto, type CashMovementDirection, type CashRegisterDto } from '@/app/entities/cash-register/models/cash-register.model';
 import { CashRegistersService } from '@/app/entities/cash-register/services/cash-registers.service';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { CASH_REGISTERS_MANAGE_CLAIM } from '@/app/core/auth/operation-claims.constants';
@@ -31,8 +31,8 @@ export type CashFormKind = 'movement' | 'transfer';
         <form (ngSubmit)="submit()" class="grid grid-cols-12 gap-4" data-testid="cash-movement-forms">
             @if (kind() === 'movement') {
                 <div class="col-span-12 sm:col-span-6">
-                    <label for="cmRegister" class="block text-sm font-medium text-muted-color mb-2">Kasa *</label>
-                    <p-select inputId="cmRegister" name="register" [options]="activeRegisters()" optionLabel="name" optionValue="id" [ngModel]="effectiveRegisterId()" (ngModelChange)="registerId.set($event)" appendTo="body" class="w-full" />
+                    <label for="cmRegister" class="block text-sm font-medium text-muted-color mb-2">{{ hasAccounts() ? 'Kasa / hesap *' : 'Kasa *' }}</label>
+                    <p-select inputId="cmRegister" name="register" [options]="registerOptions()" optionLabel="label" optionValue="id" [ngModel]="effectiveRegisterId()" (ngModelChange)="registerId.set($event)" appendTo="body" class="w-full" />
                 </div>
                 <div class="col-span-12 sm:col-span-6">
                     <label for="cmCategory" class="block text-sm font-medium text-muted-color mb-2">Gelir/gider türü *</label>
@@ -58,12 +58,12 @@ export type CashFormKind = 'movement' | 'transfer';
                 </div>
             } @else {
                 <div class="col-span-12 sm:col-span-6">
-                    <label for="cmSource" class="block text-sm font-medium text-muted-color mb-2">Kaynak kasa *</label>
-                    <p-select inputId="cmSource" name="source" [options]="activeRegisters()" optionLabel="name" optionValue="id" [ngModel]="effectiveRegisterId()" (ngModelChange)="registerId.set($event)" appendTo="body" class="w-full" />
+                    <label for="cmSource" class="block text-sm font-medium text-muted-color mb-2">{{ hasAccounts() ? 'Kaynak kasa / hesap *' : 'Kaynak kasa *' }}</label>
+                    <p-select inputId="cmSource" name="source" [options]="registerOptions()" optionLabel="label" optionValue="id" [ngModel]="effectiveRegisterId()" (ngModelChange)="registerId.set($event)" appendTo="body" class="w-full" />
                 </div>
                 <div class="col-span-12 sm:col-span-6">
-                    <label for="cmTarget" class="block text-sm font-medium text-muted-color mb-2">Hedef kasa *</label>
-                    <p-select inputId="cmTarget" name="target" [options]="activeRegisters()" optionLabel="name" optionValue="id" [ngModel]="targetId()" (ngModelChange)="targetId.set($event)" placeholder="Seçin" appendTo="body" class="w-full" />
+                    <label for="cmTarget" class="block text-sm font-medium text-muted-color mb-2">{{ hasAccounts() ? 'Hedef kasa / hesap *' : 'Hedef kasa *' }}</label>
+                    <p-select inputId="cmTarget" name="target" [options]="registerOptions()" optionLabel="label" optionValue="id" [ngModel]="targetId()" (ngModelChange)="targetId.set($event)" placeholder="Seçin" appendTo="body" class="w-full" />
                     @if (sameRegister()) {
                         <small class="text-danger">Kaynak ve hedef aynı olamaz.</small>
                     }
@@ -137,6 +137,11 @@ export class CashMovementFormsComponent {
     readonly error = signal<string | null>(null);
 
     readonly activeRegisters = computed(() => this.registers().filter((r) => r.isActive));
+    /** Banka ve POS hesapları da listededir (M3): POS'tan ya da kasadan bankaya yatırma bir aktarımdır. */
+    readonly hasAccounts = computed(() => this.activeRegisters().some((r) => r.kind !== 'Cash'));
+    readonly registerOptions = computed(() =>
+        this.activeRegisters().map((r) => ({ id: r.id, label: r.kind === 'Cash' ? r.name : `${r.name} · ${CASH_REGISTER_KIND_LABELS[r.kind]}` }))
+    );
     readonly activeCategories = computed(() => {
         const given = this.categories();
         const extra = this.createdCategories().filter((c) => !given.some((g) => g.id === c.id));

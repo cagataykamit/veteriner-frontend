@@ -9,8 +9,10 @@ import type { CashRegisterDto } from '@/app/entities/cash-register/models/cash-r
 import { CashRegistersService } from '@/app/entities/cash-register/services/cash-registers.service';
 import { CashRegisterDefinitionsPageComponent } from './cash-register-definitions-page.component';
 
-const main: CashRegisterDto = { id: 'r-main', clinicId: 'k1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true };
-const drawer: CashRegisterDto = { id: 'r2', clinicId: 'k1', code: 'K2', name: 'Arka kasa', isMain: false, isActive: true };
+const main: CashRegisterDto = { id: 'r-main', clinicId: 'k1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true, kind: 'Cash', isDefault: false };
+const drawer: CashRegisterDto = { id: 'r2', clinicId: 'k1', code: 'K2', name: 'Arka kasa', isMain: false, isActive: true, kind: 'Cash', isDefault: false };
+const pos: CashRegisterDto = { id: 'p1', clinicId: 'k1', code: 'POS1', name: 'Banka POS', isMain: false, isActive: true, kind: 'Pos', isDefault: true };
+const bank: CashRegisterDto = { id: 'b1', clinicId: 'k1', code: 'BNK1', name: 'Vadesiz', isMain: false, isActive: true, kind: 'Bank', isDefault: false };
 
 describe('CashRegisterDefinitionsPageComponent (Tanımlar › Kasalar, S-05)', () => {
     let fixture: ComponentFixture<CashRegisterDefinitionsPageComponent>;
@@ -67,6 +69,26 @@ describe('CashRegisterDefinitionsPageComponent (Tanımlar › Kasalar, S-05)', (
         fixture.componentInstance.editCategory({ id: 'c1', name: 'Masraf', isActive: true });
         fixture.componentInstance.cancelEdit();
         expect(service.updateCategory).not.toHaveBeenCalled();
+    });
+
+    it('banka/POS hesabı türüyle eklenir; tür ve varsayılan satırda görünür, "Varsayılan yap" hemen kaydeder (M3)', () => {
+        service.list.mockReturnValue(of([main, drawer, bank, pos]));
+        create();
+
+        expect(row('cash-register-row-p1').querySelector('[data-testid="cash-register-kind"]')?.textContent).toContain('POS hesabı');
+        expect(row('cash-register-row-p1').querySelector('[data-testid="cash-register-default"]')).not.toBeNull();
+        expect(row('cash-register-row-r2').querySelector('[data-testid="cash-register-make-default"]')).toBeNull();
+
+        (row('cash-register-row-b1').querySelector('[data-testid="cash-register-make-default"]') as HTMLButtonElement).click();
+        expect(service.update).toHaveBeenCalledWith('b1', 'BNK1', 'Vadesiz', true, true);
+
+        const cmp = fixture.componentInstance;
+
+        cmp.newKind.set('Bank');
+        cmp.newCode.set(' BNK2 ');
+        cmp.newName.set('Ticari hesap');
+        cmp.addRegister();
+        expect(service.create).toHaveBeenCalledWith('k1', 'BNK2', 'Ticari hesap', 'Bank');
     });
 
     it('"Etkin" anahtarı hemen kaydeder', () => {

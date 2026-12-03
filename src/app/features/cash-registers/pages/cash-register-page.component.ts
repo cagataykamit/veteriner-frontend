@@ -10,7 +10,7 @@ import { CASH_MOVEMENTS_CREATE_CLAIM, CASH_MOVEMENTS_VOID_CLAIM, CASH_REGISTERS_
 import { CASH_REGISTER_DEFINITIONS_ROUTE, REPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { CashReportRowsComponent } from '@/app/entities/cash-register/components/cash-report-rows.component';
-import type { CashMovementCategoryDto, CashMovementDirection, CashRegisterDto, CashRegisterReportDto } from '@/app/entities/cash-register/models/cash-register.model';
+import { CASH_REGISTER_KIND_LABELS, type CashMovementCategoryDto, type CashMovementDirection, type CashRegisterDto, type CashRegisterReportDto } from '@/app/entities/cash-register/models/cash-register.model';
 import { CashRegistersService } from '@/app/entities/cash-register/services/cash-registers.service';
 import { AppPlanUpgradeNoticeComponent } from '@/app/entities/subscription/components/app-plan-upgrade-notice.component';
 import { type CashFormKind, CashMovementFormsComponent } from '@/app/features/cash-registers/components/cash-movement-forms.component';
@@ -68,7 +68,7 @@ type FormOpen = { kind: CashFormKind; direction: CashMovementDirection } | null;
                     <app-plan-upgrade-notice
                         class="block mb-4"
                         feature="CashManagement"
-                        detail="Birden fazla kasa tanımlayın, nakit tahsilatta kasayı seçin, kasaya giriş/çıkış ve kasalar arası aktarımı kaydedin, kasa bazında gün sonu ve kasa hareketleri raporu alın. Bugünkü ödeme ve gün sonu her pakette aynen çalışır."
+                        detail="Birden fazla kasa, banka ve POS hesabı tanımlayın; nakit, kart ve havale tahsilatını ilgili hesaba yazın, giriş/çıkış ve hesaplar arası aktarımı (POS'tan bankaya, kasadan bankaya) kaydedin, hesap bazında kasa hareketleri raporu alın. Bugünkü ödeme ve gün sonu her pakette aynen çalışır."
                     />
                 }
 
@@ -85,6 +85,8 @@ type FormOpen = { kind: CashFormKind; direction: CashMovementDirection } | null;
                                         <span class="truncate">{{ b.register.name }}</span>
                                         @if (b.register.isMain && b.register.name !== 'Ana kasa') {
                                             <span class="shrink-0 rounded px-1.5 text-xs font-semibold bg-surface-100 dark:bg-surface-800 text-color">Ana kasa</span>
+                                        } @else if (b.register.kind !== 'Cash') {
+                                            <span class="shrink-0 rounded px-1.5 text-xs font-semibold bg-surface-100 dark:bg-surface-800 text-color" data-testid="cash-balance-kind">{{ kindLabels[b.register.kind] }}</span>
                                         }
                                     </span>
                                     <b class="text-2xl font-semibold tabular-nums">{{ b.balance | money }}</b>
@@ -93,9 +95,9 @@ type FormOpen = { kind: CashFormKind; direction: CashMovementDirection } | null;
                             }
                             @if (balances().length > 1 && today(); as t) {
                                 <div class="rounded-lg border border-primary bg-primary-50 dark:bg-primary-950/40 px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="cash-balance-total">
-                                    <span class="text-sm text-muted-color">Toplam nakit</span>
+                                    <span class="text-sm text-muted-color">{{ hasAccounts() ? 'Toplam' : 'Toplam nakit' }}</span>
                                     <b class="text-2xl font-semibold tabular-nums">{{ t.closingBalance | money }}</b>
-                                    <span class="text-xs text-muted-color">{{ balances().length }} kasa</span>
+                                    <span class="text-xs text-muted-color">{{ balances().length }} {{ hasAccounts() ? 'kasa ve hesap' : 'kasa' }}</span>
                                 </div>
                             }
                         </div>
@@ -162,8 +164,11 @@ export class CashRegisterPageComponent implements OnInit {
     readonly registers = signal<CashRegisterDto[]>([]);
     readonly categories = signal<CashMovementCategoryDto[]>([]);
     readonly activeRegisters = computed(() => this.registers().filter((r) => r.isActive));
+    /** Banka ya da POS hesabı varsa toplam yalnız nakit değildir (M3). */
+    readonly hasAccounts = computed(() => this.activeRegisters().some((r) => r.kind !== 'Cash'));
+    protected readonly kindLabels = CASH_REGISTER_KIND_LABELS;
     readonly balances = signal<RegisterBalance[]>([]);
-    /** Tüm kasalar için bugünün raporu: satırlar ve toplam nakit. */
+    /** Tüm kasa ve hesaplar için bugünün raporu: satırlar ve toplam. */
     readonly today = signal<CashRegisterReportDto | null>(null);
     readonly loading = signal(false);
     readonly error = signal<string | null>(null);
@@ -171,7 +176,7 @@ export class CashRegisterPageComponent implements OnInit {
     readonly formTitle = computed(() => {
         const f = this.form();
 
-        return !f ? '' : f.kind === 'transfer' ? 'Kasalar arası aktarım' : f.direction === 'In' ? 'Para girişi' : 'Para çıkışı';
+        return !f ? '' : f.kind === 'transfer' ? (this.hasAccounts() ? 'Hesaplar arası aktarım' : 'Kasalar arası aktarım') : f.direction === 'In' ? 'Para girişi' : 'Para çıkışı';
     });
 
     readonly planLocked = computed(() => this.ro.lockedPlanFeature('CashManagement') !== null);

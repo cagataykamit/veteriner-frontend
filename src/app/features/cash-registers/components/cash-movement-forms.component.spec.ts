@@ -5,7 +5,7 @@ import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only
 import { CashRegistersService } from '@/app/entities/cash-register/services/cash-registers.service';
 import { CashMovementFormsComponent } from './cash-movement-forms.component';
 
-const REGISTER = { id: 'r1', clinicId: 'c1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true };
+const REGISTER = { id: 'r1', clinicId: 'c1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true, kind: 'Cash', isDefault: false };
 
 describe('CashMovementFormsComponent — tek tür önden seçili (H1)', () => {
     const create = (categories: { id: string; name: string; isActive: boolean }[], inputs: Record<string, string> = {}) => {
@@ -33,6 +33,15 @@ describe('CashMovementFormsComponent — tek tür önden seçili (H1)', () => {
 
         return { cmp: fixture.componentInstance, createMovement, fixture };
     };
+
+    it('banka/POS hesabı listede türüyle görünür (POS hesabından bankaya aktarım, M3)', () => {
+        const { cmp, fixture } = create([]);
+
+        expect(cmp.hasAccounts()).toBe(false);
+        fixture.componentRef.setInput('registers', [REGISTER, { ...REGISTER, id: 'p1', name: 'Banka POS', isMain: false, kind: 'Pos', isDefault: true }]);
+        expect(cmp.hasAccounts()).toBe(true);
+        expect(cmp.registerOptions().map((o) => o.label)).toEqual(['Ana kasa', 'Banka POS · POS hesabı']);
+    });
 
     it('tek aktif tür varsa seçili gelir ve gönderilir', () => {
         const { cmp, createMovement } = create([

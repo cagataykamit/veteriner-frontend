@@ -12,9 +12,9 @@ import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only
 import type { CashRegisterDto, CashRegisterReportDto } from '@/app/entities/cash-register/models/cash-register.model';
 import { CashRegisterPageComponent } from './cash-register-page.component';
 
-const main: CashRegisterDto = { id: 'r-main', clinicId: 'k1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true };
-const drawer: CashRegisterDto = { id: 'r2', clinicId: 'k1', code: 'K2', name: 'Arka kasa', isMain: false, isActive: true };
-const closed: CashRegisterDto = { id: 'r3', clinicId: 'k1', code: 'K3', name: 'Eski kasa', isMain: false, isActive: false };
+const main: CashRegisterDto = { id: 'r-main', clinicId: 'k1', code: 'ANA', name: 'Ana kasa', isMain: true, isActive: true, kind: 'Cash', isDefault: false };
+const drawer: CashRegisterDto = { id: 'r2', clinicId: 'k1', code: 'K2', name: 'Arka kasa', isMain: false, isActive: true, kind: 'Cash', isDefault: false };
+const closed: CashRegisterDto = { id: 'r3', clinicId: 'k1', code: 'K3', name: 'Eski kasa', isMain: false, isActive: false, kind: 'Cash', isDefault: false };
 
 const report = (cashRegisterId: string | null, closing: number, net: number, rows: CashRegisterReportDto['rows'] = []): CashRegisterReportDto => ({
     clinicId: 'k1',
@@ -89,6 +89,18 @@ describe('CashRegisterPageComponent (Muhasebe › Kasa, S-05)', () => {
         expect(byId(f, 'cash-balance-r3')).toBeNull();
         expect(byId(f, 'cash-balance-total')?.textContent).toContain('1.450,00');
         expect(byId(f, 'cash-balance-total')?.textContent).toContain('2 kasa');
+    });
+
+    it('banka/POS hesabı varsa kutuda türü yazar, toplam nakit değil tüm hesaplardır; aktarım hesaplar arasıdır (M3)', () => {
+        registers = [main, { ...drawer, id: 'p1', name: 'Banka POS', kind: 'Pos', isDefault: true }];
+        const f = create();
+
+        expect(byId(f, 'cash-balance-p1')?.querySelector('[data-testid="cash-balance-kind"]')?.textContent).toContain('POS hesabı');
+        expect(byId(f, 'cash-balance-total')?.textContent).not.toContain('Toplam nakit');
+        expect(byId(f, 'cash-balance-total')?.textContent).toContain('2 kasa ve hesap');
+
+        (byId(f, 'cash-open-transfer') as HTMLButtonElement).click();
+        expect(f.componentInstance.formTitle()).toBe('Hesaplar arası aktarım');
     });
 
     it('bugünün hareketleri saatle, en yeni üstte; iptal yalnız kasa hareketinde; rapor ve tanım bağlantıları', () => {
