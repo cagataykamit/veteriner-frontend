@@ -4,6 +4,7 @@ import type { PortalAppointmentRequestStatus } from '@portal/app/features/bookin
 import type { PortalDayOfWeek } from '@portal/app/features/clinic/portal-clinic.api';
 import type { PortalDataRequestStatus, PortalDataRequestType } from '@portal/app/features/data-requests/portal-data-requests.api';
 import type { PortalPetGender } from '@portal/app/features/pets/portal-pets.api';
+import type { PortalLabValueFlag } from '@portal/app/features/results/portal-results.api';
 
 /**
  * Sözleşme enum metinleri (§6) → hasta sahibine Türkçe etiket. Tek yer; bilinmeyen değer gelirse
@@ -106,6 +107,13 @@ export function paymentMethodLabel(method: string): string {
 export function genderLabel(gender: string | null): string {
     return gender ? (GENDER_LABELS[gender as PortalPetGender] ?? '') : '';
 }
+
+/** Lab değerinin referans aralığına göre işareti; aralıktaki değer rozetsiz gösterilir (yalnız aralık dışı dikkat çeker). */
+export const LAB_VALUE_FLAG_LABELS: Readonly<Record<PortalLabValueFlag, string>> = {
+    Low: 'Düşük',
+    Normal: 'Aralıkta',
+    High: 'Yüksek'
+};
 
 /** Kliniğin telefon numarası → `tel:` adresi (yalnız rakam ve `+`). Rakam yoksa `null`. */
 export function telHref(phone: string | null | undefined): string | null {

@@ -42,6 +42,8 @@ describe('PortalPetDetailComponent (hayvan detayı ve aşılar)', () => {
     afterEach(() => {
         // Bakım talimatı isteği her açılışta gider; ona özel test kendisi yanıtlar (süreç denetimi bulgu 41).
         http.match((r) => r.url.endsWith('/care-instructions')).filter((r) => !r.cancelled).forEach((r) => r.flush([]));
+        // Sonuç listesi de her açılışta gider (PORTAL-012); ona özel testler kendisi yanıtlar.
+        http.match((r) => r.url.endsWith('/results')).filter((r) => !r.cancelled).forEach((r) => r.flush([]));
         http.verify();
         fixture.destroy();
     });
@@ -68,6 +70,38 @@ describe('PortalPetDetailComponent (hayvan detayı ve aşılar)', () => {
         expect(care).toContain('Günde iki kez yara bakımı');
         expect(care).toContain('Taburcu: 28.11.2026');
         expect(el.querySelector('.portal-dl')!.textContent).not.toContain('Kısırlaştırılmış');
+    });
+
+    it('hekimin paylaştığı sonuçlar en yeni önce, detay bağlantısıyla listelenir (PORTAL-012)', async () => {
+        await open(PET_PAMUK_DETAIL.petId);
+
+        http.expectOne(petUrl(PET_PAMUK_DETAIL.petId)).flush(PET_PAMUK_DETAIL);
+        http.expectOne(`${petUrl(PET_PAMUK_DETAIL.petId)}/vaccinations`).flush(VACCINATIONS_PAMUK);
+        http.expectOne(`${petUrl(PET_PAMUK_DETAIL.petId)}/results`).flush([
+            { resultId: 'i1', kind: 'Imaging', dateUtc: '2026-12-02T09:00:00Z', title: 'Röntgen', modality: 'XRay', outOfRangeCount: 0, fileCount: 2, hasOwnerNote: false, sharedAtUtc: '2026-12-02T10:00:00Z' },
+            { resultId: 'l1', kind: 'Lab', dateUtc: '2026-12-01T09:00:00Z', title: 'Hemogram', modality: null, outOfRangeCount: 1, fileCount: 0, hasOwnerNote: true, sharedAtUtc: '2026-12-01T10:00:00Z' }
+        ]);
+        await settle();
+
+        const rows = Array.from(el.querySelectorAll<HTMLAnchorElement>('[data-testid=pet-result]'));
+
+        expect(rows.map((a) => a.getAttribute('href'))).toEqual([`/pets/${PET_PAMUK_DETAIL.petId}/results/imaging/i1`, `/pets/${PET_PAMUK_DETAIL.petId}/results/lab/l1`]);
+        expect(rows[0].textContent).toContain('Görüntüleme · 02.12.2026');
+        expect(rows[0].textContent).toContain('2 dosya');
+        expect(rows[1].textContent).toContain('1 değer aralık dışı');
+        expect(rows[1].textContent).toContain('Hekim notu var');
+        expect(rows[1].classList).toContain('portal-tile--attention');
+    });
+
+    it('paylaşılan sonuç yoksa açıklayıcı boş metin', async () => {
+        await open(PET_PAMUK_DETAIL.petId);
+
+        http.expectOne(petUrl(PET_PAMUK_DETAIL.petId)).flush(PET_PAMUK_DETAIL);
+        http.expectOne(`${petUrl(PET_PAMUK_DETAIL.petId)}/vaccinations`).flush(VACCINATIONS_PAMUK);
+        http.expectOne(`${petUrl(PET_PAMUK_DETAIL.petId)}/results`).flush([]);
+        await settle();
+
+        expect(el.querySelector('[data-testid=pet-results]')!.textContent).toContain('Henüz paylaşılan sonuç yok');
     });
 
     it('temel bilgileri Türkçe biçimle gösterir; boş alan satırı yazılmaz', async () => {

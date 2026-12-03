@@ -4,7 +4,7 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { IMAGING_CANCEL_CLAIM, IMAGING_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { IMAGING_CANCEL_CLAIM, IMAGING_CREATE_CLAIM, IMAGING_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { ImagingCancelDialogComponent } from '@/app/features/imaging/components/imaging-cancel-dialog.component';
 import type { ImagingRecordDetailVm } from '@/app/entities/imaging/models/imaging.model';
 import { ImagingRecordsService } from '@/app/entities/imaging/services/imaging-records.service';
@@ -14,6 +14,7 @@ import type { StoredFileVm } from '@/app/shared/files/stored-file.model';
 import { StoredFileGalleryComponent } from '@/app/shared/files/stored-file-gallery.component';
 import { StoredFileUploadComponent } from '@/app/shared/files/stored-file-upload.component';
 import { PetAlertBannerComponent } from '@/app/entities/pet/components/pet-alert-banner.component';
+import { OwnerResultShareCardComponent } from '@/app/entities/owner-portal/components/owner-result-share-card.component';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
 import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-loading-state.component';
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
@@ -50,6 +51,7 @@ const SAVED_MESSAGES: Record<string, string> = { created: 'Görüntüleme kayded
         StoredFileUploadComponent,
         ImagingCancelDialogComponent,
         RecordHistoryButtonComponent,
+        OwnerResultShareCardComponent,
         TrDateTimePipe,
         ToastModule
     ],
@@ -133,6 +135,8 @@ const SAVED_MESSAGES: Record<string, string> = { created: 'Görüntüleme kayded
                         </div>
                     }
                 </section>
+                <!-- Hasta sahibi portalı (PORTAL-012): yalnız etkin kayıt, hekim açınca; açıklama ve klinik not paylaşılmaz. -->
+                <app-owner-result-share-card kind="imaging" [resultId]="r.id" [status]="r.status" [canUpdate]="canShare" />
             </div>
         }
 
@@ -161,6 +165,7 @@ export class ImagingDetailPageComponent implements OnInit {
 
     readonly canCancel = this.auth.hasOperationClaim(IMAGING_CANCEL_CLAIM);
     readonly canUpload = this.auth.hasOperationClaim(IMAGING_CREATE_CLAIM);
+    readonly canShare = this.auth.hasOperationClaim(IMAGING_UPDATE_CLAIM);
     readonly lateLabel = IMAGING_ADDED_AFTER_FINALIZATION_LABEL;
     readonly modalityLabel = imagingModalityLabel;
     readonly statusLabel = imagingStatusLabel;

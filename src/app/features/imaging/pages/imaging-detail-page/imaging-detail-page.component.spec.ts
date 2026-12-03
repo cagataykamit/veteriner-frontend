@@ -10,6 +10,7 @@ import { PetsService } from '@/app/entities/pet/services/pets.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { StoredFilesService } from '@/app/shared/files/stored-files.service';
 import { RecordHistoryService } from '@/app/entities/record-history/services/record-history.service';
+import { OwnerResultShareService } from '@/app/entities/owner-portal/services/owner-portal.service';
 import { ImagingDetailPageComponent } from './imaging-detail-page.component';
 
 const vm = (status: ImagingRecordStatus): ImagingRecordDetailVm => ({
@@ -36,6 +37,9 @@ const vm = (status: ImagingRecordStatus): ImagingRecordDetailVm => ({
     files: status === 'Active' ? [{ id: 'f1', fileName: 'a.jpg', contentType: 'image/jpeg', kind: 'Image', sizeBytes: 10, uploadedAtUtc: '' }] : []
 });
 
+/** Paylaşım kartı (PORTAL-012) kendi spec'inde sınanır; burada yalnız sayfa açılır. */
+const UNSHARED = { isShared: false, ownerNote: null, sharedAtUtc: null, canShare: true, shareBlockedCode: null, ownerPortalLinked: true };
+
 describe('ImagingDetailPageComponent — izin görünürlüğü ve önizleme', () => {
     const render = (claims: string[], status: ImagingRecordStatus = 'Active', blocked = false) => {
         TestBed.configureTestingModule({
@@ -43,6 +47,7 @@ describe('ImagingDetailPageComponent — izin görünürlüğü ve önizleme', (
             providers: [
                 provideRouter([]),
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
+                { provide: OwnerResultShareService, useValue: { get: () => of(UNSHARED) } },
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'r1' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
                 { provide: ImagingRecordsService, useValue: { getById: () => of(vm(status)), filesOwner: (id: string) => `/api/v1/imaging-records/${id}` } },
                 { provide: StoredFilesService, useValue: { accessUrl: () => of('https://api/signed/f1') } },
@@ -102,6 +107,7 @@ describe('ImagingDetailPageComponent — rota kimliği değişimi', () => {
             providers: [
                 provideRouter([]),
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
+                { provide: OwnerResultShareService, useValue: { get: () => of(UNSHARED) } },
                 { provide: ActivatedRoute, useValue: route },
                 { provide: ImagingRecordsService, useValue: { getById, filesOwner: (id: string) => `/api/v1/imaging-records/${id}` } },
                 { provide: StoredFilesService, useValue: { accessUrl: () => of('https://api/signed/f1') } },

@@ -100,3 +100,19 @@ export interface OwnerNotificationRuleVm {
     category: OwnerNotificationCategory;
     channels: { channel: OwnerNotificationChannel; mode: OwnerNotificationChannelMode }[];
 }
+
+/** Hasta sahibiyle paylaşılabilen sonuç türü; panel uç kökü (`lab-results` / `imaging-records`) buna göre seçilir. */
+export type OwnerResultShareKind = 'lab' | 'imaging';
+
+/**
+ * `GET|PUT|DELETE …/{id}/owner-share` (§15.2). `canShare` false ise `shareBlockedCode` nedeni söyler (`OwnerResultShares.NotFinal`,
+ * `Subscriptions.FeatureNotInPlan`); paylaşılmış kayıt sonradan iptal edilirse `isShared` true, `canShare` false gelir (yalnız kaldırılır).
+ */
+export interface OwnerResultShareVm {
+    isShared: boolean;
+    ownerNote: string | null;
+    sharedAtUtc: string | null;
+    canShare: boolean;
+    shareBlockedCode: string | null;
+    ownerPortalLinked: boolean;
+}

@@ -34,6 +34,52 @@
 
     <!-- Aşılar hayvan bilgisi gelince gösterilir: vefat durumu bilinmeden yaklaşan aşı bölümü açılmaz. -->
     @if (pet.state() === 'ready') {
+        <!-- Hekimin paylaştığı sonuçlar (PORTAL-012): kendiliğinden yayınlanmaz, hekim paylaşınca görünür. -->
+        <section class="portal-stack" aria-labelledby="pet-results-title" data-testid="pet-results">
+            <h2 id="pet-results-title" class="portal-subtitle">Sonuçlar</h2>
+            @switch (results.state()) {
+                @case ('loading') {
+                    <portal-skeleton [rows]="1" message="Sonuçlar yükleniyor…" />
+                }
+                @case ('error') {
+                    <portal-error-state [message]="results.error()" (retry)="results.retry()" />
+                }
+                @default {
+                    @if (results.data()?.length) {
+                        <ul class="portal-list">
+                            @for (item of results.data(); track item.resultId) {
+                                <li>
+                                    <a class="portal-tile" [class.portal-tile--attention]="item.outOfRangeCount > 0" [routerLink]="resultLink(item)" data-testid="pet-result">
+                                        <span class="portal-tile-icon" aria-hidden="true"><i [class]="item.kind === 'Lab' ? 'fa-solid fa-flask' : 'fa-solid fa-x-ray'"></i></span>
+                                        <span class="portal-tile-body">
+                                            <span class="portal-tile-label">{{ item.kind === 'Lab' ? 'Laboratuvar' : 'Görüntüleme' }} · {{ day(item.dateUtc) }}</span>
+                                            <span class="portal-tile-value">{{ item.title }}</span>
+                                            <span class="portal-muted">
+                                                @if (item.outOfRangeCount > 0) {
+                                                    {{ item.outOfRangeCount }} değer aralık dışı ·
+                                                }
+                                                @if (item.fileCount > 0) {
+                                                    {{ item.fileCount }} dosya
+                                                } @else {
+                                                    Dosya yok
+                                                }
+                                                @if (item.hasOwnerNote) {
+                                                    · Hekim notu var
+                                                }
+                                            </span>
+                                        </span>
+                                        <i class="fa-solid fa-chevron-right portal-tile-chevron" aria-hidden="true"></i>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    } @else {
+                        <p class="portal-muted">Henüz paylaşılan sonuç yok. Hekiminiz bir tahlil ya da görüntüleme sonucunu paylaştığında burada görünür.</p>
+                    }
+                }
+            }
+        </section>
+
         @switch (vaccinations.state()) {
             @case ('loading') {
                 <portal-skeleton [rows]="2" message="Aşı bilgileri yükleniyor…" />

@@ -62,6 +62,7 @@ const NOTIFICATION_TYPE_LABELS: Record<string, string> = {
     AppointmentRequestRescheduled: 'Randevu talebi saati değişti',
     AppointmentRequestRejected: 'Randevu talebi reddedildi',
     DataRequestAnswered: 'Veri talebi yanıtı',
+    ResultShared: 'Sonuç paylaşıldı',
     AppointmentReminder: 'Randevu hatırlatması',
     VaccinationReminder: 'Aşı hatırlatması',
     FollowUpReminder: 'Kontrol hatırlatması',

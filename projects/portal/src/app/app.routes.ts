@@ -103,6 +103,13 @@ export const portalRoutes: Routes = [
                 loadComponent: () => import('./features/pets/portal-pet-detail.component').then((m) => m.PortalPetDetailComponent)
             },
             {
+                // Hekimin paylaştığı sonuç (PORTAL-012); kind: lab | imaging
+                path: 'pets/:petId/results/:kind/:resultId',
+                data: { [PORTAL_BACK_LINK]: '/pets/:petId' },
+                title: title('Sonuç'),
+                loadComponent: () => import('./features/results/portal-result-detail.component').then((m) => m.PortalResultDetailComponent)
+            },
+            {
                 path: 'appointments',
                 title: title('Randevularım'),
                 loadComponent: () => import('./features/appointments/portal-appointments.component').then((m) => m.PortalAppointmentsComponent)

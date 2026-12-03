@@ -1,4 +1,5 @@
 import { RecordHistoryService } from '@/app/entities/record-history/services/record-history.service';
+import { OwnerResultShareService } from '@/app/entities/owner-portal/services/owner-portal.service';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -36,6 +37,9 @@ const vm = (status: LabResultStatus): LabResultDetailVm => ({
     lines: []
 });
 
+/** Paylaşım kartı (PORTAL-012) kendi spec'inde sınanır; burada yalnız sayfa açılır. */
+const UNSHARED = { isShared: false, ownerNote: null, sharedAtUtc: null, canShare: true, shareBlockedCode: null, ownerPortalLinked: true };
+
 describe('LabResultDetailPageComponent — başlık eylemleri', () => {
     const render = (status: LabResultStatus, canUpdate = true, blocked = false): string[] => {
         TestBed.configureTestingModule({
@@ -43,6 +47,7 @@ describe('LabResultDetailPageComponent — başlık eylemleri', () => {
             providers: [
                 provideRouter([]),
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
+                { provide: OwnerResultShareService, useValue: { get: () => of(UNSHARED) } },
                 { provide: PetsService, useValue: { getPetById: () => of({ petAlerts: { flags: [], note: null } }) } },
                 { provide: StoredFilesService, useValue: { list: () => of([]) } },
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'l1' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
@@ -88,6 +93,7 @@ describe('LabResultDetailPageComponent — Değerlendir', () => {
             providers: [
                 provideRouter([]),
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
+                { provide: OwnerResultShareService, useValue: { get: () => of(UNSHARED) } },
                 { provide: PetsService, useValue: { getPetById: () => of({ petAlerts: { flags: [], note: null } }) } },
                 { provide: StoredFilesService, useValue: { list: () => of([]) } },
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'l1' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
@@ -137,6 +143,7 @@ describe('LabResultDetailPageComponent — İptal et', () => {
             providers: [
                 provideRouter([]),
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
+                { provide: OwnerResultShareService, useValue: { get: () => of(UNSHARED) } },
                 { provide: PetsService, useValue: { getPetById: () => of({ petAlerts: { flags: [], note: null } }) } },
                 { provide: StoredFilesService, useValue: { list: () => of([]) } },
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'l1' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
@@ -182,6 +189,7 @@ describe('LabResultDetailPageComponent — dosyalar', () => {
             providers: [
                 provideRouter([]),
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
+                { provide: OwnerResultShareService, useValue: { get: () => of(UNSHARED) } },
                 { provide: PetsService, useValue: { getPetById: () => of({ petAlerts: { flags: [], note: null } }) } },
                 { provide: StoredFilesService, useValue: { list } },
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'l1' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
@@ -219,6 +227,7 @@ describe('LabResultDetailPageComponent — kayıt sonrası onay', () => {
             providers: [
                 provideRouter([]),
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
+                { provide: OwnerResultShareService, useValue: { get: () => of(UNSHARED) } },
                 { provide: PetsService, useValue: { getPetById: () => of({ petAlerts: { flags: [], note: null } }) } },
                 { provide: StoredFilesService, useValue: { list: () => of([]) } },
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'l1' })), snapshot: { queryParamMap: convertToParamMap(saved ? { saved } : {}) } } },
@@ -257,6 +266,7 @@ describe('LabResultDetailPageComponent — rota kimliği değişimi', () => {
             providers: [
                 provideRouter([]),
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
+                { provide: OwnerResultShareService, useValue: { get: () => of(UNSHARED) } },
                 { provide: PetsService, useValue: { getPetById: () => of({ petAlerts: { flags: [], note: null } }) } },
                 { provide: StoredFilesService, useValue: { list } },
                 { provide: ActivatedRoute, useValue: route },

@@ -12,6 +12,8 @@ import type {
     DataRequestPageVm,
     DataRequestStaffStatus,
     OwnerNotificationRuleVm,
+    OwnerResultShareKind,
+    OwnerResultShareVm,
     PortalInboxSummaryVm,
     StaffDataRequestVm
 } from '@/app/entities/owner-portal/models/owner-portal.model';
@@ -98,5 +100,33 @@ export class ClinicPortalInvitesService {
 
     sendBulk(clinicId: string): Observable<BulkPortalInviteResultVm> {
         return this.api.post<BulkPortalInviteResultVm>(ApiEndpoints.clinics.portalBulkInvite(clinicId), {}).pipe(toPortalInboxError('Toplu davet gönderilemedi.'));
+    }
+}
+
+/**
+ * Lab sonucunu ve görüntüleme kaydını hasta sahibiyle paylaşma (ADR-031 AK-8 eki; §15.2). İzin sonucun kendi iznidir (`*.Read`, `*.Update`);
+ * paylaşılabilirlik ve paket kuralı sunucuda tek yerdedir, panel yalnız dönen durumu gösterir. Kaldırma idempotenttir.
+ */
+@Injectable({ providedIn: 'root' })
+export class OwnerResultShareService {
+    private readonly api = inject(ApiClient);
+
+    get(kind: OwnerResultShareKind, resultId: string): Observable<OwnerResultShareVm> {
+        return this.api.get<OwnerResultShareVm>(this.url(kind, resultId)).pipe(toPortalInboxError('Paylaşım durumu okunamadı.'));
+    }
+
+    /** Paylaşır ya da paylaşılmışsa notu günceller; boş not `null` gider. */
+    share(kind: OwnerResultShareKind, resultId: string, ownerNote: string | null): Observable<OwnerResultShareVm> {
+        const note = ownerNote?.trim() || null;
+
+        return this.api.put<OwnerResultShareVm>(this.url(kind, resultId), { ownerNote: note }).pipe(toPortalInboxError('Sonuç paylaşılamadı.'));
+    }
+
+    unshare(kind: OwnerResultShareKind, resultId: string): Observable<OwnerResultShareVm> {
+        return this.api.delete<OwnerResultShareVm>(this.url(kind, resultId)).pipe(toPortalInboxError('Paylaşım kaldırılamadı.'));
+    }
+
+    private url(kind: OwnerResultShareKind, resultId: string): string {
+        return kind === 'lab' ? ApiEndpoints.labResults.ownerShare(resultId) : ApiEndpoints.imagingRecords.ownerShare(resultId);
     }
 }
