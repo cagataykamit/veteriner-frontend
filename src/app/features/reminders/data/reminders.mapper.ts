@@ -10,7 +10,7 @@ import type { ReminderSettingsVm } from '@/app/features/reminders/models/reminde
 import type {
     ReminderSettingsDto,
     ReminderSettingsUpdateRequestDto as ReminderSettingsUpdateBody
-} from '@/app/features/reminders/models/reminder-settings-api.model';
+} from '@/app/entities/reminder/models/reminder-settings-api.model';
 
 function toTrimmedString(value: unknown): string {
     if (value === null || value === undefined) {
