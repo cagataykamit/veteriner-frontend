@@ -28,14 +28,11 @@ export class OnlineBookingSwitchService {
         return this.auth.hasOperationClaim(CLINICS_UPDATE_CLAIM) ? null : 'Online randevuyu yalnız klinik yönetim yetkisi olan kullanıcı açar.';
     }
 
-    /** Yalnız açık/kapalı değişir; açılırken en yakın müsait saatler kapalı gelir (klinik isterse işaretler), kapanırken olduğu gibi kalır. */
+    /** Yalnız açık/kapalı değişir; diğer ayarlar (en yakın müsait saatler dahil) kayıttaki gibi gider, Ayarlar'dan açmakla aynı sonuç. */
     setEnabled(clinicId: string, current: OnlineBookingSettingsVm, on: boolean): Observable<OnlineBookingSettingsVm> {
-        return this.service.saveSettings(clinicId, {
-            isEnabled: on,
-            minLeadMinutes: current.minLeadMinutes,
-            maxAdvanceDays: current.maxAdvanceDays,
-            showNextAvailableSlots: on ? false : current.showNextAvailableSlots
-        });
+        const { minLeadMinutes, maxAdvanceDays, showNextAvailableSlots } = current;
+
+        return this.service.saveSettings(clinicId, { isEnabled: on, minLeadMinutes, maxAdvanceDays, showNextAvailableSlots });
     }
 
     /** Açıldıktan sonra gösterilecek tek eksik (ayar sayfasıyla aynı kural); okunamayan madde atlanır, hiçbiri okunamazsa satır yok. */

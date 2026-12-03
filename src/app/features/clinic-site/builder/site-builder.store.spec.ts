@@ -106,8 +106,8 @@ describe('SiteBuilderStore', () => {
     });
 
     describe('sitenizle birlikte çalışanlar', () => {
-        it('anahtar onay sormadan açar: bağlantı o an gelir, Randevu sayfası işaretli gelir, en yakın saatler kapalı gelir, tek eksik okunur', async () => {
-            const { store, booking } = setup({ booking: BOOKING_OFF });
+        it('anahtar onay sormadan açar: bağlantı o an gelir, Randevu sayfası işaretli gelir, en yakın saatler ayarı korunur, tek eksik okunur', async () => {
+            const { store, booking } = setup({ booking: { ...BOOKING_OFF, showNextAvailableSlots: false } });
 
             expect(store.config().content.clinic.bookingUrl).toBeNull();
             expect(store.stored().structure.pages.randevu).toBe(false);
@@ -115,6 +115,7 @@ describe('SiteBuilderStore', () => {
             expect(await store.setBookingEnabled(true)).toBe(true);
 
             expect(booking.saveSettings).toHaveBeenCalledWith('c1', { isEnabled: true, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: false });
+            expect(store.bookingSettings()?.showNextAvailableSlots).toBe(false);
             expect(store.config().content.clinic.bookingUrl).toBe('https://portal.example.com/randevu/kod');
             expect(store.stored().structure.pages.randevu).toBe(true);
             expect(store.canUndo()).toBe(true);
@@ -127,7 +128,7 @@ describe('SiteBuilderStore', () => {
             await store.setBookingEnabled(true);
             expect(await store.setBookingEnabled(false)).toBe(true);
 
-            expect(booking.saveSettings).toHaveBeenLastCalledWith('c1', { isEnabled: false, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: false });
+            expect(booking.saveSettings).toHaveBeenLastCalledWith('c1', { isEnabled: false, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: true });
             expect(store.config().content.clinic.bookingUrl).toBeNull();
             expect(store.bookingGap()).toBeNull();
         });

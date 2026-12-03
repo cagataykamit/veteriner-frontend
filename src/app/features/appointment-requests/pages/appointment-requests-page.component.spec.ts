@@ -122,7 +122,7 @@ describe('AppointmentRequestsPageComponent', () => {
             closed.querySelector<HTMLButtonElement>('[data-testid="requests-enable"]')!.click();
             fixture.detectChanges();
 
-            expect(saveSettings).toHaveBeenCalledWith('c1', { isEnabled: true, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: false });
+            expect(saveSettings).toHaveBeenCalledWith('c1', { isEnabled: true, minLeadMinutes: 120, maxAdvanceDays: 30, showNextAvailableSlots: true });
             expect(el().querySelector('[data-testid="requests-empty-closed"]')).toBeNull();
             const open = el().querySelector('[data-testid="requests-empty-open"]')!;
 
