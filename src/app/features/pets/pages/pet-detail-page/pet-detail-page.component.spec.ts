@@ -22,6 +22,8 @@ import { AiService } from '@/app/entities/ai/services/ai.service';
 import { AiPanelService } from '@/app/entities/ai/services/ai-panel.service';
 import { VisitsService } from '@/app/entities/visit/services/visits.service';
 import { RecordDeletionService } from '@/app/entities/record-deletion/services/record-deletion.service';
+import { DeviceCodesService } from '@/app/entities/device/services/device-codes.service';
+import { DeviceResultsService } from '@/app/entities/device/services/device-results.service';
 
 const pet: PetDetailVm = {
     petAlerts: NO_PET_ALERTS,
@@ -118,7 +120,9 @@ describe('PetDetailPageComponent (hasta kartı)', () => {
                 { provide: AiService, useValue: aiService },
                 { provide: ImportedHistoryService, useValue: { getPetClinicalRecords: () => of({ items: [], page: 1, pageSize: 10, totalItems: 0, totalPages: 0 }) } },
                 { provide: VitalMeasurementsService, useValue: { getSeries: () => of({ points: [], truncated: false, examinationsOmitted: false }) } },
-                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } },
+                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false, lockedPlanFeature: () => null } },
+                { provide: DeviceResultsService, useValue: { list: () => of({ items: [], page: 1, pageSize: 5, totalItems: 0, totalPages: 0 }) } },
+                { provide: DeviceCodesService, useValue: { petCode: () => of(null) } },
                 { provide: VisitsService, useValue: { startVisit: () => of({}), getVeterinarians: () => of([]) } },
                 { provide: AppointmentsService, useValue: { getAppointments: () => of({ items: [], page: 1, pageSize: 200, totalItems: 0, totalPages: 0 }) } },
                 { provide: RecordDeletionService, useValue: {} },

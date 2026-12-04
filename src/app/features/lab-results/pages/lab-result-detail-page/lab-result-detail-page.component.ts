@@ -20,7 +20,7 @@ import { AppDetailSubjectLineComponent } from '@/app/shared/ui/detail-subject-li
 import { PetAlertBannerComponent } from '@/app/entities/pet/components/pet-alert-banner.component';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { LAB_RESULTS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { LAB_RESULTS_CREATE_CLAIM, LAB_RESULTS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
 import type { StoredFileVm } from '@/app/shared/files/stored-file.model';
 import { StoredFileGalleryComponent } from '@/app/shared/files/stored-file-gallery.component';
@@ -30,6 +30,7 @@ import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { LabResultLinesTableComponent } from '@/app/entities/lab-result/components/lab-result-lines-table.component';
 import { OwnerResultShareCardComponent } from '@/app/entities/owner-portal/components/owner-result-share-card.component';
+import { LabRequestDeviceCodeComponent } from '@/app/entities/device/components/lab-request-device-code.component';
 import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
 /** Düzenleme/oluşturma sonrası dönülen sayfada toast ile gösterilen kısa onay (query `saved`). */
@@ -57,6 +58,7 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
         TrDateTimePipe,
         LabResultLinesTableComponent,
         OwnerResultShareCardComponent,
+        LabRequestDeviceCodeComponent,
         ToastModule
     ],
     providers: [MessageService],
@@ -131,6 +133,10 @@ const SAVED_MESSAGES: Record<string, string> = { '1': 'Kayıt güncellendi.', cr
 
             <!-- Satır ızgarası: değerler (varsa) tam genişlik; sonuç + yorum | notlar (8/4, eşit yükseklik); dosyalar tam genişlik. -->
             <div class="@container flex flex-col gap-4">
+                <!-- Sonuç cihazdan gelecekse istemin cihaz numarası (ADR-059); yalnız İstendi durumunda, numara alma LabResults.Create ister. -->
+                @if (canIssueDeviceCode(r.status)) {
+                    <app-lab-request-device-code [labResultId]="r.id" />
+                }
                 @if (r.lines.length > 0) {
                     <section class="card mb-0" aria-labelledby="lab-lines-title">
                         <h5 id="lab-lines-title" class="mt-0 mb-1">Değerler</h5>
@@ -217,6 +223,7 @@ export class LabResultDetailPageComponent implements OnInit {
     protected readonly lateEntryLabel = ADMINISTRATION_LATE_ENTRY_LABEL;
     readonly cancelVisible = signal(false);
     readonly canUpdateLabResult = this.auth.hasOperationClaim(LAB_RESULTS_UPDATE_CLAIM);
+    private readonly canCreateLabResult = this.auth.hasOperationClaim(LAB_RESULTS_CREATE_CLAIM);
     /** Mapper boş metin için kullandığı EM ile aynı. */
     readonly emptyMark = '—';
     private readonly filesService = inject(StoredFilesService);
@@ -228,6 +235,10 @@ export class LabResultDetailPageComponent implements OnInit {
 
     readonly isEditable = isLabResultEditable;
     readonly editLabel = labResultEditLabel;
+
+    canIssueDeviceCode(status: LabResultDetailVm['status']): boolean {
+        return status === 'Requested' && this.canCreateLabResult && !this.ro.mutationBlocked() && !this.ro.lockedPlanFeature('DeviceIntegration');
+    }
 
     ngOnInit(): void {
         this.loader.init();

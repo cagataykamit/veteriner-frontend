@@ -12,6 +12,7 @@ import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only
 import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dialog/reason-confirm-dialog.component';
 import { StoredFilesService } from '@/app/shared/files/stored-files.service';
 import { LabResultDetailPageComponent } from './lab-result-detail-page.component';
+import { DeviceCodesService } from '@/app/entities/device/services/device-codes.service';
 
 const vm = (status: LabResultStatus): LabResultDetailVm => ({
     id: 'l1',
@@ -53,7 +54,8 @@ describe('LabResultDetailPageComponent — başlık eylemleri', () => {
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'l1' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
                 { provide: LabResultsService, useValue: { getLabResultById: () => of(vm(status)) } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => canUpdate } },
-                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => blocked } }
+                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => blocked, lockedPlanFeature: () => null } },
+                { provide: DeviceCodesService, useValue: { assignLabRequestCode: () => of({ code: '100016', petId: 'p1', labResultId: 'l1', createdAtUtc: '2026-12-04T08:00:00Z' }) } }
             ]
         });
         const fixture = TestBed.createComponent(LabResultDetailPageComponent);
@@ -84,6 +86,19 @@ describe('LabResultDetailPageComponent — başlık eylemleri', () => {
     it('salt okunur kiracıda yalnız kilitli düğme', () => {
         expect(render('Requested', true, true)).toEqual(['Düzenle (salt okunur)', 'Değişiklikleri gör']);
     });
+
+    it('İstendi durumunda cihaz numarası kartı çıkar; sonuçlanmışta, izin yokken ya da salt okunurda çıkmaz', () => {
+        const deviceCard = () => document.querySelector('[data-testid="lab-request-device-code"]');
+
+        render('Requested');
+        expect(deviceCard()).not.toBeNull();
+
+        for (const [status, canUpdate, blocked] of [['Resulted', true, false], ['Requested', false, false], ['Requested', true, true]] as const) {
+            TestBed.resetTestingModule();
+            render(status, canUpdate, blocked);
+            expect(deviceCard()).toBeNull();
+        }
+    });
 });
 
 describe('LabResultDetailPageComponent — Değerlendir', () => {
@@ -99,7 +114,8 @@ describe('LabResultDetailPageComponent — Değerlendir', () => {
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'l1' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
                 { provide: LabResultsService, useValue: { getLabResultById: () => of({ ...vm('Resulted'), resultText: 'pH 6,5', awaitingInterpretation: awaiting }) } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => canUpdate } },
-                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => blocked } }
+                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => blocked, lockedPlanFeature: () => null } },
+                { provide: DeviceCodesService, useValue: { assignLabRequestCode: () => of({ code: '100016', petId: 'p1', labResultId: 'l1', createdAtUtc: '2026-12-04T08:00:00Z' }) } }
             ]
         });
         const fixture = TestBed.createComponent(LabResultDetailPageComponent);
@@ -149,7 +165,8 @@ describe('LabResultDetailPageComponent — İptal et', () => {
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'l1' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
                 { provide: LabResultsService, useValue: service },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true } },
-                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
+                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false, lockedPlanFeature: () => null } },
+                { provide: DeviceCodesService, useValue: { assignLabRequestCode: () => of({ code: '100016', petId: 'p1', labResultId: 'l1', createdAtUtc: '2026-12-04T08:00:00Z' }) } }
             ]
         });
         const fixture = TestBed.createComponent(LabResultDetailPageComponent);
@@ -195,7 +212,8 @@ describe('LabResultDetailPageComponent — dosyalar', () => {
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'l1' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
                 { provide: LabResultsService, useValue: { getLabResultById: () => of(vm(status)) } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => canUpdate } },
-                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
+                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false, lockedPlanFeature: () => null } },
+                { provide: DeviceCodesService, useValue: { assignLabRequestCode: () => of({ code: '100016', petId: 'p1', labResultId: 'l1', createdAtUtc: '2026-12-04T08:00:00Z' }) } }
             ]
         });
         const fixture = TestBed.createComponent(LabResultDetailPageComponent);
@@ -233,7 +251,8 @@ describe('LabResultDetailPageComponent — kayıt sonrası onay', () => {
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'l1' })), snapshot: { queryParamMap: convertToParamMap(saved ? { saved } : {}) } } },
                 { provide: LabResultsService, useValue: { getLabResultById: () => of(vm('Requested')) } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true } },
-                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
+                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false, lockedPlanFeature: () => null } },
+                { provide: DeviceCodesService, useValue: { assignLabRequestCode: () => of({ code: '100016', petId: 'p1', labResultId: 'l1', createdAtUtc: '2026-12-04T08:00:00Z' }) } }
             ]
         });
         const fixture = TestBed.createComponent(LabResultDetailPageComponent);
@@ -272,7 +291,8 @@ describe('LabResultDetailPageComponent — rota kimliği değişimi', () => {
                 { provide: ActivatedRoute, useValue: route },
                 { provide: LabResultsService, useValue: { getLabResultById } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true } },
-                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
+                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false, lockedPlanFeature: () => null } },
+                { provide: DeviceCodesService, useValue: { assignLabRequestCode: () => of({ code: '100016', petId: 'p1', labResultId: 'l1', createdAtUtc: '2026-12-04T08:00:00Z' }) } }
             ]
         });
         const fixture = TestBed.createComponent(LabResultDetailPageComponent);
