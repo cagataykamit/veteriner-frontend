@@ -2,6 +2,8 @@ import {
     deviceBridgeLastSeenText,
     deviceBridgeStatus,
     deviceListenerKindLabel,
+    deviceListenerModeLabel,
+    deviceListenerStatusLabel,
     deviceResultContentText,
     deviceResultKindLabel
 } from '@/app/entities/device/utils/device-labels.utils';
@@ -40,5 +42,14 @@ describe('device-labels.utils', () => {
         expect(deviceListenerKindLabel('dicom-scp')).toBe('DICOM');
         expect(deviceListenerKindLabel('hl7-mllp')).toBe('HL7');
         expect(deviceListenerKindLabel('astm')).toBe('astm');
+    });
+
+    it('dinleyici durumu ve HL7 kipi Türkçe; bilinmeyen olduğu gibi', () => {
+        expect(deviceListenerStatusLabel('listening')).toBe('dinliyor');
+        expect(deviceListenerStatusLabel('connected')).toBe('cihaza bağlı');
+        expect(deviceListenerStatusLabel('error: Port kullanımda')).toBe('hata: Port kullanımda');
+        expect(deviceListenerStatusLabel('starting')).toBe('starting');
+        expect(deviceListenerModeLabel('listen')).toBeNull();
+        expect(deviceListenerModeLabel('connect 192.168.1.20')).toBe('köprü cihaza bağlanır (192.168.1.20)');
     });
 });

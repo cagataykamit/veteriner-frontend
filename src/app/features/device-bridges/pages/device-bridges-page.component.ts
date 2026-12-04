@@ -12,7 +12,7 @@ import { DEVICE_RESULTS_ROUTE, SETTINGS_ROUTE } from '@/app/core/routing/panel-n
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import type { DeviceBridgeListenerVm, DeviceBridgeVm } from '@/app/entities/device/models/device.model';
 import { DeviceBridgesService, type DeviceBridgeKeyVm, type DeviceBridgeListVm } from '@/app/entities/device/services/device-bridges.service';
-import { DEVICE_BRIDGE_OFFLINE_HINT, deviceBridgeStatus, deviceListenerKindLabel } from '@/app/entities/device/utils/device-labels.utils';
+import { DEVICE_BRIDGE_OFFLINE_HINT, deviceBridgeStatus, deviceListenerKindLabel, deviceListenerModeLabel, deviceListenerStatusLabel } from '@/app/entities/device/utils/device-labels.utils';
 import { AppPlanUpgradeNoticeComponent } from '@/app/entities/subscription/components/app-plan-upgrade-notice.component';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
 import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-loading-state.component';
@@ -310,7 +310,7 @@ export class DeviceBridgesPageComponent implements OnInit {
 
     /** "DICOM · port 104 · AE VETINITY · dinliyor". */
     listenerText(l: DeviceBridgeListenerVm): string {
-        return [l.deviceName ? deviceListenerKindLabel(l.kind) : null, l.port != null ? `port ${l.port}` : null, l.aeTitle ? `AE ${l.aeTitle}` : null, l.mode, l.status]
+        return [l.deviceName ? deviceListenerKindLabel(l.kind) : null, l.port != null ? `port ${l.port}` : null, l.aeTitle ? `AE ${l.aeTitle}` : null, l.mode ? deviceListenerModeLabel(l.mode) : null, l.status ? deviceListenerStatusLabel(l.status) : null]
             .filter((x): x is string => !!x)
             .join(' · ');
     }

@@ -45,6 +45,36 @@ export function deviceListenerKindLabel(kind: string): string {
     return LISTENER_KIND_LABELS[kind] ?? kind;
 }
 
+const LISTENER_STATUS_LABELS: Readonly<Record<string, string>> = {
+    listening: 'dinliyor',
+    connected: 'cihaza bağlı',
+    disconnected: 'cihaza bağlanamadı'
+};
+
+/** Köprünün İngilizce bildirdiği durum (sözleşme §4.1): "listening" → "dinliyor", "error: …" → "hata: …"; bilinmeyen olduğu gibi. */
+export function deviceListenerStatusLabel(status: string): string {
+    if (status.startsWith('error:')) {
+        return `hata: ${status.slice('error:'.length).trim()}`;
+    }
+
+    return LISTENER_STATUS_LABELS[status] ?? status;
+}
+
+/** HL7 kipi: varsayılan "listen" yazılmaz; "connect 192.168.1.20" → "köprü cihaza bağlanır (192.168.1.20)". */
+export function deviceListenerModeLabel(mode: string): string | null {
+    if (mode === 'listen') {
+        return null;
+    }
+
+    if (mode.startsWith('connect')) {
+        const host = mode.slice('connect'.length).trim();
+
+        return host ? `köprü cihaza bağlanır (${host})` : 'köprü cihaza bağlanır';
+    }
+
+    return mode;
+}
+
 /** "bugün 18:42"; dün ve daha eskisi için tarih ve saat (İstanbul saatiyle). */
 export function deviceBridgeLastSeenText(lastSeenAtUtc: string, now: Date = new Date()): string {
     return formatDateDisplay(lastSeenAtUtc) === formatDateDisplay(now) ? `bugün ${formatTimeDisplay(lastSeenAtUtc)}` : formatDateTimeDisplay(lastSeenAtUtc);
