@@ -120,7 +120,7 @@ describe('panel-navigation', () => {
             ['e-Belgeler', '/panel/e-documents']
         ]);
         expect(tabs('Stok').map(([l]) => l)).toEqual(['Ürünler', 'Stok durumu', 'Stok hareketleri', 'Mal kabul', 'Stok sayımı', 'İlaç rehberi']);
-        expect(tabs('Kayıtlar').map(([l]) => l)).toEqual(['Muayeneler', 'Tedaviler', 'Reçeteler', 'Aşılar', 'Lab sonuçları', 'Görüntüleme', 'Yatışlar', 'Uygulamalar']);
+        expect(tabs('Kayıtlar').map(([l]) => l)).toEqual(['Muayeneler', 'Tedaviler', 'Reçeteler', 'Aşılar', 'Lab sonuçları', 'Görüntüleme', 'Yatışlar', 'Uygulamalar', 'Eşleşmeyen sonuçlar']);
     });
 
     it('Tür, Irk ve Kategori ana menüde yer almaz', () => {
@@ -235,6 +235,16 @@ describe('panel-navigation', () => {
         expect(listLabelForUrl('/panel/settings/api-access')).toBe('API erişimi');
     });
 
+    it('Cihazlar ve köprü kartı Ayarlar altında DeviceBridges.Manage ile; eşleşmeyen sonuçlar Kayıtlar sekmesi DeviceResults.Manage ile', () => {
+        expect(labels(visibleGroups(SETTINGS_SECTIONS, only('DeviceResults.Manage')))).not.toContain('Cihazlar ve köprü');
+        expect(labels(visibleGroups(SETTINGS_SECTIONS, only('DeviceBridges.Manage')))).toContain('Cihazlar ve köprü');
+        expect(labels(visibleGroups(MENU_GROUPS, only('DeviceBridges.Manage')))).toEqual(['Ayarlar']);
+        expect(labels(visibleGroups(MENU_GROUPS, only('DeviceResults.Manage')))).toEqual(['Kayıtlar', 'Ayarlar']);
+        expect(listLabelForUrl('/panel/settings/devices')).toBe('Cihazlar ve köprü');
+        expect(listLabelForUrl('/panel/device-results')).toBe('Eşleşmeyen cihaz sonuçları');
+        expect(categoryForUrl(MENU_GROUPS, '/panel/device-results')).toBe('Kayıtlar');
+    });
+
     it('KVKK metinleri kartı Ayarlar altında yalnız Clinics.Update ile görünür; menüye öğe eklenmez', () => {
         expect(labels(visibleGroups(SETTINGS_SECTIONS, only('Clinics.Read', 'Clients.Read')))).not.toContain('KVKK metinleri');
         expect(labels(visibleGroups(SETTINGS_SECTIONS, only('Clinics.Update')))).toContain('KVKK metinleri');
@@ -330,7 +340,7 @@ describe('panel-navigation', () => {
             expect(tabs('/panel/pets?clientId=c1')?.tabs.map((t) => t.label)).toEqual(['Ara', 'Müşteriler', 'Hastalar', 'Portal gelen kutusu', 'Silinenler']);
             expect(tabs('/panel/pets?clientId=c1')?.active.label).toBe('Hastalar');
             expect(tabs('/panel/appointments/calendar')?.active.label).toBe('Takvim');
-            expect(tabs('/panel/administrations')?.tabs).toHaveLength(8);
+            expect(tabs('/panel/administrations')?.tabs).toHaveLength(9);
             expect(tabs('/panel/imaging')?.active.label).toBe('Görüntüleme');
         });
 
@@ -369,7 +379,7 @@ describe('panel-navigation', () => {
         const flyout = (label: string, url: string, hasClaim: (c: string) => boolean = () => true) => flyoutTabsFor(entry(label), url, hasClaim);
 
         it('sekmeli öğede yetkili sekmeleri verir; sekmesiz öğede ve tek sekme yetkiliyken panel yoktur', () => {
-            expect(flyout('Kayıtlar', '/panel/today')?.tabs.map((t) => t.label)).toEqual(['Muayeneler', 'Tedaviler', 'Reçeteler', 'Aşılar', 'Lab sonuçları', 'Görüntüleme', 'Yatışlar', 'Uygulamalar']);
+            expect(flyout('Kayıtlar', '/panel/today')?.tabs.map((t) => t.label)).toEqual(['Muayeneler', 'Tedaviler', 'Reçeteler', 'Aşılar', 'Lab sonuçları', 'Görüntüleme', 'Yatışlar', 'Uygulamalar', 'Eşleşmeyen sonuçlar']);
             expect(flyout('Stok', '/panel/today', only('Products.Read'))?.tabs.map((t) => t.label)).toEqual(['Ürünler', 'Stok durumu']);
             expect(flyout('Stok', '/panel/today', only('StockMovements.Read'))).toBeUndefined();
             expect(flyout('Bugün', '/panel/today')).toBeUndefined();
