@@ -164,6 +164,29 @@ export const ApiEndpoints = {
         /** POST; 204. Geri alınmaz. */
         revoke: (id: string) => `/api/v1/api-keys/${encodeURIComponent(id)}/revoke`
     },
+    /** Klinik köprüsü (`DEVICE_INTEGRATION_API_CONTRACT.md` §3): `DeviceBridges.Manage`. */
+    deviceBridges: {
+        /** GET `?clinicId=`; POST `{ clinicId?, name }`, açık anahtar yalnız bu yanıtta döner. */
+        list: () => `/api/v1/device-bridges`,
+        /** POST; yeni anahtar döner, eskisi hemen geçersiz olur. */
+        rotateKey: (id: string) => `/api/v1/device-bridges/${encodeURIComponent(id)}/rotate-key`,
+        /** POST; 204. Geri alınmaz. */
+        revoke: (id: string) => `/api/v1/device-bridges/${encodeURIComponent(id)}/revoke`
+    },
+    /** Cihaz sonuçları (§5): kutu `DeviceResults.Manage`; `petId` verilince lab ya da görüntüleme okuması yeter. */
+    deviceResults: {
+        /** Query: `clinicId`, `status`, `petId`, `page`, `pageSize`. */
+        list: () => `/api/v1/device-results`,
+        byId: (id: string) => `/api/v1/device-results/${encodeURIComponent(id)}`,
+        /** PNG önizleme; yalnız kimlikli istekle (blob), yoksa 404 `DeviceResults.NoPreview`. */
+        preview: (id: string) => `/api/v1/device-results/${encodeURIComponent(id)}/preview`,
+        /** Ham mesaj ya da orijinal DICOM (indirme). */
+        raw: (id: string) => `/api/v1/device-results/${encodeURIComponent(id)}/raw`,
+        /** POST `{ petId, rowVersion? }`. */
+        link: (id: string) => `/api/v1/device-results/${encodeURIComponent(id)}/link`,
+        /** POST `{ note?, rowVersion? }`. */
+        dismiss: (id: string) => `/api/v1/device-results/${encodeURIComponent(id)}/dismiss`
+    },
     /** Tüm veri dışa aktarma (`DATA_EXPORT_API_CONTRACT.md` §4): `DataExport.Manage`. */
     dataExports: {
         /** GET özet ve son işler; POST yeni talep (202). */
@@ -284,7 +307,9 @@ export const ApiEndpoints = {
         /** Query: `types` (tekrarlı), `fromUtc`, `toUtc`, `clinicId`, `includeVoided`, `limit` (≤50), `cursor` (opak). */
         timeline: (id: string) => `/api/v1/pets/${encodeURIComponent(id)}/timeline`,
         /** GET `Examinations.Read`; eski programdan aktarılan salt okunur klinik kayıtlar (`IMPORT_API_CONTRACT.md` §12.8). */
-        importedClinicalRecords: (id: string) => `/api/v1/pets/${encodeURIComponent(id)}/imported-clinical-records`
+        importedClinicalRecords: (id: string) => `/api/v1/pets/${encodeURIComponent(id)}/imported-clinical-records`,
+        /** GET `LabResults.Read` (yoksa `null`), POST `LabResults.Create` (varsa aynısı): kalıcı cihaz numarası (`DEVICE_INTEGRATION_API_CONTRACT.md` §6). */
+        deviceCode: (id: string) => `/api/v1/pets/${encodeURIComponent(id)}/device-code`
     },
     species: {
         /** Query: opsiyonel `isActive` (`true` → yalnız aktif türler; lookup). Parametre yok → tümü. */
@@ -537,7 +562,9 @@ export const ApiEndpoints = {
         /** Dosya uçlarının sahip kökü (`/files`, `/files/{fileId}/content`, `/files/{fileId}/access-url`; IMAGING_API_CONTRACT.md §5). */
         filesOwner: (id: string) => `/api/v1/lab-results/${encodeURIComponent(id)}`,
         /** GET `LabResults.Read`, PUT/DELETE `LabResults.Update`: hasta sahibiyle paylaşım (`PORTAL_API_CONTRACT.md` §15.2). */
-        ownerShare: (id: string) => `/api/v1/lab-results/${encodeURIComponent(id)}/owner-share`
+        ownerShare: (id: string) => `/api/v1/lab-results/${encodeURIComponent(id)}/owner-share`,
+        /** POST `LabResults.Create`: lab istemi numarası; yalnız "İstendi" durumunda, varsa aynısı döner (`DEVICE_INTEGRATION_API_CONTRACT.md` §6). */
+        deviceCode: (id: string) => `/api/v1/lab-results/${encodeURIComponent(id)}/device-code`
     },
     imagingRecords: {
         /** Query: `Page`, `PageSize`, `Search`, `clinicId`, `PetId`, `ExaminationId`, `Modality`, `Status`, `dateFromUtc`, `dateToUtc` (iki uç dahil, görüntüleme zamanı), `Sort`, `Order`. */

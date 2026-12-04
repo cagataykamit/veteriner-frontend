@@ -1,6 +1,7 @@
 import { ADMINISTRATION_PANEL_PROBLEM_MESSAGES } from '@/app/entities/administration/utils/administration-error.utils';
 import { CHARGE_PANEL_PROBLEM_MESSAGES } from '@/app/entities/charge/utils/charge-error.utils';
 import { CLINIC_PANEL_PROBLEM_MESSAGES } from '@/app/entities/clinic/utils/clinic-error.utils';
+import { DEVICE_PANEL_PROBLEM_MESSAGES } from '@/app/entities/device/utils/device-error.utils';
 import { EXAMINATION_FINALIZE_PROBLEM_MESSAGES } from '@/app/entities/examination/utils/examination-error.utils';
 import { HOSPITALIZATION_PANEL_PROBLEM_MESSAGES } from '@/app/entities/hospitalization/utils/hospitalization-error.utils';
 import { LAB_RESULT_PANEL_PROBLEM_MESSAGES } from '@/app/entities/lab-result/utils/lab-result-error.utils';
@@ -31,6 +32,7 @@ export function registerPanelProblemMessages(): void {
         VITAL_MEASUREMENT_PANEL_PROBLEM_MESSAGES,
         EXAMINATION_FINALIZE_PROBLEM_MESSAGES,
         OWNER_PORTAL_PROBLEM_MESSAGES,
-        RECORD_DELETION_PROBLEM_MESSAGES
+        RECORD_DELETION_PROBLEM_MESSAGES,
+        DEVICE_PANEL_PROBLEM_MESSAGES
     ]);
 }

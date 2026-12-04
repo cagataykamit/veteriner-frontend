@@ -169,6 +169,11 @@ export const IMAGING_CREATE_CLAIM = 'Imaging.Create' as const;
 export const IMAGING_UPDATE_CLAIM = 'Imaging.Update' as const;
 export const IMAGING_CANCEL_CLAIM = 'Imaging.Cancel' as const;
 
+/** Cihaz köprüsü ekleme, anahtar döndürme ve iptal — `DEVICE_INTEGRATION_API_CONTRACT.md` §3; Admin, Owner, ClinicAdmin. */
+export const DEVICE_BRIDGES_MANAGE_CLAIM = 'DeviceBridges.Manage' as const;
+/** Eşleşmeyen cihaz sonuçları kutusu, hastaya bağlama ve yok sayma (§5); yöneticiler ve Veteriner. Hasta bazlı okuma lab ya da görüntüleme okumasıyla. */
+export const DEVICE_RESULTS_MANAGE_CLAIM = 'DeviceResults.Manage' as const;
+
 export const HOSPITALIZATIONS_READ_CLAIM = 'Hospitalizations.Read' as const;
 export const HOSPITALIZATIONS_CREATE_CLAIM = 'Hospitalizations.Create' as const;
 export const HOSPITALIZATIONS_UPDATE_CLAIM = 'Hospitalizations.Update' as const;
