@@ -254,10 +254,16 @@ export const ApiEndpoints = {
             `/api/v1/clients/${encodeURIComponent(id)}/credits/applications/${encodeURIComponent(applicationId)}/reverse`,
         /** POST `Payments.Correct`; gövde `{ reason, method }`, kalanın tamamı iade (§6). */
         creditRefund: (id: string, creditId: string) => `/api/v1/clients/${encodeURIComponent(id)}/credits/${encodeURIComponent(creditId)}/refund`,
-        /** GET `Clients.Read`; `?kind=PortalInvite|AppointmentReminder|VaccinationReminder&targetId=` wa.me bağlantısı (`PORTAL_API_CONTRACT.md` §13.2). */
+        /** GET `Clients.Read`; `?kind=PortalInvite|AppointmentReminder|VaccinationReminder|BalanceSummary&targetId=` wa.me bağlantısı (`PORTAL_API_CONTRACT.md` §13.2). */
         whatsappLink: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/whatsapp-link`,
         /** GET `Charges.Read`; eski programdan aktarılan salt okunur hareketler + `totals` (`IMPORT_API_CONTRACT.md` §12.8); bakiyeyi etkilemez. */
-        importedAccountEntries: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/imported-account-entries`
+        importedAccountEntries: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/imported-account-entries`,
+        /** GET `Charges.Read` + `Payments.Read`; `?from&to` hesap ekstresi, yürüyen bakiye (`CLIENT_STATEMENT_API_CONTRACT.md` §3). */
+        statement: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/statement`,
+        /** GET; aynı ekstre PDF (§4). */
+        statementPdf: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/statement/pdf`,
+        /** POST; gövde `{ from?, to? }`, PDF ekli e-posta müşterinin kayıtlı adresine (§5). */
+        statementSendEmail: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/statement/send-email`
     },
     pets: {
         /** Query: `Page`, `PageSize`, `Search`, `Sort`, `Order`, `SpeciesId`, `ClientId`, `Status` (+ opsiyonel legacy `Species` — @see docs/BACKEND-INTEGRATION.md). */

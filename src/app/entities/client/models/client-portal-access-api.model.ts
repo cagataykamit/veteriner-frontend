@@ -55,7 +55,7 @@ export interface ClientPortalAccessDto {
 }
 
 /** `GET clients/{id}/whatsapp-link?kind=` (§13.2): hazır metinli `wa.me` bağlantısı; gönderimi personel yapar. */
-export type ClientWhatsAppLinkKind = 'PortalInvite' | 'AppointmentReminder' | 'VaccinationReminder';
+export type ClientWhatsAppLinkKind = 'PortalInvite' | 'AppointmentReminder' | 'VaccinationReminder' | 'BalanceSummary';
 
 export interface ClientWhatsAppLinkDto {
     phoneE164: string;
