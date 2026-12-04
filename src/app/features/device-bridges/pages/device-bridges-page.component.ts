@@ -22,6 +22,8 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 import { formatDateTimeDisplay } from '@/app/shared/utils/date.utils';
 
 const NAME_MAX = 100;
+/** Köprü kurulum paketi (imzasız zip); panelle aynı adreste sunucu dosyası olarak durur, her sürümde aynı ad. */
+const BRIDGE_PACKAGE_URL = '/indir/VetinityKopru.zip';
 
 /**
  * Ayarlar > Cihazlar ve köprü (ADR-059, `DEVICE_INTEGRATION_API_CONTRACT.md` §3): klinikteki köprü bilgisayarlarının durumu, ekleme,
@@ -80,11 +82,12 @@ const NAME_MAX = 100;
                     <div class="col-span-12 lg:col-span-5 min-w-0" data-testid="bridge-setup-steps">
                         <h6 class="m-0 mb-2 field-label">Kurulum</h6>
                         <ol class="m-0 pl-5 list-decimal space-y-1 text-sm">
-                            <li>Kurulum paketini (zip) köprü bilgisayarında bir klasöre açın.</li>
+                            <li>Kurulum paketini köprü bilgisayarına indirip bir klasöre açın. Tarayıcı "sık indirilmiyor" derse "Sakla" deyin.</li>
                             <li>PowerShell'i yönetici olarak açın ve klasördeki <span class="font-mono">kur.ps1</span> betiğini çalıştırın.</li>
                             <li>Anahtar sorulunca bu anahtarı yapıştırıp Enter'a basın.</li>
                             <li>Bir dakika içinde köprü bu listede "Çevrimiçi" görünür.</li>
                         </ol>
+                        <a pButton [href]="packageUrl" download severity="secondary" [outlined]="true" size="small" class="mt-3" data-testid="bridge-package-download"><i class="pi pi-download"></i>Kurulum paketini indir</a>
                     </div>
                 </div>
             </section>
@@ -222,6 +225,10 @@ const NAME_MAX = 100;
                                     </div>
                                 </form>
                             }
+                            <p class="mt-4 mb-0 text-sm">
+                                <a [href]="packageUrl" download class="text-primary font-medium no-underline" data-testid="bridge-package-link"><i class="pi pi-download mr-1" aria-hidden="true"></i>Kurulum paketini indir</a>
+                                <span class="text-muted-color"> · Windows 10/11, yaklaşık 33 MB</span>
+                            </p>
                         </section>
                     }
 
@@ -246,6 +253,7 @@ export class DeviceBridgesPageComponent implements OnInit {
     readonly resultsRoute = DEVICE_RESULTS_ROUTE;
     readonly nameMax = NAME_MAX;
     readonly offlineHint = DEVICE_BRIDGE_OFFLINE_HINT;
+    readonly packageUrl = BRIDGE_PACKAGE_URL;
     /** Etiket üstte, değer altta; dar ekranda tek, genişte iki sütun. */
     protected readonly fieldGridClass = 'm-0 mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 [&_dt]:field-label [&_dt]:mb-0.5 [&_dd]:m-0 [&_dd]:break-words';
 

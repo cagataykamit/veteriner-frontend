@@ -111,6 +111,7 @@ describe('DeviceBridgesPageComponent', () => {
         expect(service.create).toHaveBeenCalledWith('Hemogram');
         expect(el.querySelector('[data-testid="bridge-key-revealed"]')!.textContent).toContain('bir daha gösterilmeyecek');
         expect(el.querySelector('[data-testid="bridge-setup-steps"]')!.textContent).toContain('kur.ps1');
+        expect(el.querySelector<HTMLAnchorElement>('[data-testid="bridge-package-download"]')!.getAttribute('href')).toBe('/indir/VetinityKopru.zip');
         expect(el.querySelector<HTMLInputElement>('[data-testid="bridge-key-plain"]')!.value).toBe(FAKE_PLAIN);
 
         el.querySelector<HTMLButtonElement>('[data-testid="bridge-key-dismiss"]')!.click();
