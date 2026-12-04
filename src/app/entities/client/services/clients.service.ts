@@ -45,8 +45,10 @@ import type { ClientBalanceDto } from '@/app/entities/client/models/client-balan
 import type { ClientBalanceVm } from '@/app/entities/client/models/client-balance-vm.model';
 import type { ClientDataExportDto } from '@/app/entities/client/models/client-data-export-api.model';
 import type { ClientPortalAccessDto, ClientPortalInviteDto, ClientWhatsAppLinkDto, ClientWhatsAppLinkKind } from '@/app/entities/client/models/client-portal-access-api.model';
+import type { ClientStatementDto, ClientStatementEmailResultDto, ClientStatementPeriod } from '@/app/entities/client/models/client-statement-api.model';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { messageFromHttpError, toUserError } from '@/app/shared/utils/api-error.utils';
+import { fileNameFromContentDisposition } from '@/app/shared/utils/file-download.utils';
 
 export interface ClientsPagedVm {
     items: ClientListItemVm[];
@@ -270,4 +272,43 @@ export class ClientsService {
             .get<ClientInvoicingIdentityDto>(ApiEndpoints.clients.invoicingIdentity(id))
             .pipe(toUserError('Fatura bilgileri yüklenemedi.'));
     }
+
+    /** `Charges.Read` + `Payments.Read` — hesap ekstresi, yürüyen bakiye (`CLIENT_STATEMENT_API_CONTRACT.md` §3). */
+    getStatement(id: string, period: ClientStatementPeriod): Observable<ClientStatementDto> {
+        return this.api
+            .get<ClientStatementDto>(ApiEndpoints.clients.statement(id), statementParams(period))
+            .pipe(toUserError('Hesap ekstresi yüklenemedi.'));
+    }
+
+    /** Aynı ekstre PDF olarak (§4); dosya adı sunucudan. */
+    exportStatementPdf(id: string, period: ClientStatementPeriod): Observable<{ blob: Blob; fileName: string }> {
+        return this.api.getBlob(ApiEndpoints.clients.statementPdf(id), statementParams(period)).pipe(
+            map((response) => ({
+                blob: response.body ?? new Blob([], { type: 'application/pdf' }),
+                fileName: fileNameFromContentDisposition(response.headers.get('content-disposition')) ?? 'hesap-ekstresi.pdf'
+            })),
+            toUserError('Ekstre PDF olarak indirilemedi.')
+        );
+    }
+
+    /** PDF ekli e-posta müşterinin kayıtlı adresine (§5); yanıt maskeli adres. */
+    sendStatementEmail(id: string, period: ClientStatementPeriod): Observable<ClientStatementEmailResultDto> {
+        return this.api
+            .post<ClientStatementEmailResultDto>(ApiEndpoints.clients.statementSendEmail(id), { from: period.from, to: period.to })
+            .pipe(toUserError('Ekstre e-postayla gönderilemedi.'));
+    }
+}
+
+function statementParams(period: ClientStatementPeriod): HttpParams {
+    let params = new HttpParams();
+
+    if (period.from) {
+        params = params.set('from', period.from);
+    }
+
+    if (period.to) {
+        params = params.set('to', period.to);
+    }
+
+    return params;
 }
