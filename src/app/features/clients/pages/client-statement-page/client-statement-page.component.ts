@@ -5,6 +5,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SelectModule } from 'primeng/select';
+import { ToastModule } from 'primeng/toast';
 import type { ClientStatementDto, ClientStatementLineDto, ClientStatementPeriod } from '@/app/entities/client/models/client-statement-api.model';
 import type { ClientDetailVm } from '@/app/entities/client/models/client-vm.model';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
@@ -39,8 +40,8 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
     selector: 'app-client-statement-page',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, ButtonModule, ConfirmDialogModule, SelectModule, AppPageHeaderComponent, AppListFiltersComponent, AppListFilterToggleComponent, FilterFieldComponent, DateInputComponent],
-    providers: [ConfirmationService],
+    imports: [FormsModule, ButtonModule, ConfirmDialogModule, SelectModule, ToastModule, AppPageHeaderComponent, AppListFiltersComponent, AppListFilterToggleComponent, FilterFieldComponent, DateInputComponent],
+    providers: [ConfirmationService, MessageService],
     template: `
         <app-page-header [categoryLink]="['/panel/clients', clientId]" categoryLinkLabel="Müşteri kartına dön" title="Hesap ekstresi" [titleNote]="clientName()">
             <ng-container actions>
@@ -154,9 +155,6 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
                                             @if (line.petName) {
                                                 <span class="text-muted-color"> · {{ line.petName }}</span>
                                             }
-                                            @if (line.isImported) {
-                                                <span class="ml-1 text-xs text-muted-color">(devir)</span>
-                                            }
                                         </td>
                                         <td class="px-2 py-2 border-b border-surface text-right tabular-nums whitespace-nowrap">{{ line.debit ? money(line.debit, s.currency) : '' }}</td>
                                         <td class="px-2 py-2 border-b border-surface text-right tabular-nums whitespace-nowrap">{{ line.credit ? money(line.credit, s.currency) : '' }}</td>
@@ -187,9 +185,6 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
                                     @if (line.petName) {
                                         <span class="text-muted-color"> · {{ line.petName }}</span>
                                     }
-                                    @if (line.isImported) {
-                                        <span class="ml-1 text-xs text-muted-color">(devir)</span>
-                                    }
                                 </div>
                                 <div class="flex justify-between gap-3 text-sm text-muted-color">
                                     <span>{{ lineDate(line) }}</span>
@@ -209,6 +204,7 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
             <section class="card"><p class="text-muted-color m-0" role="status">Yükleniyor…</p></section>
         }
 
+        <p-toast position="top-right" />
         <p-confirmdialog key="client-statement" [style]="{ width: 'min(450px, 95vw)' }" />
     `
 })

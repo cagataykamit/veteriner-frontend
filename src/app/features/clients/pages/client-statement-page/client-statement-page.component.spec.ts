@@ -1,7 +1,7 @@
 import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import type { ClientStatementDto } from '@/app/entities/client/models/client-statement-api.model';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
@@ -38,7 +38,7 @@ describe('ClientStatementPageComponent', () => {
     const create = () => {
         TestBed.configureTestingModule({
             imports: [ClientStatementPageComponent],
-            providers: [provideRouter([]), MessageService, { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'c1' }) } } }, { provide: ClientsService, useValue: service }]
+            providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'c1' }) } } }, { provide: ClientsService, useValue: service }]
         });
         fixture = TestBed.createComponent(ClientStatementPageComponent);
         fixture.detectChanges();
