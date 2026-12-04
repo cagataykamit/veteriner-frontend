@@ -123,7 +123,7 @@ const PAGE_SIZE = 20;
                                         <span class="text-muted-color">Bilgi yok</span>
                                     }
                                 </td>
-                                <td data-label="Aday numaralar" class="font-mono text-sm break-words">{{ r.candidateCodes.length ? r.candidateCodes.join(', ') : '—' }}</td>
+                                <td data-label="Aday numaralar" class="text-sm break-words"><span class="font-mono">{{ r.candidateCodes.length ? r.candidateCodes.join(', ') : '—' }}</span></td>
                                 <td data-label="İçerik">
                                     @if (r.isParsed) {
                                         {{ contentText(r) }}

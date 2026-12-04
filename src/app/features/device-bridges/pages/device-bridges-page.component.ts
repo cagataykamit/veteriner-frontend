@@ -79,7 +79,7 @@ const NAME_MAX = 100;
                     </div>
                     <div class="col-span-12 lg:col-span-5 min-w-0" data-testid="bridge-setup-steps">
                         <h6 class="m-0 mb-2 field-label">Kurulum</h6>
-                        <ol class="m-0 pl-5 text-sm flex flex-col gap-1">
+                        <ol class="m-0 pl-5 list-decimal space-y-1 text-sm">
                             <li>Kurulum paketini (zip) köprü bilgisayarında bir klasöre açın.</li>
                             <li>PowerShell'i yönetici olarak açın ve klasördeki <span class="font-mono">kur.ps1</span> betiğini çalıştırın.</li>
                             <li>Anahtar sorulunca bu anahtarı yapıştırıp Enter'a basın.</li>
@@ -227,7 +227,7 @@ const NAME_MAX = 100;
 
                     <section class="card mb-0" aria-labelledby="howTitle">
                         <h5 id="howTitle" class="mt-0">Nasıl çalışır</h5>
-                        <ul class="m-0 pl-5 text-sm flex flex-col gap-1">
+                        <ul class="m-0 pl-5 list-disc space-y-1 text-sm">
                             <li>Cihazda hasta kimliği alanına hastanın <span class="font-medium">cihaz numarası</span> yazılır; sonuç o hastanın kartına kendiliğinden gelir. Numara hasta kartında alınır.</li>
                             <li>Numarasız ya da tanınmayan sonuç "Eşleşmeyen sonuçlar" kutusuna düşer; oradan hastaya bağlanır ya da yok sayılır.</li>
                             <li>Köprü bilgisayarı kapalıyken sonuç gelmez. Bilgisayarı cihazlardan önce açın; açılınca hizmet kendiliğinden başlar.</li>
