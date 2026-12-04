@@ -10,6 +10,7 @@ export const DEVICE_PANEL_PROBLEM_MESSAGES: ProblemMessages = {
     'DeviceResults.NotUnmatched': 'Bu sonuç başka biri tarafından bağlanmış ya da yok sayılmış. Listeyi yenileyin.',
     'DeviceResults.NotParsed': 'Bu cihazın biçimi henüz çözülemiyor; sonuç hastaya bağlanamaz, yalnız yok sayılabilir.',
     'DeviceResults.Empty': 'Sonuçta aktarılacak değer yok; hastaya bağlanamaz.',
+    'DeviceResults.ConcurrencyConflict': 'Sonuç bu arada başka biri tarafından değiştirildi. Listeyi yenileyip tekrar deneyin.',
     'DeviceResults.NoPreview': 'Bu görüntünün önizlemesi yok.',
     'DeviceResults.ContentMissing': 'Sonucun dosyası bulunamadı.',
     'DeviceMatchCodes.NotRequested': 'Cihaz numarası yalnız sonuç bekleyen (İstendi) lab istemine verilir.',
