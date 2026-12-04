@@ -539,7 +539,7 @@ export class PaymentNewPageComponent implements OnInit, HasUnsavedChanges {
             requestId: this.requestId,
             allocations: this.allocations(),
             creditAmount: this.creditAmount(),
-            cashRegisterId: v.method === 'cash' ? this.cashRegisterId() : null
+            cashRegisterId: this.cashRegisterId()
         };
 
         this.submitting.set(true);

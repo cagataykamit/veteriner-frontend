@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api.client';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
-import type { CashMovementCategoryDto, CashMovementDto, CashMovementPageDto, CashRegisterDto, CashRegisterReportDto, CreateCashMovementBody, CreateCashTransferBody } from '@/app/entities/cash-register/models/cash-register.model';
+import type { CashMovementCategoryDto, CashMovementDto, CashMovementPageDto, CashRegisterDto, CashRegisterKind, CashRegisterReportDto, CreateCashMovementBody, CreateCashTransferBody } from '@/app/entities/cash-register/models/cash-register.model';
 
 /** Çoklu kasa uçları (TIER-008, `CASH_REGISTERS_API_CONTRACT.md`). Klinik her çağrıda açıkça gönderilir. */
 @Injectable({ providedIn: 'root' })
@@ -14,12 +14,14 @@ export class CashRegistersService {
         return this.api.get<CashRegisterDto[]>(ApiEndpoints.cashRegisters.list(), new HttpParams().set('clinicId', clinicId).set('includeInactive', String(includeInactive)));
     }
 
-    create(clinicId: string, code: string, name: string): Observable<CashRegisterDto> {
-        return this.api.post<CashRegisterDto>(ApiEndpoints.cashRegisters.list(), { clinicId, code, name });
+    /** Türün ilk banka/POS hesabını sunucu kendiliğinden varsayılan yapar. */
+    create(clinicId: string, code: string, name: string, kind: CashRegisterKind = 'Cash'): Observable<CashRegisterDto> {
+        return this.api.post<CashRegisterDto>(ApiEndpoints.cashRegisters.list(), { clinicId, code, name, kind });
     }
 
-    update(id: string, code: string, name: string, isActive: boolean): Observable<CashRegisterDto> {
-        return this.api.put<CashRegisterDto>(ApiEndpoints.cashRegisters.byId(id), { code, name, isActive });
+    /** `isDefault` verilmezse varsayılanlık değişmez; `true` türün önceki varsayılanını kaldırır (yalnız banka/POS). */
+    update(id: string, code: string, name: string, isActive: boolean, isDefault?: boolean): Observable<CashRegisterDto> {
+        return this.api.put<CashRegisterDto>(ApiEndpoints.cashRegisters.byId(id), isDefault === undefined ? { code, name, isActive } : { code, name, isActive, isDefault });
     }
 
     report(from: string, to: string, clinicId: string, cashRegisterId: string | null): Observable<CashRegisterReportDto> {

@@ -571,7 +571,8 @@ export class CashCountPanelComponent {
         this.registersService.list(clinicId).subscribe({
             next: (rows) => {
                 if (seq === this.registersSeq) {
-                    this.registers.set(rows);
+                    // Sayım yalnız nakit kasada (M3); banka ve POS hesabı sayılmaz.
+                    this.registers.set(rows.filter((r) => r.kind === 'Cash'));
                     this.registerId.set(rows.find((r) => r.isMain)?.id ?? null);
                 }
             },

@@ -1,4 +1,10 @@
-/** Kasa (TIER-008, `CASH_REGISTERS_API_CONTRACT.md` §3.1). Her klinikte tek Ana kasa vardır; pasife alınamaz. */
+/** Hesap türü (M3): nakit kasa, banka hesabı, POS hesabı. Nakit kasaya, kart POS'a, havale bankaya yazılır. */
+export type CashRegisterKind = 'Cash' | 'Bank' | 'Pos';
+
+/**
+ * Kasa ya da banka/POS hesabı (TIER-008, M3; `CASH_REGISTERS_API_CONTRACT.md` §3.1). Her klinikte tek Ana kasa vardır; pasife alınamaz.
+ * Banka ve POS türünün en çok bir varsayılan hesabı olur; hesap seçilmeyen kart/havale ona yazılır.
+ */
 export interface CashRegisterDto {
     id: string;
     clinicId: string;
@@ -6,6 +12,28 @@ export interface CashRegisterDto {
     name: string;
     isMain: boolean;
     isActive: boolean;
+    kind: CashRegisterKind;
+    isDefault: boolean;
+}
+
+export const CASH_REGISTER_KIND_LABELS: Readonly<Record<CashRegisterKind, string>> = {
+    Cash: 'Nakit kasa',
+    Bank: 'Banka hesabı',
+    Pos: 'POS hesabı'
+};
+
+/** Ödeme yönteminin yazıldığı hesap türü (`cash`/`Cash` → kasa, kart → POS, havale → banka); bilinmeyen yöntemde boş. */
+export function cashRegisterKindFor(method: string | null | undefined): CashRegisterKind | null {
+    switch ((method ?? '').toLowerCase()) {
+        case 'cash':
+            return 'Cash';
+        case 'card':
+            return 'Pos';
+        case 'transfer':
+            return 'Bank';
+        default:
+            return null;
+    }
 }
 
 /** Kasa giriş/çıkışının gelir/gider türü (kiracı geneli). */
@@ -79,6 +107,8 @@ export interface CashRegisterReportRowDto {
     performedByName: string | null;
     /** Nakit giderin kasa çıkışında gider; bu satır kasadan değil Giderler'den iptal edilir (M1). */
     expenseId?: string | null;
+    /** Tahsilat satırında ödeme yöntemi (M3: kart POS'a, havale bankaya yazılır). */
+    paymentMethod?: 'Cash' | 'Card' | 'Transfer' | null;
 }
 
 /** Kasa hareketleri raporu (§3.6): devreden, dönemin satırları, dönem sonu. Kasa verilmezse klinikteki tüm kasalar. */
@@ -129,6 +159,15 @@ export const CASH_REGISTER_REPORT_KIND_LABELS: Readonly<Record<CashRegisterRepor
     TransferIn: 'Gelen aktarım',
     TransferOut: 'Giden aktarım'
 };
+
+const COLLECTION_METHOD_LABELS: Readonly<Record<string, string>> = { Card: 'Kart tahsilatı', Transfer: 'Havale tahsilatı' };
+
+/** Rapor satırının türü; tahsilatta yönteme göre (nakit, kart, havale). */
+export function cashRegisterReportRowLabel(row: Pick<CashRegisterReportRowDto, 'kind' | 'paymentMethod'>): string {
+    const byMethod = row.kind === 'Collection' && row.paymentMethod ? COLLECTION_METHOD_LABELS[row.paymentMethod] : undefined;
+
+    return byMethod ?? CASH_REGISTER_REPORT_KIND_LABELS[row.kind] ?? row.kind;
+}
 
 export const CASH_MOVEMENT_KIND_LABELS: Readonly<Record<CashMovementKind, string>> = {
     In: 'Giriş',

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, map } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
@@ -7,9 +7,10 @@ import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { CASH_REGISTERS_MANAGE_CLAIM, CASH_REGISTERS_READ_CLAIM, EXPENSES_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { CASH_REGISTERS_MANAGE_CLAIM, EXPENSES_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
-import type { CashMovementCategoryDto, CashRegisterDto } from '@/app/entities/cash-register/models/cash-register.model';
+import type { CashMovementCategoryDto } from '@/app/entities/cash-register/models/cash-register.model';
+import { CashRegisterSelectComponent } from '@/app/entities/cash-register/components/cash-register-select.component';
 import { CashRegistersService } from '@/app/entities/cash-register/services/cash-registers.service';
 import {
     EXPENSE_DESCRIPTION_MAX,
@@ -34,15 +35,15 @@ export interface ExpenseSaved {
 }
 
 /**
- * Yeni gider formu (M1, `EXPENSES_API_CONTRACT.md` §3). Tür kasa ile aynı listedir; nakit gider aynı işlemde kasadan çıkış olarak
- * yazılır (kasa seçilmezse Ana kasa). Kasa seçimi yalnız birden fazla kasası olan Profesyonel kiracıda görünür. Belge kayıttan sonra
- * yüklenir; yüklenemeyen belge gideri geri almaz, ayrıntıdan yeniden eklenir.
+ * Yeni gider formu (M1, M3; `EXPENSES_API_CONTRACT.md` §3). Tür kasa ile aynı listedir; gider aynı işlemde yöntemin hesabından çıkış
+ * olarak yazılır: nakit kasadan (seçilmezse Ana kasa), kart POS'tan, havale bankadan (seçilmezse varsayılan hesap). Hesap seçimi
+ * Profesyonel'de, ortak kasa/hesap alanıyla. Belge kayıttan sonra yüklenir; yüklenemeyen belge gideri geri almaz, ayrıntıdan yeniden eklenir.
  */
 @Component({
     selector: 'app-expense-form',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, ButtonModule, InputNumberModule, SelectModule, SelectButtonModule, DateInputComponent, InlineCreateDirective, InlineCreateOptionComponent, StoredFileUploadComponent],
+    imports: [FormsModule, ButtonModule, InputNumberModule, SelectModule, SelectButtonModule, DateInputComponent, InlineCreateDirective, InlineCreateOptionComponent, StoredFileUploadComponent, CashRegisterSelectComponent],
     template: `
         <form (ngSubmit)="submit()" class="grid grid-cols-12 gap-4" data-testid="expense-form">
             <div class="col-span-12 sm:col-span-6">
@@ -91,14 +92,9 @@ export interface ExpenseSaved {
                 <span id="exMethodLabel" class="block text-sm font-medium text-muted-color mb-2">Ödeme yöntemi *</span>
                 <p-selectbutton name="method" [options]="methodOptions" optionLabel="label" optionValue="value" [ngModel]="method()" (ngModelChange)="setMethod($event)" [allowEmpty]="false" ariaLabelledBy="exMethodLabel" />
             </div>
-            @if (method() === 'Cash') {
-                @if (activeRegisters().length > 1) {
-                    <div class="col-span-12 sm:col-span-6">
-                        <label for="exRegister" class="block text-sm font-medium text-muted-color mb-2">Kasa *</label>
-                        <p-select inputId="exRegister" name="register" [options]="activeRegisters()" optionLabel="name" optionValue="id" [ngModel]="effectiveRegisterId()" (ngModelChange)="registerId.set($event)" appendTo="body" class="w-full" />
-                    </div>
-                }
-                <p class="col-span-12 m-0 text-sm text-muted-color" data-testid="expense-cash-hint">Nakit gider aynı anda {{ activeRegisters().length > 1 ? 'seçilen kasadan' : 'Ana kasadan' }} çıkış olarak yazılır.</p>
+            <app-cash-register-select #account fieldClass="col-span-12 sm:col-span-6" inputId="exRegister" [clinicId]="clinicId()" [method]="method()" [outgoing]="true" [disabled]="saving()" [(value)]="registerId" />
+            @if (method() === 'Cash' && !account.visible()) {
+                <p class="col-span-12 m-0 text-sm text-muted-color" data-testid="expense-cash-hint">Nakit gider aynı anda Ana kasadan çıkış olarak yazılır.</p>
             }
             <div class="col-span-12 sm:col-span-8">
                 <label for="exDescription" class="block text-sm font-medium text-muted-color mb-2">Açıklama</label>
@@ -124,7 +120,7 @@ export interface ExpenseSaved {
         </form>
     `
 })
-export class ExpenseFormComponent implements OnInit {
+export class ExpenseFormComponent {
     readonly clinicId = input.required<string>();
     readonly categories = input.required<readonly CashMovementCategoryDto[]>();
     readonly saved = output<ExpenseSaved>();
@@ -137,7 +133,6 @@ export class ExpenseFormComponent implements OnInit {
     private readonly uploader = viewChild.required(StoredFileUploadComponent);
     /** Yerinde eklenen türler; üst sayfa listeyi yenileyince aynı kayıt bir kez görünür. */
     private readonly createdCategories = signal<CashMovementCategoryDto[]>([]);
-    private readonly cashManagementLocked = computed(() => this.ro.lockedPlanFeature('CashManagement') !== null);
 
     protected readonly maxAmount = EXPENSE_MAX_AMOUNT;
     protected readonly descriptionMax = EXPENSE_DESCRIPTION_MAX;
@@ -149,7 +144,7 @@ export class ExpenseFormComponent implements OnInit {
     readonly amount = signal<number | null>(null);
     // Yöntem açıkça seçilir: nakit kasadan çıkış yazar, varsayılanla yanlış kasa hareketi oluşmasın.
     readonly method = signal<ExpenseMethod | null>(null);
-    readonly registers = signal<CashRegisterDto[]>([]);
+    /** Seçilen kasa/hesap; ortak alan yöntemin hesabını önerir, sorulmuyorsa boş (sunucu kuralı). */
     readonly registerId = signal<string | null>(null);
     readonly description = signal('');
     readonly documentNumber = signal('');
@@ -176,8 +171,6 @@ export class ExpenseFormComponent implements OnInit {
                 })
             )
     }));
-    readonly activeRegisters = computed(() => this.registers().filter((r) => r.isActive));
-    readonly effectiveRegisterId = computed(() => this.registerId() ?? this.activeRegisters().find((r) => r.isMain)?.id ?? null);
 
     readonly canSubmit = computed(() => {
         const amount = this.amount();
@@ -185,16 +178,8 @@ export class ExpenseFormComponent implements OnInit {
         return !this.saving() && !!this.date() && !!this.categoryId() && !!this.method() && amount !== null && amount > 0;
     });
 
-    ngOnInit(): void {
-        // Ana kasa dışında kasa seçmek Profesyonel'dedir; Temel'de liste istenmez, sunucu Ana kasayı kullanır.
-        if (!this.cashManagementLocked() && this.auth.hasOperationClaim(CASH_REGISTERS_READ_CLAIM)) {
-            this.cashRegisters.list(this.clinicId()).subscribe({ next: (rows) => this.registers.set(rows), error: () => this.registers.set([]) });
-        }
-    }
-
     setMethod(method: ExpenseMethod): void {
         this.method.set(method);
-        this.registerId.set(null);
     }
 
     async submit(): Promise<void> {
@@ -215,7 +200,7 @@ export class ExpenseFormComponent implements OnInit {
                     categoryId: this.categoryId()!,
                     amount: this.amount()!,
                     method,
-                    cashRegisterId: method === 'Cash' && this.activeRegisters().length > 1 ? this.effectiveRegisterId() : null,
+                    cashRegisterId: this.registerId(),
                     description: this.description().trim() || null,
                     documentNumber: this.documentNumber().trim() || null
                 })

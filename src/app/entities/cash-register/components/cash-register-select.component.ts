@@ -4,12 +4,20 @@ import { SelectModule } from 'primeng/select';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { CASH_REGISTERS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
-import type { CashRegisterDto } from '@/app/entities/cash-register/models/cash-register.model';
+import { cashRegisterKindFor, type CashRegisterDto, type CashRegisterKind } from '@/app/entities/cash-register/models/cash-register.model';
 import { CashRegistersService } from '@/app/entities/cash-register/services/cash-registers.service';
 
+const LABELS: Readonly<Record<CashRegisterKind, string>> = { Cash: 'Kasa *', Pos: 'POS hesabı', Bank: 'Banka hesabı' };
+const HINTS: Readonly<Record<CashRegisterKind, { in: string; out: string }>> = {
+    Cash: { in: 'Nakit bu kasaya girer.', out: 'Nakit bu kasadan çıkar.' },
+    Pos: { in: 'Kart tahsilatı bu POS hesabına yazılır.', out: 'Tutar bu POS hesabından çıkar.' },
+    Bank: { in: 'Havale bu banka hesabına yazılır.', out: 'Tutar bu banka hesabından çıkar.' }
+};
+
 /**
- * Nakit tahsilat ve iadede kasa seçimi (TIER-008, `CASH_REGISTERS_API_CONTRACT.md` §4). Yalnız nakitte, kasa yönetimi paketinde ve aktif
- * kasa birden fazlaysa görünür; aksi hâlde değer boştur ve sunucu Ana kasayı kullanır. Varsayılan seçim Ana kasadır.
+ * Tahsilat, iade ve giderde kasa/hesap seçimi (TIER-008, M3; `CASH_REGISTERS_API_CONTRACT.md` §4). Yöntemin hesap türü listelenir: nakitte
+ * kasalar (birden fazlaysa sorulur, varsayılan Ana kasa), kartta POS, havalede banka hesapları (en az biri varsa sorulur, varsayılan türün
+ * varsayılan hesabı). Kasa yönetimi paketi yoksa ya da sorulmuyorsa değer boştur; sunucu nakdi Ana kasaya, kartı/havaleyi varsayılan hesaba yazar.
  */
 @Component({
     selector: 'app-cash-register-select',
@@ -18,45 +26,53 @@ import { CashRegistersService } from '@/app/entities/cash-register/services/cash
     imports: [FormsModule, SelectModule],
     host: { '[class]': "visible() ? fieldClass() : 'hidden'" },
     template: `
-        @if (visible()) {
-            <label [for]="inputId()" class="block text-sm font-medium text-muted-color mb-2">Kasa *</label>
+        @if (visible() && kind(); as k) {
+            <label [for]="inputId()" class="block text-sm font-medium text-muted-color mb-2">{{ labels[k] }}</label>
             <p-select
                 [inputId]="inputId()"
-                [options]="registers()"
+                [options]="options()"
                 optionLabel="name"
                 optionValue="id"
                 appendTo="body"
+                placeholder="Hesapsız"
                 [ngModel]="value()"
                 (ngModelChange)="value.set($event)"
                 [disabled]="disabled()"
                 class="w-full"
                 data-testid="cash-register-select"
             />
-            <small class="text-muted-color block">{{ hint() }}</small>
+            <small class="text-muted-color block">{{ outgoing() ? hints[k].out : hints[k].in }}</small>
         }
     `
 })
 export class CashRegisterSelectComponent {
     readonly clinicId = input<string | null>(null);
-    /** Ödeme yöntemi (`cash`, `Cash`…); kasa yalnız nakitte sorulur. */
+    /** Ödeme yöntemi (`cash`, `Card`…); listelenen hesap türünü belirler. */
     readonly method = input<string | null>(null);
     readonly inputId = input('cashRegisterId');
     readonly disabled = input(false);
-    /** Alan altı açıklaması; iadede nakit kasadan çıkar. */
-    readonly hint = input('Nakit bu kasaya girer.');
+    /** İade ve giderde tutar hesaptan çıkar; alan altı açıklaması buna göre. */
+    readonly outgoing = input(false);
     /** Görünürken yer aldığı ızgara hücresinin sınıfları; görünmezken bileşen yer kaplamaz. */
     readonly fieldClass = input('');
-    /** Seçilen kasa; görünmüyorsa boş (Ana kasa). */
+    /** Seçilen kasa/hesap; sorulmuyorsa boş (sunucu kuralı). */
     readonly value = model<string | null>(null);
 
     private readonly service = inject(CashRegistersService);
     private readonly auth = inject(AuthService);
     private readonly ro = inject(TenantReadOnlyContextService);
 
+    protected readonly labels = LABELS;
+    protected readonly hints = HINTS;
     readonly registers = signal<CashRegisterDto[]>([]);
     private readonly allowed = computed(() => this.ro.lockedPlanFeature('CashManagement') === null && this.auth.hasOperationClaim(CASH_REGISTERS_READ_CLAIM));
-    private readonly isCash = computed(() => (this.method() ?? '').toLowerCase() === 'cash');
-    readonly visible = computed(() => this.allowed() && this.isCash() && this.registers().length > 1);
+    readonly kind = computed(() => cashRegisterKindFor(this.method()));
+    readonly options = computed(() => this.registers().filter((r) => r.kind === this.kind()));
+    readonly visible = computed(() => {
+        const count = this.options().length;
+
+        return this.allowed() && (this.kind() === 'Cash' ? count > 1 : count > 0);
+    });
     private seq = 0;
 
     constructor() {
@@ -69,13 +85,14 @@ export class CashRegisterSelectComponent {
 
         effect(() => {
             const visible = this.visible();
-            const main = this.registers().find((r) => r.isMain)?.id ?? null;
+            const options = this.options();
+            const preset = options.find((r) => (r.kind === 'Cash' ? r.isMain : r.isDefault))?.id ?? null;
 
             untracked(() => {
                 if (!visible) {
                     this.value.set(null);
-                } else if (!this.registers().some((r) => r.id === this.value())) {
-                    this.value.set(main);
+                } else if (!options.some((r) => r.id === this.value())) {
+                    this.value.set(preset);
                 }
             });
         });
@@ -92,7 +109,7 @@ export class CashRegisterSelectComponent {
 
         this.service.list(clinicId).subscribe({
             next: (rows) => seq === this.seq && this.registers.set(rows),
-            // Liste okunamazsa kasa sorulmaz; sunucu Ana kasayı kullanır.
+            // Liste okunamazsa hesap sorulmaz; sunucu kuralı uygulanır.
             error: () => seq === this.seq && this.registers.set([])
         });
     }
