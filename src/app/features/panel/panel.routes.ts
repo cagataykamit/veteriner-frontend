@@ -63,6 +63,7 @@ export default [
     { path: 'settings/owner-portal', loadChildren: () => import('../clinic-portal/routes/clinic-portal.routes') },
     { path: 'settings/ai', loadChildren: () => import('../ai-settings/routes/ai-settings.routes') },
     { path: 'settings/api-access', loadChildren: () => import('../api-access/routes/api-access.routes') },
+    { path: 'settings/devices', loadChildren: () => import('../device-bridges/routes/device-bridges.routes') },
     { path: 'settings/data-export', loadChildren: () => import('../data-export/routes/data-export.routes') },
     { path: 'settings/custom-development', loadChildren: () => import('../custom-development/routes/custom-development.routes') },
     { path: 'notifications', loadChildren: () => import('../notifications/routes/notifications.routes') },
@@ -84,6 +85,7 @@ export default [
     { path: 'prescriptions', loadChildren: () => import('../prescriptions/routes/prescriptions.routes') },
     { path: 'lab-results', loadChildren: () => import('../lab-results/routes/lab-results.routes') },
     { path: 'imaging', loadChildren: () => import('../imaging/routes/imaging.routes') },
+    { path: 'device-results', loadChildren: () => import('../device-results/routes/device-results.routes') },
     { path: 'hospitalizations', loadChildren: () => import('../hospitalizations/routes/hospitalizations.routes') },
     { path: 'forbidden', title: 'Yetkiniz yok', loadComponent: () => import('./pages/panel-forbidden.component').then((m) => m.PanelForbiddenComponent) },
     { path: '**', title: 'Sayfa bulunamadı', loadComponent: () => import('./pages/panel-notfound.component').then((m) => m.PanelNotfoundComponent) }

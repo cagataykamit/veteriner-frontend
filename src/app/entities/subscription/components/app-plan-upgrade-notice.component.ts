@@ -21,7 +21,8 @@ const FEATURE_TITLES: Readonly<Record<PlanFeatureCode, string>> = {
     ExternalApi: 'API erişimi',
     CustomDevelopment: 'Size özel geliştirmeler',
     Waitlist: 'Bekleme listesi',
-    FreeMigrationSupport: 'Ücretsiz geçiş desteği'
+    FreeMigrationSupport: 'Ücretsiz geçiş desteği',
+    DeviceIntegration: 'Cihaz entegrasyonu'
 };
 
 /**

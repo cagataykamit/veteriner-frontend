@@ -18,6 +18,7 @@ const PANEL_PAGE_TITLES: ReadonlyArray<readonly [string, string]> = [
     ['treatments', 'Tedaviler'],
     ['prescriptions', 'Reçeteler'],
     ['lab-results', 'Lab sonuçları'],
+    ['device-results', 'Eşleşmeyen cihaz sonuçları'],
     ['hospitalizations', 'Yatışlar'],
     ['vaccinations', 'Aşılar'],
     ['charges', 'Ücretler'],
@@ -58,6 +59,7 @@ const PANEL_PAGE_TITLES: ReadonlyArray<readonly [string, string]> = [
     ['settings/members', 'Kurum üyeleri'],
     ['settings/invites', 'Davetler'],
     ['settings/api-access', 'API erişimi'],
+    ['settings/devices', 'Cihazlar ve köprü'],
     ['settings/imports/migration-support', 'Geçiş desteği'],
     ['settings/custom-development', 'Size özel geliştirmeler']
 ];

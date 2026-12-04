@@ -7,13 +7,14 @@ import { MenuModule } from 'primeng/menu';
 import { ToastModule } from 'primeng/toast';
 import { type Observable, Subscription } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { EXAMINATIONS_READ_CLAIM, IMAGING_READ_CLAIM, PETS_DELETE_CLAIM, PETS_UPDATE_CLAIM, VACCINATIONS_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { EXAMINATIONS_READ_CLAIM, IMAGING_READ_CLAIM, LAB_RESULTS_READ_CLAIM, PETS_DELETE_CLAIM, PETS_UPDATE_CLAIM, VACCINATIONS_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { DeletedRecordBannerComponent } from '@/app/entities/record-deletion/components/deleted-record-banner.component';
 import { RecordDeleteDialogComponent } from '@/app/entities/record-deletion/components/record-delete-dialog.component';
 import { RecentDeletionService } from '@/app/entities/record-deletion/services/recent-deletion.service';
 import { isRecordDeleted } from '@/app/entities/record-deletion/utils/record-deletion.utils';
 import type { ExaminationDetailVm } from '@/app/entities/examination/models/examination-vm.model';
 import { PetImagingSectionComponent } from '@/app/entities/imaging/components/pet-imaging-section.component';
+import { PetDeviceSectionComponent } from '@/app/entities/device/components/pet-device-section.component';
 import { VitalMeasurementsSectionComponent } from '@/app/entities/vital-measurement/components/vital-measurements-section.component';
 import { PetImportedRecordsSectionComponent } from '@/app/entities/imported-history/components/pet-imported-records-section.component';
 import { PetCardHeaderComponent } from '@/app/features/pets/components/pet-card-header.component';
@@ -66,6 +67,7 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
         RecordDeleteDialogComponent,
         DeletedRecordBannerComponent,
         PetImagingSectionComponent,
+        PetDeviceSectionComponent,
         VitalMeasurementsSectionComponent,
         PetImportedRecordsSectionComponent,
         AppLoadingStateComponent,
@@ -209,6 +211,11 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
                     <app-pet-imaging-section [petId]="p.id" [clientId]="p.ownerId" [entryClosed]="deleted()" />
                 }
 
+                <!-- Cihaz numarası ve cihazdan gelen sonuçlar (ADR-059); lab ya da görüntüleme okuması yeter, paket kapalıyken gösterilmez. -->
+                @if (canReadDeviceResults && !ro.lockedPlanFeature('DeviceIntegration')) {
+                    <app-pet-device-section [petId]="p.id" [entryClosed]="deleted()" />
+                }
+
                 <!-- Eski programdan aktarılan klinik kayıtlar (ADR-048); kaydı olmayan hastada görünmez. -->
                 @if (canReadExaminations) {
                     <app-pet-imported-records-section [petId]="p.id" />
@@ -230,6 +237,8 @@ export class PetDetailPageComponent implements OnInit, OnDestroy {
     protected readonly aiPanel = inject(AiPanelService);
     readonly canReadImaging = this.auth.hasOperationClaim(IMAGING_READ_CLAIM);
     readonly canReadExaminations = this.auth.hasOperationClaim(EXAMINATIONS_READ_CLAIM);
+    /** Hastanın cihaz sonuçları lab ya da görüntüleme okumasıyla açılır (sözleşme §5). */
+    readonly canReadDeviceResults = this.auth.hasOperationClaim(LAB_RESULTS_READ_CLAIM) || this.canReadImaging;
 
     private readonly loader = new RouteEntityLoader<PetDetailVm>({
         fetch: (id) => this.petsService.getPetById(id),

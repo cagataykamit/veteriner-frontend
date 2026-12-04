@@ -22,6 +22,8 @@ import {
     CLINICS_UPDATE_CLAIM,
     CUSTOM_DEVELOPMENT_REQUESTS_MANAGE_CLAIM,
     DATA_EXPORT_MANAGE_CLAIM,
+    DEVICE_BRIDGES_MANAGE_CLAIM,
+    DEVICE_RESULTS_MANAGE_CLAIM,
     EXAMINATION_TEMPLATES_CREATE_CLAIM,
     EXAMINATION_TEMPLATES_DEACTIVATE_CLAIM,
     EXAMINATION_TEMPLATES_UPDATE_CLAIM,
@@ -181,6 +183,10 @@ export const IMPORTS_ROUTE = '/panel/settings/imports';
 export const MIGRATION_SUPPORT_ROUTE = '/panel/settings/imports/migration-support';
 export const SUBSCRIPTION_ROUTE = '/panel/settings/subscription';
 export const API_ACCESS_ROUTE = '/panel/settings/api-access';
+/** Ayarlar › Cihazlar ve köprü (ADR-059): klinik köprüsü ekleme, durum, anahtar yenileme ve iptal. */
+export const DEVICE_BRIDGES_ROUTE = '/panel/settings/devices';
+/** Eşleşmeyen cihaz sonuçları kutusu (ADR-059): Kayıtlar'ın sekmesi; köprü sayfasından da açılır. */
+export const DEVICE_RESULTS_ROUTE = '/panel/device-results';
 /** Tüm veri dışa aktarma (`DATA_EXPORT_API_CONTRACT.md`): yalnız Admin/Owner. */
 export const DATA_EXPORT_ROUTE = '/panel/settings/data-export';
 export const CUSTOM_DEVELOPMENT_ROUTE = '/panel/settings/custom-development';
@@ -450,7 +456,9 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
                     { label: 'Lab sonuçları', route: '/panel/lab-results', claims: [LAB_RESULTS_READ_CLAIM], badge: 'requestedLabResults' },
                     { label: 'Görüntüleme', route: '/panel/imaging', claims: [IMAGING_READ_CLAIM] },
                     { label: 'Yatışlar', route: '/panel/hospitalizations', claims: [HOSPITALIZATIONS_READ_CLAIM] },
-                    { label: 'Uygulamalar', route: '/panel/administrations', claims: [ADMINISTRATIONS_READ_CLAIM] }
+                    { label: 'Uygulamalar', route: '/panel/administrations', claims: [ADMINISTRATIONS_READ_CLAIM] },
+                    // Cihazdan gelip hastaya bağlanamayan lab ve görüntü sonuçları (ADR-059): lab ve görüntüleme işinin parçası, Kayıtlar'ın sekmesi (ADR-004).
+                    { label: 'Eşleşmeyen sonuçlar', listLabel: 'Eşleşmeyen cihaz sonuçları', route: DEVICE_RESULTS_ROUTE, claims: [DEVICE_RESULTS_MANAGE_CLAIM], planFeature: 'DeviceIntegration' }
                 ],
                 { badge: 'requestedLabResults', badgeText: 'sonuç bekleyen lab istemi' }
             )
@@ -676,6 +684,14 @@ export const SETTINGS_SECTIONS: readonly CardSection[] = [
                 route: E_DOCUMENT_SETTINGS_ROUTE,
                 claims: [CLINICS_READ_CLAIM, CLINICS_UPDATE_CLAIM],
                 description: 'e-SMM, e-Arşiv ve e-Fatura: entegratör bağlantısı, belge türleri ve otomatik e-belge.'
+            },
+            {
+                label: 'Cihazlar ve köprü',
+                icon: 'pi pi-fw pi-server',
+                route: DEVICE_BRIDGES_ROUTE,
+                claims: [DEVICE_BRIDGES_MANAGE_CLAIM],
+                planFeature: 'DeviceIntegration',
+                description: 'Röntgen, hemogram ve biyokimya cihazlarının sonuçlarını klinikteki köprü bilgisayarıyla hasta kartına aktarın.'
             },
             {
                 label: 'Yapay zekâ',
