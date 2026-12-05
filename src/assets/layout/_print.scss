@@ -135,3 +135,28 @@
         }
     }
 }
+
+/* Cep belgesi (reçete, aşı kartı, muayene özeti; `printPocketDocument`): yalnız gövdeye eklenen kopya basılır, A5 sayfayı yardımcı ayarlar.
+   Kopya ekranda görünmez; açık pencerenin kaydırma kilidi baskıda kaldırılır ki içerik sonraki sayfaya aksın. */
+.pocket-print-root {
+    display: none;
+}
+
+@media print {
+    html:has(body.pocket-print-active),
+    body.pocket-print-active {
+        height: auto !important;
+        overflow: visible !important;
+        background: #fff;
+    }
+
+    body.pocket-print-active {
+        > :not(.pocket-print-root) {
+            display: none !important;
+        }
+
+        > .pocket-print-root {
+            display: block;
+        }
+    }
+}

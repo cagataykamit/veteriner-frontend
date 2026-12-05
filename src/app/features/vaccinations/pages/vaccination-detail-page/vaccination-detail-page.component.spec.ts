@@ -4,6 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { PetsService } from '@/app/entities/pet/services/pets.service';
 import { AuthService } from '@/app/core/auth/auth.service';
+import { PrintoutsService } from '@/app/entities/printout/services/printouts.service';
 import { VACCINE_DEFINITIONS_READ_CLAIM, VACCINATIONS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import type { VaccinationDetailVm } from '@/app/entities/vaccination/models/vaccination-vm.model';
 import { VaccinationsService } from '@/app/entities/vaccination/services/vaccinations.service';
@@ -57,7 +58,8 @@ describe('VaccinationDetailPageComponent — muayene bağlantısı', () => {
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
                 { provide: PetsService, useValue: { getPetById: () => of({ petAlerts: { flags: [], note: null } }) } },
                 { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) }, paramMap: of(convertToParamMap({ id: 'v1' })) } },
-                { provide: VaccinationsService, useValue: { getVaccinationById: () => of(vm(examinationId, linkedAdministration)) } },
+                { provide: VaccinationsService, useValue: { getVaccinationById: () => of(vm(examinationId, linkedAdministration)) } },
+                { provide: PrintoutsService, useValue: {} },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } },
                 { provide: HbsService, useValue: hbsMock }
@@ -107,7 +109,8 @@ describe('VaccinationDetailPageComponent — Düzenle', () => {
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
                 { provide: PetsService, useValue: { getPetById: () => of({ petAlerts: { flags: [], note: null } }) } },
                 { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) }, paramMap: of(convertToParamMap({ id: 'v1' })) } },
-                { provide: VaccinationsService, useValue: { getVaccinationById: () => of(vm(null)) } },
+                { provide: VaccinationsService, useValue: { getVaccinationById: () => of(vm(null)) } },
+                { provide: PrintoutsService, useValue: {} },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c) } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } },
                 { provide: HbsService, useValue: hbsMock }
@@ -138,7 +141,8 @@ describe('VaccinationDetailPageComponent — gerekçeli iptal (ADR-043 AK-3)', (
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
                 { provide: PetsService, useValue: { getPetById: () => of({ petAlerts: { flags: [], note: null } }) } },
                 { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) }, paramMap: of(convertToParamMap({ id: 'v1' })) } },
-                { provide: VaccinationsService, useValue: { getVaccinationById: () => of(v), cancelVaccination } },
+                { provide: VaccinationsService, useValue: { getVaccinationById: () => of(v), cancelVaccination } },
+                { provide: PrintoutsService, useValue: {} },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => c === VACCINATIONS_UPDATE_CLAIM } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } },
                 { provide: HbsService, useValue: hbsMock }
@@ -186,7 +190,8 @@ describe('VaccinationDetailPageComponent — HBS', () => {
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
                 { provide: PetsService, useValue: { getPetById: () => of({ petAlerts: { flags: [], note: null } }) } },
                 { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) }, paramMap: of(convertToParamMap({ id: 'v1' })) } },
-                { provide: VaccinationsService, useValue: { getVaccinationById: () => of(vm('finalized-exam')) } },
+                { provide: VaccinationsService, useValue: { getVaccinationById: () => of(vm('finalized-exam')) } },
+                { provide: PrintoutsService, useValue: {} },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c) } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } },
                 { provide: HbsService, useValue: hbsMock }

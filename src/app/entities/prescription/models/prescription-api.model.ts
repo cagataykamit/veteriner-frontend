@@ -6,6 +6,7 @@
  */
 
 import type { HbsEntryDto, HbsEntryStatus } from '@/app/entities/hbs/models/hbs.model';
+import type { DocumentSignatoryDto } from '@/app/entities/printout/models/printout.model';
 
 export interface PrescriptionListItemDto {
     id: string;
@@ -88,6 +89,10 @@ export interface PrescriptionDetailDto {
     rowVersion?: string | null;
     addedAfterFinalization?: boolean | null;
     lateEntryReason?: string | null;
+    /** Çıktıdaki okunur belge no, ör. `R-261206-3F9A2C` (`PRINTOUTS_API_CONTRACT.md`). */
+    documentNumber?: string | null;
+    /** Reçeteyi yazan hekim; eski kayıtta `null`. */
+    prescribedBy?: DocumentSignatoryDto | null;
 }
 
 /** POST / PUT body — alan adları API ile uyumlu. */

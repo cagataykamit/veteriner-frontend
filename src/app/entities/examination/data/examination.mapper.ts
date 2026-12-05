@@ -1,4 +1,5 @@
 import { mapAiProvenanceDtosToVm } from '@/app/entities/ai/data/ai.mapper';
+import { mapDocumentSignatoryDtoToVm } from '@/app/entities/printout/data/printout.mapper';
 import { parseLabResultStatus } from '@/app/entities/lab-result/utils/lab-result-status.utils';
 import { HttpParams } from '@angular/common/http';
 import type {
@@ -244,7 +245,9 @@ export function mapExaminationDetailDtoToVm(dto: ExaminationDetailDto): Examinat
         createdAtUtc: canonicalDetailCreatedAtUtc(dto),
         updatedAtUtc: canonicalDetailUpdatedAtUtc(dto),
         // Muayenenin güncellenme zamanı kesinleştirme gibi işlerle de değişir: "kabulden sonra düzenlendi" çıkarılmaz.
-        aiProvenance: mapAiProvenanceDtosToVm(dto.aiProvenance)
+        aiProvenance: mapAiProvenanceDtosToVm(dto.aiProvenance),
+        documentNumber: trimmedOrNull(dto.documentNumber),
+        signatory: mapDocumentSignatoryDtoToVm(dto.signatory)
     };
 }
 
@@ -372,7 +375,8 @@ export function mapExaminationRelatedSummaryDtoToVm(dto: ExaminationRelatedSumma
                     clinicName: x.clinicName?.trim() ? x.clinicName.trim() : null,
                     title: str(x.title),
                     isCancelled: x.isCancelled === true,
-                    addedAfterFinalization: x.addedAfterFinalization === true
+                    addedAfterFinalization: x.addedAfterFinalization === true,
+                    followUpDateUtc: relatedSafeTrim(x.followUpDateUtc)
                 };
             })
             .filter((x): x is NonNullable<typeof x> => x != null),
@@ -392,7 +396,8 @@ export function mapExaminationRelatedSummaryDtoToVm(dto: ExaminationRelatedSumma
                     title: str(x.title),
                     treatmentId: x.treatmentId?.trim() ? x.treatmentId.trim() : null,
                     isCancelled: x.isCancelled === true,
-                    addedAfterFinalization: x.addedAfterFinalization === true
+                    addedAfterFinalization: x.addedAfterFinalization === true,
+                    followUpDateUtc: relatedSafeTrim(x.followUpDateUtc)
                 };
             })
             .filter((x): x is NonNullable<typeof x> => x != null),

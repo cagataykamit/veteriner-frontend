@@ -8,6 +8,11 @@ export const ACCOUNT_SUMMARY_LOAD_ERROR = 'Hesap bilgileri alınamadı.';
 export const ACCOUNT_DISPLAY_NAME_MAX_LENGTH = 120;
 export const ACCOUNT_DISPLAY_NAME_SAVE_ERROR = 'Görünen ad kaydedilemedi.';
 
+/** Hekim kimlik bilgileri (çıktıların imzası); sunucu `User.MaxProfessionalTitleLength` / `MaxProfessionalNumberLength`. */
+export const ACCOUNT_PROFESSIONAL_TITLE_MAX_LENGTH = 60;
+export const ACCOUNT_PROFESSIONAL_NUMBER_MAX_LENGTH = 40;
+export const ACCOUNT_PROFESSIONAL_IDENTITY_SAVE_ERROR = 'Hekim bilgileri kaydedilemedi.';
+
 export function resolveAccountDisplayName(summary: Pick<AccountSummary, 'displayName' | 'email'>): string {
     const displayName = summary.displayName?.trim();
 

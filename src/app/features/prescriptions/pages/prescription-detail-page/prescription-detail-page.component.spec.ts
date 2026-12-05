@@ -3,6 +3,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { MessageService } from 'primeng/api';
 import { BehaviorSubject, of } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
+import { PrintoutsService } from '@/app/entities/printout/services/printouts.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import type { PrescriptionDetailVm } from '@/app/entities/prescription/models/prescription-vm.model';
 import { PrescriptionsService } from '@/app/entities/prescription/services/prescriptions.service';
@@ -23,6 +24,7 @@ describe('PrescriptionDetailPageComponent — rota kimliği değişimi', () => {
                 provideRouter([]),
                 { provide: ActivatedRoute, useValue: route },
                 { provide: PrescriptionsService, useValue: { getPrescriptionById } },
+                { provide: PrintoutsService, useValue: {} },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
             ]
@@ -53,7 +55,7 @@ describe('PrescriptionDetailPageComponent — iptal', () => {
         id: 'rx1', clinicId: 'c1', petId: 'p1', petName: 'Pamuk', clientId: 'cl1', clientName: 'Ali Veli', examinationId: null, treatmentId: null,
         prescribedAtUtc: '2026-10-30T07:00:00Z', title: 'Antibiyotik', content: 'İçerik', notes: '—', followUpDateUtc: null, createdAtUtc: null,
         updatedAtUtc: null, items: [], hbs: null, isCancelled: false, cancelledAtUtc: null, cancelledByName: null, cancelReason: null,
-        addedAfterFinalization: false, lateEntryReason: null, rowVersion: 'V1'
+        addedAfterFinalization: false, lateEntryReason: null, rowVersion: 'V1', documentNumber: null, prescribedBy: null
     };
 
     const render = (vm: PrescriptionDetailVm, cancelPrescription = vi.fn(() => of(undefined))) => {
@@ -66,6 +68,7 @@ describe('PrescriptionDetailPageComponent — iptal', () => {
                 { provide: PetsService, useValue: { getPetById: () => of({ petAlerts: { flags: [], note: null } }) } },
                 { provide: HbsService, useValue: { getHbsData: () => of(null), updateHbsEntry: () => of(null) } },
                 { provide: RecordHistoryService, useValue: { getHistory: () => of([]) } },
+                { provide: PrintoutsService, useValue: {} },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
             ]

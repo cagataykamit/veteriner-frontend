@@ -10,4 +10,14 @@ export interface AccountSummary {
     activeClinicName?: string | null;
     roles: string[];
     isTenantWide: boolean;
+    /** Hekim kimlik bilgileri; çıktılarda imzanın altında (`PRINTOUTS_API_CONTRACT.md` §2.1). */
+    professionalTitle?: string | null;
+    diplomaNumber?: string | null;
+    chamberRegistrationNumber?: string | null;
+}
+
+export interface ProfessionalIdentityRequest {
+    title: string | null;
+    diplomaNumber: string | null;
+    chamberRegistrationNumber: string | null;
 }

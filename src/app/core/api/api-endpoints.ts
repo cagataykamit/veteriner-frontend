@@ -17,6 +17,8 @@ export const ApiEndpoints = {
         changePassword: () => `/api/v1/me/change-password`,
         /** PUT; gövde `{ displayName: string | null }`, boş değer adı temizler, `204`. */
         displayName: () => `/api/v1/me/display-name`,
+        /** PUT; gövde `{ title, diplomaNumber, chamberRegistrationNumber }` (tam değiştirme), `204` (`PRINTOUTS_API_CONTRACT.md` §2.1). */
+        professionalIdentity: () => `/api/v1/me/professional-identity`,
         /** GET bekleyen hukuki kabuller, POST kabul (Veteriner `docs/LEGAL_ACCEPTANCE_API_CONTRACT.md` §4–5). */
         legalAcceptances: () => `/api/v1/me/legal-acceptances`
     },
@@ -34,6 +36,9 @@ export const ApiEndpoints = {
         byId: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}`,
         activate: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/activate`,
         deactivate: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/deactivate`,
+        /** Çıktı başlığı ve logosu; kliniğe erişen her personel (`PRINTOUTS_API_CONTRACT.md` §2.3). */
+        printHeader: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/print-header`,
+        printHeaderLogo: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/print-header/logo`,
         workingHours: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/working-hours`,
         appointmentSettings: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/appointment-settings`,
         /** KVKK açık rıza formu şablonu; GET `Clinics.Read` | `Clinics.Update` | `Clients.Read`, PUT `Clinics.Update` (`KVKK_CONSENT_API_CONTRACT.md` §2). */
@@ -302,6 +307,8 @@ export const ApiEndpoints = {
         historySummary: (id: string) => `/api/v1/pets/${encodeURIComponent(id)}/history-summary`,
         /** Bölüm bazlı durumlu özet kartı (`docs/PET_TIMELINE_API_CONTRACT.md`). */
         summary: (id: string) => `/api/v1/pets/${encodeURIComponent(id)}/summary`,
+        /** GET `Vaccinations.Read`; uygulanan ve vadeli aşılar + imza (`PRINTOUTS_API_CONTRACT.md` §2.2). */
+        vaccinationCard: (id: string) => `/api/v1/pets/${encodeURIComponent(id)}/vaccination-card`,
         /** Hasta kartı "Yapılacaklar" (`docs/PET_OPEN_ITEMS_API_CONTRACT.md`); bölüm bazlı durumlu. */
         openItems: (id: string) => `/api/v1/pets/${encodeURIComponent(id)}/open-items`,
         /** Query: `types` (tekrarlı), `fromUtc`, `toUtc`, `clinicId`, `includeVoided`, `limit` (≤50), `cursor` (opak). */

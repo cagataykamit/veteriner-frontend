@@ -185,6 +185,7 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                     <div class="col-span-12">
                         <label for="notes" class="block text-sm font-medium text-muted-color mb-2">Notlar</label>
                         <textarea id="notes" rows="3" class="w-full p-inputtext p-component" formControlName="notes"></textarea>
+                        <small class="text-muted-color block mt-1" data-testid="notes-print-hint">Bu not reçete çıktısında hasta sahibine görünür.</small>
                         @if (apiFieldErrors().notes) {
                             <small class="text-danger">{{ apiFieldErrors().notes }}</small>
                         }

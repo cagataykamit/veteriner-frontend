@@ -5,6 +5,7 @@ import type { LabResultStatus } from '@/app/entities/lab-result/models/lab-resul
  */
 
 import type { ExaminationStatusDto } from '@/app/entities/examination/models/examination-api.model';
+import type { DocumentSignatoryVm } from '@/app/entities/printout/models/printout.model';
 
 /** Eski/eksik değer `Draft` sayılır (kilit kararı her zaman backend'dedir). */
 export type ExaminationStatus = ExaminationStatusDto;
@@ -55,6 +56,10 @@ export interface ExaminationDetailVm {
     updatedAtUtc: string | null;
     /** Kayıttaki "AI taslağından" izi (AI-001 kabulleri); yoksa boş. */
     aiProvenance?: AiProvenanceVm[];
+    /** Çıktıdaki okunur belge no; eski sunucuda `null`. */
+    documentNumber?: string | null;
+    /** Muayene özeti imzası; bilinmiyorsa `null` (imza adsız). */
+    signatory?: DocumentSignatoryVm | null;
 }
 
 /** GET /examinations/{id}/related-summary */
@@ -68,6 +73,8 @@ export interface ExaminationRelatedTreatmentItemVm {
     isCancelled?: boolean;
     /** Kesinleşmiş muayeneye sonradan eklendi (ADR-043 AK-6). */
     addedAfterFinalization?: boolean;
+    /** Kontrol günü; muayene özeti çıktısı için. */
+    followUpDateUtc?: string | null;
 }
 
 export interface ExaminationRelatedPrescriptionItemVm {
@@ -81,6 +88,7 @@ export interface ExaminationRelatedPrescriptionItemVm {
     isCancelled?: boolean;
     /** Kesinleşmiş muayeneye sonradan eklendi (ADR-013 eki). */
     addedAfterFinalization?: boolean;
+    followUpDateUtc?: string | null;
 }
 
 export interface ExaminationRelatedLabResultItemVm {

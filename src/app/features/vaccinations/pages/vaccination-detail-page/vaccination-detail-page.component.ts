@@ -31,6 +31,7 @@ import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dia
 import { ADMINISTRATION_LATE_ENTRY_LABEL } from '@/app/entities/administration/utils/administration-labels';
 import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 import { VaccinationReminderNudgeComponent } from '@/app/entities/reminder/components/vaccination-reminder-nudge.component';
+import { VaccinationCardPocketPrintComponent } from '@/app/entities/printout/components/vaccination-card-pocket-print.component';
 
 @Component({
     selector: 'app-vaccination-detail-page',
@@ -50,6 +51,7 @@ import { VaccinationReminderNudgeComponent } from '@/app/entities/reminder/compo
         HbsSectionComponent,
         ReasonConfirmDialogComponent,
         VaccinationReminderNudgeComponent,
+        VaccinationCardPocketPrintComponent,
         TrDateTimePipe,
         ToastModule
     ],
@@ -100,6 +102,9 @@ import { VaccinationReminderNudgeComponent } from '@/app/entities/reminder/compo
                         } @else if (canUpdateVaccination && ro.mutationBlocked()) {
                             <button pButton type="button" [disabled]="true" class="p-button-outlined p-button-secondary"><i class="pi pi-lock"></i>Düzenle (salt okunur)</button>
                         }
+                    }
+                    @if (v.petId && v.status !== 2) {
+                        <app-vaccination-card-pocket-print [petId]="v.petId" label="Aşı kartı yazdır" />
                     }
                     <app-record-history-button resource="vaccinations" [recordId]="v.id" />
                     <!-- Uygulamaya bağlı aşı, stok sonucu seçilerek uygulama iptaliyle iptal edilir (ADR-013); burada eylem yok. -->

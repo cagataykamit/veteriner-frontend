@@ -196,6 +196,7 @@ describe('Muayeneden hızlı lab istemi ve reçete (EXAM-010)', () => {
         expect(getExaminationById).not.toHaveBeenCalled();
         expect(c.form.getRawValue()).toEqual(expect.objectContaining({ clientId: 'client-1', petId: 'pet-1' }));
         expect(c.form.controls.clientId.enabled && c.form.controls.petId.enabled).toBe(true);
+        expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="notes-print-hint"]')?.textContent).toContain('reçete çıktısında hasta sahibine görünür');
     });
 
     it('bağlam muayeneyle uyuşmazsa alanlar kilitlenmez ve uyarı verilir (yanlış hastaya kayıt açılmaz)', () => {

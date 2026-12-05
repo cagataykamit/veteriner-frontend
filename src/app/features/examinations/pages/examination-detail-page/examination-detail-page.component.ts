@@ -8,6 +8,7 @@ import { ToastModule } from 'primeng/toast';
 import { VisitCheckoutPanelComponent } from '@/app/entities/visit-checkout/components/visit-checkout-panel.component';
 import { AiProvenanceNoteComponent } from '@/app/entities/ai/components/ai-provenance-note.component';
 import { OwnerExplanationsSectionComponent } from '@/app/entities/owner-explanation/components/owner-explanations-section.component';
+import { ExaminationPocketPrintComponent } from '@/app/entities/printout/components/examination-pocket-print.component';
 import { catchError, EMPTY, switchMap } from 'rxjs';
 import type { AppointmentListItemVm } from '@/app/entities/appointment/models/appointment-vm.model';
 import { appointmentTypeDisplayLabel } from '@/app/entities/appointment/utils/appointment-type.utils';
@@ -111,7 +112,8 @@ const RECORD_TEXT_SECTIONS: readonly {
         ToastModule,
         TrDateTimePipe,
         AiProvenanceNoteComponent,
-        OwnerExplanationsSectionComponent
+        OwnerExplanationsSectionComponent,
+        ExaminationPocketPrintComponent
     ],
     providers: [MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -157,6 +159,7 @@ const RECORD_TEXT_SECTIONS: readonly {
                             <button pButton type="button" [disabled]="true" class="p-button-outlined p-button-secondary"><i class="pi pi-lock"></i>Düzenle (salt okunur)</button>
                         }
                     }
+                    <app-examination-pocket-print [examination]="e" />
                     <app-record-history-button resource="examinations" [recordId]="e.id" />
                 </ng-container>
                 <div stat>
