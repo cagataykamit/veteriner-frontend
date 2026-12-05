@@ -26,6 +26,7 @@ import { ADMINISTRATION_LATE_ENTRY_LABEL } from '@/app/entities/administration/u
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 import { ReasonConfirmDialogComponent } from '@/app/shared/ui/reason-confirm-dialog/reason-confirm-dialog.component';
 import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
+import { PrescriptionPocketPrintComponent } from '@/app/entities/printout/components/prescription-pocket-print.component';
 
 @Component({
     selector: 'app-prescription-detail-page',
@@ -45,6 +46,7 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
         HbsSectionComponent,
         AppStatusTagComponent,
         ReasonConfirmDialogComponent,
+        PrescriptionPocketPrintComponent,
         TrDatePipe,
         TrDateTimePipe,
         ToastModule
@@ -93,6 +95,9 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
                     }
                     @if (canCreatePrescription && r.petId && !ro.mutationBlocked()) {
                         <a [routerLink]="['/panel/prescriptions/new']" [queryParams]="copyQueryParams(r.id)" pButton type="button" class="p-button-outlined p-button-secondary" data-testid="prescription-copy"><i class="pi pi-copy"></i>Kopyasını oluştur</a>
+                    }
+                    @if (!r.isCancelled) {
+                        <app-prescription-pocket-print [prescription]="r" />
                     }
                     <app-record-history-button resource="prescriptions" [recordId]="r.id" />
                 </ng-container>

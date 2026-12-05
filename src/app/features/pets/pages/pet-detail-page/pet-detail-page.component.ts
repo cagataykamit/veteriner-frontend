@@ -7,7 +7,7 @@ import { MenuModule } from 'primeng/menu';
 import { ToastModule } from 'primeng/toast';
 import { type Observable, Subscription } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { EXAMINATIONS_READ_CLAIM, IMAGING_READ_CLAIM, LAB_RESULTS_READ_CLAIM, PETS_DELETE_CLAIM, PETS_UPDATE_CLAIM, VACCINATIONS_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { EXAMINATIONS_READ_CLAIM, IMAGING_READ_CLAIM, LAB_RESULTS_READ_CLAIM, PETS_DELETE_CLAIM, PETS_UPDATE_CLAIM, VACCINATIONS_CREATE_CLAIM, VACCINATIONS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { DeletedRecordBannerComponent } from '@/app/entities/record-deletion/components/deleted-record-banner.component';
 import { RecordDeleteDialogComponent } from '@/app/entities/record-deletion/components/record-delete-dialog.component';
 import { RecentDeletionService } from '@/app/entities/record-deletion/services/recent-deletion.service';
@@ -41,6 +41,7 @@ import { RouteEntityLoader } from '@/app/shared/panel/route-entity-loader';
 import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 import { RecentlyViewedService, recentlyViewedSubtitle } from '@/app/entities/patient/services/recently-viewed.service';
 import { AiEntryButtonComponent } from '@/app/entities/ai/components/ai-entry-button.component';
+import { VaccinationCardPocketPrintComponent } from '@/app/entities/printout/components/vaccination-card-pocket-print.component';
 import { AiPanelService } from '@/app/entities/ai/services/ai-panel.service';
 import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
@@ -73,6 +74,7 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
         AppLoadingStateComponent,
         AppErrorStateComponent,
         AiEntryButtonComponent,
+        VaccinationCardPocketPrintComponent,
         ToastModule
     ],
     // Kayıt onayı ve Yapılacaklar'daki WhatsApp hatırlatmasının bildirimi.
@@ -110,6 +112,10 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
                     <!-- Geçmiş özeti (AI-002) kayıt yazmaz: salt okunur kiracıda da görünür; görünürlüğü AI durumu belirler. -->
                     <app-ai-entry-button label="Geçmişi özetle" [active]="aiHistoryOpenFor(p.id)" (pressed)="aiPanel.openHistory(p.id, p.name)" />
                     @if (!deleted()) {
+                        <!-- Aşı kartı çıktısı kayıt yazmaz: salt okunur kiracıda da basılır. -->
+                        @if (canReadVaccinations) {
+                            <app-vaccination-card-pocket-print [petId]="p.id" />
+                        }
                         @if (canUpdatePet && !ro.mutationBlocked()) {
                             <a [routerLink]="['/panel/pets', p.id, 'edit']" pButton type="button" class="p-button-outlined p-button-secondary"><i class="pi pi-pencil"></i>Düzenle</a>
                         } @else if (canUpdatePet && ro.mutationBlocked()) {
@@ -237,6 +243,7 @@ export class PetDetailPageComponent implements OnInit, OnDestroy {
     protected readonly aiPanel = inject(AiPanelService);
     readonly canReadImaging = this.auth.hasOperationClaim(IMAGING_READ_CLAIM);
     readonly canReadExaminations = this.auth.hasOperationClaim(EXAMINATIONS_READ_CLAIM);
+    readonly canReadVaccinations = this.auth.hasOperationClaim(VACCINATIONS_READ_CLAIM);
     /** Hastanın cihaz sonuçları lab ya da görüntüleme okumasıyla açılır (sözleşme §5). */
     readonly canReadDeviceResults = this.auth.hasOperationClaim(LAB_RESULTS_READ_CLAIM) || this.canReadImaging;
 
