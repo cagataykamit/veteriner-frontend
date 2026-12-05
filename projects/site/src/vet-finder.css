@@ -105,9 +105,9 @@
     height: 40px;
 }
 
-/* Logodaki "Vetinity" yazısı görselin ortasından aşağıda; üst boşluk yazıyı onun hizasına indirir, ayraç ortalı kalır */
+/* Logodaki "Vetinity" yazısı görselin (sembolle birlikte) ortasından aşağıda; etiket ve ayraç birlikte o yazının dikey ortasına iner */
 .vf-brand span {
-    padding-top: 8px;
+    margin-top: 6px;
     padding-left: 12px;
     border-left: 1px solid var(--vf-line-strong);
     color: var(--vf-accent);
