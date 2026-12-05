@@ -104,6 +104,19 @@ $ps: '.public-page.public-site';
     }
 }
 
+/* Büyük ekranda (27" 1440p, %100 ölçek) düzen aynı kalır, her şey orantılı büyür; yanlar boş kalmaz. */
+@media (min-width: 1800px) {
+    .public-site {
+        zoom: 1.12;
+    }
+}
+
+@media (min-width: 2200px) {
+    .public-site {
+        zoom: 1.25;
+    }
+}
+
 /* —— Tipografi (ortak sınıflar) —— */
 
 #{$ps} :is(.public-h1, .public-h2, .ps-h3) {
