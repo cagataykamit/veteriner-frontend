@@ -3,6 +3,7 @@
  * Şema farklıysa bu dosya ve mapper ince ayarlanır.
  */
 import type { AiProvenanceDto } from '@/app/entities/ai/models/ai-api.model';
+import type { DocumentSignatoryDto } from '@/app/entities/printout/models/printout.model';
 
 /** `status` JSON'da string enum (`docs/EXAMINATION_FINALIZE_API_CONTRACT.md`). */
 export type ExaminationStatusDto = 'Draft' | 'Finalized';
@@ -80,6 +81,8 @@ export interface ExaminationRelatedTreatmentItemDto {
     clinicId?: string | null;
     clinicName?: string | null;
     title?: string | null;
+    /** Kontrol günü (`PRINTOUTS_API_CONTRACT.md` §1); muayene özeti iptal edilmemişlerden en erkenini basar. */
+    followUpDateUtc?: string | null;
 }
 
 export interface ExaminationRelatedPrescriptionItemDto {
@@ -91,6 +94,7 @@ export interface ExaminationRelatedPrescriptionItemDto {
     treatmentId?: string | null;
     isCancelled?: boolean | null;
     addedAfterFinalization?: boolean | null;
+    followUpDateUtc?: string | null;
 }
 
 export interface ExaminationRelatedLabResultItemDto {
@@ -197,6 +201,10 @@ export interface ExaminationDetailDto {
     /** Audit — API eksik döndürebilir; mapper null kabul eder. */
     createdAtUtc?: string | null;
     updatedAtUtc?: string | null;
+    /** Çıktıdaki okunur belge no, ör. `M-261206-3F9A2C` (`PRINTOUTS_API_CONTRACT.md`). */
+    documentNumber?: string | null;
+    /** Kesinleştiren hekim, yoksa gelişin sorumlu hekimi; eski kayıtta `null`. */
+    signatory?: DocumentSignatoryDto | null;
 }
 
 /**

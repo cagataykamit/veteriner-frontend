@@ -1,5 +1,6 @@
 import { HttpParams } from '@angular/common/http';
 import { mapHbsEntryDtoToVm, parseHbsStatus } from '@/app/entities/hbs/utils/hbs-status.utils';
+import { mapDocumentSignatoryDtoToVm } from '@/app/entities/printout/data/printout.mapper';
 import type {
     PrescriptionDetailDto,
     PrescriptionItemDto,
@@ -181,7 +182,9 @@ export function mapPrescriptionDetailDtoToVm(dto: PrescriptionDetailDto): Prescr
         cancelReason: firstTrimmed(dto.cancelReason),
         addedAfterFinalization: dto.addedAfterFinalization === true,
         lateEntryReason: firstTrimmed(dto.lateEntryReason),
-        rowVersion: firstTrimmed(dto.rowVersion) ?? ''
+        rowVersion: firstTrimmed(dto.rowVersion) ?? '',
+        documentNumber: firstTrimmed(dto.documentNumber),
+        prescribedBy: mapDocumentSignatoryDtoToVm(dto.prescribedBy)
     };
 }
 

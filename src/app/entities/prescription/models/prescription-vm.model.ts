@@ -3,6 +3,7 @@
  */
 
 import type { HbsEntryStatus, HbsEntryVm } from '@/app/entities/hbs/models/hbs.model';
+import type { DocumentSignatoryVm } from '@/app/entities/printout/models/printout.model';
 
 export interface PrescriptionListItemVm {
     id: string;
@@ -49,6 +50,10 @@ export interface PrescriptionDetailVm {
     addedAfterFinalization: boolean;
     lateEntryReason: string | null;
     rowVersion: string;
+    /** Çıktıdaki okunur belge no; eski sunucuda `null`. */
+    documentNumber: string | null;
+    /** Reçete çıktısının imzası; bilinmiyorsa `null` (imza adsız). */
+    prescribedBy: DocumentSignatoryVm | null;
 }
 
 export interface PrescriptionEditVm {
