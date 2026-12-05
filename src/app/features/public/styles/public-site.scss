@@ -104,17 +104,24 @@ $ps: '.public-page.public-site';
     }
 }
 
-/* Büyük ekranda (27" 1440p, %100 ölçek) düzen aynı kalır, her şey orantılı büyür; yanlar boş kalmaz. */
+/* Büyük ekranda (27" 1440p, %100 ölçek) düzen aynı kalır, her şey orantılı büyür; yanlar boş kalmaz.
+   Büyütülen öğede 100vh da büyür; tam ekran yükseklikleri büyütmeye bölünür, yoksa sayfa gereksiz kayar. */
 @media (min-width: 1800px) {
     .public-site {
-        zoom: 1.12;
+        --ps-zoom: 1.12;
+        zoom: var(--ps-zoom);
     }
 }
 
 @media (min-width: 2200px) {
     .public-site {
-        zoom: 1.25;
+        --ps-zoom: 1.25;
     }
+}
+
+.public-site.min-h-screen,
+.public-site.public-auth-page {
+    min-height: calc(100vh / var(--ps-zoom, 1));
 }
 
 /* —— Tipografi (ortak sınıflar) —— */
@@ -1384,8 +1391,12 @@ $ps: '.public-page.public-site';
     font-weight: 900;
 }
 
+/* Kalın çerçeve halka (gölge) ile: kenarlık diğer kartlarla aynı kalır, iç genişlik ve satır kırılımı değişmez */
 #{$ps} .public-plan-card--recommended {
-    border: 3px solid var(--ps-accent);
+    border-color: var(--ps-accent);
+    box-shadow:
+        0 0 0 2px var(--ps-accent),
+        var(--ps-shadow-soft);
 }
 
 #{$ps} .public-plan-badge {
