@@ -34,25 +34,26 @@
     line-height: 1.5;
 }
 
-@media (prefers-color-scheme: dark) {
-    .vf {
-        --vf-ink: #f1f5f9;
-        --vf-text: #d5dbe4;
-        --vf-muted: #9aa6b6;
-        --vf-ground: #0b1220;
-        --vf-band: #0f1b30;
-        --vf-card: #111a2e;
-        --vf-line: color-mix(in srgb, #7ed3ca 16%, #1e293b);
-        --vf-line-strong: color-mix(in srgb, #7ed3ca 30%, #334155);
-        --vf-accent: #4fc3b8;
-        --vf-accent-soft: color-mix(in srgb, #0fa39a 16%, #111a2e);
-        --vf-closed: #aab3c0;
-        --vf-closed-soft: #1b2538;
-        --vf-primary: #f1f5f9;
-        --vf-on-primary: #0b1d3a;
-        --vf-clinic: #13233f;
-        --vf-foot: #070d18;
-    }
+/* Koyu tema tanıtım sitesiyle ortak tercihtir: `html.app-dark` (index.html'deki betik ve sayfadaki tema düğmesi koyar). */
+.app-dark .vf {
+    --vf-ink: #f1f5f9;
+    --vf-text: #d5dbe4;
+    --vf-muted: #9aa6b6;
+    --vf-ground: #0b1220;
+    --vf-band: #0f1b30;
+    --vf-card: #111a2e;
+    --vf-line: color-mix(in srgb, #7ed3ca 16%, #1e293b);
+    --vf-line-strong: color-mix(in srgb, #7ed3ca 30%, #334155);
+    --vf-accent: #4fc3b8;
+    --vf-accent-soft: color-mix(in srgb, #0fa39a 16%, #111a2e);
+    --vf-closed: #aab3c0;
+    --vf-closed-soft: #1b2538;
+    --vf-primary: #f1f5f9;
+    --vf-on-primary: #0b1d3a;
+    --vf-clinic: #13233f;
+    --vf-foot: #070d18;
+
+    color-scheme: dark;
 }
 
 .vf *,
@@ -105,6 +106,15 @@
     height: 40px;
 }
 
+.vf-brand img.vf-logo-dark,
+.app-dark .vf-brand img.vf-logo-light {
+    display: none;
+}
+
+.app-dark .vf-brand img.vf-logo-dark {
+    display: block;
+}
+
 /* Logodaki "Vetinity" yazısı görselin (sembolle birlikte) ortasından aşağıda; etiket ve ayraç birlikte o yazının dikey ortasına iner */
 .vf-brand span {
     margin-top: 6px;
@@ -114,6 +124,31 @@
     font-size: 15px;
     font-weight: 600;
     white-space: nowrap;
+}
+
+.vf-top-end {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Tema düğmesi: tanıtım sitesinin üst çubuğundaki güneş/ay düğmesiyle aynı */
+.vf-theme {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--vf-ink);
+    font-size: 1.125rem;
+    cursor: pointer;
+}
+
+.vf-theme:hover {
+    background: var(--vf-accent-soft);
 }
 
 .vf-top-clinic {

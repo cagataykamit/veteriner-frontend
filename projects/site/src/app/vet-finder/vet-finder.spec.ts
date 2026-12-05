@@ -5,6 +5,7 @@ import { VetFinderPageComponent } from './vet-finder-page.component';
 import {
     isVetFinderPath,
     parseVetFinderUrl,
+    storedDarkTheme,
     vetFinderBookingHref,
     vetFinderHead,
     vetFinderHref,
@@ -109,6 +110,17 @@ describe('Veteriner bul adresleri', () => {
 
     it('randevu bağlantısı Veteriner bul kaynağını taşır', () => {
         expect(vetFinderBookingHref('https://portal.example.com/randevu/abc')).toBe('https://portal.example.com/randevu/abc?kaynak=veteriner-bul');
+    });
+});
+
+describe('storedDarkTheme', () => {
+    const reader = (values: Record<string, string>) => (key: string) => values[key] ?? null;
+
+    it('yeni anahtar önceliklidir; yoksa eski anahtar; hiçbiri yoksa açık tema', () => {
+        expect(storedDarkTheme(reader({ 'vetinity-theme': 'dark' }))).toBe(true);
+        expect(storedDarkTheme(reader({ 'vetinity-theme': 'light', 'vetinity.darkTheme': 'true' }))).toBe(false);
+        expect(storedDarkTheme(reader({ 'vetinity.darkTheme': 'true' }))).toBe(true);
+        expect(storedDarkTheme(reader({}))).toBe(false);
     });
 });
 
