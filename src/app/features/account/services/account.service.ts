@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api.client';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
-import type { AccountSummary } from '@/app/features/account/models/account-summary.model';
+import type { AccountSummary, ProfessionalIdentityRequest } from '@/app/features/account/models/account-summary.model';
 
 export interface ChangePasswordRequest {
     currentPassword: string;
@@ -23,6 +23,14 @@ export class AccountService {
         const body = { displayName: displayName.trim() || null };
 
         return this.api.put<unknown>(ApiEndpoints.me.displayName(), body).pipe(map(() => undefined));
+    }
+
+    /** Tam değiştirme; boş alan temizlenir. */
+    updateProfessionalIdentity(request: ProfessionalIdentityRequest): Observable<void> {
+        const clean = (v: string | null) => v?.trim() || null;
+        const body: ProfessionalIdentityRequest = { title: clean(request.title), diplomaNumber: clean(request.diplomaNumber), chamberRegistrationNumber: clean(request.chamberRegistrationNumber) };
+
+        return this.api.put<unknown>(ApiEndpoints.me.professionalIdentity(), body).pipe(map(() => undefined));
     }
 
     changePassword(request: ChangePasswordRequest): Observable<void> {

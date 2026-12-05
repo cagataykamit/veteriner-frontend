@@ -12,6 +12,9 @@ import { AccountService } from '@/app/features/account/services/account.service'
 import {
     ACCOUNT_DISPLAY_NAME_MAX_LENGTH,
     ACCOUNT_DISPLAY_NAME_SAVE_ERROR,
+    ACCOUNT_PROFESSIONAL_IDENTITY_SAVE_ERROR,
+    ACCOUNT_PROFESSIONAL_NUMBER_MAX_LENGTH,
+    ACCOUNT_PROFESSIONAL_TITLE_MAX_LENGTH,
     ACCOUNT_ROLES_EMPTY_LABEL,
     ACCOUNT_SUMMARY_LOAD_ERROR,
     resolveAccountAvatarInitials,
@@ -132,6 +135,30 @@ import { TenantRolePipe } from '@/app/shared/pipes/tenant-role.pipe';
                             <small class="text-danger block mt-1" role="alert">{{ displayNameError() }}</small>
                         }
                     </form>
+                    <form class="mt-6" [formGroup]="identityForm" (ngSubmit)="saveProfessionalIdentity()" data-testid="professional-identity-form">
+                        <div class="text-sm font-medium text-muted-color mb-2">Hekim bilgileri</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="min-w-0">
+                                <label for="professionalTitle" class="block text-sm text-muted-color mb-1">Unvan</label>
+                                <input id="professionalTitle" pInputText class="w-full" formControlName="title" [maxlength]="titleMax" placeholder="Vet. Hek." />
+                            </div>
+                            <div class="min-w-0">
+                                <label for="diplomaNumber" class="block text-sm text-muted-color mb-1">Diploma no</label>
+                                <input id="diplomaNumber" pInputText class="w-full" formControlName="diplomaNumber" [maxlength]="numberMax" />
+                            </div>
+                            <div class="min-w-0">
+                                <label for="chamberRegistrationNumber" class="block text-sm text-muted-color mb-1">Oda sicil no</label>
+                                <input id="chamberRegistrationNumber" pInputText class="w-full" formControlName="chamberRegistrationNumber" [maxlength]="numberMax" />
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between mt-2">
+                            <small class="text-muted-color block">Reçete, aşı kartı ve muayene özeti çıktılarında imzanın altında yazılır. Boş alan basılmaz.</small>
+                            <button pButton type="submit" class="max-sm:self-start shrink-0" [disabled]="identitySaving() || identityForm.pristine"><i class="p-button-icon" [class]="identitySaving() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"></i>Kaydet</button>
+                        </div>
+                        @if (identityError()) {
+                            <small class="text-danger block mt-1" role="alert">{{ identityError() }}</small>
+                        }
+                    </form>
                 }
             </div>
         </div>
@@ -158,6 +185,16 @@ export class AccountSummaryPageComponent implements OnInit {
     readonly displayNameForm = new FormGroup({ displayName: this.displayNameControl });
     readonly displayNameSaving = signal(false);
     readonly displayNameError = signal<string | null>(null);
+
+    readonly titleMax = ACCOUNT_PROFESSIONAL_TITLE_MAX_LENGTH;
+    readonly numberMax = ACCOUNT_PROFESSIONAL_NUMBER_MAX_LENGTH;
+    readonly identityForm = new FormGroup({
+        title: new FormControl('', { nonNullable: true, validators: Validators.maxLength(ACCOUNT_PROFESSIONAL_TITLE_MAX_LENGTH) }),
+        diplomaNumber: new FormControl('', { nonNullable: true, validators: Validators.maxLength(ACCOUNT_PROFESSIONAL_NUMBER_MAX_LENGTH) }),
+        chamberRegistrationNumber: new FormControl('', { nonNullable: true, validators: Validators.maxLength(ACCOUNT_PROFESSIONAL_NUMBER_MAX_LENGTH) })
+    });
+    readonly identitySaving = signal(false);
+    readonly identityError = signal<string | null>(null);
 
     readonly rolesEmptyLabel = ACCOUNT_ROLES_EMPTY_LABEL;
     readonly displayName = resolveAccountDisplayName;
@@ -206,6 +243,33 @@ export class AccountSummaryPageComponent implements OnInit {
         });
     }
 
+    saveProfessionalIdentity(): void {
+        if (this.identitySaving() || this.identityForm.invalid) {
+            return;
+        }
+
+        const v = this.identityForm.getRawValue();
+        const value = { title: v.title.trim(), diplomaNumber: v.diplomaNumber.trim(), chamberRegistrationNumber: v.chamberRegistrationNumber.trim() };
+
+        this.identityError.set(null);
+        this.identitySaving.set(true);
+        this.account.updateProfessionalIdentity(value).subscribe({
+            next: () => {
+                this.identitySaving.set(false);
+                this.identityForm.reset(value);
+                addTracedToast(this.messages, 'AccountSummaryPage', 'settings/account', {
+                    severity: 'success',
+                    summary: 'Hekim bilgileri güncellendi.',
+                    life: 3000
+                });
+            },
+            error: (err: unknown) => {
+                this.identitySaving.set(false);
+                this.identityError.set(err instanceof HttpErrorResponse ? messageFromHttpError(err, ACCOUNT_PROFESSIONAL_IDENTITY_SAVE_ERROR) : ACCOUNT_PROFESSIONAL_IDENTITY_SAVE_ERROR);
+            }
+        });
+    }
+
     private loadAccountSummary(): void {
         this.summaryLoading.set(true);
         this.summaryError.set(null);
@@ -213,6 +277,11 @@ export class AccountSummaryPageComponent implements OnInit {
             next: (data) => {
                 this.summary.set(data);
                 this.displayNameControl.reset(data.displayName?.trim() ?? '');
+                this.identityForm.reset({
+                    title: data.professionalTitle?.trim() ?? '',
+                    diplomaNumber: data.diplomaNumber?.trim() ?? '',
+                    chamberRegistrationNumber: data.chamberRegistrationNumber?.trim() ?? ''
+                });
                 this.summaryLoading.set(false);
             },
             error: (err: unknown) => {

@@ -99,6 +99,21 @@ describe('AccountSummaryPageComponent (görünen ad)', () => {
     it('onay parametresi yoksa şifre mesajı görünmez', () => {
         expect(cmp.showPasswordChangedBanner()).toBe(false);
     });
+
+    it('hekim bilgileri: kırpılmış değerler PUT edilir, boş alan null gider', () => {
+        cmp.identityForm.setValue({ title: ' Vet. Hek. ', diplomaNumber: ' 12345 ', chamberRegistrationNumber: '  ' });
+        cmp.identityForm.markAsDirty();
+        cmp.saveProfessionalIdentity();
+
+        const req = http.expectOne('http://api.test/api/v1/me/professional-identity');
+
+        expect(req.request.method).toBe('PUT');
+        expect(req.request.body).toEqual({ title: 'Vet. Hek.', diplomaNumber: '12345', chamberRegistrationNumber: null });
+        req.flush(null, { status: 204, statusText: 'No Content' });
+
+        expect(cmp.identityForm.pristine).toBe(true);
+        expect(vi.mocked(toasts).mock.lastCall![0]).toEqual(expect.objectContaining({ summary: 'Hekim bilgileri güncellendi.' }));
+    });
 });
 
 describe('AccountSummaryPageComponent (şifre değiştirme dönüşü)', () => {
