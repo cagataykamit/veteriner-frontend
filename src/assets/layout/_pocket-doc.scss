@@ -1,0 +1,490 @@
+// Cep belgeleri (reçete, aşı kartı, muayene özeti; `app-pocket-sheet`) — B · Sıcak cep kartı, A5 dikey. Genel stil: yazdırma kopyası
+// (`printPocketDocument`) gövdeye konur ve bileşen stili 4 kB sınırını aşar. Tek vurgu rengi `--c` kliniğin marka rengidir; siyah-beyaz baskıda griye döner.
+.pocket-doc {
+    --line: #b9c4c0;
+    --soft: #f4f7f6;
+    box-sizing: border-box;
+    width: 148mm;
+    min-height: 210mm;
+    margin: 0 auto;
+    padding: 9mm 10mm;
+    background: #fff;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    color: #1d2422;
+    font:
+        9.3pt/1.45 'Segoe UI',
+        system-ui,
+        Arial,
+        sans-serif;
+    text-align: left;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    h1,
+    h2,
+    p,
+    ul {
+        margin: 0;
+        padding: 0;
+    }
+
+    // Başlık: ortalı klinik markası
+    .brand {
+        text-align: center;
+    }
+
+    .brand-logo {
+        display: block;
+        max-width: 40mm;
+        height: 9.5mm;
+        margin: 0 auto 1mm;
+        object-fit: contain;
+    }
+
+    .brand-name {
+        font-size: 12.5pt;
+        font-weight: 700;
+        color: var(--c);
+        letter-spacing: 0.2pt;
+    }
+
+    .brand-info {
+        font-size: 7.3pt;
+        color: #55605c;
+    }
+
+    .brand-rule {
+        height: 0;
+        border-top: 0.6pt solid var(--c);
+        width: 22mm;
+        margin: 2.5mm auto 0;
+    }
+
+    .hello {
+        margin: 3mm 0 2mm;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 3mm;
+    }
+
+    .hello h1 {
+        font-size: 16pt;
+        line-height: 1.1;
+        font-weight: 700;
+        color: #1d2422;
+    }
+
+    .hello h1 small {
+        display: block;
+        font-size: 8pt;
+        font-weight: 600;
+        color: var(--c);
+        text-transform: uppercase;
+        letter-spacing: 1pt;
+        margin-bottom: 0.8mm;
+    }
+
+    .hello .date {
+        text-align: right;
+        font-size: 7.8pt;
+        color: #55605c;
+        white-space: nowrap;
+    }
+
+    .hello .date b {
+        display: block;
+        font-size: 9.5pt;
+        color: #1d2422;
+    }
+
+    .hello .doc-no {
+        display: block;
+        font-size: 6.8pt;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.4mm;
+        margin-bottom: 2.5mm;
+    }
+
+    .chip {
+        border: 0.5pt solid var(--line);
+        border-radius: 10mm;
+        padding: 0.5mm 2.4mm;
+        font-size: 7.6pt;
+        white-space: nowrap;
+    }
+
+    .chip b {
+        font-weight: 600;
+    }
+
+    h2 {
+        font-size: 8pt;
+        text-transform: uppercase;
+        letter-spacing: 1pt;
+        color: var(--c);
+        margin: 3mm 0 1.4mm;
+        font-weight: 700;
+        line-height: 1.45;
+        display: flex;
+        align-items: center;
+        gap: 2mm;
+        break-after: avoid;
+    }
+
+    h2::after {
+        content: '';
+        flex: 1;
+        border-top: 0.5pt solid var(--line);
+    }
+
+    .pre {
+        white-space: pre-wrap;
+    }
+
+    // İlaç kartları: sayfa arasında bölünmez
+    .med {
+        border: 0.6pt solid var(--line);
+        border-radius: 3mm;
+        padding: 2.4mm 3mm 2.6mm;
+        margin-bottom: 2mm;
+        display: grid;
+        grid-template-columns: 6.5mm 1fr;
+        gap: 0 2.5mm;
+        break-inside: avoid;
+    }
+
+    .med-n {
+        width: 6.5mm;
+        height: 6.5mm;
+        border-radius: 50%;
+        border: 0.8pt solid var(--c);
+        color: var(--c);
+        font-weight: 700;
+        font-size: 8.5pt;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .med-name {
+        font-weight: 700;
+        font-size: 9.5pt;
+        line-height: 1.3;
+    }
+
+    .med-meta {
+        font-size: 7.6pt;
+        color: #55605c;
+        margin: 0.4mm 0 1.2mm;
+    }
+
+    .med-meta b {
+        color: #1d2422;
+        font-weight: 600;
+    }
+
+    .med-how {
+        border-left: 1.4pt solid var(--c);
+        padding-left: 2.4mm;
+        font-size: 9.2pt;
+        white-space: pre-wrap;
+    }
+
+    // Kontrol günü kutusu
+    .day {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 3mm;
+        align-items: center;
+        border: 0.8pt solid var(--c);
+        border-radius: 3mm;
+        padding: 2.2mm 3mm;
+        margin-top: 2.5mm;
+        break-inside: avoid;
+    }
+
+    .day-tile {
+        text-align: center;
+        border-right: 0.5pt solid var(--line);
+        padding-right: 3mm;
+        line-height: 1.05;
+    }
+
+    .day-tile .d {
+        font-size: 18pt;
+        font-weight: 700;
+        color: var(--c);
+    }
+
+    .day-tile .m {
+        font-size: 7pt;
+        text-transform: uppercase;
+        letter-spacing: 0.8pt;
+    }
+
+    .day-text {
+        font-size: 8.6pt;
+    }
+
+    .day-text b {
+        display: block;
+        font-size: 9.5pt;
+    }
+
+    .tip {
+        border: 0.6pt dashed var(--line);
+        border-radius: 3mm;
+        padding: 2mm 3mm;
+        font-size: 8.5pt;
+        margin-top: 2.5mm;
+        break-inside: avoid;
+        white-space: pre-wrap;
+    }
+
+    .tip b {
+        color: var(--c);
+    }
+
+    // Aşı zaman çizgisi
+    .tl {
+        list-style: none;
+    }
+
+    .tl li {
+        display: grid;
+        grid-template-columns: 19mm 3mm 1fr;
+        gap: 0 2mm;
+        break-inside: avoid;
+    }
+
+    .tl .when {
+        text-align: right;
+        font-size: 8pt;
+        font-variant-numeric: tabular-nums;
+        padding-top: 0.3mm;
+        color: #55605c;
+    }
+
+    .tl .dot {
+        position: relative;
+    }
+
+    .tl .dot::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        border-left: 0.5pt solid var(--line);
+    }
+
+    .tl .dot::after {
+        content: '';
+        position: absolute;
+        left: calc(50% - 1.1mm);
+        top: 1.2mm;
+        width: 2.2mm;
+        height: 2.2mm;
+        border-radius: 50%;
+        background: #fff;
+        border: 0.8pt solid var(--c);
+    }
+
+    .tl li:first-child .dot::before {
+        top: 1.5mm;
+    }
+
+    .tl li:last-child .dot::before {
+        bottom: auto;
+        height: 1.5mm;
+    }
+
+    .tl .what {
+        padding-bottom: 1.6mm;
+        font-size: 8.8pt;
+        line-height: 1.3;
+    }
+
+    .tl .what span {
+        display: block;
+        font-size: 7.2pt;
+        color: #55605c;
+    }
+
+    .next {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 3mm;
+        align-items: center;
+        border: 1pt solid var(--c);
+        border-radius: 3mm;
+        padding: 2.4mm 3mm;
+        break-inside: avoid;
+    }
+
+    .next .day-tile {
+        border-color: var(--line);
+    }
+
+    .overdue {
+        display: block;
+        font-weight: 600;
+        color: var(--c);
+    }
+
+    .later {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2mm;
+        margin-top: 1.8mm;
+    }
+
+    .later div {
+        flex: 1 1 30%;
+        border: 0.5pt solid var(--line);
+        border-radius: 2.2mm;
+        padding: 1.3mm 2.2mm;
+        font-size: 8pt;
+        break-inside: avoid;
+    }
+
+    .later b {
+        display: block;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .empty {
+        color: #55605c;
+        font-size: 8.6pt;
+    }
+
+    // Muayene blokları
+    .blk {
+        margin-bottom: 1.2mm;
+        break-inside: avoid;
+    }
+
+    .blk p {
+        white-space: pre-wrap;
+    }
+
+    .vit {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.6mm;
+        margin: 1mm 0 1.4mm;
+    }
+
+    .vit div {
+        border: 0.5pt solid var(--line);
+        border-radius: 2mm;
+        text-align: center;
+        padding: 0.9mm 0;
+        font-size: 7pt;
+        color: #55605c;
+        line-height: 1.2;
+    }
+
+    .vit b {
+        display: block;
+        color: #1d2422;
+        font-size: 10pt;
+    }
+
+    .done {
+        list-style: none;
+        columns: 2;
+        column-gap: 4mm;
+    }
+
+    .done li {
+        padding-left: 4.5mm;
+        position: relative;
+        font-size: 8.6pt;
+        break-inside: avoid;
+    }
+
+    .done li::before {
+        content: '✓';
+        position: absolute;
+        left: 0;
+        color: var(--c);
+        font-weight: 700;
+    }
+
+    .dx {
+        border-left: 1.4pt solid var(--c);
+        padding-left: 2.4mm;
+        font-weight: 600;
+    }
+
+    // Alt: imza ve kaşe; içeriğin hemen altında, bölünmez
+    .foot {
+        margin-top: auto;
+        padding-top: 3mm;
+        display: grid;
+        grid-template-columns: 1fr 34mm;
+        gap: 6mm;
+        align-items: end;
+        break-inside: avoid;
+    }
+
+    .sign {
+        border-top: 0.6pt solid #1d2422;
+        padding-top: 1mm;
+        font-size: 7.6pt;
+        color: #55605c;
+    }
+
+    .sign b {
+        display: block;
+        min-height: 1.3em;
+        font-size: 8.6pt;
+        color: #1d2422;
+    }
+
+    .sign .official {
+        display: block;
+        margin-top: 0.6mm;
+        font-size: 6.6pt;
+        line-height: 1.3;
+    }
+
+    .kase {
+        height: 20mm;
+        border: 0.6pt dashed var(--line);
+        border-radius: 3mm;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 1mm;
+        font-size: 6.8pt;
+        letter-spacing: 1pt;
+        text-transform: uppercase;
+        color: #8a948f;
+    }
+}
+
+@media print {
+    .pocket-doc {
+        width: auto;
+        min-height: 190mm;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+    }
+}
