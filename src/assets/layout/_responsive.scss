@@ -1,6 +1,18 @@
 @use 'mixins' as *;
 
-/* Geniş ekranda (27" ve üstü) içerik menünün yanındaki tüm alanı kullanır; şablonun 1504px sınırı kaldırıldı. */
+/* Geniş ekranda (27" ve üstü) içerik menünün yanındaki tüm alanı kullanır; şablonun 1504px sınırı kaldırıldı.
+   Yazı ve bileşenler rem ile büyür; yalnız panel kabuğu (tanıtım sitesi kendi büyütmesini yapar). */
+@media (min-width: 1800px) {
+    html:has(.layout-wrapper) {
+        font-size: 15px;
+    }
+}
+
+@media (min-width: 2200px) {
+    html:has(.layout-wrapper) {
+        font-size: 16px;
+    }
+}
 
 @media (min-width: 992px) {
     .layout-wrapper {
