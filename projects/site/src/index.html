@@ -8,6 +8,18 @@
         <link id="site-icon" rel="icon" href="data:," />
     </head>
     <body>
+        <script>
+            // Veteriner bul tanıtım sitesinin tema tercihini izler (aynı alan adı, aynı anahtar); sayfa çizilmeden koyar, yanıp sönmez.
+            // Klinik siteleri (/k/*) kendi görünümündedir, dokunulmaz. Kural `storedDarkTheme` ile aynıdır.
+            (function () {
+                try {
+                    if (location.pathname.indexOf('/veteriner') !== 0) return;
+                    var theme = localStorage.getItem('vetinity-theme');
+                    var dark = theme === 'dark' || (theme !== 'light' && localStorage.getItem('vetinity.darkTheme') === 'true');
+                    if (dark) document.documentElement.classList.add('app-dark');
+                } catch (e) {}
+            })();
+        </script>
         <site-root></site-root>
     </body>
 </html>

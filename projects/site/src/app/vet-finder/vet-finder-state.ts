@@ -106,6 +106,19 @@ export const VET_FINDER_ROOT = '/veteriner';
 export const VETINITY_LOGO = '_brand/vetinity-compact.svg';
 export const VETINITY_LOGO_DARK = '_brand/vetinity-compact-dark.svg';
 
+/** Tanıtım sitesiyle ortak tema tercihi: aynı alan adı, aynı anahtarlar (panel `LayoutService`). Kayıt yoksa açık tema. */
+export const VETINITY_THEME_STORAGE_KEY = 'vetinity-theme';
+const LEGACY_DARK_THEME_STORAGE_KEY = 'vetinity.darkTheme';
+
+/** Saklanan tercih koyu mu; `index.html`'deki ön betik aynı kuralı uygular. */
+export function storedDarkTheme(read: (key: string) => string | null): boolean {
+    const theme = read(VETINITY_THEME_STORAGE_KEY);
+
+    if (theme === 'dark' || theme === 'light') return theme === 'dark';
+
+    return read(LEGACY_DARK_THEME_STORAGE_KEY) === 'true';
+}
+
 /** Randevu talep formu kaynak değeri (TIER-016; backend `AppointmentRequestChannels.VetFinderToken`). */
 export const VET_FINDER_BOOKING_SOURCE = 'veteriner-bul';
 

@@ -8,6 +8,8 @@ import {
     VET_FINDER_SLOTS_PATH,
     VETINITY_LOGO,
     VETINITY_LOGO_DARK,
+    VETINITY_THEME_STORAGE_KEY,
+    storedDarkTheme,
     type VetFinderCard,
     type VetFinderList,
     type VetFinderNextSlots,
@@ -33,6 +35,15 @@ const MARKETING_LINKS = {
     terms: '/kullanim-sartlari'
 } as const;
 
+/** Gizli pencere ya da kapalı depolama tema tercihini okumayı engelleyebilir; o zaman kayıt yok sayılır. */
+function readStorage(key: string): string | null {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
 interface ServiceLink {
     readonly href: string;
     readonly name: string;
@@ -56,16 +67,19 @@ interface ServiceLink {
             <header class="vf-top">
                 <div class="vf-wrap">
                     <a class="vf-brand" [href]="root" aria-label="Vetinity Veteriner bul">
-                        <picture>
-                            <source [attr.srcset]="logoDark" media="(prefers-color-scheme: dark)" />
-                            <img [src]="logo" alt="Vetinity" width="160" height="40" />
-                        </picture>
+                        <img class="vf-logo-light" [src]="logo" alt="Vetinity" width="160" height="40" />
+                        <img class="vf-logo-dark" [src]="logoDark" alt="Vetinity" width="160" height="40" />
                         <span>Veteriner bul</span>
                     </a>
-                    <p class="vf-top-clinic">
-                        <span>Klinik misiniz?</span>
-                        <a [href]="links.listing">Kliniğinizi listeleyin</a>
-                    </p>
+                    <div class="vf-top-end">
+                        <p class="vf-top-clinic">
+                            <span>Klinik misiniz?</span>
+                            <a [href]="links.listing">Kliniğinizi listeleyin</a>
+                        </p>
+                        <button type="button" class="vf-theme" [attr.aria-label]="dark() ? 'Açık temaya geç' : 'Koyu temaya geç'" (click)="toggleTheme()">
+                            <i [class]="dark() ? 'pi pi-moon' : 'pi pi-sun'" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
             </header>
 
@@ -295,6 +309,8 @@ export class VetFinderPageComponent {
     protected readonly location = signal<{ readonly lat: number; readonly lng: number } | null>(null);
     protected readonly locating = signal<'idle' | 'busy' | 'done' | 'denied' | 'error'>('idle');
     protected readonly loadingMore = signal(false);
+    /** Koyu tema; sunucuda bilinmez (tercih tarayıcıda), sayfa çizilince okunur. */
+    protected readonly dark = signal(false);
 
     protected readonly head = computed(() => vetFinderHead(this.state()));
     protected readonly crumbs = computed(() => {
@@ -396,7 +412,27 @@ export class VetFinderPageComponent {
             this.siteHead.applyVetFinder(this.head());
             if (this.responseInit) this.responseInit.status = state.status === 'ok' ? 200 : state.status === 'notfound' ? 404 : 503;
         });
-        afterNextRender(() => void this.loadSlots(this.list()?.clinics ?? []));
+        afterNextRender(() => {
+            this.applyTheme(storedDarkTheme(readStorage));
+            void this.loadSlots(this.list()?.clinics ?? []);
+        });
+    }
+
+    /** Tanıtım sitesindeki düğmeyle aynı: tercih saklanır, sitenin diğer sayfaları da aynı temayla açılır. */
+    protected toggleTheme(): void {
+        const dark = !this.dark();
+
+        this.applyTheme(dark);
+        try {
+            localStorage.setItem(VETINITY_THEME_STORAGE_KEY, dark ? 'dark' : 'light');
+        } catch {
+            // Saklanamasa da bu sayfada tema değişir.
+        }
+    }
+
+    private applyTheme(dark: boolean): void {
+        this.dark.set(dark);
+        this.host.nativeElement.ownerDocument.documentElement.classList.toggle('app-dark', dark);
     }
 
     /** Açık il/ilçe seçicisini kapatır; tıklanan yer seçicinin içindeyse o seçici açık kalır. */
