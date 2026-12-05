@@ -432,10 +432,11 @@
         font-weight: 600;
     }
 
-    // Alt: imza ve kaşe; içeriğin hemen altında, bölünmez
+    // Alt: imza ve kaşe; içeriğin hemen altında, bölünmez. Sığmazsa son blokla birlikte sonraki sayfaya geçer (tek başına kalmaz).
     .foot {
         margin-top: auto;
         padding-top: 3mm;
+        break-before: avoid;
         display: grid;
         grid-template-columns: 1fr 34mm;
         gap: 6mm;
