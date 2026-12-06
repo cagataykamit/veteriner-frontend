@@ -173,7 +173,7 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
 
         const caption = (id: string) => root().querySelector(`section#${id} figcaption`)?.textContent?.trim();
 
-        expect(caption('klinik-ici')).toBe('Otomatik aşı sihirbazı · Profesyonel ve Kurumsal paketlerinde');
+        expect(caption('klinik-ici')).toBe('Otomatik aşı sihirbazı · Tüm paketlerde');
         // Klinik sitesinin ekranı artık vitrinde; grubun kendi ekranı yok.
         expect(caption('hasta-sahibi')).toBeUndefined();
         expect(caption('isletme')).toBe('Gelişmiş raporlar · Profesyonel ve Kurumsal paketlerinde');
@@ -297,6 +297,9 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
         expect(cards.length).toBe(PUBLIC_FEATURE_GROUPS.flatMap((g) => g.cards).length);
         expect(plans('Klinik web sitesi')).toBe('Tüm paketlerde');
         expect(plans('Çoklu kasa ve kasa yönetimi')).toBe('Profesyonel ve Kurumsal paketlerinde');
+        expect(plans('Kontrol ve borç hatırlatıcısı')).toBe('Tüm paketlerde');
+        expect(plans('Uzun süredir gelmeyen hasta hatırlatıcısı')).toBe('Profesyonel ve Kurumsal paketlerinde');
+        expect(plans('Otomatik aşı sihirbazı')).toBe('Tüm paketlerde');
         expect(plans('Kamerayla barkod okutma')).toBe('Tüm paketlerde');
         expect(plans('Şubeler özeti')).toBe('Kurumsal paketinde');
         expect(root().textContent).toContain('İYS');

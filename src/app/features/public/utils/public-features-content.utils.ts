@@ -260,11 +260,16 @@ export const PUBLIC_FEATURE_GROUPS: readonly PublicFeatureGroupDef[] = [
                 planRow: 'reminderReplies'
             },
             {
-                title: 'Otomatik hatırlatıcılar',
-                description:
-                    'Kontrol muayenesi ve ödenmemiş bakiye için e-posta kendiliğinden gider. "Uzun süredir gelmedi" iletisi ticari iletidir; yalnız kliniğiniz İYS\'ye kayıtlıysa ve hasta sahibi onay verdiyse gönderilir.',
+                title: 'Kontrol ve borç hatırlatıcısı',
+                description: 'Kontrol muayenesi yaklaşınca ve ödenmemiş bakiye için hasta sahibine e-posta kendiliğinden gider. İletide tutar ve teşhis yazılmaz.',
                 icon: 'pi pi-bell',
-                planRow: 'automatedReminders'
+                planRow: 'followUpDebtReminders'
+            },
+            {
+                title: 'Uzun süredir gelmeyen hasta hatırlatıcısı',
+                description: 'Uzun süredir gelmeyen hastanın sahibine geri çağırma e-postası gider. Ticari iletidir; yalnız kliniğiniz İYS\'ye kayıtlıysa ve hasta sahibi onay verdiyse gönderilir.',
+                icon: 'pi pi-megaphone',
+                planRow: 'noReturnReminder'
             },
             {
                 title: 'Bekleme listesi',
