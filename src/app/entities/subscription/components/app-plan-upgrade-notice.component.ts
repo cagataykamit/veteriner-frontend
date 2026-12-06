@@ -12,7 +12,7 @@ const FEATURE_TITLES: Readonly<Record<PlanFeatureCode, string>> = {
     OwnerPortal: 'Hasta sahibi portalı',
     PortalAppointmentRequests: 'Portaldan randevu talebi',
     MultiClinic: 'Birden fazla klinik',
-    AutomatedReminders: 'Otomatik hatırlatıcılar',
+    AutomatedReminders: 'Uzun süredir gelmeyen hasta hatırlatıcısı',
     AdvancedReports: 'Gelişmiş raporlar',
     VaccinationWizard: 'Otomatik aşı sihirbazı',
     MobileBarcode: 'Kamerayla barkod okutma',

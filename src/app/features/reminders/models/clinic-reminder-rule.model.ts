@@ -1,3 +1,5 @@
+import type { PlanFeatureCode } from '@/app/core/tenant/models/tenant-access-state-vm.model';
+
 /** Otomatik hatırlatıcı kuralı — `AUTOMATED_REMINDERS_API_CONTRACT.md` §3. Kural ve sınırlar backend'dedir. */
 export type ClinicReminderRuleType = 'FollowUp' | 'Debt' | 'NoReturn';
 
@@ -10,6 +12,11 @@ export interface ClinicReminderRuleDto {
     readonly maxDays: number;
     /** `false`: ticari ileti kuralı ve kliniğin ticari ileti kapısı kapalı (ADR-046); kural açık olsa da e-posta gitmez. */
     readonly sendingAvailable: boolean;
+    /**
+     * Kuralı açmak ve çalıştırmak için gereken paket özelliği; `null` ise her pakette (2026-12-06: yalnız ticari `NoReturn` →
+     * `AutomatedReminders`). Kiracıda açık olup olmadığı `access-state`'ten okunur; kural adı burada eşlenmez.
+     */
+    readonly requiredPlanFeature: PlanFeatureCode | null;
     readonly updatedAtUtc: string | null;
 }
 

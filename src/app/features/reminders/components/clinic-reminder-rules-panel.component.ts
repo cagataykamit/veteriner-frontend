@@ -22,8 +22,9 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 
 /**
  * Klinik başına otomatik hatırlatıcılar (TIER-003, `AUTOMATED_REMINDERS_API_CONTRACT.md`): kural aç/kapat ve gün. Aktif klinik içindir.
- * Pakette yoksa "üst pakete geç" kutusu çıkar. Ticari ileti sayılan kural (`NoReturn`) açılabilir; gönderim kliniğin ticari ileti kapısına
- * bağlıdır (ADR-046). Kapı İYS beyanıyla açılır; kapalıyken kuralın gönderim yapmadığı açıkça yazılır.
+ * Kontrol ve borç her pakette; paket isteyen kuralın (bugün yalnız ticari `NoReturn`) satırında "üst pakete geç" kutusu çıkar (2026-12-06,
+ * ADR-035). Ticari ileti sayılan kural pakette varsa açılabilir; gönderim kliniğin ticari ileti kapısına bağlıdır (ADR-046). Kapı İYS
+ * beyanıyla açılır; kapalıyken kuralın gönderim yapmadığı açıkça yazılır.
  */
 @Component({
     selector: 'app-clinic-reminder-rules-panel',
@@ -33,9 +34,7 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
     template: `
         <section class="card mt-4 mb-0" aria-labelledby="automatedRemindersTitle" data-testid="reminder-rules">
             <h5 id="automatedRemindersTitle" class="mt-0">Otomatik hatırlatıcılar</h5>
-            @if (planLocked()) {
-                <app-plan-upgrade-notice feature="AutomatedReminders" detail="Kontrol muayenesi ve ödenmemiş bakiye için hasta sahibine kendiliğinden e-posta gider. Randevu ve aşı hatırlatmaları her pakette açıktır." />
-            } @else if (loading()) {
+            @if (loading()) {
                 <app-loading-state message="Kurallar yükleniyor…" />
             } @else if (loadError(); as err) {
                 <app-error-state [detail]="err" (retry)="reload()" />
@@ -45,13 +44,14 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
                 </p>
                 <div class="flex flex-col gap-4">
                     @for (rule of rules(); track rule.ruleType) {
+                        @let locked = ruleLocked(rule);
                         <div class="flex flex-col gap-2" [attr.data-testid]="'reminder-rule-' + rule.ruleType">
                             <div class="flex flex-wrap items-center gap-3">
                                 <p-toggleswitch
                                     [inputId]="'rule-' + rule.ruleType"
                                     [ngModel]="rule.isEnabled"
                                     (ngModelChange)="patch(rule.ruleType, { isEnabled: $event })"
-                                    [disabled]="editLocked()"
+                                    [disabled]="editLocked() || (locked && !rule.isEnabled)"
                                 />
                                 <label [for]="'rule-' + rule.ruleType" class="font-medium">{{ text[rule.ruleType].title }}</label>
                                 <span class="flex flex-wrap items-center gap-2 text-sm">
@@ -63,7 +63,7 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
                                         [min]="rule.minDays"
                                         [max]="rule.maxDays"
                                         [useGrouping]="false"
-                                        [disabled]="editLocked()"
+                                        [disabled]="editLocked() || (locked && !rule.isEnabled)"
                                         [ariaLabel]="text[rule.ruleType].title + ' gün sayısı'"
                                         inputStyleClass="w-20"
                                     />
@@ -71,7 +71,14 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
                                 </span>
                             </div>
                             <small class="text-muted-color">{{ text[rule.ruleType].detail }} {{ rule.minDays }}–{{ rule.maxDays }} gün.</small>
-                            @if (!rule.sendingAvailable) {
+                            @if (locked && rule.requiredPlanFeature) {
+                                <div class="mt-1" data-testid="reminder-rule-plan-locked">
+                                    <app-plan-upgrade-notice
+                                        [feature]="rule.requiredPlanFeature"
+                                        [detail]="rule.isEnabled ? 'Kural açık kalır ama paketiniz içermediği için gönderim yapılmaz; kapatabilirsiniz.' : null"
+                                    />
+                                </div>
+                            } @else if (!rule.sendingAvailable) {
                                 <small class="text-amber-700 dark:text-amber-300" role="note" data-testid="reminder-rule-commercial">
                                     <i class="pi pi-info-circle mr-1" aria-hidden="true"></i>Kliniğin ticari ileti gönderimi kapalı: kural açık olsa da gönderim yapılmaz. Aşağıdan İYS beyanıyla açabilirsiniz.
                                 </small>
@@ -91,7 +98,7 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
                     </div>
                 }
 
-                @if (gate(); as g) {
+                @if (visibleGate(); as g) {
                     <div class="mt-5 p-3 border-round border border-surface-200 dark:border-surface-700" data-testid="marketing-gate">
                         <div class="font-medium mb-1">Ticari ileti gönderimi</div>
                         @if (g.isEnabled) {
@@ -141,13 +148,30 @@ export class ClinicReminderRulesPanelComponent implements OnInit {
     readonly gateSaving = signal(false);
     readonly gateError = signal<string | null>(null);
 
-    readonly planLocked = computed(() => this.ro.lockedPlanFeature('AutomatedReminders') !== null);
+    /**
+     * Ticari ileti kapısı yalnız `NoReturn`'ü bağlar; kural pakette yokken beyan kutusu gösterilmez. Daha önce açılmış kapı
+     * kapatılabilsin diye görünür kalır.
+     */
+    readonly visibleGate = computed(() => {
+        const gate = this.gate();
+        const marketingRule = this.rules().find((r) => r.ruleType === 'NoReturn');
+
+        return gate && (gate.isEnabled || !marketingRule || !this.ruleLocked(marketingRule)) ? gate : null;
+    });
     readonly canWrite = computed(() => this.auth.hasOperationClaim(REMINDERS_MANAGE_CLAIM) && !this.ro.mutationBlocked());
     readonly clinicName = computed(() => this.auth.getClinicName() ?? 'Aktif');
     /** Ticari kural da açılabilir; gönderim kliniğin ticari ileti kapısına bağlıdır (ADR-046). */
     readonly editLocked = computed(() => !this.canWrite() || this.saving());
 
     private clinicId = '';
+
+    /**
+     * Kural pakette yok mu (2026-12-06: yalnız ticari `NoReturn`; kontrol ve borç her pakette). Hangi kuralın paket istediği backend'den
+     * (`requiredPlanFeature`), kiracıda açık olup olmadığı `access-state`'ten. Kilitli kural kapalıysa açılamaz; açık kalmışsa kapatılabilir.
+     */
+    ruleLocked(rule: ClinicReminderRuleDto): boolean {
+        return rule.requiredPlanFeature !== null && this.ro.lockedPlanFeature(rule.requiredPlanFeature) !== null;
+    }
 
     ngOnInit(): void {
         this.clinicId = this.auth.getClinicId()?.trim() ?? '';

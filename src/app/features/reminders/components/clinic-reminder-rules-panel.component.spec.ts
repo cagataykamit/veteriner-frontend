@@ -14,6 +14,7 @@ const rule = (over: Partial<ClinicReminderRuleDto> & Pick<ClinicReminderRuleDto,
     minDays: 1,
     maxDays: 365,
     sendingAvailable: true,
+    requiredPlanFeature: null,
     updatedAtUtc: null,
     ...over
 });
@@ -32,7 +33,7 @@ const gate = (over: Partial<ClinicMarketingGateDto> = {}): ClinicMarketingGateDt
 
 const dto = (): ClinicReminderRulesDto => ({
     clinicId: 'k1',
-    rules: [rule({ ruleType: 'FollowUp', days: 3, maxDays: 30 }), rule({ ruleType: 'Debt' }), rule({ ruleType: 'NoReturn', days: 180, minDays: 30, maxDays: 730, sendingAvailable: false })],
+    rules: [rule({ ruleType: 'FollowUp', days: 3, maxDays: 30 }), rule({ ruleType: 'Debt' }), rule({ ruleType: 'NoReturn', days: 180, minDays: 30, maxDays: 730, sendingAvailable: false, requiredPlanFeature: 'AutomatedReminders' })],
     marketingGate: gate()
 });
 
@@ -57,7 +58,7 @@ describe('ClinicReminderRulesPanelComponent (TIER-003)', () => {
                     provide: TenantReadOnlyContextService,
                     useValue: {
                         mutationBlocked: () => readOnly,
-                        lockedPlanFeature: () => (locked ? { feature: 'AutomatedReminders', isEnabled: false, requiredPlanCode: 'Pro' } : null)
+                        lockedPlanFeature: (f: string) => (locked && f === 'AutomatedReminders' ? { feature: f, isEnabled: false, requiredPlanCode: 'Pro' } : null)
                     }
                 }
             ]
@@ -159,13 +160,38 @@ describe('ClinicReminderRulesPanelComponent (TIER-003)', () => {
         expect(c.rules()[1].days).toBe(45);
     });
 
-    it('pakette yoksa üst paket kutusu çıkar, kural yüklenmez görünmez', async () => {
+    it('Temel paket (2026-12-06): kontrol ve borç açılır; yalnız ticari kural kilitli, üst paket kutusu onun satırında, beyan kutusu yok', async () => {
         locked = true;
         await create();
+        const c = fixture.componentInstance;
 
-        expect(q('plan-upgrade-notice')?.textContent).toContain('Profesyonel ve Kurumsal paketlerinde var');
-        expect(q('reminder-rule-Debt')).toBeNull();
-        expect(q('reminder-rules-save')).toBeNull();
+        expect(c.ruleLocked(c.rules()[0])).toBe(false);
+        expect(c.ruleLocked(c.rules()[1])).toBe(false);
+        expect(c.ruleLocked(c.rules()[2])).toBe(true);
+        expect(q('reminder-rule-FollowUp')?.querySelector('[data-testid="plan-upgrade-notice"]')).toBeNull();
+        expect(q('reminder-rule-Debt')?.querySelector('[data-testid="plan-upgrade-notice"]')).toBeNull();
+        expect(q('reminder-rule-NoReturn')?.querySelector('[data-testid="plan-upgrade-notice"]')?.textContent).toContain('Uzun süredir gelmeyen hasta hatırlatıcısı Profesyonel ve Kurumsal paketlerinde var');
+        expect(q('reminder-rule-NoReturn')?.querySelector('[data-testid="reminder-rule-commercial"]')).toBeNull();
+        expect(q('marketing-gate')).toBeNull();
+        expect(q('reminder-rules-save')).not.toBeNull();
+
+        c.patch('FollowUp', { isEnabled: true });
+        c.save();
+
+        expect(service.saveClinicRules).toHaveBeenCalledWith('k1', [
+            { ruleType: 'FollowUp', isEnabled: true, days: 3 },
+            { ruleType: 'Debt', isEnabled: false, days: 30 },
+            { ruleType: 'NoReturn', isEnabled: false, days: 180 }
+        ]);
+    });
+
+    it('paket düşünce açık kalan ticari kural kapatılabilir; açık kapı kapatılsın diye görünür', async () => {
+        locked = true;
+        service.getClinicRules.mockReturnValue(of({ ...dto(), rules: dto().rules.map((r) => (r.ruleType === 'NoReturn' ? { ...r, isEnabled: true, sendingAvailable: true } : r)), marketingGate: gate({ isEnabled: true }) }));
+        await create();
+
+        expect(q('reminder-rule-NoReturn')?.textContent).toContain('gönderim yapılmaz; kapatabilirsiniz');
+        expect(q('marketing-gate-close')).not.toBeNull();
     });
 
     it('yönetim yetkisi yoksa ya da salt okunursa değiştirilemez', async () => {
