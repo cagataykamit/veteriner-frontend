@@ -1,35 +1,4 @@
 import type { PerformanceAppointmentCountsDto } from '@/app/features/reports/performance/models/performance-summary.model';
-import { localDateYyyyMmDd } from '@/app/shared/utils/date.utils';
-
-export type PerformancePreset = 'thisMonth' | 'lastMonth' | 'last30' | 'thisYear' | 'custom';
-
-export const PERFORMANCE_PRESET_OPTIONS: { label: string; value: PerformancePreset }[] = [
-    { label: 'Bu ay', value: 'thisMonth' },
-    { label: 'Geçen ay', value: 'lastMonth' },
-    { label: 'Son 30 gün', value: 'last30' },
-    { label: 'Bu yıl', value: 'thisYear' },
-    { label: 'Özel', value: 'custom' }
-];
-
-/** Hazır dönem → `yyyy-MM-dd` aralığı (yerel takvim, ikisi dahil). `custom` için `null`: kullanıcı tarihleri seçer. */
-export function performancePresetRange(preset: PerformancePreset, today: Date = new Date()): { from: string; to: string } | null {
-    const y = today.getFullYear();
-    const m = today.getMonth();
-
-    switch (preset) {
-        case 'thisMonth':
-            return { from: localDateYyyyMmDd(new Date(y, m, 1)), to: localDateYyyyMmDd(today) };
-        case 'lastMonth':
-            return { from: localDateYyyyMmDd(new Date(y, m - 1, 1)), to: localDateYyyyMmDd(new Date(y, m, 0)) };
-        case 'last30':
-            return { from: localDateYyyyMmDd(new Date(y, m, today.getDate() - 29)), to: localDateYyyyMmDd(today) };
-        case 'thisYear':
-            return { from: localDateYyyyMmDd(new Date(y, 0, 1)), to: localDateYyyyMmDd(today) };
-        default:
-            return null;
-    }
-}
-
 export interface PerformanceDelta {
     readonly diff: number;
     /** Önceki dönem 0 ise yüzde anlamsız: `null`. */

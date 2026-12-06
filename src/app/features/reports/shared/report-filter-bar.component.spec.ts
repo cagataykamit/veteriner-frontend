@@ -95,7 +95,7 @@ describe('ReportFilterBarComponent — müşteri/hasta seçicisi yok, yalnız ar
         expect(el.textContent).not.toContain('PDF indir');
         const panel = el.querySelector('[data-testid="list-filters-panel"]')!;
 
-        expect(panel.querySelector('#tRepFrom')).not.toBeNull();
+        expect(panel.querySelector('#tRepDate')).not.toBeNull();
         expect(panel.querySelector('app-report-saved-filters')).not.toBeNull();
         expect(el.querySelector('[data-testid="list-filter-toggle"]')).not.toBeNull();
 

@@ -5,7 +5,6 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { EXPENSES_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
@@ -20,14 +19,12 @@ import {
     collectionToChargeRatio,
     formatPercent,
     ymdToDisplay,
-    PERFORMANCE_PRESET_OPTIONS,
     performanceDelta,
     performanceDeltaLabel,
-    performancePresetRange,
-    type PerformanceDelta,
-    type PerformancePreset
+    type PerformanceDelta
 } from '@/app/features/reports/performance/utils/performance.utils';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
+import { type DateRange, monthToDateRange } from '@/app/shared/forms/date-range-input/date-range-presets';
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
 import { userErrorFromHttp } from '@/app/shared/utils/api-error.utils';
@@ -54,7 +51,7 @@ const LOAD_ERROR = 'Performans özeti yüklenemedi. Lütfen tekrar deneyin.';
 @Component({
     selector: 'app-performance-page',
     standalone: true,
-    imports: [FormsModule, RouterLink, ButtonModule, SelectModule, ToggleSwitchModule, AppPageHeaderComponent, FilterFieldComponent, DateInputComponent, PerformanceBreakdownsComponent, IncomeExpenseSummaryComponent],
+    imports: [FormsModule, RouterLink, ButtonModule, ToggleSwitchModule, AppPageHeaderComponent, FilterFieldComponent, DateRangeInputComponent, PerformanceBreakdownsComponent, IncomeExpenseSummaryComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './performance-page.component.html'
 })
@@ -63,15 +60,15 @@ export class PerformancePageComponent {
     private readonly destroyRef = inject(DestroyRef);
     private request: Subscription | null = null;
 
-    readonly presetOptions = PERFORMANCE_PRESET_OPTIONS;
     readonly reportsRoute = REPORTS_ROUTE;
     readonly incomeExpenseRoute = `${REPORTS_ROUTE}/income-expense`;
     /** Boş dönemde "Gider ekleyin" bağlantısı yalnız gider girebilene. */
     readonly expensesRoute = inject(AuthService).hasOperationClaim(EXPENSES_CREATE_CLAIM) ? EXPENSES_ROUTE : null;
 
-    readonly preset = signal<PerformancePreset>('thisMonth');
-    readonly from = signal(performancePresetRange('thisMonth')!.from);
-    readonly to = signal(performancePresetRange('thisMonth')!.to);
+    /** Varsayılan dönem: ayın 1'i – bugün. */
+    readonly defaultRange = monthToDateRange();
+    readonly from = signal(this.defaultRange.from);
+    readonly to = signal(this.defaultRange.to);
     readonly compare = signal(true);
     readonly loading = signal(false);
     readonly error = signal<string | null>(null);
@@ -194,26 +191,10 @@ export class PerformancePageComponent {
         this.load();
     }
 
-    selectPreset(preset: PerformancePreset): void {
-        this.preset.set(preset);
-        const range = performancePresetRange(preset);
-
-        if (range) {
-            this.from.set(range.from);
-            this.to.set(range.to);
-            this.load();
-        }
-    }
-
-    setFrom(value: string): void {
-        this.preset.set('custom');
-        this.from.set(value);
-        this.load();
-    }
-
-    setTo(value: string): void {
-        this.preset.set('custom');
-        this.to.set(value);
+    /** Tarih aralığı seçimi hemen uygulanır. */
+    setRange(range: DateRange): void {
+        this.from.set(range.from);
+        this.to.set(range.to);
         this.load();
     }
 

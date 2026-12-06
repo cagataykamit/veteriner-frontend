@@ -32,8 +32,7 @@ export const PANEL_COPY = {
     noShowAppointmentExamCreateBlocked: 'Gelmedi işaretli randevu için muayene oluşturulamaz. Hasta geldiyse önce geliş kaydı açın veya gelmedi işaretini geri alın.',
     cancelledAppointmentExamCreateHint: 'Bu işlem sadece aktif randevu akışlarında kullanılabilir.',
     /** Raporlar — panel */
-    reportsFilterDateFrom: 'Başlangıç tarihi',
-    reportsFilterDateTo: 'Bitiş tarihi',
+    reportsFilterDateRange: 'Tarih aralığı',
     reportsFilterClinic: 'Klinik',
     reportsFilterSearch: 'Arama',
     /** Rapor filtreleri — tarih aralığı uyarısı */

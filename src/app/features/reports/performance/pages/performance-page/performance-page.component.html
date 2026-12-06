@@ -3,14 +3,8 @@
 <div class="card mb-4">
     <p class="text-sm text-muted-color m-0 mb-4">Sayılar panelde seçili klinik için, ilgili raporlarla aynı hesapla gelir. Bir karta tıklayarak ayrıntı raporunu açabilirsiniz.</p>
     <div class="flex flex-wrap items-end gap-3">
-        <app-filter-field label="Dönem" labelId="perfPresetLabel" width="select">
-            <p-select ariaLabelledBy="perfPresetLabel" inputId="perfPreset" [options]="presetOptions" optionLabel="label" optionValue="value" [ngModel]="preset()" (ngModelChange)="selectPreset($event)" class="w-full" />
-        </app-filter-field>
-        <app-filter-field label="Başlangıç" labelFor="perfFrom" width="date">
-            <app-date-input inputId="perfFrom" type="date" min="1900-01-01" [ngModel]="from()" (ngModelChange)="setFrom($event)" />
-        </app-filter-field>
-        <app-filter-field label="Bitiş" labelFor="perfTo" width="date">
-            <app-date-input inputId="perfTo" type="date" min="1900-01-01" [ngModel]="to()" (ngModelChange)="setTo($event)" />
+        <app-filter-field label="Tarih aralığı" labelFor="perfDate" [active]="from() !== defaultRange.from || to() !== defaultRange.to" width="range">
+            <app-date-range-input inputId="perfDate" min="1900-01-01" [from]="from()" [to]="to()" limit="past" [clearable]="false" (rangeChange)="setRange($event)" />
         </app-filter-field>
         <label class="flex items-center gap-2 text-sm pb-2" for="perfCompare">
             <p-toggleswitch inputId="perfCompare" [ngModel]="compare()" (ngModelChange)="setCompare($event)" />

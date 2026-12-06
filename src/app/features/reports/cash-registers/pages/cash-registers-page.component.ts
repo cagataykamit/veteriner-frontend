@@ -14,7 +14,8 @@ import type { CashRegisterDto, CashRegisterReportDto } from '@/app/entities/cash
 import { CashRegistersService } from '@/app/entities/cash-register/services/cash-registers.service';
 import { AppPlanUpgradeNoticeComponent } from '@/app/entities/subscription/components/app-plan-upgrade-notice.component';
 import { ymdDaysBefore } from '@/app/features/reports/end-of-day/utils/cash-count.utils';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
+import type { DateRange } from '@/app/shared/forms/date-range-input/date-range-presets';
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import { MoneyPipe } from '@/app/shared/pipes/money.pipe';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
@@ -41,7 +42,7 @@ import { fileNameFromContentDisposition, triggerBlobDownload } from '@/app/share
         ButtonModule,
         MenuModule,
         SelectModule,
-        DateInputComponent,
+        DateRangeInputComponent,
         MoneyPipe,
         AppPageHeaderComponent,
         AppPlanUpgradeNoticeComponent,
@@ -94,11 +95,8 @@ import { fileNameFromContentDisposition, triggerBlobDownload } from '@/app/share
                     <form class="mb-4" (ngSubmit)="loadReport()">
                         <div class="sm:hidden flex justify-end"><app-list-filter-toggle [filters]="filters" /></div>
                         <app-list-filters #filters [showClear]="false">
-                            <app-filter-field label="Başlangıç" labelFor="crFrom" [active]="from() !== defaultFrom" width="date">
-                                <app-date-input inputId="crFrom" name="from" [ngModel]="from()" (ngModelChange)="from.set($event)" limit="past" />
-                            </app-filter-field>
-                            <app-filter-field label="Bitiş" labelFor="crTo" [active]="to() !== defaultTo" width="date">
-                                <app-date-input inputId="crTo" name="to" [ngModel]="to()" (ngModelChange)="to.set($event)" limit="past" />
+                            <app-filter-field label="Tarih aralığı" labelFor="crDate" [active]="from() !== defaultFrom || to() !== defaultTo" width="range">
+                                <app-date-range-input inputId="crDate" [from]="from()" [to]="to()" limit="past" [clearable]="false" (rangeChange)="setRange($event)" />
                             </app-filter-field>
                             <app-filter-field label="Kasa" labelFor="crRegister" [active]="!!registerFilter()" width="select">
                                 <p-select inputId="crRegister" name="register" [options]="registerOptions()" optionLabel="name" optionValue="id" [ngModel]="registerFilter()" (ngModelChange)="registerFilter.set($event)" class="w-full" />
@@ -219,6 +217,13 @@ export class CashRegistersPageComponent implements OnInit {
                 }
             }
         });
+    }
+
+    /** Tarih aralığı seçimi hemen uygulanır (kasa seçimi "Filtrele"yi bekler). */
+    setRange(range: DateRange): void {
+        this.from.set(range.from);
+        this.to.set(range.to);
+        this.loadReport();
     }
 
     resetReportFilters(): void {
