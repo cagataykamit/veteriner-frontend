@@ -75,7 +75,7 @@ function monthStart(ymd: string, monthOffset = 0): Date {
         }
 
         @if (sheet()) {
-            <p-drawer [visible]="open()" (visibleChange)="$event || open.set(false)" position="bottom" header="Tarih aralığı" styleClass="date-range-sheet" [blockScroll]="true" (onHide)="onClosed()">
+            <p-drawer [visible]="open()" (visibleChange)="$event || open.set(false)" position="bottom" header="Tarih aralığı" styleClass="date-range-sheet" [blockScroll]="true" (onShow)="revealActivePreset()" (onHide)="onClosed()">
                 <ng-template #content><ng-container [ngTemplateOutlet]="panel" /></ng-template>
             </p-drawer>
         } @else {
@@ -229,6 +229,11 @@ export class DateRangeInputComponent {
         } else {
             this.popover()?.show(event, this.host);
         }
+    }
+
+    /** Alt sayfada dönem çipleri yatay kayar: basılı çip görünür alana getirilir. */
+    revealActivePreset(): void {
+        document.querySelector('.date-range-sheet .date-range-presets [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     }
 
     close(): void {
