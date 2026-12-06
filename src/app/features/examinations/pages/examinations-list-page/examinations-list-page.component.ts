@@ -1,7 +1,7 @@
 import { debouncedAction } from '@/app/shared/ui/search-input/debounced-action';
 import { SearchInputComponent } from '@/app/shared/ui/search-input/search-input.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -57,7 +57,7 @@ const EXAMINATIONS_LIST_STATE_KEY = 'panel:examinations:listState';
         AppContextFilterChipComponent,
         AppErrorStateComponent,
         AppStatusTagComponent,
-        DateInputComponent,
+        DateRangeInputComponent,
         FilterFieldComponent,
         SearchInputComponent,
         AppRowActionButtonComponent,
@@ -78,11 +78,8 @@ const EXAMINATIONS_LIST_STATE_KEY = 'panel:examinations:listState';
                             <app-search-input inputId="exSearch" hint="Sebep, bulgu, değerlendirme, not; müşteri, hasta, tür veya ırk" [(value)]="searchInput" (searchRequested)="applyFilters()" />
                         </app-filter-field>
                         <app-list-filters (clear)="resetFilters()">
-                            <app-filter-field label="Başlangıç" labelFor="exFrom" [active]="isFromDateActive()" width="date">
-                                <app-date-input inputId="exFrom" type="date" min="1900-01-01" [(ngModel)]="fromDateInput" limit="past" (ngModelChange)="scheduleApply()" />
-                            </app-filter-field>
-                            <app-filter-field label="Bitiş" labelFor="exTo" [active]="isToDateActive()" width="date">
-                                <app-date-input inputId="exTo" type="date" min="1900-01-01" [(ngModel)]="toDateInput" limit="past" (ngModelChange)="scheduleApply()" />
+                            <app-filter-field label="Tarih aralığı" labelFor="exDate" [active]="isFromDateActive() || isToDateActive()" width="range">
+                                <app-date-range-input inputId="exDate" min="1900-01-01" [(from)]="fromDateInput" [(to)]="toDateInput" limit="past" (rangeChange)="scheduleApply()" />
                             </app-filter-field>
                         </app-list-filters>
                     </app-list-header>

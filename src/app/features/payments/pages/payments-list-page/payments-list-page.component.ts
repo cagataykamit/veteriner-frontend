@@ -1,7 +1,7 @@
 import { debouncedAction } from '@/app/shared/ui/search-input/debounced-action';
 import { SearchInputComponent } from '@/app/shared/ui/search-input/search-input.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -62,7 +62,7 @@ const PAYMENTS_LIST_STATE_KEY = 'panel:payments:listState';
         AppListEmptyStateComponent,
         AppContextFilterChipComponent,
         AppErrorStateComponent,
-        DateInputComponent,
+        DateRangeInputComponent,
         FilterFieldComponent,
         SearchInputComponent,
         ReasonConfirmDialogComponent,
@@ -102,11 +102,8 @@ const PAYMENTS_LIST_STATE_KEY = 'panel:payments:listState';
                                     (ngModelChange)="scheduleApply()"
                                 />
                             </app-filter-field>
-                            <app-filter-field label="Ödeme tarihi (başlangıç)" labelFor="payFrom" [active]="isFromDateActive()" width="date">
-                                <app-date-input inputId="payFrom" type="date" min="1900-01-01" [(ngModel)]="fromDateInput" limit="past" (ngModelChange)="scheduleApply()" />
-                            </app-filter-field>
-                            <app-filter-field label="Ödeme tarihi (bitiş)" labelFor="payTo" [active]="isToDateActive()" width="date">
-                                <app-date-input inputId="payTo" type="date" min="1900-01-01" [(ngModel)]="toDateInput" limit="past" (ngModelChange)="scheduleApply()" />
+                            <app-filter-field label="Ödeme tarihi" labelFor="payDate" [active]="isFromDateActive() || isToDateActive()" width="range">
+                                <app-date-range-input inputId="payDate" min="1900-01-01" [(from)]="fromDateInput" [(to)]="toDateInput" limit="past" (rangeChange)="scheduleApply()" />
                             </app-filter-field>
                         </app-list-filters>
                     </app-list-header>

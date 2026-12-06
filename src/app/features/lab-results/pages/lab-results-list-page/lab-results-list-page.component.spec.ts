@@ -55,8 +55,7 @@ describe('LabResultsListPageComponent — istem ve sonuç tarihi', () => {
         const resulted = row({ id: 'l2', status: 'Resulted', resultDateUtc: '2026-10-12T14:30:00Z' });
         const { el } = setup([row({}), resulted]);
 
-        expect(el.querySelector('label[for="lrFrom"]')?.textContent).toContain('İstem tarihi');
-        expect(el.querySelector('label[for="lrTo"]')?.textContent).toContain('İstem tarihi');
+        expect(el.querySelector('label[for="lrDate"]')?.textContent).toContain('İstem tarihi');
 
         const headers = Array.from(el.querySelectorAll('th')).map((th) => th.textContent?.trim());
 

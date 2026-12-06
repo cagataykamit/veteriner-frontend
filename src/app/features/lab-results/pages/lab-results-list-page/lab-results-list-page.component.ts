@@ -1,6 +1,6 @@
 import { debouncedAction } from '@/app/shared/ui/search-input/debounced-action';
 import { SearchInputComponent } from '@/app/shared/ui/search-input/search-input.component';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -63,7 +63,7 @@ const parseLabResultStatusFilter = (raw: unknown): LabResultStatus | '' =>
         AppListEmptyStateComponent,
         AppContextFilterChipComponent,
         AppErrorStateComponent,
-        DateInputComponent,
+        DateRangeInputComponent,
         SearchInputComponent,
         SelectModule,
         LabResultStatusBadgesComponent,
@@ -85,11 +85,8 @@ const parseLabResultStatusFilter = (raw: unknown): LabResultStatus | '' =>
                             <app-search-input inputId="lrSearch" hint="Test adı, müşteri veya hasta" [(value)]="searchInput" (searchRequested)="applyFilters()" />
                         </app-filter-field>
                         <app-list-filters (clear)="resetFilters()">
-                            <app-filter-field label="İstem tarihi (başlangıç)" labelFor="lrFrom" [active]="!!fromDateInput" width="date">
-                                <app-date-input inputId="lrFrom" type="date" min="1900-01-01" [(ngModel)]="fromDateInput" limit="past" (ngModelChange)="scheduleApply()" />
-                            </app-filter-field>
-                            <app-filter-field label="İstem tarihi (bitiş)" labelFor="lrTo" [active]="!!toDateInput" width="date">
-                                <app-date-input inputId="lrTo" type="date" min="1900-01-01" [(ngModel)]="toDateInput" limit="past" (ngModelChange)="scheduleApply()" />
+                            <app-filter-field label="İstem tarihi" labelFor="lrDate" [active]="!!fromDateInput || !!toDateInput" width="range">
+                                <app-date-range-input inputId="lrDate" min="1900-01-01" [(from)]="fromDateInput" [(to)]="toDateInput" limit="past" (rangeChange)="scheduleApply()" />
                             </app-filter-field>
                             <app-filter-field label="Durum" labelFor="lrStatus" [active]="!!statusInput" width="select">
                                 <p-select inputId="lrStatus" [options]="statusOptions" optionLabel="label" optionValue="value" [(ngModel)]="statusInput" (ngModelChange)="applyFilters()" class="w-full" />

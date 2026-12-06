@@ -11,7 +11,7 @@ import { SaleVoidDialogComponent } from '@/app/features/sales/components/sale-vo
 import type { SaleListItemVm } from '@/app/features/sales/models/sale-vm.model';
 import { SalesService } from '@/app/features/sales/services/sales.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-state.component';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
@@ -35,7 +35,7 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
         ButtonModule,
         CheckboxModule,
         TableModule,
-        DateInputComponent,
+        DateRangeInputComponent,
         FilterFieldComponent,
         AppListHeaderComponent,
         AppListFiltersComponent,
@@ -55,11 +55,8 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
                     <button actions pButton type="button" [disabled]="true" class="p-button-secondary"><i class="pi pi-lock"></i>Hızlı satış (salt okunur)</button>
                 }
                 <app-list-filters (clear)="resetFilters()">
-                    <app-filter-field label="Başlangıç" labelFor="saleFrom" [active]="!!fromDate" width="date">
-                        <app-date-input inputId="saleFrom" type="date" min="1900-01-01" [(ngModel)]="fromDate" (ngModelChange)="applyFilters()" />
-                    </app-filter-field>
-                    <app-filter-field label="Bitiş" labelFor="saleTo" [active]="!!toDate" width="date">
-                        <app-date-input inputId="saleTo" type="date" min="1900-01-01" [(ngModel)]="toDate" (ngModelChange)="applyFilters()" />
+                    <app-filter-field label="Tarih aralığı" labelFor="saleDate" [active]="!!fromDate || !!toDate" width="range">
+                        <app-date-range-input inputId="saleDate" min="1900-01-01" [(from)]="fromDate" [(to)]="toDate" (rangeChange)="applyFilters()" />
                     </app-filter-field>
                     <app-filter-field label="İptal edilenler" labelFor="saleVoided" [active]="includeVoided" width="select">
                         <label class="flex items-center gap-2 min-h-[2.5rem] cursor-pointer">

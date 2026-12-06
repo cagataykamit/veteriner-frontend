@@ -1,6 +1,6 @@
 import { debouncedAction } from '@/app/shared/ui/search-input/debounced-action';
 import { SearchInputComponent } from '@/app/shared/ui/search-input/search-input.component';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -58,7 +58,7 @@ const TREATMENTS_LIST_STATE_KEY = 'panel:treatments:listState';
         AppLoadingStateComponent,
         AppListEmptyStateComponent,
         AppErrorStateComponent,
-        DateInputComponent,
+        DateRangeInputComponent,
         SearchInputComponent,
         AppContextFilterChipComponent,
         AppRowActionButtonComponent,
@@ -80,11 +80,8 @@ const TREATMENTS_LIST_STATE_KEY = 'panel:treatments:listState';
                             <app-search-input inputId="trSearch" hint="Başlık, müşteri veya hasta" [(value)]="searchInput" (searchRequested)="applyFilters()" />
                         </app-filter-field>
                         <app-list-filters (clear)="resetFilters()">
-                            <app-filter-field label="Başlangıç" labelFor="trFrom" [active]="!!fromDateInput" width="date">
-                                <app-date-input inputId="trFrom" type="date" min="1900-01-01" [(ngModel)]="fromDateInput" limit="past" (ngModelChange)="scheduleApply()" />
-                            </app-filter-field>
-                            <app-filter-field label="Bitiş" labelFor="trTo" [active]="!!toDateInput" width="date">
-                                <app-date-input inputId="trTo" type="date" min="1900-01-01" [(ngModel)]="toDateInput" limit="past" (ngModelChange)="scheduleApply()" />
+                            <app-filter-field label="Tarih aralığı" labelFor="trDate" [active]="!!fromDateInput || !!toDateInput" width="range">
+                                <app-date-range-input inputId="trDate" min="1900-01-01" [(from)]="fromDateInput" [(to)]="toDateInput" limit="past" (rangeChange)="scheduleApply()" />
                             </app-filter-field>
                             <app-filter-field label="İptal edilenler" labelFor="trCancelled" [active]="includeCancelled" width="select">
                                 <label class="flex items-center gap-2 h-[2.5rem]">
