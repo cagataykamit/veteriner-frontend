@@ -92,6 +92,13 @@ export default [
             import('@/app/features/reports/income-expense/pages/income-expense-page.component').then((m) => m.IncomeExpensePageComponent)
     },
     {
+        // Muhasebeci dökümü (M6): gelir-gider ile aynı izin; bölümler sunucuda kendi iznine göre dosyaya girer.
+        path: 'accountant-package',
+        canActivate: [requireReportEntry('accountant-package')],
+        loadComponent: () =>
+            import('@/app/features/reports/accountant-package/pages/accountant-package-page.component').then((m) => m.AccountantPackagePageComponent)
+    },
+    {
         path: 'cash-registers',
         canActivate: [requireAnyClaim([CASH_REGISTERS_READ_CLAIM])],
         loadComponent: () =>

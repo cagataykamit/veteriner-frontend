@@ -52,6 +52,11 @@ export class ExpensesService {
 
         return this.api.getBlob(path, reportParams(from, to, clinicId));
     }
+
+    /** Muhasebeci dökümü (M6): dönemin e-belgeleri, tahsilatları, giderleri ve kasa/banka hareketleri tek Excel'de; tek klinik. */
+    exportAccountantPackage(from: string, to: string, clinicId: string | null): Observable<HttpResponse<Blob>> {
+        return this.api.getBlob(ApiEndpoints.reports.accountantPackageExportXlsx(), reportParams(from, to, clinicId));
+    }
 }
 
 function reportParams(from: string, to: string, clinicId: string | null): HttpParams {

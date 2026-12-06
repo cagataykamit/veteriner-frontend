@@ -516,6 +516,8 @@ export const ApiEndpoints = {
         incomeExpense: () => `/api/v1/reports/income-expense`,
         incomeExpenseExportXlsx: () => `/api/v1/reports/income-expense/export-xlsx`,
         incomeExpenseExportPdf: () => `/api/v1/reports/income-expense/export-pdf`,
+        /** Muhasebeci dökümü (M6, `ACCOUNTANT_PACKAGE_API_CONTRACT.md`): tek klinik, `from`, `to`, `clinicId`; Excel; `Expenses.Read`. */
+        accountantPackageExportXlsx: () => `/api/v1/reports/accountant-package/export-xlsx`,
         /** Patron ekranı (TIER-007): erişilebilen tüm şubeler; `from`, `to`, `compare`; klinik gönderilmez. */
         clinicsOverview: () => `/api/v1/reports/clinics-overview`,
         /** Rapor favorileri (REPORT-003): GET liste; PUT/DELETE `{reportKey}` idempotent. Kullanıcı + kiracı kapsamı. */
