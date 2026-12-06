@@ -2,6 +2,7 @@ import { debouncedAction } from '@/app/shared/ui/search-input/debounced-action';
 import { SearchInputComponent } from '@/app/shared/ui/search-input/search-input.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
 import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
+import { PLANNED_DATE_RANGE_PRESETS } from '@/app/shared/forms/date-range-input/date-range-presets';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -143,7 +144,7 @@ const RECEIVING_CARE_ONLY = 'true';
                                 />
                             </app-filter-field>
                             <app-filter-field label="Tarih aralığı" labelFor="vacDate" [active]="isFromDateActive() || isToDateActive()" width="range">
-                                <app-date-range-input inputId="vacDate" min="1900-01-01" [(from)]="fromDateInput" [(to)]="toDateInput" limit="planned" (rangeChange)="scheduleApply()" />
+                                <app-date-range-input inputId="vacDate" min="1900-01-01" [(from)]="fromDateInput" [(to)]="toDateInput" limit="planned" [presets]="datePresets" (rangeChange)="scheduleApply()" />
                             </app-filter-field>
                         </app-list-filters>
                     </app-list-header>
@@ -260,6 +261,8 @@ export class VaccinationsListPageComponent implements OnInit {
     readonly copy = PANEL_COPY;
     readonly ro = inject(TenantReadOnlyContextService);
     private readonly auth = inject(AuthService);
+    /** Aşı planı ileriye de bakar: yaklaşan aşılar için ileri dönemler önce. */
+    readonly datePresets = PLANNED_DATE_RANGE_PRESETS;
     /** Düzenleme rotasının yetki koşuluyla aynı (aşı kataloğu okuma dahil). */
     readonly canUpdateVaccination = canOpenVaccinationEdit((c) => this.auth.hasOperationClaim(c));
     private readonly route = inject(ActivatedRoute);

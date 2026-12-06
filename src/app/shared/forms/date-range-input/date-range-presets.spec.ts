@@ -1,4 +1,4 @@
-import { dateRangeDayCount, formatDateRangeDisplay, istanbulTodayYmd, monthToDateRange, PAST_DATE_RANGE_PRESETS, resolveDateRangePresets } from './date-range-presets';
+import { dateRangeDayCount, formatDateRangeDisplay, istanbulTodayYmd, monthToDateRange, PAST_DATE_RANGE_PRESETS, PLANNED_DATE_RANGE_PRESETS, resolveDateRangePresets } from './date-range-presets';
 
 describe('date-range-presets', () => {
     const byKey = (today: string, max: string | null = null) =>
@@ -50,6 +50,10 @@ describe('date-range-presets', () => {
 
     it('verilen sırayı korur; varsayılan liste geçmişe dönüktür', () => {
         expect(resolveDateRangePresets(PAST_DATE_RANGE_PRESETS, '2026-12-06').map((p) => p.label)).toEqual(['Bugün', 'Dün', 'Son 7 gün', 'Son 15 gün', 'Son 30 gün', 'Bu ay', 'Geçen ay', 'Bu yıl', 'Geçen yıl']);
+    });
+
+    it('ileriye de bakan liste (randevular, aşılar) önce yakın gelecek dönemleri verir', () => {
+        expect(resolveDateRangePresets(PLANNED_DATE_RANGE_PRESETS, '2026-12-06').map((p) => p.label)).toEqual(['Bugün', 'Yarın', 'Önümüzdeki 7 gün', 'Önümüzdeki 30 gün', 'Bu ay', 'Dün', 'Son 7 gün', 'Son 30 gün', 'Geçen ay']);
     });
 
     it('okunur aralık metni', () => {

@@ -34,6 +34,9 @@ const PRESET_LABELS: Record<DateRangePresetKey, string> = {
 /** Varsayılan hazır dönemler: geçmişe dönük kayıt listeleri ve raporlar. İleriye bakan ekran kendi listesini verir (randevular). */
 export const PAST_DATE_RANGE_PRESETS: readonly DateRangePresetKey[] = ['today', 'yesterday', 'last7', 'last15', 'last30', 'thisMonth', 'lastMonth', 'thisYear', 'lastYear'];
 
+/** İleriye de bakan kayıtlar (randevular, aşı planı): önce yakın gelecek dönemleri, ardından geçmişe dönükler. */
+export const PLANNED_DATE_RANGE_PRESETS: readonly DateRangePresetKey[] = ['today', 'tomorrow', 'next7', 'next30', 'thisMonth', 'yesterday', 'last7', 'last30', 'lastMonth'];
+
 const MONTH_NAMES = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const YMD = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MS_PER_DAY = 86_400_000;
