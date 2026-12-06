@@ -8,7 +8,7 @@ import type { PetTimelinePageVm, PetTimelineQuery } from '@/app/entities/pet/mod
 import { PetsService } from '@/app/entities/pet/services/pets.service';
 import { API_BASE_URL } from '@/app/core/api/api-base-url.token';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { PetTimelinePageComponent } from './pet-timeline-page.component';
 
 const item = (type: string, id: string, over: Record<string, unknown> = {}) => ({
@@ -243,7 +243,7 @@ describe('PetTimelinePageComponent — tarih aralığı filtresi (gerçek tarih 
     /** Filtre değişince uçuştaki istek iptal edilir; yalnız açık (iptal edilmemiş) istekler döner. */
     const timelineRequests = () => http.match((r) => r.url === 'http://api.test/api/v1/pets/p1/timeline').filter((r) => !r.cancelled);
     const flushTimeline = () => timelineRequests().forEach((r) => r.flush({ items: [], nextCursor: null, omittedTypes: [] }));
-    const dateInputs = () => fixture.debugElement.queryAll(By.directive(DateInputComponent)).map((d) => d.componentInstance as DateInputComponent);
+    const dateRange = () => fixture.debugElement.query(By.directive(DateRangeInputComponent)).componentInstance as DateRangeInputComponent;
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -266,11 +266,9 @@ describe('PetTimelinePageComponent — tarih aralığı filtresi (gerçek tarih 
     afterEach(() => http.verify());
 
     it('takvimden seçilen günler İstanbul gün sınırıyla yarı açık fromUtc/toUtc olarak gider; bitiş günü dahildir', () => {
-        const [from, to] = dateInputs();
-
-        from.onPickerChange(new Date(2026, 9, 10));
-        flushTimeline();
-        to.onPickerChange(new Date(2026, 9, 12));
+        // İlk tık başlangıcı işaretler (istek yok), ikinci tık aralığı uygular.
+        dateRange().pickDay(new Date(2026, 9, 10));
+        dateRange().pickDay(new Date(2026, 9, 12));
         fixture.detectChanges();
 
         const [req] = timelineRequests();
@@ -285,7 +283,8 @@ describe('PetTimelinePageComponent — tarih aralığı filtresi (gerçek tarih 
     });
 
     it('sonraki sayfa aynı tarih aralığıyla ve imleçle istenir', () => {
-        dateInputs()[0].onPickerChange(new Date(2026, 9, 10));
+        dateRange().pickDay(new Date(2026, 9, 10));
+        dateRange().pickDay(new Date(2026, 9, 12));
         timelineRequests()[0].flush({
             items: [{ type: 'Visit', sourceId: 'v1', eventAtUtc: '2026-10-11T08:00:00Z', clinicId: 'c1', clinicName: 'Merkez', title: 'Geliş', linkRef: { type: 'Visit', id: 'v1' } }],
             nextCursor: 'CUR1',
@@ -301,12 +300,11 @@ describe('PetTimelinePageComponent — tarih aralığı filtresi (gerçek tarih 
         req.flush({ items: [], nextCursor: null, omittedTypes: [] });
     });
 
-    it('takvimdeki temizleme tarihi kaldırır; "Filtreleri temizle" tüm filtreleri sıfırlayıp parametresiz ister', () => {
-        const [from] = dateInputs();
-
-        from.onPickerChange(new Date(2026, 9, 10));
+    it('alandaki × tarihi kaldırır; "Filtreleri temizle" tüm filtreleri sıfırlayıp parametresiz ister', () => {
+        dateRange().pickDay(new Date(2026, 9, 10));
+        dateRange().pickDay(new Date(2026, 9, 10));
         flushTimeline();
-        from.onPickerChange(null);
+        dateRange().clear();
 
         expect(timelineRequests()[0].request.params.has('fromUtc')).toBe(false);
         flushTimeline();

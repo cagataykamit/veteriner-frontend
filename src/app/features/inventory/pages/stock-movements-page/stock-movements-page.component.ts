@@ -1,7 +1,7 @@
 import { debouncedAction } from '@/app/shared/ui/search-input/debounced-action';
 import { SearchInputComponent } from '@/app/shared/ui/search-input/search-input.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -66,7 +66,7 @@ const LIST_STATE_KEY = 'panel:inventory:stock-movements:listState';
         AppListEmptyStateComponent,
         AppErrorStateComponent,
         AppStatusTagComponent,
-        DateInputComponent,
+        DateRangeInputComponent,
         FilterFieldComponent,
         SearchInputComponent
     ],
@@ -110,11 +110,8 @@ const LIST_STATE_KEY = 'panel:inventory:stock-movements:listState';
                                     (ngModelChange)="scheduleApply()"
                                 />
                             </app-filter-field>
-                            <app-filter-field label="Başlangıç" labelFor="smFrom" [active]="isFromActive()" width="date">
-                                <app-date-input inputId="smFrom" type="date" min="1900-01-01" [(ngModel)]="dateFromInput" limit="past" (ngModelChange)="scheduleApply()" />
-                            </app-filter-field>
-                            <app-filter-field label="Bitiş" labelFor="smTo" [active]="isToActive()" width="date">
-                                <app-date-input inputId="smTo" type="date" min="1900-01-01" [(ngModel)]="dateToInput" limit="past" (ngModelChange)="scheduleApply()" />
+                            <app-filter-field label="Tarih aralığı" labelFor="smDate" [active]="isFromActive() || isToActive()" width="range">
+                                <app-date-range-input inputId="smDate" min="1900-01-01" [(from)]="dateFromInput" [(to)]="dateToInput" limit="past" (rangeChange)="scheduleApply()" />
                             </app-filter-field>
                         </app-list-filters>
                     </app-list-header>
