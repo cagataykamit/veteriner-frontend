@@ -43,7 +43,7 @@ export const PANEL_COPY = {
     /** Tüm raporlarda süzgeç değişince sonuç kendiliğinden yenilenir (kayıt defterleri ve gün sonundaki Filtrele düğmesi isteğe bağlıdır). */
     reportsFixFilterHint: 'Filtreleri (ör. tarih aralığını) düzeltin; sonuç kendiliğinden yenilenir.',
     /** Kayıt defterleri */
-    registerPeriodHint: 'Tarih aralığını seçip Filtrele düğmesine basın. En çok bir yıllık aralık seçilebilir.',
+    registerPeriodHint: 'Tarih aralığını seçin; seçim hemen uygulanır. En çok bir yıllık aralık seçilebilir.',
     registerPrint: 'Yazdır',
     registerRecordCount: 'kayıt',
     registerSignature: 'Veteriner Hekim imza/kaşe',
