@@ -20,7 +20,8 @@ import { ExpensesService } from '@/app/entities/expense/services/expenses.servic
 import { ExpenseDetailComponent } from '@/app/features/expenses/components/expense-detail.component';
 import { type ExpenseSaved, ExpenseFormComponent } from '@/app/features/expenses/components/expense-form.component';
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
+import type { DateRange } from '@/app/shared/forms/date-range-input/date-range-presets';
 import { ListPageState } from '@/app/shared/list/list-page-state';
 import { MoneyPipe } from '@/app/shared/pipes/money.pipe';
 import { AppListEmptyStateComponent } from '@/app/shared/ui/empty-state/app-list-empty-state.component';
@@ -57,7 +58,7 @@ const VOIDED_TAG = { label: 'İptal edildi', severity: 'danger' } as const;
         ToastModule,
         ToggleSwitchModule,
         MoneyPipe,
-        DateInputComponent,
+        DateRangeInputComponent,
         FilterFieldComponent,
         AppListHeaderComponent,
         AppListFiltersComponent,
@@ -85,11 +86,8 @@ const VOIDED_TAG = { label: 'İptal edildi', severity: 'danger' } as const;
                                 <button actions pButton type="button" (click)="formOpen.set(true)" data-testid="expense-new"><i class="pi pi-plus"></i>Yeni gider</button>
                             }
                             <app-list-filters (clear)="resetFilters()">
-                                <app-filter-field label="Başlangıç" labelFor="exFrom" [active]="true" width="date">
-                                    <app-date-input inputId="exFrom" type="date" min="1900-01-01" [ngModel]="from()" (ngModelChange)="setFrom($event)" limit="past" />
-                                </app-filter-field>
-                                <app-filter-field label="Bitiş" labelFor="exTo" [active]="true" width="date">
-                                    <app-date-input inputId="exTo" type="date" min="1900-01-01" [ngModel]="to()" (ngModelChange)="setTo($event)" limit="past" />
+                                <app-filter-field label="Tarih aralığı" labelFor="exDate" [active]="true" width="range">
+                                    <app-date-range-input inputId="exDate" min="1900-01-01" [from]="from()" [to]="to()" limit="past" [clearable]="false" (rangeChange)="setRange($event)" />
                                 </app-filter-field>
                                 <app-filter-field label="Tür" labelId="lblExCategory" [active]="!!categoryId()" width="select">
                                     <p-select
@@ -359,12 +357,8 @@ export class ExpensesPageComponent implements OnInit {
         return row.cashRegisterName ? `${label} · ${row.cashRegisterName}` : label;
     }
 
-    setFrom(value: string): void {
-        this.applyRange(value, this.to());
-    }
-
-    setTo(value: string): void {
-        this.applyRange(this.from(), value);
+    setRange(range: DateRange): void {
+        this.applyRange(range.from, range.to);
     }
 
     setCategory(value: string | null): void {

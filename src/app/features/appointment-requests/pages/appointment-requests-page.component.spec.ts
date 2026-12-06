@@ -210,14 +210,14 @@ describe('AppointmentRequestsPageComponent', () => {
         channelSummary.mockReturnValue(of({ ...SUMMARY, rows: [], total: 0, approved: 0 }));
         const summary = fixture.debugElement.query(By.directive(AppointmentRequestChannelSummaryComponent)).componentInstance as AppointmentRequestChannelSummaryComponent;
 
-        summary.onFromChange('2026-01-01');
+        summary.setRange({ from: '2026-01-01', to });
         fixture.detectChanges();
 
         expect(channelSummary).toHaveBeenLastCalledWith('2026-01-01', to);
         expect(el.querySelector('[data-testid="channel-summary-empty"]')?.textContent).toContain('Bu dönemde talep yok.');
 
         // Ters aralıkta istek atılmaz.
-        summary.onToChange('2025-12-31');
+        summary.setRange({ from: '2026-01-01', to: '2025-12-31' });
         expect(channelSummary).toHaveBeenCalledTimes(2);
     });
 

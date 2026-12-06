@@ -1,7 +1,7 @@
 import { debouncedAction } from '@/app/shared/ui/search-input/debounced-action';
 import { SearchInputComponent } from '@/app/shared/ui/search-input/search-input.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -60,7 +60,7 @@ const PRESCRIPTIONS_LIST_STATE_KEY = 'panel:prescriptions:listState';
         AppListEmptyStateComponent,
         AppContextFilterChipComponent,
         AppErrorStateComponent,
-        DateInputComponent,
+        DateRangeInputComponent,
         FilterFieldComponent,
         SearchInputComponent,
         AppStatusTagComponent,
@@ -84,11 +84,8 @@ const PRESCRIPTIONS_LIST_STATE_KEY = 'panel:prescriptions:listState';
                             <app-search-input inputId="rxSearch" hint="Başlık, müşteri veya hasta" [(value)]="searchInput" (searchRequested)="applyFilters()" />
                         </app-filter-field>
                         <app-list-filters (clear)="resetFilters()">
-                            <app-filter-field label="Başlangıç" labelFor="rxFrom" [active]="isFromDateActive()" width="date">
-                                <app-date-input inputId="rxFrom" type="date" min="1900-01-01" [(ngModel)]="fromDateInput" limit="past" (ngModelChange)="scheduleApply()" />
-                            </app-filter-field>
-                            <app-filter-field label="Bitiş" labelFor="rxTo" [active]="isToDateActive()" width="date">
-                                <app-date-input inputId="rxTo" type="date" min="1900-01-01" [(ngModel)]="toDateInput" limit="past" (ngModelChange)="scheduleApply()" />
+                            <app-filter-field label="Tarih aralığı" labelFor="rxDate" [active]="isFromDateActive() || isToDateActive()" width="range">
+                                <app-date-range-input inputId="rxDate" min="1900-01-01" [(from)]="fromDateInput" [(to)]="toDateInput" limit="past" (rangeChange)="scheduleApply()" />
                             </app-filter-field>
                             <app-filter-field label="HBS durumu" labelId="rxHbsLabel" [active]="!!activeHbsStatus()" width="select">
                                 <p-select

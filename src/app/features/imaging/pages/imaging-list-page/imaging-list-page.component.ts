@@ -13,7 +13,7 @@ import { ImagingRecordsService } from '@/app/entities/imaging/services/imaging-r
 import { IMAGING_ADDED_AFTER_FINALIZATION_LABEL, IMAGING_MODALITY_OPTIONS, IMAGING_STATUS_FILTER_OPTIONS, imagingModalityLabel } from '@/app/entities/imaging/utils/imaging.utils';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { AppContextFilterChipComponent } from '@/app/shared/ui/context-filter-chip/app-context-filter-chip.component';
 import { AppListEmptyStateComponent } from '@/app/shared/ui/empty-state/app-list-empty-state.component';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
@@ -42,7 +42,7 @@ import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
         ButtonModule,
         Paginator,
         SelectModule,
-        DateInputComponent,
+        DateRangeInputComponent,
         SearchInputComponent,
         AppListHeaderComponent,
         AppListFiltersComponent,
@@ -83,11 +83,8 @@ import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
                                     class="w-full"
                                 />
                             </app-filter-field>
-                            <app-filter-field label="Tarih (başlangıç)" labelFor="imgFrom" [active]="!!fromDateInput" width="date">
-                                <app-date-input inputId="imgFrom" type="date" min="1900-01-01" [(ngModel)]="fromDateInput" limit="past" (ngModelChange)="scheduleApply()" />
-                            </app-filter-field>
-                            <app-filter-field label="Tarih (bitiş)" labelFor="imgTo" [active]="!!toDateInput" width="date">
-                                <app-date-input inputId="imgTo" type="date" min="1900-01-01" [(ngModel)]="toDateInput" limit="past" (ngModelChange)="scheduleApply()" />
+                            <app-filter-field label="Tarih aralığı" labelFor="imgDate" [active]="!!fromDateInput || !!toDateInput" width="range">
+                                <app-date-range-input inputId="imgDate" min="1900-01-01" [(from)]="fromDateInput" [(to)]="toDateInput" limit="past" (rangeChange)="scheduleApply()" />
                             </app-filter-field>
                             <app-filter-field label="Durum" labelFor="imgStatus" [active]="!!statusInput" width="select">
                                 <p-select inputId="imgStatus" [options]="statusOptions" optionLabel="label" optionValue="value" [(ngModel)]="statusInput" (ngModelChange)="applyFilters()" class="w-full" />

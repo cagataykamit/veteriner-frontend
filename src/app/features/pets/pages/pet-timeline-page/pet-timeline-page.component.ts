@@ -10,7 +10,7 @@ import type { PetTimelineItemVm, PetTimelineType } from '@/app/entities/pet/mode
 import { PetsService } from '@/app/entities/pet/services/pets.service';
 import { PET_TIMELINE_TYPES } from '@/app/entities/pet/utils/pet-timeline-types';
 import { petTimelineOmittedTypesLabel, petTimelineTypeTone } from '@/app/features/pets/utils/pet-timeline.utils';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
 import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-state.component';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
@@ -27,7 +27,7 @@ const PAGE_SIZE = 20;
 @Component({
     selector: 'app-pet-timeline-page',
     standalone: true,
-    imports: [FormsModule, ButtonModule, CheckboxModule, DateInputComponent, FilterFieldComponent, PetTimelineListComponent, AppPageHeaderComponent, AppLoadingStateComponent, AppEmptyStateComponent, AppErrorStateComponent],
+    imports: [FormsModule, ButtonModule, CheckboxModule, DateRangeInputComponent, FilterFieldComponent, PetTimelineListComponent, AppPageHeaderComponent, AppLoadingStateComponent, AppEmptyStateComponent, AppErrorStateComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <app-page-header [categoryLink]="['/panel/pets', petId()]" categoryLinkLabel="Hasta kartına dön" title="Zaman çizelgesi" [description]="petName() ?? ''" />
@@ -49,11 +49,8 @@ const PAGE_SIZE = 20;
                 <p class="m-0 mt-2 text-muted-color text-sm">Tür seçilmedi: yetkili olduğunuz tüm kayıt türleri gösterilir.</p>
             }
             <div class="flex flex-wrap items-end gap-3 mt-4">
-                <app-filter-field label="Başlangıç" labelFor="tl-from" [active]="fromDate() !== ''" width="date">
-                    <app-date-input inputId="tl-from" type="date" min="1900-01-01" limit="past" [ngModel]="fromDate()" (ngModelChange)="setDateRange($event, toDate())" />
-                </app-filter-field>
-                <app-filter-field label="Bitiş" labelFor="tl-to" [active]="toDate() !== ''" width="date">
-                    <app-date-input inputId="tl-to" type="date" min="1900-01-01" limit="past" [ngModel]="toDate()" (ngModelChange)="setDateRange(fromDate(), $event)" />
+                <app-filter-field label="Tarih aralığı" labelFor="tl-date" [active]="fromDate() !== '' || toDate() !== ''" width="range">
+                    <app-date-range-input inputId="tl-date" min="1900-01-01" limit="past" [from]="fromDate()" [to]="toDate()" (rangeChange)="setDateRange($event.from, $event.to)" />
                 </app-filter-field>
                 @if (hasActiveFilters()) {
                     <button pButton type="button" severity="secondary" data-testid="clear-filters" (click)="clearFilters()"><i class="pi pi-times"></i>Filtreleri temizle</button>

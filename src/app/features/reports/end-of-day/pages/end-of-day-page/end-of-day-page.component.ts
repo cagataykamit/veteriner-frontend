@@ -66,7 +66,7 @@ interface OpenItemRow {
                 [state]="state"
                 idPrefix="eodRep"
                 dateLimit="past"
-                periodHint="Tek gün için başlangıç ve bitiş tarihini aynı seçin; varsayılan bugündür. En çok bir yıllık aralık seçilebilir."
+                periodHint="Tek gün için takvimde o güne basın; varsayılan bugündür. En çok bir yıllık aralık seçilebilir."
                 searchPlaceholder=""
                 [activeBadges]="false"
                 [printable]="true"

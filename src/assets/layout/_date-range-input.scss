@@ -1,0 +1,406 @@
+@use 'mixins' as *;
+
+/*
+ * Tarih aralığı alanı (`app-date-range-input`, tarih aralığı tasarımı A: yan liste, iki ay). Panel gövdeye taşınan popover / alttan
+ * çekmece içinde, takvim PrimeNG DatePicker; bu yüzden biçem bileşende değil burada. Alan PrimeNG giriş alanıdır (`pInputText`:
+ * kenarlık, odak, pasif, dokunmatik boy genel kurallardan gelir). Boyutlar `--drp-*` değişkenleridir; telefonda alt sayfa yalnız
+ * bunları ve yerleşimi değiştirir. PrimeNG biçemleri çalışma anında sonradan eklendiğinden gün hücresinin zemini ve rengi
+ * `!important` ile ezilir (boyamayı gün şablonu yapar).
+ */
+
+.date-range-input {
+    position: relative;
+    display: block;
+    min-width: 0;
+}
+
+/* ---- Alan ---- */
+
+.date-range-input-field {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+
+    &.date-range-input-field-open {
+        border-color: var(--p-inputtext-focus-border-color);
+    }
+
+    &.date-range-input-field-clearable {
+        padding-right: 2.5rem;
+    }
+
+    .pi {
+        color: var(--p-text-muted-color);
+    }
+}
+
+.date-range-input-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.date-range-input-placeholder {
+    color: var(--p-inputtext-placeholder-color);
+}
+
+.date-range-input-clear {
+    position: absolute;
+    top: 50%;
+    right: 0.25rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--p-text-muted-color);
+    cursor: pointer;
+    transform: translateY(-50%);
+
+    &:hover {
+        background: var(--p-content-hover-background);
+    }
+}
+
+@include touch {
+    .date-range-input-field.date-range-input-field-clearable {
+        padding-right: 3rem;
+    }
+
+    .date-range-input-clear {
+        right: 0;
+        width: var(--touch-target);
+        height: var(--touch-target);
+    }
+}
+
+/* ---- Panel ---- */
+
+.p-popover.date-range-popover {
+    margin-top: 4px;
+
+    &::before,
+    &::after {
+        display: none;
+    }
+
+    .p-popover-content {
+        padding: 0;
+    }
+}
+
+.date-range-panel {
+    --drp-band: var(--p-primary-100);
+    --drp-band-strong: var(--p-primary-200);
+    --drp-cell: 2.25rem;
+    --drp-dot: 2.125rem;
+    --drp-inset: 2px;
+
+    display: grid;
+    grid-template-columns: 11.5rem auto;
+}
+
+.app-dark .date-range-panel {
+    --drp-band: color-mix(in srgb, var(--p-primary-400) 20%, transparent);
+    --drp-band-strong: color-mix(in srgb, var(--p-primary-400) 32%, transparent);
+}
+
+.date-range-presets {
+    margin: 0;
+    padding: 0.5rem;
+    list-style: none;
+    border-right: 1px solid var(--p-content-border-color);
+
+    button {
+        width: 100%;
+        min-height: 2.25rem;
+        padding: 0.4rem 0.75rem;
+        border: 0;
+        border-radius: var(--p-content-border-radius);
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--p-content-hover-background);
+        }
+
+        &[aria-pressed='true'] {
+            background: var(--p-highlight-background);
+            color: var(--p-highlight-color);
+            font-weight: 600;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--p-primary-color);
+            outline-offset: -2px;
+        }
+    }
+}
+
+.date-range-presets-divider {
+    height: 1px;
+    margin: 0.4rem 0.25rem;
+    background: var(--p-content-border-color);
+}
+
+.date-range-months {
+    padding: 1rem 1.25rem 0.75rem;
+}
+
+.date-range-footer {
+    grid-column: 1 / -1;
+    min-height: 2.75rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--p-content-border-color);
+    color: var(--p-text-muted-color);
+    font-size: 0.93rem;
+
+    strong {
+        color: var(--p-text-color);
+        font-weight: 600;
+    }
+}
+
+/* ---- Takvim (PrimeNG DatePicker, satır içi; temel kuralları tek sınıflı) ---- */
+
+.date-range-months {
+    .p-datepicker-panel {
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+
+    .p-datepicker-calendar-container {
+        gap: 1.5rem;
+
+        .p-datepicker-calendar {
+            width: 17.5rem;
+            padding: 0;
+            border: 0;
+        }
+    }
+
+    .p-datepicker-header {
+        height: var(--drp-cell);
+        margin-bottom: 0.5rem;
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+
+    .p-datepicker-select-month,
+    .p-datepicker-select-year {
+        color: inherit;
+        font-weight: 600;
+    }
+
+    .p-datepicker-prev-button,
+    .p-datepicker-next-button {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .p-datepicker-day-view {
+        margin: 0;
+        font-size: inherit;
+    }
+
+    .p-datepicker-weekday-cell {
+        padding: 0.35rem 0;
+    }
+
+    .p-datepicker-weekday {
+        color: var(--p-text-muted-color);
+        font-size: 0.857rem;
+    }
+
+    .p-datepicker-day-cell {
+        padding: 0;
+    }
+
+    .p-datepicker-day {
+        width: 100%;
+        height: var(--drp-cell);
+        border: 0;
+        border-radius: 0;
+        overflow: visible;
+        background: none !important;
+        color: inherit !important;
+        font-variant-numeric: tabular-nums;
+        opacity: 1;
+
+        &:focus-visible {
+            box-shadow: none;
+            outline: 0;
+
+            .date-range-day > span {
+                outline: 2px solid var(--p-primary-color);
+            }
+        }
+    }
+}
+
+/* Gün: bant `::before` (hücre boyunca), yuvarlak iç kutu. Bandın satır başı / sonu yuvarlatılır. */
+.date-range-day {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: var(--drp-inset) 0;
+    }
+
+    > span {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: var(--drp-dot);
+        height: var(--drp-dot);
+        border-radius: 50%;
+    }
+
+    &:hover > span {
+        background: var(--p-content-hover-background);
+    }
+
+    &.date-range-day-in::before,
+    &.date-range-day-start::before,
+    &.date-range-day-end::before {
+        background: var(--drp-band);
+    }
+
+    &.date-range-day-in:hover > span {
+        background: var(--drp-band-strong);
+    }
+
+    &.date-range-day-preview::before {
+        background: var(--p-content-hover-background);
+    }
+
+    &.date-range-day-start::before {
+        left: 50%;
+    }
+
+    &.date-range-day-end::before {
+        right: 50%;
+    }
+
+    &.date-range-day-in.date-range-day-row-start::before {
+        border-radius: 99px 0 0 99px;
+    }
+
+    &.date-range-day-in.date-range-day-row-end::before {
+        border-radius: 0 99px 99px 0;
+    }
+
+    &.date-range-day-start.date-range-day-row-end::before,
+    &.date-range-day-end.date-range-day-row-start::before {
+        display: none;
+    }
+
+    &.date-range-day-today > span {
+        box-shadow: inset 0 0 0 1.5px var(--p-primary-color);
+        font-weight: 600;
+    }
+
+    &.date-range-day-edge > span {
+        background: var(--p-primary-color) !important;
+        box-shadow: none;
+        color: var(--p-primary-contrast-color);
+        font-weight: 600;
+    }
+
+    &.date-range-day-disabled > span {
+        background: none !important;
+        color: var(--p-text-muted-color);
+        opacity: 0.45;
+    }
+}
+
+/* ---- Telefon: alttan açılan sayfa, çipler, tek ay, 44 px dokunma hedefi ---- */
+
+.p-drawer.date-range-sheet {
+    height: auto !important;
+    max-height: 92vh;
+    border-radius: 16px 16px 0 0;
+
+    .p-drawer-header {
+        padding: 0.5rem 0.5rem 0 1rem;
+    }
+
+    .p-drawer-title {
+        font-size: 1.07rem;
+    }
+
+    .p-drawer-content {
+        padding: 0;
+    }
+
+    .date-range-panel {
+        --drp-cell: var(--touch-target);
+        --drp-dot: 2.5rem;
+        --drp-inset: 4px;
+
+        display: block;
+    }
+
+    .date-range-presets {
+        display: flex;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem 0.75rem;
+        overflow-x: auto;
+        border: 0;
+        border-bottom: 1px solid var(--p-content-border-color);
+        scrollbar-width: none;
+
+        button {
+            min-height: 40px;
+            padding: 0.4rem 0.9rem;
+            border: 1px solid var(--p-form-field-border-color);
+            border-radius: 99px;
+
+            &[aria-pressed='true'] {
+                border-color: var(--p-primary-color);
+            }
+        }
+    }
+
+    .date-range-presets-divider {
+        display: none;
+    }
+
+    .date-range-months {
+        padding: 0.5rem 1rem;
+
+        .p-datepicker,
+        .p-datepicker-calendar {
+            display: block;
+            width: 100%;
+        }
+
+        .p-datepicker-prev-button,
+        .p-datepicker-next-button {
+            width: var(--touch-target);
+            height: var(--touch-target);
+        }
+    }
+
+    .date-range-footer {
+        padding-bottom: 1rem;
+    }
+}

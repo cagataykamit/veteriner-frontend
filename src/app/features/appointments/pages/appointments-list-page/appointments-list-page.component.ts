@@ -1,7 +1,8 @@
 import { debouncedAction } from '@/app/shared/ui/search-input/debounced-action';
 import { SearchInputComponent } from '@/app/shared/ui/search-input/search-input.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
+import { PLANNED_DATE_RANGE_PRESETS } from '@/app/shared/forms/date-range-input/date-range-presets';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -76,7 +77,7 @@ const APPOINTMENTS_LIST_STATE_KEY = 'panel:appointments:listState';
         AppContextFilterChipComponent,
         AppErrorStateComponent,
         AppStatusTagComponent,
-        DateInputComponent,
+        DateRangeInputComponent,
         FilterFieldComponent,
         SearchInputComponent,
         AppRowActionButtonComponent,
@@ -137,11 +138,8 @@ const APPOINTMENTS_LIST_STATE_KEY = 'panel:appointments:listState';
                                     (ngModelChange)="scheduleApply()"
                                 />
                             </app-filter-field>
-                            <app-filter-field label="Başlangıç" labelFor="apptFrom" [active]="isFromDateActive()" width="date">
-                                <app-date-input inputId="apptFrom" type="date" min="1900-01-01" [(ngModel)]="fromDateInput" limit="planned" (ngModelChange)="scheduleApply()" />
-                            </app-filter-field>
-                            <app-filter-field label="Bitiş" labelFor="apptTo" [active]="isToDateActive()" width="date">
-                                <app-date-input inputId="apptTo" type="date" min="1900-01-01" [(ngModel)]="toDateInput" limit="planned" (ngModelChange)="scheduleApply()" />
+                            <app-filter-field label="Tarih aralığı" labelFor="apptDate" [active]="isRangeActive()" width="range">
+                                <app-date-range-input inputId="apptDate" min="1900-01-01" [(from)]="fromDateInput" [(to)]="toDateInput" limit="planned" [presets]="datePresets" (rangeChange)="scheduleApply()" />
                             </app-filter-field>
                         </app-list-filters>
                     </app-list-header>
@@ -334,6 +332,7 @@ export class AppointmentsListPageComponent implements OnInit {
     ];
     /** Varsayılan yaklaşan: geçmiş ve uzak gelecek, bugünün randevularını aşağı itmesin. */
     readonly period = signal<AppointmentListPeriod>(readAppointmentListPeriod());
+    readonly datePresets = PLANNED_DATE_RANGE_PRESETS;
     readonly isRangeActive = computed(() => this.isFromDateActive() || this.isToDateActive());
     /** Filtresiz boş liste (filtre varken boş durum "filtreye uyan kayıt yok" der). */
     readonly emptyMessage = computed(() => (this.period() === 'upcoming' ? 'Yaklaşan randevu yok.' : this.period() === 'past' ? 'Geçmiş randevu yok.' : 'Henüz randevu yok.'));

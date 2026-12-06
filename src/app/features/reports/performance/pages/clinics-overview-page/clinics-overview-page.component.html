@@ -8,14 +8,8 @@
     <div class="card mb-4">
         <p class="text-sm text-muted-color m-0 mb-4">Erişebildiğiniz tüm aktif klinikler listelenir; panelde seçili klinik listeyi daraltmaz.</p>
         <div class="flex flex-wrap items-end gap-3">
-            <app-filter-field label="Dönem" labelId="overviewPresetLabel" width="select">
-                <p-select ariaLabelledBy="overviewPresetLabel" inputId="overviewPreset" [options]="presetOptions" optionLabel="label" optionValue="value" [ngModel]="preset()" (ngModelChange)="selectPreset($event)" class="w-full" />
-            </app-filter-field>
-            <app-filter-field label="Başlangıç" labelFor="overviewFrom" width="date">
-                <app-date-input inputId="overviewFrom" type="date" min="1900-01-01" [ngModel]="from()" (ngModelChange)="setFrom($event)" />
-            </app-filter-field>
-            <app-filter-field label="Bitiş" labelFor="overviewTo" width="date">
-                <app-date-input inputId="overviewTo" type="date" min="1900-01-01" [ngModel]="to()" (ngModelChange)="setTo($event)" />
+            <app-filter-field label="Tarih aralığı" labelFor="overviewDate" [active]="from() !== defaultRange.from || to() !== defaultRange.to" width="range">
+                <app-date-range-input inputId="overviewDate" min="1900-01-01" [from]="from()" [to]="to()" limit="past" [clearable]="false" (rangeChange)="setRange($event)" />
             </app-filter-field>
             <label class="flex items-center gap-2 text-sm pb-2" for="overviewCompare">
                 <p-toggleswitch inputId="overviewCompare" [ngModel]="compare()" (ngModelChange)="setCompare($event)" />

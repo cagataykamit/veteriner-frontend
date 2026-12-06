@@ -4,7 +4,8 @@ import { TableModule } from 'primeng/table';
 import type { AppointmentRequestChannelSummaryVm } from '@/app/entities/online-booking/models/online-booking.model';
 import { AppointmentRequestsService } from '@/app/entities/online-booking/services/online-booking.service';
 import { appointmentRequestChannelLabel, appointmentRequestChannelSeverity } from '@/app/entities/online-booking/utils/appointment-request-labels.utils';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
+import type { DateRange } from '@/app/shared/forms/date-range-input/date-range-presets';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
 import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-loading-state.component';
@@ -22,7 +23,7 @@ const DEFAULT_PERIOD_DAYS = 30;
     selector: 'app-appointment-request-channel-summary',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, TableModule, DateInputComponent, FilterFieldComponent, AppLoadingStateComponent, AppErrorStateComponent, AppStatusTagComponent],
+    imports: [FormsModule, TableModule, DateRangeInputComponent, FilterFieldComponent, AppLoadingStateComponent, AppErrorStateComponent, AppStatusTagComponent],
     template: `
         <div class="card" data-testid="channel-summary">
             <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-4">
@@ -31,11 +32,8 @@ const DEFAULT_PERIOD_DAYS = 30;
                     <p class="text-sm text-muted-color m-0">Seçilen dönemde gelen talepler (talep tarihine göre) ve bunlardan onaylananlar.</p>
                 </div>
                 <div class="flex flex-wrap items-end gap-3">
-                    <app-filter-field label="Başlangıç" labelFor="channelSummaryFrom" width="date">
-                        <app-date-input inputId="channelSummaryFrom" type="date" min="1900-01-01" [ngModel]="from()" (ngModelChange)="onFromChange($event)" />
-                    </app-filter-field>
-                    <app-filter-field label="Bitiş" labelFor="channelSummaryTo" width="date">
-                        <app-date-input inputId="channelSummaryTo" type="date" min="1900-01-01" [ngModel]="to()" (ngModelChange)="onToChange($event)" />
+                    <app-filter-field label="Tarih aralığı" labelFor="channelSummaryDate" width="range">
+                        <app-date-range-input inputId="channelSummaryDate" min="1900-01-01" [from]="from()" [to]="to()" limit="past" [clearable]="false" (rangeChange)="setRange($event)" />
                     </app-filter-field>
                 </div>
             </div>
@@ -97,13 +95,9 @@ export class AppointmentRequestChannelSummaryComponent implements OnInit {
         this.load();
     }
 
-    onFromChange(value: string): void {
-        this.from.set(value);
-        this.load();
-    }
-
-    onToChange(value: string): void {
-        this.to.set(value);
+    setRange(range: DateRange): void {
+        this.from.set(range.from);
+        this.to.set(range.to);
         this.load();
     }
 

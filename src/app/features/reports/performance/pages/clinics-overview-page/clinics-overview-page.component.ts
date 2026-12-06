@@ -6,7 +6,6 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { ApiClient } from '@/app/core/api/api.client';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
@@ -16,13 +15,11 @@ import { AppPlanUpgradeNoticeComponent } from '@/app/entities/subscription/compo
 import type { ClinicsOverviewDto, ClinicsOverviewLineDto } from '@/app/features/reports/performance/models/clinics-overview.model';
 import {
     deltaPercentText,
-    PERFORMANCE_PRESET_OPTIONS,
     performanceDelta,
-    performancePresetRange,
-    ymdToDisplay,
-    type PerformancePreset
+    ymdToDisplay
 } from '@/app/features/reports/performance/utils/performance.utils';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
+import { type DateRange, monthToDateRange } from '@/app/shared/forms/date-range-input/date-range-presets';
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
 import { userErrorFromHttp } from '@/app/shared/utils/api-error.utils';
@@ -105,7 +102,7 @@ const LOAD_ERROR = 'Klinikler özeti yüklenemedi. Lütfen tekrar deneyin.';
 @Component({
     selector: 'app-clinics-overview-page',
     standalone: true,
-    imports: [NgTemplateOutlet, FormsModule, RouterLink, ButtonModule, SelectModule, ToggleSwitchModule, AppPageHeaderComponent, FilterFieldComponent, DateInputComponent, AppPlanUpgradeNoticeComponent],
+    imports: [NgTemplateOutlet, FormsModule, RouterLink, ButtonModule, ToggleSwitchModule, AppPageHeaderComponent, FilterFieldComponent, DateRangeInputComponent, AppPlanUpgradeNoticeComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './clinics-overview-page.component.html'
 })
@@ -115,13 +112,13 @@ export class ClinicsOverviewPageComponent {
     private readonly destroyRef = inject(DestroyRef);
     private request: Subscription | null = null;
 
-    readonly presetOptions = PERFORMANCE_PRESET_OPTIONS;
     readonly reportsRoute = REPORTS_ROUTE;
     readonly performanceRoute = `${REPORTS_ROUTE}/performance`;
 
-    readonly preset = signal<PerformancePreset>('thisMonth');
-    readonly from = signal(performancePresetRange('thisMonth')!.from);
-    readonly to = signal(performancePresetRange('thisMonth')!.to);
+    /** Varsayılan dönem: ayın 1'i – bugün. */
+    readonly defaultRange = monthToDateRange();
+    readonly from = signal(this.defaultRange.from);
+    readonly to = signal(this.defaultRange.to);
     readonly compare = signal(true);
     readonly loading = signal(false);
     readonly error = signal<string | null>(null);
@@ -159,26 +156,10 @@ export class ClinicsOverviewPageComponent {
         });
     }
 
-    selectPreset(preset: PerformancePreset): void {
-        this.preset.set(preset);
-        const range = performancePresetRange(preset);
-
-        if (range) {
-            this.from.set(range.from);
-            this.to.set(range.to);
-            this.load();
-        }
-    }
-
-    setFrom(value: string): void {
-        this.preset.set('custom');
-        this.from.set(value);
-        this.load();
-    }
-
-    setTo(value: string): void {
-        this.preset.set('custom');
-        this.to.set(value);
+    /** Tarih aralığı seçimi hemen uygulanır. */
+    setRange(range: DateRange): void {
+        this.from.set(range.from);
+        this.to.set(range.to);
         this.load();
     }
 

@@ -9,7 +9,7 @@ import type { AnyReportListState } from '@/app/features/reports/shared/report-li
 import { ReportSavedFiltersComponent } from '@/app/entities/report-preference/components/report-saved-filters.component';
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import type { DateInputLimit } from '@/app/shared/forms/date-input/date-input-limits.utils';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
 import { AppListFilterToggleComponent } from '@/app/shared/ui/list-filters/app-list-filter-toggle.component';
 import { AppListFiltersComponent } from '@/app/shared/ui/list-filters/app-list-filters.component';
@@ -25,7 +25,8 @@ export interface ReportExtraFilter {
 /**
  * Rapor sayfalarının ortak filtre kartı, tek desen (G-10): arama, tarih aralığı, klinik, rapora özgü filtre, altında kayıtlı
  * filtreler; eylem satırında solda birincil "Filtrele" ve metin "Temizle", sağda tek "Dışa aktar ▾" (PDF, Excel, CSV, varsa Yazdır).
- * Seçim anında uygulanır (yalnız tarih aralığı olan raporlar "Filtrele"yi bekler). Anlık görüntü raporlarında tarih yoktur.
+ * Seçim anında uygulanır; tarih aralığı tek alandır (`app-date-range-input`), boşaltılınca rapor varsayılan döneme döner, bu yüzden ×
+ * yoktur ("Temizle" aynı işi görür). Anlık görüntü raporlarında tarih yoktur.
  * Telefonda (G-02) filtre alanları "Filtre (n)" düğmesinin arkasındaki panelde, kapalıyken tek satır özet.
  * Müşteri/hasta seçicisi yoktur: arama müşteri ve hasta adında da arar, sonuç tablosu müşteriyi gösterir.
  */
@@ -41,7 +42,7 @@ export interface ReportExtraFilter {
         FilterFieldComponent,
         AppListFiltersComponent,
         AppListFilterToggleComponent,
-        DateInputComponent,
+        DateRangeInputComponent,
         SearchInputComponent,
         AppTrialLimitNoticeComponent,
         ReportSavedFiltersComponent
@@ -76,11 +77,16 @@ export interface ReportExtraFilter {
             }
             <app-list-filters #filters [showClear]="false">
                 @if (!s.snapshot) {
-                    <app-filter-field [label]="copy.reportsFilterDateFrom" [labelFor]="idPrefix() + 'From'" [active]="s.isFromDateActive()" [badge]="activeBadges()" width="date">
-                        <app-date-input [inputId]="idPrefix() + 'From'" type="date" min="1900-01-01" [limit]="dateLimit()" [ngModel]="s.fromDateInput" (ngModelChange)="s.fromDateInput = $event; s.scheduleApply()" />
-                    </app-filter-field>
-                    <app-filter-field [label]="copy.reportsFilterDateTo" [labelFor]="idPrefix() + 'To'" [active]="s.isToDateActive()" [badge]="activeBadges()" width="date">
-                        <app-date-input [inputId]="idPrefix() + 'To'" type="date" min="1900-01-01" [limit]="dateLimit()" [ngModel]="s.toDateInput" (ngModelChange)="s.toDateInput = $event; s.scheduleApply()" />
+                    <app-filter-field [label]="copy.reportsFilterDateRange" [labelFor]="idPrefix() + 'Date'" [active]="s.isFromDateActive() || s.isToDateActive()" [badge]="activeBadges()" width="range">
+                        <app-date-range-input
+                            [inputId]="idPrefix() + 'Date'"
+                            min="1900-01-01"
+                            [limit]="dateLimit()"
+                            [clearable]="false"
+                            [from]="s.fromDateInput"
+                            [to]="s.toDateInput"
+                            (rangeChange)="s.fromDateInput = $event.from; s.toDateInput = $event.to; s.scheduleApply()"
+                        />
                     </app-filter-field>
                 }
                 <app-filter-field [label]="copy.reportsFilterClinic" [labelId]="idPrefix() + 'ClinicLabel'" [active]="s.isClinicActive()" [badge]="activeBadges()" width="select">

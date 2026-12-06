@@ -92,7 +92,7 @@ describe('ExpensesPageComponent', () => {
         cmp.setMethod('Cash');
         cmp.setIncludeVoided(true);
         expect(list.mock.lastCall![0]).toEqual(expect.objectContaining({ method: 'Cash', includeVoided: true, page: 1 }));
-        cmp.setFrom('2026-12-31');
+        cmp.setRange({ from: '2026-12-01', to: '2026-12-31' });
         expect(list.mock.lastCall![0]).toEqual(expect.objectContaining({ to: '2026-12-31' }));
     });
 

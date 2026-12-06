@@ -32,8 +32,7 @@ export const PANEL_COPY = {
     noShowAppointmentExamCreateBlocked: 'Gelmedi işaretli randevu için muayene oluşturulamaz. Hasta geldiyse önce geliş kaydı açın veya gelmedi işaretini geri alın.',
     cancelledAppointmentExamCreateHint: 'Bu işlem sadece aktif randevu akışlarında kullanılabilir.',
     /** Raporlar — panel */
-    reportsFilterDateFrom: 'Başlangıç tarihi',
-    reportsFilterDateTo: 'Bitiş tarihi',
+    reportsFilterDateRange: 'Tarih aralığı',
     reportsFilterClinic: 'Klinik',
     reportsFilterSearch: 'Arama',
     /** Rapor filtreleri — tarih aralığı uyarısı */
@@ -44,7 +43,7 @@ export const PANEL_COPY = {
     /** Tüm raporlarda süzgeç değişince sonuç kendiliğinden yenilenir (kayıt defterleri ve gün sonundaki Filtrele düğmesi isteğe bağlıdır). */
     reportsFixFilterHint: 'Filtreleri (ör. tarih aralığını) düzeltin; sonuç kendiliğinden yenilenir.',
     /** Kayıt defterleri */
-    registerPeriodHint: 'Tarih aralığını seçip Filtrele düğmesine basın. En çok bir yıllık aralık seçilebilir.',
+    registerPeriodHint: 'Tarih aralığını seçin; seçim hemen uygulanır. En çok bir yıllık aralık seçilebilir.',
     registerPrint: 'Yazdır',
     registerRecordCount: 'kayıt',
     registerSignature: 'Veteriner Hekim imza/kaşe',
@@ -91,7 +90,7 @@ export const PANEL_COPY = {
     paymentsReportTitle: 'Tahsilat hareketleri',
     paymentsReportDescription: 'Tahsilat hareketlerini tarih, klinik ve ödeme yöntemine göre inceleyin.',
     paymentsReportDefaultPeriodHint:
-        'Başlangıç ve bitiş tarihi seçmezseniz ayın başından bugüne kadar olan tahsilatlar gösterilir.',
+        'Tarih aralığı seçmezseniz ayın başından bugüne kadar olan tahsilatlar gösterilir.',
     paymentsReportTotalAmount: 'Toplam tahsilat',
     paymentsReportColMethod: 'Ödeme yöntemi',
     paymentsReportSearchPlaceholder: 'Müşteri, hasta, not veya para birimi ile ara…',
@@ -100,7 +99,7 @@ export const PANEL_COPY = {
     appointmentsReportTitle: 'Randevu hareketleri',
     appointmentsReportDescription: 'Randevuları tarih, durum ve klinik bilgisine göre takip edin.',
     appointmentsReportDefaultPeriodHint:
-        'Başlangıç ve bitiş tarihi seçmezseniz ayın başından bugüne kadar olan randevular gösterilir. Klinik seçmezseniz panelde seçili klinik kullanılır.',
+        'Tarih aralığı seçmezseniz ayın başından bugüne kadar olan randevular gösterilir. Klinik seçmezseniz panelde seçili klinik kullanılır.',
     appointmentsReportColStatus: 'Durum',
     appointmentsReportSearchPlaceholder: 'Not; müşteri, hasta, tür veya ırk metni…',
     appointmentsReportEmptyMessage: 'Rapor kaydı bulunamadı.',
@@ -108,7 +107,7 @@ export const PANEL_COPY = {
     examinationsReportTitle: 'Muayene raporu',
     examinationsReportDescription: 'Muayene kayıtlarını tarih, klinik ve arama kriterlerine göre görüntüleyin.',
     examinationsReportDefaultPeriodHint:
-        'Başlangıç ve bitiş tarihi seçmezseniz ayın başından bugüne kadar olan muayeneler gösterilir. Klinik seçmezseniz panelde seçili klinik kullanılır.',
+        'Tarih aralığı seçmezseniz ayın başından bugüne kadar olan muayeneler gösterilir. Klinik seçmezseniz panelde seçili klinik kullanılır.',
     examinationsReportColLinkedAppointment: 'Bağlı randevu',
     examinationsReportColVisitReason: 'Geliş nedeni',
     examinationsReportColAssessment: 'Değerlendirme',
@@ -120,7 +119,7 @@ export const PANEL_COPY = {
     vaccinationsReportTitle: 'Aşı raporu',
     vaccinationsReportDescription: 'Uygulanan ve planlanan aşı kayıtlarını tarih, durum ve klinik bilgisine göre takip edin.',
     vaccinationsReportDefaultPeriodHint:
-        'Başlangıç ve bitiş tarihi seçmezseniz ayın başından bugüne kadar olan kayıtlar gösterilir. Klinik seçmezseniz panelde seçili klinik kullanılır. Planlanan aşılar plan tarihine, uygulanan aşılar uygulama tarihine göre raporlanır.',
+        'Tarih aralığı seçmezseniz ayın başından bugüne kadar olan kayıtlar gösterilir. Klinik seçmezseniz panelde seçili klinik kullanılır. Planlanan aşılar plan tarihine, uygulanan aşılar uygulama tarihine göre raporlanır.',
     vaccinationsReportColVaccinationDate: 'Rapor tarihi',
     vaccinationsReportColVaccineName: 'Aşı adı',
     vaccinationsReportColStatus: 'Durum',

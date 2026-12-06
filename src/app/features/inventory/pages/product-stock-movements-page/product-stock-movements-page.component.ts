@@ -1,5 +1,5 @@
 import { debouncedAction } from '@/app/shared/ui/search-input/debounced-action';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
@@ -59,7 +59,7 @@ type ProductStockMovementsListState = {
         AppListEmptyStateComponent,
         AppErrorStateComponent,
         AppStatusTagComponent,
-        DateInputComponent
+        DateRangeInputComponent
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
@@ -118,11 +118,8 @@ type ProductStockMovementsListState = {
                                     (ngModelChange)="scheduleApply()"
                                 />
                             </app-filter-field>
-                            <app-filter-field label="Başlangıç" labelFor="psmFrom" [active]="isFromActive()" width="date">
-                                <app-date-input inputId="psmFrom" type="date" min="1900-01-01" [(ngModel)]="dateFromInput" limit="past" (ngModelChange)="scheduleApply()" />
-                            </app-filter-field>
-                            <app-filter-field label="Bitiş" labelFor="psmTo" [active]="isToActive()" width="date">
-                                <app-date-input inputId="psmTo" type="date" min="1900-01-01" [(ngModel)]="dateToInput" limit="past" (ngModelChange)="scheduleApply()" />
+                            <app-filter-field label="Tarih aralığı" labelFor="psmDate" [active]="isFromActive() || isToActive()" width="range">
+                                <app-date-range-input inputId="psmDate" min="1900-01-01" [(from)]="dateFromInput" [(to)]="dateToInput" limit="past" (rangeChange)="scheduleApply()" />
                             </app-filter-field>
                         </div>
                     </div>

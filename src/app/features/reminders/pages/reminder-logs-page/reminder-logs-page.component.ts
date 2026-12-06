@@ -1,5 +1,5 @@
 import { debouncedAction } from '@/app/shared/ui/search-input/debounced-action';
-import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
+import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import { FilterFieldComponent } from '@/app/shared/ui/filter-field/filter-field.component';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
@@ -57,7 +57,7 @@ const REMINDER_LOGS_LIST_STATE_KEY = 'reminderLogs:listState';
         AppErrorStateComponent,
         AppEmptyStateComponent,
         AppStatusTagComponent,
-        DateInputComponent,
+        DateRangeInputComponent,
         TrDateTimePipe
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,11 +94,8 @@ const REMINDER_LOGS_LIST_STATE_KEY = 'reminderLogs:listState';
                                 (ngModelChange)="scheduleApply()"
                             />
                         </app-filter-field>
-                        <app-filter-field label="Başlangıç" labelFor="remLogFrom" [active]="isFromDateActive()" width="date">
-                            <app-date-input inputId="remLogFrom" type="date" min="1900-01-01" [(ngModel)]="fromDateInput" limit="past" (ngModelChange)="scheduleApply()" />
-                        </app-filter-field>
-                        <app-filter-field label="Bitiş" labelFor="remLogTo" [active]="isToDateActive()" width="date">
-                            <app-date-input inputId="remLogTo" type="date" min="1900-01-01" [(ngModel)]="toDateInput" limit="past" (ngModelChange)="scheduleApply()" />
+                        <app-filter-field label="Tarih aralığı" labelFor="remLogDate" [active]="isFromDateActive() || isToDateActive()" width="range">
+                            <app-date-range-input inputId="remLogDate" min="1900-01-01" [(from)]="fromDateInput" [(to)]="toDateInput" limit="past" (rangeChange)="scheduleApply()" />
                         </app-filter-field>
                         <button pButton type="button" severity="secondary" (click)="clearFilters()"><i class="p-button-icon pi pi-times"></i>Temizle</button>
                     </div>

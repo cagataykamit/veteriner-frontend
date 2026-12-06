@@ -149,8 +149,8 @@ describe('RegisterPageComponent', () => {
         const el: HTMLElement = create('prescriptions').nativeElement;
         const text = el.textContent!;
 
-        expect(text).toContain('Başlangıç tarihi');
-        expect(text).toContain('Bitiş tarihi');
+        expect(text).toContain('Tarih aralığı');
+        expect(el.querySelector('[data-testid="date-range-input"]')).not.toBeNull();
         expect(text).toContain('Filtrele');
         expect(el.querySelector('app-search-input, app-client-search, app-pet-search')).toBeNull();
     });
