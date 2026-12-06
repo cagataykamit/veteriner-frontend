@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, model, output, signal, viewChild, ViewEncapsulation } from '@angular/core';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DrawerModule } from 'primeng/drawer';
+import { InputTextModule } from 'primeng/inputtext';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { type DateInputLimit, resolveLimitMax } from '@/app/shared/forms/date-input/date-input-limits.utils';
 import { formatDateInputValue, parseDateInputValue } from '@/app/shared/forms/date-input/date-input-value.utils';
@@ -48,13 +49,14 @@ function monthStart(ymd: string, monthOffset = 0): Date {
 @Component({
     selector: 'app-date-range-input',
     standalone: true,
-    imports: [NgTemplateOutlet, DatePickerModule, DrawerModule, PopoverModule],
+    imports: [NgTemplateOutlet, DatePickerModule, DrawerModule, InputTextModule, PopoverModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: { class: 'date-range-input' },
     template: `
         <button
             type="button"
+            pInputText
             class="date-range-input-field"
             [class.date-range-input-field-open]="open()"
             [class.date-range-input-field-clearable]="showClear()"
