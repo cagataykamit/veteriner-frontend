@@ -1,7 +1,10 @@
+@use 'mixins' as *;
+
 /*
- * Tarih aralığı alanı (tasarım A, `koordinator-notlari/tasarim/tarih-araligi/a-yan-liste.html`). Kapsülleme kapalı: panel gövdeye
- * taşınan popover / çekmece içinde, takvim PrimeNG DatePicker. Kurallar `.date-range-*` kökünün altında kalır. PrimeNG biçemleri
- * çalışma anında sonradan eklendiğinden gün hücresinin zemini ve rengi `!important` ile ezilir (boyamayı gün şablonu yapar).
+ * Tarih aralığı alanı (`app-date-range-input`, tarih aralığı tasarımı A: yan liste, iki ay). Panel gövdeye taşınan popover / alttan
+ * çekmece içinde, takvim PrimeNG DatePicker; bu yüzden biçem bileşende değil burada (bileşen biçem bütçesi de 4 kB). Kurallar
+ * `.date-range-*` sınıflarının altında kalır. PrimeNG biçemleri çalışma anında sonradan eklendiğinden gün hücresinin zemini ve rengi
+ * `!important` ile ezilir (boyamayı gün şablonu yapar).
  */
 
 .date-range-input {
@@ -495,7 +498,7 @@
     }
 }
 
-@media (max-width: 575px), (pointer: coarse) {
+@include touch {
     .date-range-input-field {
         min-height: var(--touch-target);
         font-size: 16px;

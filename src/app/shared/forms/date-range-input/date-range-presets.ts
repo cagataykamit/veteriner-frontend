@@ -114,6 +114,13 @@ export function resolveDateRangePresets(keys: readonly DateRangePresetKey[], tod
     });
 }
 
+/** Ayın 1'i – bugün (İstanbul): dönem raporlarının varsayılan aralığı ("Bu ay", bugünle kırpılmış). */
+export function monthToDateRange(today: string = istanbulTodayYmd()): DateRange {
+    const { from, to } = resolveDateRangePresets(['thisMonth'], today, today)[0];
+
+    return { from, to };
+}
+
 /** Aralığın gün sayısı (iki uç dahil); uçlardan biri yoksa `null`. */
 export function dateRangeDayCount(range: DateRange): number | null {
     const from = ymdToUtc(range.from);

@@ -1,4 +1,4 @@
-import { dateRangeDayCount, formatDateRangeDisplay, istanbulTodayYmd, PAST_DATE_RANGE_PRESETS, resolveDateRangePresets } from './date-range-presets';
+import { dateRangeDayCount, formatDateRangeDisplay, istanbulTodayYmd, monthToDateRange, PAST_DATE_RANGE_PRESETS, resolveDateRangePresets } from './date-range-presets';
 
 describe('date-range-presets', () => {
     const byKey = (today: string, max: string | null = null) =>
@@ -41,6 +41,11 @@ describe('date-range-presets', () => {
         expect(p['next7']).toMatchObject({ from: '2026-12-06', to: '2026-12-06' });
         expect(p['tomorrow']).toBeUndefined();
         expect(p['lastYear']).toMatchObject({ to: '2025-12-31' });
+    });
+
+    it('dönem raporlarının varsayılanı ayın 1’i – bugün', () => {
+        expect(monthToDateRange('2026-12-06')).toEqual({ from: '2026-12-01', to: '2026-12-06' });
+        expect(monthToDateRange('2027-01-01')).toEqual({ from: '2027-01-01', to: '2027-01-01' });
     });
 
     it('verilen sırayı korur; varsayılan liste geçmişe dönüktür', () => {

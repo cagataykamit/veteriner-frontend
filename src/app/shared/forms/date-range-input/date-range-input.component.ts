@@ -40,6 +40,8 @@ function monthStart(ymd: string, monthOffset = 0): Date {
  * Yalnız bir uç gelirse (eski bağlantı, kayıtlı filtre) alan bunu okunur gösterir ("1 Ocak 2026 ve sonrası").
  * `limit` / `min`, tekil tarih alanıyla aynı sınırlardır; sınır dışı günler takvimde pasiftir.
  *
+ * Biçem `assets/layout/_date-range-input.scss` içindedir (panel gövdeye taşınır, kapsülleme kapalı).
+ *
  * Takvim PrimeNG DatePicker'dır (ızgara, klavye, Türkçe ay adları), ama seçimi ve boyamayı bu bileşen yapar: takvime değer
  * bağlanmaz, çünkü her değer yazımı görünen ayı değerin ayına atlatır. Takvim her açılışta yeniden kurulur (`defaultDate` ilk ay).
  */
@@ -50,7 +52,6 @@ function monthStart(ymd: string, monthOffset = 0): Date {
     changeDetection: ChangeDetectionStrategy.OnPush,
     encapsulation: ViewEncapsulation.None,
     host: { class: 'date-range-input' },
-    styleUrl: './date-range-input.component.scss',
     template: `
         <button
             type="button"
