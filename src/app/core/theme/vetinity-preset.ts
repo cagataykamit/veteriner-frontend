@@ -97,7 +97,15 @@ function messageTones(build: (tone: string) => object) {
 }
 
 export const VetinityPreset = definePreset(Aura, {
+    /* Aura'nın px ölçüleri rem (px/14, 14 px kökte aynı): geniş ekranda kök büyüyünce köşeler, liste aralığı ve açılır panelin
+       alana uzaklığı da aynı oranda büyür (`_responsive.scss`). */
+    primitive: {
+        borderRadius: { xs: '0.1429rem', sm: '0.2858rem', md: '0.4286rem', lg: '0.5715rem', xl: '0.8572rem' }
+    },
     semantic: {
+        anchorGutter: '0.1429rem',
+        list: { gap: '0.1429rem' },
+        navigation: { list: { gap: '0.1429rem' } },
         primary: LOGO_TEAL_FAMILY,
         colorScheme: {
             light: {
@@ -118,6 +126,8 @@ export const VetinityPreset = definePreset(Aura, {
         }
     },
     components: {
+        popover: { root: { gutter: '0.7143rem' } },
+        confirmpopup: { root: { gutter: '0.7143rem' } },
         button: {
             colorScheme: {
                 light: {
