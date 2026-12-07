@@ -45,7 +45,7 @@ interface AgendaRow {
                 >
                     <span class="text-xs">{{ d.weekday }}</span>
                     <span class="text-base font-semibold leading-5">{{ d.dayNumber }}</span>
-                    <span class="text-[10px] leading-3" [class.text-muted-color]="d.dateKey !== selected()">{{ d.note }}</span>
+                    <span class="text-[0.7143rem] leading-3" [class.text-muted-color]="d.dateKey !== selected()">{{ d.note }}</span>
                 </button>
             }
         </div>
@@ -102,10 +102,10 @@ interface AgendaRow {
                                 <span class="flex items-center gap-1 text-xs font-semibold">
                                     <span class="tabular-nums" [class.line-through]="isCancelled(r.item!)">{{ clock(r.start) }}–{{ clock(r.end) }}</span>
                                     @if (conflicts().has(r.item!.id)) {
-                                        <span class="inline-flex items-center gap-1 rounded px-1 bg-red-600 text-white text-[10px]"><i class="pi pi-exclamation-triangle !text-[10px]" aria-hidden="true"></i>Çakışma</span>
+                                        <span class="inline-flex items-center gap-1 rounded px-1 bg-red-600 text-white text-[0.7143rem]"><i class="pi pi-exclamation-triangle !text-[0.7143rem]" aria-hidden="true"></i>Çakışma</span>
                                     }
                                     @if (statusText(r.item!); as s) {
-                                        <span class="rounded px-1 text-[10px] bg-surface-100 dark:bg-surface-800 text-muted-color">{{ s }}</span>
+                                        <span class="rounded px-1 text-[0.7143rem] bg-surface-100 dark:bg-surface-800 text-muted-color">{{ s }}</span>
                                     }
                                 </span>
                                 <span class="block text-sm font-semibold truncate" [class.line-through]="isCancelled(r.item!)">

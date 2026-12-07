@@ -1,5 +1,7 @@
 import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
+import { pxToRem } from '@/app/shared/utils/root-scale.utils';
 
+/** Çizim ölçüsü 14 px köke göre px; ekrandaki boyut rem (geniş ekranda kökle büyür). */
 const WIDTH = 132;
 const HEIGHT = 44;
 
@@ -9,7 +11,7 @@ const HEIGHT = 44;
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <svg [attr.width]="width" [attr.height]="height" [attr.viewBox]="'0 0 ' + width + ' ' + height" role="img" [attr.aria-label]="label() + ': ' + values().join(', ')" class="block overflow-visible">
+        <svg [attr.width]="width" [attr.height]="height" [style.width.rem]="rem(width)" [style.height.rem]="rem(height)" [attr.viewBox]="'0 0 ' + width + ' ' + height" role="img" [attr.aria-label]="label() + ': ' + values().join(', ')" class="block overflow-visible">
             <polyline [attr.points]="line()" fill="none" stroke="var(--p-primary-color)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
             @for (p of points(); track $index) {
                 <circle [attr.cx]="p.x" [attr.cy]="p.y" r="8" fill="transparent">
@@ -28,6 +30,7 @@ export class ReportHubSparklineComponent {
 
     protected readonly width = WIDTH;
     protected readonly height = HEIGHT;
+    protected readonly rem = pxToRem;
 
     protected readonly points = computed(() => {
         const vals = this.values();

@@ -42,7 +42,7 @@ type WeekRow = { kind: 'item'; item: AppointmentCalendarItemVm; minute: number }
                         [attr.data-testid]="'calendar-column-' + d.day.dateKey"
                     >
                         <span class="text-xl font-bold tabular-nums" [class.text-primary]="d.day.today">{{ d.day.dayNumber }}</span>
-                        <span class="text-[13px] font-semibold text-muted-color truncate">{{ d.day.weekday }}</span>
+                        <span class="text-[0.9286rem] font-semibold text-muted-color truncate">{{ d.day.weekday }}</span>
                         @if (d.count) {
                             <span class="ml-auto shrink-0 rounded-full bg-surface-100 dark:bg-surface-800 px-1.5 text-xs font-semibold tabular-nums" [attr.aria-label]="d.count + ' randevu'" [title]="d.count + ' randevu'">{{ d.count }}</span>
                         }
@@ -51,7 +51,7 @@ type WeekRow = { kind: 'item'; item: AppointmentCalendarItemVm; minute: number }
                         @if (d.day.vaccines; as v) {
                             <button
                                 type="button"
-                                class="shrink-0 flex items-center gap-1.5 whitespace-nowrap overflow-hidden rounded-md border border-dashed border-surface bg-surface-50 dark:bg-surface-800 px-2 py-1 text-[12.5px] text-left cursor-pointer hover:border-primary"
+                                class="shrink-0 flex items-center gap-1.5 whitespace-nowrap overflow-hidden rounded-md border border-dashed border-surface bg-surface-50 dark:bg-surface-800 px-2 py-1 text-[0.8929rem] text-left cursor-pointer hover:border-primary"
                                 (click)="dayOpen.emit(d.day.dateKey)"
                                 [attr.aria-label]="v.total + ' aşı' + (v.overdue ? ', ' + v.overdue + ' gecikmiş' : '') + ', günü aç'"
                                 [attr.data-testid]="'calendar-week-vaccines-' + d.day.dateKey"
@@ -65,7 +65,7 @@ type WeekRow = { kind: 'item'; item: AppointmentCalendarItemVm; minute: number }
                         }
                         @for (r of d.rows; track $index) {
                             @if (r.kind === 'now') {
-                                <div class="shrink-0 flex items-center gap-1.5 text-primary text-[11px] font-bold tabular-nums" aria-hidden="true">{{ clock(r.minute) }}<span class="flex-1 h-0.5 bg-primary"></span></div>
+                                <div class="shrink-0 flex items-center gap-1.5 text-primary text-[0.7858rem] font-bold tabular-nums" aria-hidden="true">{{ clock(r.minute) }}<span class="flex-1 h-0.5 bg-primary"></span></div>
                             } @else {
                                 <button
                                     type="button"
@@ -75,18 +75,18 @@ type WeekRow = { kind: 'item'; item: AppointmentCalendarItemVm; minute: number }
                                     (click)="open.emit(r.item.id)"
                                     [attr.data-testid]="'calendar-block-' + r.item.id"
                                 >
-                                    <span class="flex gap-1 text-[11.5px] whitespace-nowrap overflow-hidden min-w-0" [class]="tone(r.item) === 'room' ? '' : 'text-muted-color'">
+                                    <span class="flex gap-1 text-[0.8215rem] whitespace-nowrap overflow-hidden min-w-0" [class]="tone(r.item) === 'room' ? '' : 'text-muted-color'">
                                         <b class="font-semibold tabular-nums shrink-0" [class]="tone(r.item) === 'room' ? '' : 'text-color'">{{ clock(r.minute) }}</b>
                                         <span class="truncate min-w-0"
                                             >·
                                             @if (r.item.appointmentTypeLabel.startsWith('Aşı')) {
-                                                <i class="pi pi-shield !text-[10px]" aria-hidden="true"></i>
+                                                <i class="pi pi-shield !text-[0.7143rem]" aria-hidden="true"></i>
                                             }
                                             {{ kind(r.item) }}{{ suffix(r.item) }}</span
                                         >
-                                        <span class="ml-auto shrink-0 pl-1 text-[10.5px] font-bold">{{ vet(r.item) }}</span>
+                                        <span class="ml-auto shrink-0 pl-1 text-[0.75rem] font-bold">{{ vet(r.item) }}</span>
                                     </span>
-                                    <span class="block truncate text-[13.5px] font-bold" [class.line-through]="tone(r.item) === 'off'"
+                                    <span class="block truncate text-[0.9643rem] font-bold" [class.line-through]="tone(r.item) === 'off'"
                                         >{{ r.item.petName }}</span
                                     >
                                 </button>
@@ -102,7 +102,7 @@ type WeekRow = { kind: 'item'; item: AppointmentCalendarItemVm; minute: number }
     `,
     styles: `
         .calendar-closed {
-            background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--p-surface-400) 12%, transparent) 6px 8px);
+            background: repeating-linear-gradient(135deg, transparent 0 0.4286rem, color-mix(in srgb, var(--p-surface-400) 12%, transparent) 0.4286rem 0.5715rem);
         }
     `
 })

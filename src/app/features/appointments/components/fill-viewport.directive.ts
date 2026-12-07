@@ -1,4 +1,5 @@
 import { afterEveryRender, DestroyRef, Directive, ElementRef, inject, input } from '@angular/core';
+import { scaledPx } from '@/app/shared/utils/root-scale.utils';
 
 /**
  * Takvim alanı en az üst konumundan pencerenin alt kenarına kadar uzar (altta boşluk kalmasın); içerik daha uzunsa büyür ve sayfa kayar,
@@ -9,7 +10,7 @@ import { afterEveryRender, DestroyRef, Directive, ElementRef, inject, input } fr
     standalone: true
 })
 export class FillViewportDirective {
-    /** En az yükseklik, px (kısa pencerede alan yine kullanılabilir kalsın). */
+    /** En az yükseklik, 14 px köke göre px (kısa pencerede alan yine kullanılabilir kalsın); geniş ekranda kökle büyür. */
     readonly fillMin = input(320);
 
     private readonly el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -28,7 +29,7 @@ export class FillViewportDirective {
         }
 
         const top = Math.ceil(this.el.getBoundingClientRect().top + window.scrollY);
-        const minHeight = `${Math.max(this.fillMin(), Math.floor(window.innerHeight - top))}px`;
+        const minHeight = `${Math.max(scaledPx(this.fillMin()), Math.floor(window.innerHeight - top))}px`;
 
         if (this.el.style.minHeight !== minHeight) {
             this.el.style.minHeight = minHeight;

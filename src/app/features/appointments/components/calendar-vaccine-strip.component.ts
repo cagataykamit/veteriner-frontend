@@ -30,7 +30,7 @@ export interface VaccinePick {
                         (click)="pick.emit({ item: v, event: $event })"
                         [attr.data-testid]="'calendar-vaccine-' + v.key"
                     >
-                        <i class="pi pi-shield !text-[10px] shrink-0" aria-hidden="true"></i>
+                        <i class="pi pi-shield !text-[0.7143rem] shrink-0" aria-hidden="true"></i>
                         <span class="truncate shrink-0 max-w-[60%]">{{ v.petName }}</span>
                         <span class="truncate opacity-80">· {{ v.vaccineName }}</span>
                     </button>
