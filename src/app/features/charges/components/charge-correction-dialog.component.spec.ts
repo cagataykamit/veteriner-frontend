@@ -23,7 +23,8 @@ const charge: ChargeVm = {
     createdAtUtc: '2026-10-10T07:00:00Z',
     lineKind: 'Service',
     vatRate: null,
-    eDocumentId: null
+    eDocumentId: null,
+    dueDate: null
 };
 
 describe('ChargeCorrectionDialogComponent', () => {
