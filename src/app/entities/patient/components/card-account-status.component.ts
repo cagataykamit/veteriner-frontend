@@ -1,5 +1,6 @@
 import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { daysBetweenYmd, istanbulTodayYmd } from '@/app/entities/charge/utils/charge-due-date.utils';
 import type { ClientBalanceVm } from '@/app/entities/client/models/client-balance-vm.model';
 import type { PetCardSection } from '@/app/entities/patient/utils/pet-card.utils';
 import { DETAIL_STATS_GRID_CLASS } from '@/app/shared/ui/detail.classes';
@@ -28,6 +29,9 @@ const INLINE_CLASS = 'm-0 mt-3 pt-3 border-t border-surface-200 dark:border-surf
                             @case ('ok') {
                                 @if (outstanding() > 0) {
                                     <span class="font-semibold text-red-600 dark:text-red-400 tabular-nums">{{ outstandingLabel() }}</span>
+                                    @if (overdueLabel(); as overdue) {
+                                        <span class="block text-sm text-red-600 dark:text-red-400" data-testid="account-overdue">{{ overdue }}</span>
+                                    }
                                 } @else {
                                     <span class="field-empty">Yok</span>
                                 }
@@ -73,7 +77,7 @@ const INLINE_CLASS = 'm-0 mt-3 pt-3 border-t border-surface-200 dark:border-surf
 })
 export class CardAccountStatusComponent {
     /** Müşterinin bakiyesi; `null` = ücret okuma yetkisi yok (alan gösterilmez). */
-    readonly balance = input<PetCardSection<Pick<ClientBalanceVm, 'outstandingAmount' | 'currency'>>>(null);
+    readonly balance = input<PetCardSection<Pick<ClientBalanceVm, 'outstandingAmount' | 'currency'> & Partial<Pick<ClientBalanceVm, 'overdueAmount' | 'oldestOverdueDueDate'>>>>(null);
     /** `null` = randevu okuma yetkisi yok (alan gösterilmez); `ok` + `null` veri = planlı randevu yok. Hayvan adı müşteri kartında verilir. */
     readonly nextAppointment = input<PetCardSection<{ id: string; scheduledAtUtc: string | null; petName?: string } | null>>(null);
     /** `inline`: sarılan satır (hasta kartı); `grid`: gösterge şeridi (müşteri kartı). */
@@ -91,5 +95,17 @@ export class CardAccountStatusComponent {
         const b = this.balance();
 
         return b?.state === 'ok' ? formatMoney(b.data.outstandingAmount, b.data.currency || 'TRY') : '';
+    });
+    /** Vadesi geçen kısım (M7): "1.200,00 ₺ vadesi geçti · 10 gün"; yoksa `null`. */
+    readonly overdueLabel = computed(() => {
+        const b = this.balance();
+
+        if (b?.state !== 'ok' || !b.data.overdueAmount || !b.data.oldestOverdueDueDate) {
+            return null;
+        }
+
+        const days = daysBetweenYmd(b.data.oldestOverdueDueDate, istanbulTodayYmd());
+
+        return `${formatMoney(b.data.overdueAmount, b.data.currency || 'TRY')} vadesi geçti · ${days} gün`;
     });
 }

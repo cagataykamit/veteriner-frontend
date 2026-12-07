@@ -41,6 +41,7 @@ const PANEL_PAGE_TITLES: ReadonlyArray<readonly [string, string]> = [
     ['reports/examinations', 'Muayene raporu'],
     ['reports/vaccinations', 'Aşı raporu'],
     ['reports/outstanding-balances', 'Borç raporu'],
+    ['reports/overdue-charges', 'Vadesi geçen borçlar'],
     ['settings', 'Ayarlar'],
     ['settings/definitions', 'Tanımlar'],
     ['settings/definitions/species', 'Türler'],

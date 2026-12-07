@@ -31,6 +31,7 @@ const openCharge = (chargeId: string, over: Partial<ClientOpenChargeVm> = {}): C
     allocatedAmount: 400,
     outstandingAmount: 600,
     createdAtUtc: '2026-10-10T07:00:00Z',
+    dueDate: null,
     ...over
 });
 
@@ -43,6 +44,8 @@ const balance = (openCharges: ClientOpenChargeVm[], creditBalance = 0): ClientBa
     outstandingAmount: 600,
     creditBalance,
     openCreditCount: creditBalance > 0 ? 1 : 0,
+    overdueAmount: 0,
+    oldestOverdueDueDate: null,
     openCharges
 });
 

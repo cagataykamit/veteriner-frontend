@@ -12,6 +12,8 @@ export interface ClientOpenChargeVm {
     allocatedAmount: number;
     outstandingAmount: number;
     createdAtUtc: string;
+    /** Ödeme vadesi `yyyy-MM-dd` (M7); `null` = vadesiz. */
+    dueDate: string | null;
 }
 
 export interface ClientBalanceVm {
@@ -24,5 +26,9 @@ export interface ClientBalanceVm {
     /** Kullanılabilir müşteri kredisi; açık borçtan düşülmez, ayrı gösterilir. */
     creditBalance: number;
     openCreditCount: number;
+    /** Vadesi geçmiş açık ücretlerin toplamı (M7; kural sunucuda). */
+    overdueAmount: number;
+    /** En eski vadesi geçmiş ücretin vadesi `yyyy-MM-dd`; yoksa `null`. */
+    oldestOverdueDueDate: string | null;
     openCharges: ClientOpenChargeVm[];
 }

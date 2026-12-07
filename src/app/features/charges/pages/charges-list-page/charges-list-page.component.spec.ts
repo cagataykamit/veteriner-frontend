@@ -9,6 +9,9 @@ import { ChargesService } from '@/app/features/charges/services/charges.service'
 import { ClientSearchService } from '@/app/entities/client/services/client-search.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ChargesListPageComponent } from './charges-list-page.component';
+import { istanbulTodayYmd } from '@/app/entities/charge/utils/charge-due-date.utils';
+import { addGregorianDaysToYmd } from '@/app/shared/utils/date.utils';
+import { ChargeDueDateService } from '@/app/entities/charge/services/charge-due-date.service';
 import { EDocumentsService } from '@/app/entities/e-document/services/e-documents.service';
 
 const row: ChargeVm = {
@@ -29,7 +32,8 @@ const row: ChargeVm = {
     createdAtUtc: '2026-10-10T07:00:00Z',
     lineKind: 'Service',
     vatRate: null,
-    eDocumentId: null
+    eDocumentId: null,
+    dueDate: null
 };
 
 const page = (items: ChargeVm[]): ChargesPagedVm => ({ items, page: 1, pageSize: 20, totalItems: items.length, totalPages: 1 });
@@ -47,6 +51,7 @@ describe('ChargesListPageComponent', () => {
             imports: [ChargesListPageComponent],
             providers: [
                 { provide: EDocumentsService, useValue: { preview: vi.fn() } },
+                { provide: ChargeDueDateService, useValue: { setDueDate: vi.fn() } },
                 provideRouter([]),
                 { provide: ChargesService, useValue: charges },
                 { provide: ClientSearchService, useValue: { search: () => of([]), getById: () => of({ id: 'cl1', fullName: 'Ali Veli', phone: '—', petNames: [], label: 'Ali Veli' }) } },
@@ -186,6 +191,20 @@ describe('ChargesListPageComponent', () => {
             expect(button!.querySelector('i')!.classList).toContain(icon);
             expect(button!.classList.contains('row-action-button--danger'), label).toBe(danger);
         }
+    });
+
+    it('vadesi geçen açık ücrette gecikme etiketi; Charges.Create ile "Vade" eylemi, ödenmiş ücrette yok (M7)', async () => {
+        claims.add('Charges.Create');
+        const overdue = { ...row, id: 'ch-due', dueDate: addGregorianDaysToYmd(istanbulTodayYmd(), -3) };
+        const paid = { ...row, id: 'ch-paid', outstandingAmount: 0, allocatedAmount: row.amount, dueDate: overdue.dueDate };
+
+        charges.getCharges.mockReturnValue(of(page([overdue, paid])));
+        await setup();
+        const tags = [...fixture.nativeElement.querySelectorAll('[data-testid="charge-due-tag"]')].map((t: Element) => t.textContent!.trim());
+
+        expect(tags).toEqual(['Vadesi 3 gün geçti']);
+        expect(fixture.nativeElement.querySelector('[data-testid="charge-due-ch-due"]')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('[data-testid="charge-due-ch-paid"]')).toBeNull();
     });
 
     it('"Ödeme al" metinli birincil düğme olarak kalır, simge düğmesine dönmez', async () => {

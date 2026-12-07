@@ -19,6 +19,8 @@ const balance = (openCharges: ClientOpenChargeVm[]): ClientBalanceVm => ({
     outstandingAmount: openCharges.reduce((s, c) => s + c.outstandingAmount, 0),
     creditBalance: 0,
     openCreditCount: 0,
+    overdueAmount: 0,
+    oldestOverdueDueDate: null,
     openCharges
 });
 

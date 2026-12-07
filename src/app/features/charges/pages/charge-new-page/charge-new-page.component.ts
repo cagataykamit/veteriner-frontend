@@ -12,6 +12,8 @@ import { EXAMINATIONS_READ_CLAIM, PAYMENTS_CREATE_CLAIM, VISITS_READ_CLAIM } fro
 import { ChargeLineEditorComponent, chargeLinesTotal, createChargeLineGroup } from '@/app/features/charges/components/charge-line-editor.component';
 import { ChargesService } from '@/app/features/charges/services/charges.service';
 import type { ChargeVm } from '@/app/entities/charge/models/charge-vm.model';
+import { istanbulTodayYmd, maxDueDateYmd } from '@/app/entities/charge/utils/charge-due-date.utils';
+import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
 import { prefillPetFromRoute } from '@/app/shared/panel/examination-create-route-context.utils';
 import { ExaminationsService } from '@/app/entities/examination/services/examinations.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
@@ -38,7 +40,7 @@ const MAX_LINES = 50;
 @Component({
     selector: 'app-charge-new-page',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule, ButtonModule, SelectModule, ClientSearchComponent, PetSearchComponent, AppPageHeaderComponent, ChargeLineEditorComponent, FocusFirstFieldDirective, FormFieldComponent, FormSubmitDirective, FormErrorSummaryComponent, ReadOnlyReasonDirective],
+    imports: [CommonModule, ReactiveFormsModule, ButtonModule, SelectModule, ClientSearchComponent, PetSearchComponent, AppPageHeaderComponent, ChargeLineEditorComponent, FocusFirstFieldDirective, FormFieldComponent, FormSubmitDirective, FormErrorSummaryComponent, ReadOnlyReasonDirective, DateInputComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <app-page-header categoryLink="/panel/charges" categoryLinkLabel="Ücret listesine dön" title="Yeni ücret" description="Müşteriye bir ya da birden çok ücret satırı ekleyin. Ücret ödeme sayılmaz." />
@@ -108,6 +110,12 @@ const MAX_LINES = 50;
                             <span class="font-semibold" aria-live="polite" data-testid="charge-total">Toplam: {{ totalDisplay() }}</span>
                         }
                     </div>
+                    <!-- Borç vadesi (M7): isteğe bağlı; tüm kalemlere yazılır. -->
+                    <div class="col-span-12 md:col-span-6">
+                        <label for="chargeDueDate" class="block text-sm font-medium text-muted-color mb-2">Ödeme vadesi</label>
+                        <app-date-input inputId="chargeDueDate" formControlName="dueDate" [min]="dueDateMin" [max]="dueDateMax" />
+                        <small class="block text-muted-color mt-1">İsteğe bağlı. Vadesi geçen borç raporda görünür ve borç hatırlatıcısı vadeye göre gider.</small>
+                    </div>
                 </div>
 
                 @if (submitError()) {
@@ -132,6 +140,8 @@ const MAX_LINES = 50;
 export class ChargeNewPageComponent implements OnInit, HasUnsavedChanges {
     readonly copy = PANEL_COPY;
     protected readonly maxLines = MAX_LINES;
+    protected readonly dueDateMin = istanbulTodayYmd();
+    protected readonly dueDateMax = maxDueDateYmd(this.dueDateMin);
 
     private readonly fb = inject(FormBuilder);
     private readonly chargesService = inject(ChargesService);
@@ -172,6 +182,8 @@ export class ChargeNewPageComponent implements OnInit, HasUnsavedChanges {
         petId: [''],
         visitId: [''],
         examinationId: [''],
+        /** Ödeme vadesi `yyyy-MM-dd` (M7); boş = vadesiz. */
+        dueDate: [''],
         /** Ücret satırları (süreç denetimi 30): tek satırda tekli ücret, birden çokta tek istekte atomik çok kalemli ücret. */
         lines: this.fb.array([createChargeLineGroup(this.fb)])
     });
@@ -382,7 +394,7 @@ export class ChargeNewPageComponent implements OnInit, HasUnsavedChanges {
         }
 
         const lines = v.lines.map((l) => ({ description: l.description, quantity: l.quantity!, unitPrice: l.unitPrice!, lineKind: l.lineKind, vatRate: l.vatRate }));
-        const context = { clientId: v.clientId, petId: v.petId, visitId: v.visitId, examinationId: v.examinationId, requestId: this.requestId };
+        const context = { clientId: v.clientId, petId: v.petId, visitId: v.visitId, examinationId: v.examinationId, requestId: this.requestId, dueDate: v.dueDate || null };
         // Tek satır tekli ücret ucuna, birden çok satır tek istekte atomik çok kalemli uca gider (ADR-056 K2).
         const save$: Observable<ChargeVm[]> =
             lines.length === 1

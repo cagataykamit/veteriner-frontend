@@ -26,7 +26,8 @@ export function mapClientBalanceDtoToVm(dto: ClientBalanceDto): ClientBalanceVm 
                     amount: charge.amount,
                     allocatedAmount: charge.allocatedAmount,
                     outstandingAmount: charge.outstandingAmount,
-                    createdAtUtc: charge.createdAtUtc
+                    createdAtUtc: charge.createdAtUtc,
+                    dueDate: trimmedOrNull(charge.dueDate)
                 });
             }
         }
@@ -41,6 +42,8 @@ export function mapClientBalanceDtoToVm(dto: ClientBalanceDto): ClientBalanceVm 
         outstandingAmount: dto.outstandingAmount,
         creditBalance: dto.creditBalance ?? 0,
         openCreditCount: dto.openCreditCount ?? 0,
+        overdueAmount: dto.overdueAmount ?? 0,
+        oldestOverdueDueDate: trimmedOrNull(dto.oldestOverdueDueDate),
         openCharges
     };
 }

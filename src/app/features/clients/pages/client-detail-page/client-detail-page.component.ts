@@ -14,6 +14,7 @@ import { ClientPetsPanelComponent } from '@/app/features/clients/components/clie
 import { ClientPortalAccessPanelComponent } from '@/app/features/clients/components/client-portal-access-panel.component';
 import { ClientCreditsPanelComponent } from '@/app/features/clients/components/client-credits-panel.component';
 import type { ClientBalanceVm } from '@/app/entities/client/models/client-balance-vm.model';
+import { ChargeDueDateDialogComponent, type ChargeDueDateTarget } from '@/app/entities/charge/components/charge-due-date-dialog.component';
 import type { ExaminationListItemVm } from '@/app/entities/examination/models/examination-vm.model';
 import type { ClientDetailVm, ClientKvkkConsentUpdateResult, ClientPaymentSummaryVm } from '@/app/entities/client/models/client-vm.model';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
@@ -37,7 +38,7 @@ import { flashHighlight, revealSection } from '@/app/shared/utils/reveal-section
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { CHARGES_READ_CLAIM, CLIENTS_ANONYMIZE_CLAIM, CLIENTS_DELETE_CLAIM, CLIENTS_UPDATE_CLAIM, OWNER_PORTAL_INVITE_ACCESS_CLAIMS, OWNER_PORTAL_MANAGE_CLAIM, PAYMENTS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { CHARGES_CREATE_CLAIM, CHARGES_READ_CLAIM, CLIENTS_ANONYMIZE_CLAIM, CLIENTS_DELETE_CLAIM, CLIENTS_UPDATE_CLAIM, OWNER_PORTAL_INVITE_ACCESS_CLAIMS, OWNER_PORTAL_MANAGE_CLAIM, PAYMENTS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { DeletedRecordBannerComponent } from '@/app/entities/record-deletion/components/deleted-record-banner.component';
 import { RecordDeleteDialogComponent } from '@/app/entities/record-deletion/components/record-delete-dialog.component';
 import { ClientAnonymizeDialogComponent } from '@/app/entities/record-deletion/components/client-anonymize-dialog.component';
@@ -68,6 +69,7 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
         MenuModule,
         RecordDeleteDialogComponent,
         ClientAnonymizeDialogComponent,
+        ChargeDueDateDialogComponent,
         DeletedRecordBannerComponent,
         ToastModule,
         AppPageHeaderComponent,
@@ -133,6 +135,9 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
             </app-client-card-header>
             @if (canUpdateClient && !ro.mutationBlocked() && !deleted()) {
                 <app-client-kvkk-consent-dialog [(visible)]="kvkkDialogOpen" [client]="c" (changed)="onKvkkChanged($event)" (stale)="refreshClient()" />
+            }
+            @if (canSetDueDate()) {
+                <app-charge-due-date-dialog [(visible)]="dueDateOpen" [charges]="dueDateTargets()" (saved)="reloadBalance(c.id)" />
             }
             @if (canDeleteClient && !ro.mutationBlocked() && !deleted()) {
                 <app-record-delete-dialog kind="client" [(visible)]="deleteDialogOpen" [recordId]="c.id" [recordName]="c.fullName" [clientId]="c.id" [petCount]="petCount()" (deleted)="onDeleted(c)" (anonymizeRequested)="openAnonymize($event)" />
@@ -232,6 +237,9 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                                 <a routerLink="/panel/payments" [queryParams]="{ clientId: c.id }" class="text-primary font-medium no-underline text-sm whitespace-nowrap touch:touch-hit">Tahsilatlar →</a>
                                 @if (canReadStatement) {
                                     <a [routerLink]="['/panel/clients', c.id, 'statement']" class="text-primary font-medium no-underline text-sm whitespace-nowrap touch:touch-hit" data-testid="client-statement-link">Hesap ekstresi →</a>
+                                }
+                                @if (canSetDueDate() && dueDateTargets().length > 0) {
+                                    <button type="button" class="p-0 border-0 bg-transparent cursor-pointer text-primary font-medium text-sm whitespace-nowrap touch:touch-hit" (click)="dueDateOpen.set(true)" data-testid="client-due-date-action">Vade ver</button>
                                 }
                             </span>
                         </div>
@@ -410,6 +418,12 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     readonly canReadCharges = this.auth.hasOperationClaim(CHARGES_READ_CLAIM);
     /** Hesap ekstresi (muhasebe M4): ücret ve tahsilat görme izinleri birlikte. */
     readonly canReadStatement = this.canReadCharges && this.auth.hasOperationClaim(PAYMENTS_READ_CLAIM);
+    /** Açık ücretlere vade (M7, `CHARGE_DUE_DATE_API_CONTRACT.md` K4): ücret oluşturma yetkisi; salt okunur ve silinen kartta yok. */
+    readonly canSetDueDate = computed(() => this.canReadCharges && this.auth.hasOperationClaim(CHARGES_CREATE_CLAIM) && !this.ro.mutationBlocked() && !this.deleted());
+    readonly dueDateOpen = signal(false);
+    readonly dueDateTargets = computed<ChargeDueDateTarget[]>(() =>
+        (okData(this.balance())?.openCharges ?? []).map((c) => ({ id: c.chargeId, description: c.description, petName: c.petName, outstandingAmount: c.outstandingAmount, dueDate: c.dueDate }))
+    );
     /** Portal erişimi bölümü ve rozeti (ADR-031): davet yetkisi yoksa hiç çizilmez; iptal/kapatma ayrıca `OwnerPortal.Manage` ister. */
     readonly canInvitePortal = OWNER_PORTAL_INVITE_ACCESS_CLAIMS.some((c) => this.auth.hasOperationClaim(c));
     readonly canManagePortal = this.auth.hasOperationClaim(OWNER_PORTAL_MANAGE_CLAIM);
@@ -627,6 +641,11 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
         this.cardSubscriptions.add(this.cardData.ownerBalance(c.id).subscribe((s) => this.balance.set(s)));
         this.cardSubscriptions.add(this.cardData.clientPets(c.id).subscribe((s) => this.pets.set(s)));
         this.cardSubscriptions.add(this.cardData.clientPendingCharges(c.id).subscribe((s) => this.pendingCharges.set(s)));
+    }
+
+    /** Vade kaydından sonra başlıktaki "Açık borç · vadesi geçti" satırı ve açık ücretler tazelenir. */
+    reloadBalance(clientId: string): void {
+        this.cardSubscriptions.add(this.cardData.ownerBalance(clientId).subscribe((s) => this.balance.set(s)));
     }
 
     private resetCard(): void {

@@ -15,6 +15,8 @@ import type { EDocumentSource } from '@/app/entities/e-document/models/e-documen
 import { consumeEDocumentResume } from '@/app/entities/e-document/utils/e-document-resume';
 import { ChargeCorrectionDialogComponent } from '@/app/features/charges/components/charge-correction-dialog.component';
 import type { ChargeVm } from '@/app/entities/charge/models/charge-vm.model';
+import { ChargeDueDateDialogComponent, type ChargeDueDateTarget } from '@/app/entities/charge/components/charge-due-date-dialog.component';
+import { chargeDueStatus, istanbulTodayYmd } from '@/app/entities/charge/utils/charge-due-date.utils';
 import { ChargesService } from '@/app/features/charges/services/charges.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClientSearchComponent } from '@/app/entities/client/components/client-search.component';
@@ -46,6 +48,7 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
         ButtonModule,
         ClientSearchComponent,
         ChargeCorrectionDialogComponent,
+        ChargeDueDateDialogComponent,
         EDocumentIssueDialogComponent,
         ReasonConfirmDialogComponent,
         AppListHeaderComponent,
@@ -161,6 +164,9 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
                                     } @else {
                                         <span class="font-medium">{{ row.outstandingAmount | money: row.currency || 'TRY' }}</span>
                                     }
+                                    @if (dueStatus(row); as due) {
+                                        <div class="mt-1"><app-status-tag [label]="due.label" [severity]="due.severity" data-testid="charge-due-tag" /></div>
+                                    }
                                 </td>
                                 @if (hasRowActions) {
                                     <td class="whitespace-nowrap">
@@ -173,6 +179,9 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
                                                 }
                                                 @if (canIssueDocument && !row.eDocumentId && !row.isImported) {
                                                     <app-row-action-button action="document" (pressed)="openDocument(row)" [testId]="'charge-edoc-' + row.id" />
+                                                }
+                                                @if (canCreate && row.outstandingAmount !== 0) {
+                                                    <button pButton type="button" size="small" [text]="true" class="p-button-sm" (click)="openDueDate(row)" [attr.data-testid]="'charge-due-' + row.id"><i class="pi pi-calendar"></i>Vade</button>
                                                 }
                                                 @if (canCorrect && !row.eDocumentId) {
                                                     <app-row-action-button action="edit" label="Düzelt" (pressed)="openCorrection(row)" />
@@ -191,6 +200,7 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 
         <app-e-document-issue-dialog [(visible)]="documentVisible" [source]="documentSource()" (changed)="reload()" />
         <app-charge-correction-dialog [(visible)]="correctionVisible" [charge]="actionTarget()" (corrected)="reload()" />
+        <app-charge-due-date-dialog [(visible)]="dueDateVisible" [charges]="dueDateTargets()" (saved)="reload()" />
         <app-reason-confirm-dialog
             [(visible)]="voidVisible"
             header="Ücreti iptal et"
@@ -215,7 +225,7 @@ export class ChargesListPageComponent implements OnInit {
     readonly canCorrect = this.auth.hasOperationClaim(CHARGES_CORRECT_CLAIM);
     readonly canCollectPayment = this.auth.hasOperationClaim(PAYMENTS_CREATE_CLAIM);
     readonly canIssueDocument = this.auth.hasOperationClaim(EDOCUMENTS_ISSUE_CLAIM);
-    readonly hasRowActions = this.canCorrect || this.canCollectPayment || this.canIssueDocument;
+    readonly hasRowActions = this.canCorrect || this.canCollectPayment || this.canIssueDocument || this.canCreate;
 
     documentVisible = false;
     readonly documentSource = signal<EDocumentSource | null>(null);
@@ -224,6 +234,15 @@ export class ChargesListPageComponent implements OnInit {
     readonly actionTarget = signal<ChargeVm | null>(null);
     correctionVisible = false;
     voidVisible = false;
+    dueDateVisible = false;
+
+    private readonly today = istanbulTodayYmd();
+    readonly dueStatus = (row: ChargeVm) => chargeDueStatus(row.dueDate, row.outstandingAmount, this.today);
+    readonly dueDateTargets = computed<ChargeDueDateTarget[]>(() => {
+        const c = this.actionTarget();
+
+        return c ? [{ id: c.id, description: c.description, petName: c.petName, outstandingAmount: c.outstandingAmount ?? c.amount, dueDate: c.dueDate }] : [];
+    });
 
     readonly loading = signal(true);
     readonly error = signal<string | null>(null);
@@ -258,6 +277,10 @@ export class ChargesListPageComponent implements OnInit {
                 actions.push({ label: 'Belge kes', icon: 'pi pi-file', run: () => this.openDocument(row) });
             }
 
+            if (this.canCreate && row.outstandingAmount !== 0) {
+                actions.push({ label: 'Vade', icon: 'pi pi-calendar', run: () => this.openDueDate(row) });
+            }
+
             if (this.canCorrect && !row.eDocumentId) {
                 actions.push({ label: 'Düzelt', icon: 'pi pi-pencil', run: () => this.openCorrection(row) });
                 actions.push({ label: 'İptal et', icon: 'pi pi-ban', danger: true, run: () => this.openVoid(row) });
@@ -281,6 +304,7 @@ export class ChargesListPageComponent implements OnInit {
                 { label: 'Miktar', value: quantity },
                 { label: 'Tutar', value: formatMoney(row.amount, currency) },
                 { label: 'Kalan', value: row.outstandingAmount ? formatMoney(row.outstandingAmount, currency) : null },
+                { label: 'Vade', value: this.dueStatus(row)?.label ?? null },
                 { label: 'e-Belge', value: row.eDocumentId ? 'Belgeli' : null },
                 { label: 'Devir', value: row.isImported ? 'Eski programdan aktarılan açık bakiye' : null }
             ],
@@ -328,6 +352,11 @@ export class ChargesListPageComponent implements OnInit {
     openCorrection(row: ChargeVm): void {
         this.actionTarget.set(row);
         this.correctionVisible = true;
+    }
+
+    openDueDate(row: ChargeVm): void {
+        this.actionTarget.set(row);
+        this.dueDateVisible = true;
     }
 
     openVoid(row: ChargeVm): void {
