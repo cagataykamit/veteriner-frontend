@@ -169,6 +169,32 @@ export function cashRegisterReportRowLabel(row: Pick<CashRegisterReportRowDto, '
     return byMethod ?? CASH_REGISTER_REPORT_KIND_LABELS[row.kind] ?? row.kind;
 }
 
+/** Rapor satırlarının giriş/çıkış toplamı ve sayısı; aktarım bacakları ayrı sayılır. */
+export interface CashReportRowTotals {
+    inAmount: number;
+    outAmount: number;
+    count: number;
+    transferCount: number;
+}
+
+const TRANSFER_ROW_KINDS: ReadonlySet<CashRegisterReportRowKind> = new Set(['TransferIn', 'TransferOut']);
+
+/**
+ * Dönemin girişi ve çıkışı rapor satırlarından (tahsilat, iptal, iade, kasa hareketi; sunucu satır bakiyesini de bu satırlardan yürütür,
+ * açılış + giriş − çıkış = kapanış). `withTransfers` false iken aktarım bacakları dışarıda kalır: tüm kasaların raporunda aynı para
+ * hem giriş hem çıkış görünmesin; aktarım sayısı giden bacaktan.
+ */
+export function cashReportRowTotals(rows: readonly CashRegisterReportRowDto[], withTransfers: boolean): CashReportRowTotals {
+    const counted = withTransfers ? rows : rows.filter((r) => !TRANSFER_ROW_KINDS.has(r.kind));
+
+    return {
+        inAmount: counted.reduce((sum, r) => sum + (r.inAmount ?? 0), 0),
+        outAmount: counted.reduce((sum, r) => sum + (r.outAmount ?? 0), 0),
+        count: counted.length,
+        transferCount: rows.filter((r) => r.kind === 'TransferOut').length
+    };
+}
+
 export const CASH_MOVEMENT_KIND_LABELS: Readonly<Record<CashMovementKind, string>> = {
     In: 'Giriş',
     Out: 'Çıkış',
