@@ -98,9 +98,10 @@ function messageTones(build: (tone: string) => object) {
 
 export const VetinityPreset = definePreset(Aura, {
     /* Aura'nın px ölçüleri rem (px/14, 14 px kökte aynı): geniş ekranda kök büyüyünce köşeler, liste aralığı ve açılır panelin
-       alana uzaklığı da aynı oranda büyür (`_responsive.scss`). */
+       alana uzaklığı da aynı oranda büyür (`_responsive.scss`). Köşeler `calc(Nrem / 14)`: yuvarlanmış rem (6,0004 px) kenar
+       yumuşatmasını değiştiriyordu, bu biçim 14 px kökte tam N px verir. */
     primitive: {
-        borderRadius: { xs: '0.1429rem', sm: '0.2858rem', md: '0.4286rem', lg: '0.5715rem', xl: '0.8572rem' }
+        borderRadius: { xs: 'calc(2rem / 14)', sm: 'calc(4rem / 14)', md: 'calc(6rem / 14)', lg: 'calc(8rem / 14)', xl: 'calc(12rem / 14)' }
     },
     semantic: {
         anchorGutter: '0.1429rem',
