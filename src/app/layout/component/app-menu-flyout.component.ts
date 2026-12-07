@@ -1,6 +1,7 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MenuFlyoutService } from '@/app/layout/service/menu-flyout.service';
+import { scaledPx } from '@/app/shared/utils/root-scale.utils';
 
 /** Panelde gösterilen sekme: menü verisinden yetkiye göre süzülmüş hâli. */
 export interface MenuFlyoutTab {
@@ -13,7 +14,7 @@ export interface MenuFlyoutTab {
     readonly lockHint?: string | null;
 }
 
-/** Panelin pencere kenarına en yakın mesafesi. */
+/** Panelin pencere kenarına en yakın mesafesi (14 px kökte; geniş ekranda kökle büyür). */
 const VIEWPORT_MARGIN_PX = 8;
 /** Satır ile panel arasındaki boşluk; fare geçişini kapanma gecikmesi karşılar. */
 const ANCHOR_GAP_PX = 4;
@@ -189,11 +190,12 @@ export class AppMenuFlyout implements AfterViewInit {
     private position(): void {
         const anchor = this.anchor().getBoundingClientRect();
         const { offsetWidth: width, offsetHeight: height } = this.host;
-        const maxLeft = window.innerWidth - VIEWPORT_MARGIN_PX - width;
-        const maxTop = window.innerHeight - VIEWPORT_MARGIN_PX - height;
-        const top = Math.max(VIEWPORT_MARGIN_PX, Math.min(anchor.top, maxTop));
+        const margin = scaledPx(VIEWPORT_MARGIN_PX);
+        const maxLeft = window.innerWidth - margin - width;
+        const maxTop = window.innerHeight - margin - height;
+        const top = Math.max(margin, Math.min(anchor.top, maxTop));
 
-        this.host.style.left = `${Math.max(VIEWPORT_MARGIN_PX, Math.min(anchor.right + ANCHOR_GAP_PX, maxLeft))}px`;
+        this.host.style.left = `${Math.max(margin, Math.min(anchor.right + scaledPx(ANCHOR_GAP_PX), maxLeft))}px`;
         this.host.style.top = `${top}px`;
         this.host.style.setProperty('--layout-menu-flyout-row-center', `${anchor.top + anchor.height / 2 - top}px`);
     }

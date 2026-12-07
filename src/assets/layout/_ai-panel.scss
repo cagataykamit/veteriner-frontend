@@ -3,9 +3,9 @@
 /*
  * Yapay zekâ yan paneli (ADR-008, tasarım A: ux/ai-arayuz-tasarim.md): üst çubuğun altında sağdan 440 px.
  * Geniş ekranda sayfayı örtmez, içerik panel genişliği kadar sola kayar; daha dar ekranda panel sayfanın üstüne biner
- * (aksi halde içerik okunmayacak kadar daralır), telefonda tam genişliktir. Genişlik `AI_PANEL_WIDTH_PX` ile aynı.
+ * (aksi halde içerik okunmayacak kadar daralır), telefonda tam genişliktir. Genişlik `AI_PANEL_WIDTH_PX` ile aynı (14 px kökte 440 px, rem ile kökle büyür).
  */
-$ai-panel-width: 440px;
+$ai-panel-width: 31.4286rem;
 
 .p-drawer.ai-panel {
     top: 4rem;

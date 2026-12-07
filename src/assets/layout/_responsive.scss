@@ -3,7 +3,9 @@
 /* Geniş ekranda (27" ve üstü) içerik menünün yanındaki tüm alanı kullanır; şablonun 1504px sınırı kaldırıldı.
    Kök yazı ekran genişliğiyle orantılı büyür: 1638 px'e kadar 14 px, üstünde 0,8545vw, en çok 20 px. Ölçü kullanıcının
    onayladığı görünümden: 27" ekranda (2048 px) eski 14 px + tarayıcı %125 = 17,5 px (17,5/2048 = 0,8545vw). Menü, düğme
-   ve tablolar rem ile birlikte büyür. Yalnız panel kabuğu (tanıtım sitesi kendi büyütmesini yapar). */
+   ve tablolar rem ile birlikte büyür. Yalnız panel kabuğu (tanıtım sitesi kendi büyütmesini yapar).
+   Bu yüzden panelde ölçü px değil rem yazılır (px/14; ör. 30 px = 2.1429rem, 14 px kökte aynı kalır). px yalnız 1–2 px
+   çizgi/kenarlık, gölge ve medya sorgusu eşiğinde kalır; kodda hesaplanan ölçüler `root-scale.utils.ts` ile çevrilir. */
 @media (min-width: 1639px) {
     html:has(.layout-wrapper) {
         font-size: clamp(14px, 0.8545vw, 20px);
@@ -50,7 +52,7 @@
             &.layout-static-inactive {
                 // Simge şeridi: kenar çubuğu sol kenara dayalı simge sütununa (64 px) daralır (bkz. _menu.scss), içerik buna göre genişler.
                 .layout-main-container {
-                    margin-left: 64px;
+                    margin-left: 4.5715rem;
                 }
             }
         }
