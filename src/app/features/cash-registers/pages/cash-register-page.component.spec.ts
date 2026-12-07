@@ -38,6 +38,8 @@ describe('CashRegisterPageComponent (Muhasebe › Kasa, S-05)', () => {
     let api: MockedObject<ApiClient>;
     let claims: Set<string>;
     let registers: CashRegisterDto[];
+    /** Tüm kasaların bugünkü raporunun satırları. */
+    let allRows: CashRegisterReportDto['rows'];
     const locked = signal<TenantPlanFeatureVm | null>(null);
 
     const create = (): ComponentFixture<CashRegisterPageComponent> => {
@@ -49,10 +51,13 @@ describe('CashRegisterPageComponent (Muhasebe › Kasa, S-05)', () => {
     };
     const el = (f: ComponentFixture<CashRegisterPageComponent>) => f.nativeElement as HTMLElement;
     const byId = (f: ComponentFixture<CashRegisterPageComponent>, id: string) => el(f).querySelector(`[data-testid="${id}"]`);
+    /** Görünen metin, boşluklar teke indirilmiş (etiket ve tutar ayrı satırda dursa da "Gün başı ₺1.000,00"). */
+    const shown = (f: ComponentFixture<CashRegisterPageComponent>, id: string) => (byId(f, id) as HTMLElement | null)?.innerText.replace(/\s+/g, ' ') ?? '';
 
     beforeEach(() => {
         claims = new Set(['CashRegisters.Read', 'CashRegisters.Manage', 'CashMovements.Create', 'CashMovements.Void']);
         registers = [main, drawer, closed];
+        allRows = rows;
         locked.set(null);
         api = { get: vi.fn(), post: vi.fn(), put: vi.fn() } as unknown as MockedObject<ApiClient>;
         api.get.mockImplementation(((path: string, params?: HttpParams) => {
@@ -66,7 +71,7 @@ describe('CashRegisterPageComponent (Muhasebe › Kasa, S-05)', () => {
 
             const id = params?.get('cashRegisterId') ?? null;
 
-            return of(id === 'r-main' ? report(id, 1150, 150) : id === 'r2' ? report(id, 300, -20) : report(null, 1450, 130, rows));
+            return of(id === 'r-main' ? report(id, 1150, 150, rows) : id === 'r2' ? report(id, 300, -20) : report(null, 1450, 130, allRows));
         }) as never);
         TestBed.configureTestingModule({
             providers: [
@@ -78,17 +83,53 @@ describe('CashRegisterPageComponent (Muhasebe › Kasa, S-05)', () => {
         });
     });
 
-    it('etkin kasa başına bugünkü bakiye ve net (kasa başına rapor), toplam nakit; pasif kasa kutusu yok', () => {
+    it('etkin kasa başına bakiye ve bugünkü giriş/çıkış (kasa başına rapor), önce toplam nakit; pasif kasa kutusu yok', () => {
         const f = create();
         const reportCalls = api.get.mock.calls.filter(([p]) => p === '/api/v1/cash-registers/report').map(([, p]) => (p as HttpParams).get('cashRegisterId'));
+        const text = (id: string) => shown(f, id);
 
         expect(reportCalls).toEqual([null, 'r-main', 'r2']);
-        expect(byId(f, 'cash-balance-r-main')?.textContent).toContain('1.150,00');
-        expect(byId(f, 'cash-balance-r-main')?.textContent).toContain('Bugün +');
-        expect(byId(f, 'cash-balance-r2')?.textContent).toContain('Bugün −');
+        expect(text('cash-balance-r-main')).toContain('1.150,00');
+        expect(text('cash-balance-r-main')).toContain('Giriş +₺200,00');
+        expect(text('cash-balance-r-main')).toContain('Çıkış −₺50,00');
+        // Hareketsiz kasada sıfır işaretsiz.
+        expect(text('cash-balance-r2')).toContain('Giriş ₺0,00');
         expect(byId(f, 'cash-balance-r3')).toBeNull();
-        expect(byId(f, 'cash-balance-total')?.textContent).toContain('1.450,00');
-        expect(byId(f, 'cash-balance-total')?.textContent).toContain('2 kasa');
+        expect(text('cash-balance-total')).toContain('1.450,00');
+        expect(text('cash-balance-total')).toContain('2 kasa');
+        expect(text('cash-balance-total')).toContain('Bugün net +₺130,00');
+        expect(byId(f, 'cash-balances')?.firstElementChild?.getAttribute('data-testid')).toBe('cash-balance-total');
+    });
+
+    it('tek etkin kasada geniş kutu: bakiye, gün başı (openingBalance), bugünkü giriş, çıkış ve hareket sayısı; toplam kutusu yok', () => {
+        registers = [main];
+        const f = create();
+        const box = shown(f, 'cash-balance-r-main');
+
+        expect(box).toContain('1.150,00');
+        expect(box).toContain('Gün başı ₺1.000,00');
+        expect(box).toContain('Bugün giriş +₺200,00');
+        expect(box).toContain('Bugün çıkış −₺50,00');
+        expect(box).toContain('Hareket 2');
+        expect(byId(f, 'cash-balance-total')).toBeNull();
+    });
+
+    it('bugünün özeti aktarımı giriş/çıkışa katmaz, ayrıca sayar; hareket yoksa özet yok, boş kutu', () => {
+        const leg = (kind: 'TransferIn' | 'TransferOut', id: string, inAmount: number, outAmount: number) => ({ ...rows[0], kind, referenceId: id, cashRegisterId: id, inAmount, outAmount });
+
+        allRows = [...rows, leg('TransferOut', 'r-main', 0, 500), leg('TransferIn', 'r2', 500, 0)];
+        let f = create();
+        const summary = shown(f, 'cash-today-summary');
+
+        expect(summary).toContain('2 hareket');
+        expect(summary).toContain('Giriş +₺200,00');
+        expect(summary).toContain('Çıkış −₺50,00');
+        expect(byId(f, 'cash-balance-total')?.textContent).toContain('1 aktarım');
+
+        allRows = [];
+        f = create();
+        expect(byId(f, 'cash-today-summary')).toBeNull();
+        expect(byId(f, 'cash-today')?.textContent).toContain('Bugün kasa hareketi yok.');
     });
 
     it('banka/POS hesabı varsa kutuda türü yazar, toplam nakit değil tüm hesaplardır; aktarım hesaplar arasıdır (M3)', () => {
