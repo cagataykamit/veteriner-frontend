@@ -1,12 +1,12 @@
 @use 'mixins' as *;
 
 /* Geniş ekranda (27" ve üstü) içerik menünün yanındaki tüm alanı kullanır; şablonun 1504px sınırı kaldırıldı.
-   Kök yazı ekran genişliğiyle orantılı büyür: 1536 px'e (15.6" dizüstü, %125) kadar 14 px, üstünde aynı oranla
-   (14/1536 = 0,9115vw), en çok 20 px. Böylece 27" ekran dizüstünün büyütülmüş hali görünür; menü, düğme ve tablolar
-   rem ile birlikte büyür. Yalnız panel kabuğu (tanıtım sitesi kendi büyütmesini yapar). */
-@media (min-width: 1537px) {
+   Kök yazı ekran genişliğiyle orantılı büyür: 1638 px'e kadar 14 px, üstünde 0,8545vw, en çok 20 px. Ölçü kullanıcının
+   onayladığı görünümden: 27" ekranda (2048 px) eski 14 px + tarayıcı %125 = 17,5 px (17,5/2048 = 0,8545vw). Menü, düğme
+   ve tablolar rem ile birlikte büyür. Yalnız panel kabuğu (tanıtım sitesi kendi büyütmesini yapar). */
+@media (min-width: 1639px) {
     html:has(.layout-wrapper) {
-        font-size: clamp(14px, 0.9115vw, 20px);
+        font-size: clamp(14px, 0.8545vw, 20px);
     }
 }
 
