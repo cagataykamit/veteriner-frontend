@@ -30,7 +30,7 @@ export interface ChargeDueDateTarget {
     imports: [FormsModule, DialogModule, DialogFocusReturnDirective, ButtonModule, CheckboxModule, DateInputComponent, AppStatusTagComponent, MoneyPipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog header="Vade" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(560px, 95vw)' }" [(visible)]="visible">
+        <p-dialog header="Vade" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(560px, 95vw)' }" [focusOnShow]="false" [(visible)]="visible">
             <form id="charge-due-date-form" (ngSubmit)="save(dueDate())">
                 <p class="mt-0 mb-4 text-sm text-muted-color">Vadesi geçen borç <strong class="text-color">Vadesi geçen borçlar</strong> raporunda görünür; borç hatırlatıcısı açıksa vadeden sonraki gün müşteriye e-posta gider.</p>
 
@@ -38,6 +38,9 @@ export interface ChargeDueDateTarget {
                     <p class="mt-0 mb-4">
                         <span class="font-medium">{{ charges()[0].description }}</span>
                         <span class="text-muted-color"> · kalan {{ charges()[0].outstandingAmount | money }}</span>
+                        @if (status(charges()[0]); as s) {
+                            <app-status-tag class="ml-2" [label]="s.label" [severity]="s.severity" />
+                        }
                     </p>
                 } @else {
                     <fieldset class="border-0 p-0 m-0 mb-4">
@@ -56,7 +59,7 @@ export interface ChargeDueDateTarget {
                                 </li>
                             }
                         </ul>
-                        <p class="text-sm text-muted-color mt-2 mb-0">{{ selected().size }} ücret · {{ selectedTotal() | money }}</p>
+                        <p class="text-sm text-muted-color mt-0 mb-0 pt-2 border-t border-surface-200 dark:border-surface-700">{{ selected().size }} ücret · {{ selectedTotal() | money }}</p>
                     </fieldset>
                 }
 
@@ -104,7 +107,8 @@ export class ChargeDueDateDialogComponent {
     readonly canSave = computed(() => !this.submitting() && this.selected().size > 0 && this.dueDate() >= this.today && this.dueDate() <= this.maxDate);
 
     constructor() {
-        // Her açılışta tüm ücretler seçili ve ortak vade (hepsinde aynıysa) dolu gelir.
+        // Her açılışta tüm ücretler seçili gelir; ortak vade (hepsinde aynıysa) yalnız hâlâ geçerliyse doldurulur: geçmiş vade
+        // etikette görünür, yenisi seçilir.
         effect(() => {
             if (!this.visible()) {
                 return;
@@ -116,7 +120,9 @@ export class ChargeDueDateDialogComponent {
                 const dates = new Set(charges.map((c) => c.dueDate ?? ''));
 
                 this.selected.set(new Set(charges.map((c) => c.id)));
-                this.dueDate.set(dates.size === 1 ? [...dates][0] : '');
+                const common = dates.size === 1 ? [...dates][0] : '';
+
+                this.dueDate.set(common >= this.today ? common : '');
                 this.submitError.set(null);
             });
         });
