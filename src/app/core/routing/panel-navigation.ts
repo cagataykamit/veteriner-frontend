@@ -297,6 +297,14 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 description: 'Tahsilat eksi gider; türe göre gider ve önceki dönemle karşılaştırma.'
             },
             {
+                // M6: gelir-gider raporuyla aynı izin (gider okuma; sahip ve yöneticiler); her pakette.
+                label: 'Muhasebeci dökümü',
+                icon: 'pi pi-fw pi-file-excel',
+                route: `${REPORTS_ROUTE}/accountant-package`,
+                claims: [EXPENSES_READ_CLAIM],
+                description: 'Ay sonunda mali müşavire tek Excel: e-belgeler, tahsilatlar, giderler, kasa hareketleri.'
+            },
+            {
                 label: 'Borç raporu',
                 icon: 'pi pi-fw pi-wallet',
                 route: `${REPORTS_ROUTE}/outstanding-balances`,
