@@ -52,9 +52,9 @@ export const CLINIC_REMINDER_RULE_TEXT: Readonly<Record<ClinicReminderRuleType, 
     },
     Debt: {
         title: 'Ödenmemiş bakiye',
-        before: 'Ücretin üzerinden',
+        before: 'Vadesiz ücretin üzerinden',
         after: 'gün geçince',
-        detail: 'İletide tutar yazılmaz. Aynı borç için bir kez gider; bağlanmamış ödemesi ya da kredisi olan müşteriye gitmez.'
+        detail: 'Vadesi girilmiş ücrette gün sayısı kullanılmaz; ileti vadeden sonraki gün gider ve vade tarihini yazar. İletide tutar yazılmaz. Aynı borç için bir kez gider; bağlanmamış ödemesi ya da kredisi olan müşteriye gitmez.'
     },
     NoReturn: {
         title: 'Uzun süredir gelmedi',
