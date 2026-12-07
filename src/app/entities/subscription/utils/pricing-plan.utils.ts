@@ -125,7 +125,8 @@ export type PricingFeatureKey =
     | 'vetFinder'
     | 'onlineBooking'
     | 'reminderReplies'
-    | 'automatedReminders'
+    | 'followUpDebtReminders'
+    | 'noReturnReminder'
     | 'waitlist'
     | 'vaccinationWizard'
     | 'mobileBarcode'
@@ -151,7 +152,10 @@ export interface PricingFeatureRowDef {
 }
 
 const ALL: Readonly<Record<PricingPlanSlug, PricingFeatureCell>> = { basic: true, pro: true, premium: true };
-/** Profesyonel ve Kurumsal (TIER-003…005, 008, 018; ADR-035). Portal 2026-11-16'dan, kamerayla barkod 2026-11-23'ten beri tüm paketlerde. */
+/**
+ * Profesyonel ve Kurumsal (TIER-003, 004, 008, 018; ADR-035). Portal 2026-11-16'dan, kamerayla barkod 2026-11-23'ten, aşı sihirbazı ile
+ * kontrol ve borç hatırlatıcısı 2026-12-06'dan beri tüm paketlerde; hatırlatıcıdan yalnız ticari ileti olanı ("uzun süredir gelmeyen") burada.
+ */
 const PRO_AND_UP: Readonly<Record<PricingPlanSlug, PricingFeatureCell>> = { basic: false, pro: true, premium: true };
 const PREMIUM_ONLY: Readonly<Record<PricingPlanSlug, PricingFeatureCell>> = { basic: false, pro: false, premium: true };
 
@@ -170,7 +174,7 @@ export const PRICING_FEATURE_ROWS: readonly PricingFeatureRowDef[] = [
     { group: 'Klinik', label: 'Muayene şablonları ve metin parçaları', detail: 'Tanı ve şikâyet sözlüğüyle', plans: ALL },
     { group: 'Klinik', label: 'Doz hesaplayıcı', detail: 'Kilo ve doz/kg ile toplam doz ve hacim', plans: ALL },
     { group: 'Klinik', label: 'Aşı takibi', plans: ALL },
-    { group: 'Klinik', label: 'Otomatik aşı sihirbazı', detail: 'Kliniğinizin aşı takviminden kalan dozlar önerilir; hekim onaylar', key: 'vaccinationWizard', plans: PRO_AND_UP },
+    { group: 'Klinik', label: 'Otomatik aşı sihirbazı', detail: 'Kliniğinizin aşı takviminden kalan dozlar önerilir; hekim onaylar', key: 'vaccinationWizard', plans: ALL },
     { group: 'Klinik', label: 'Reçete', plans: ALL },
     { group: 'Klinik', label: 'Tedavi ve uygulama kaydı', plans: ALL },
     { group: 'Klinik', label: 'Tedavi paketi', detail: 'Şablondan tek ücretle uygulanır', plans: ALL },
@@ -216,9 +220,16 @@ export const PRICING_FEATURE_ROWS: readonly PricingFeatureRowDef[] = [
     { group: 'Hasta sahibi', label: 'Hatırlatmada onayla / iptal et, takvime ekle', detail: 'Hasta sahibi e-postadaki bağlantıyla yanıtlar', key: 'reminderReplies', plans: ALL },
     {
         group: 'Hasta sahibi',
-        label: 'Otomatik hatırlatıcılar',
-        detail: 'Kontrol, borç ve uzun süredir gelmeyen hasta için e-posta. Sonuncusu ticari iletidir: kliniğin İYS kaydı ve hasta sahibinin onayı gerekir',
-        key: 'automatedReminders',
+        label: 'Kontrol ve borç hatırlatıcısı',
+        detail: 'Kontrol muayenesi ve ödenmemiş bakiye için hasta sahibine kendiliğinden e-posta',
+        key: 'followUpDebtReminders',
+        plans: ALL
+    },
+    {
+        group: 'Hasta sahibi',
+        label: 'Uzun süredir gelmeyen hasta hatırlatıcısı',
+        detail: 'Ticari iletidir: kliniğin İYS kaydı ve hasta sahibinin onayı gerekir',
+        key: 'noReturnReminder',
         plans: PRO_AND_UP
     },
     { group: 'Hasta sahibi', label: 'Hasta sahibi portalı', detail: 'Aşı, randevu, bakiye, veri talebi; telefonda ana ekrana eklenebilir', key: 'ownerPortal', plans: ALL },

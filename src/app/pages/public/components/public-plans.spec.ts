@@ -111,9 +111,8 @@ describe('Paket verisi (pricing-plan.utils)', () => {
         expect(PRICING_FEATURE_ROWS.length).toBeGreaterThanOrEqual(25);
         expect(PRICING_FEATURE_ROWS.filter((r) => r.plans.basic === false).map((r) => r.label)).toEqual([
             'Bekleme listesi',
-            'Otomatik aşı sihirbazı',
             'Çoklu kasa ve kasa yönetimi',
-            'Otomatik hatırlatıcılar',
+            'Uzun süredir gelmeyen hasta hatırlatıcısı',
             'Gelişmiş raporlar',
             'Klinikler özeti',
             'Çok klinik yönetimi ve klinikler arası yetki',
@@ -128,8 +127,19 @@ describe('Paket verisi (pricing-plan.utils)', () => {
         ]);
         expect(PRICING_FEATURE_ROWS.filter((r) => r.plans.premium === false)).toEqual([]);
 
-        // Kamerayla barkod 2026-11-23, ücretsiz geçiş desteği 2026-11-25 kullanıcı kararıyla tüm paketlerde (ADR-035).
-        for (const key of ['clinicSite', 'vetFinder', 'onlineBooking', 'reminderReplies', 'dataExport', 'mobileBarcode', 'freeMigrationSupport']) {
+        // Kamerayla barkod 2026-11-23, ücretsiz geçiş desteği 2026-11-25, aşı sihirbazı ile kontrol ve borç hatırlatıcısı 2026-12-06
+        // kullanıcı kararıyla tüm paketlerde (ADR-035).
+        for (const key of [
+            'clinicSite',
+            'vetFinder',
+            'onlineBooking',
+            'reminderReplies',
+            'dataExport',
+            'mobileBarcode',
+            'freeMigrationSupport',
+            'vaccinationWizard',
+            'followUpDebtReminders'
+        ]) {
             expect(plansOf(key), key).toEqual({ basic: true, pro: true, premium: true });
         }
     });
