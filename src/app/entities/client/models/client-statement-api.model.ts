@@ -17,6 +17,8 @@ export interface ClientStatementLineDto {
     balance: number;
     /** Devir ücreti ya da devir alacağı. */
     isImported: boolean;
+    /** Ücret satırının ödeme vadesi `yyyy-MM-dd` (M7); diğer satırlarda ve vadesiz ücrette `null`. */
+    dueDate?: string | null;
 }
 
 export interface ClientStatementLegacyEntriesDto {

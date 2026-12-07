@@ -12,6 +12,8 @@ export interface ClientBalanceChargeDto {
     allocatedAmount: number;
     outstandingAmount: number;
     createdAtUtc: string;
+    /** Ödeme vadesi `yyyy-MM-dd` (M7); `null` = vadesiz. */
+    dueDate?: string | null;
 }
 
 export interface ClientBalanceVisitDto {
@@ -40,5 +42,8 @@ export interface ClientBalanceDto {
     /** FIN-005: kapsamdaki açık kredilerin kalan toplamı; açık borçtan düşülmez (`CLIENT_CREDIT_API_CONTRACT.md` §7, K9). */
     creditBalance?: number | null;
     openCreditCount?: number | null;
+    /** M7: vadesi geçmiş açık ücretlerin toplamı ve en eski vadesi (`CHARGE_DUE_DATE_API_CONTRACT.md` §3). */
+    overdueAmount?: number | null;
+    oldestOverdueDueDate?: string | null;
     pets?: ClientBalancePetDto[] | null;
 }

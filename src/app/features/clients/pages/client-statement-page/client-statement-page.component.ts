@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
+import { formatDueDate } from '@/app/entities/charge/utils/charge-due-date.utils';
 import type { ClientStatementDto, ClientStatementLineDto, ClientStatementPeriod } from '@/app/entities/client/models/client-statement-api.model';
 import type { ClientDetailVm } from '@/app/entities/client/models/client-vm.model';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
@@ -155,6 +156,9 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
                                             @if (line.petName) {
                                                 <span class="text-muted-color"> · {{ line.petName }}</span>
                                             }
+                                            @if (line.dueDate) {
+                                                <span class="text-muted-color" data-testid="statement-due-date"> · Vade {{ dueDateText(line) }}</span>
+                                            }
                                         </td>
                                         <td class="px-2 py-2 border-b border-surface text-right tabular-nums whitespace-nowrap">{{ line.debit ? money(line.debit, s.currency) : '' }}</td>
                                         <td class="px-2 py-2 border-b border-surface text-right tabular-nums whitespace-nowrap">{{ line.credit ? money(line.credit, s.currency) : '' }}</td>
@@ -184,6 +188,9 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
                                     {{ line.description }}
                                     @if (line.petName) {
                                         <span class="text-muted-color"> · {{ line.petName }}</span>
+                                    }
+                                    @if (line.dueDate) {
+                                        <span class="text-muted-color"> · Vade {{ dueDateText(line) }}</span>
                                     }
                                 </div>
                                 <div class="flex justify-between gap-3 text-sm text-muted-color">
@@ -297,6 +304,10 @@ export class ClientStatementPageComponent implements OnInit {
 
     lineDate(line: ClientStatementLineDto): string {
         return formatUtcIsoAsLocalDateDisplay(line.occurredAtUtc);
+    }
+
+    dueDateText(line: ClientStatementLineDto): string {
+        return formatDueDate(line.dueDate);
     }
 
     /** Ekrandaki ekstrenin dönemi; filtre değişip uygulanmadıysa görünen ekstre indirilir. */

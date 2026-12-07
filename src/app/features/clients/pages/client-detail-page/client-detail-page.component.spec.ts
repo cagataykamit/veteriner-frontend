@@ -8,6 +8,7 @@ import type { AppointmentListItemVm } from '@/app/entities/appointment/models/ap
 import type { ChargeSuggestionVm } from '@/app/entities/charge/models/charge-suggestion-vm.model';
 import type { ClientBalanceVm } from '@/app/entities/client/models/client-balance-vm.model';
 import type { ClientDetailVm, ClientPaymentSummaryVm } from '@/app/entities/client/models/client-vm.model';
+import { ChargeDueDateService } from '@/app/entities/charge/services/charge-due-date.service';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
 import { ClientCreditsService } from '@/app/entities/client-credit/services/client-credits.service';
 import { ImportedHistoryService } from '@/app/entities/imported-history/services/imported-history.service';
@@ -61,6 +62,8 @@ const balance: ClientBalanceVm = {
     outstandingAmount: 300,
     creditBalance: 0,
     openCreditCount: 0,
+    overdueAmount: 0,
+    oldestOverdueDueDate: null,
     openCharges: [{ chargeId: 'ch1', petId: 'p1', petName: 'Pamuk', outstandingAmount: 300 } as ClientBalanceVm['openCharges'][number]]
 };
 
@@ -79,6 +82,7 @@ describe('ClientDetailPageComponent (müşteri kartı)', () => {
             imports: [ClientDetailPageComponent],
             providers: [
                 provideRouter([]),
+                { provide: ChargeDueDateService, useValue: { setDueDate: vi.fn() } },
                 { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'c1' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c), getClinicId: () => 'k1', getUserId: () => 'u1' } },
                 { provide: RecentlyViewedService, useValue: { record: recordRecent } },
