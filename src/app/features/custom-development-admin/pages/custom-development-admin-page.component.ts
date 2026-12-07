@@ -143,7 +143,7 @@ const FILTER_OPTIONS: { value: AdminCustomDevelopmentFilter; label: string }[] =
             }
         </div>
 
-        <p-dialog header="Durumu değiştir" [modal]="true" [closable]="!saving()" [dismissableMask]="!saving()" [style]="{ width: 'min(520px, 95vw)' }" [visible]="editing() !== null" (visibleChange)="onDialogVisible($event)">
+        <p-dialog header="Durumu değiştir" [modal]="true" [closable]="!saving()" [dismissableMask]="!saving()" [style]="{ width: 'min(37.1429rem, 95vw)' }" [visible]="editing() !== null" (visibleChange)="onDialogVisible($event)">
             @if (editing(); as row) {
                 <form class="flex flex-col gap-3" (ngSubmit)="save()">
                     <p class="m-0 text-sm"><span class="text-muted-color">{{ row.tenantName || row.tenantId }}</span> · {{ row.request.requestTitle }}</p>

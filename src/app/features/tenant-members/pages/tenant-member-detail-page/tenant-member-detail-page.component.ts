@@ -302,7 +302,7 @@ import { tenantRoleLabel } from '@/app/core/auth/tenant-role-labels';
         @if (member(); as m) {
             <app-tenant-member-remove-dialog [(visible)]="removeMemberConfirmOpen" [member]="m" (removed)="onMemberRemoved()" />
         }
-        <p-confirmdialog [style]="{ width: 'min(450px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(32.1429rem, 95vw)' }" />
     `
 })
 export class TenantMemberDetailPageComponent implements OnInit {

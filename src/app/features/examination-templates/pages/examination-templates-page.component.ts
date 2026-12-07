@@ -155,7 +155,7 @@ const PAGE_SIZE = 50;
 
         <app-examination-template-editor-dialog [(visible)]="editorVisible" [mode]="editorMode()" [source]="editorSource()" (saved)="reload()" (conflict)="onEditorConflict($event)" />
 
-        <p-confirmdialog [style]="{ width: 'min(450px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(32.1429rem, 95vw)' }" />
     `
 })
 export class ExaminationTemplatesPageComponent implements OnInit {

@@ -21,7 +21,7 @@ import { copyTextToClipboard } from '@/app/shared/utils/clipboard.utils';
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <button pButton type="button" class="p-button-secondary p-button-sm" data-testid="dose-calculator-open" (click)="open()"><i class="pi pi-calculator"></i>Doz hesapla</button>
-        <p-dialog header="Doz hesaplayıcı" [modal]="true" [dismissableMask]="true" [style]="{ width: 'min(520px, 95vw)' }" [(visible)]="visible">
+        <p-dialog header="Doz hesaplayıcı" [modal]="true" [dismissableMask]="true" [style]="{ width: 'min(37.1429rem, 95vw)' }" [(visible)]="visible">
             <p class="mt-0 mb-4 text-sm text-muted-color">
                 @if (insertLabel(); as label) {
                     Yalnız hesap yardımcısıdır, doz önermez. "{{ label }}" hesabı metin olarak ekler; siz kaydedince kayda girer. Doz kararı ve kontrolü hekimdedir.

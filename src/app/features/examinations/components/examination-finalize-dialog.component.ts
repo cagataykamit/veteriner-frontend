@@ -17,7 +17,7 @@ import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
     imports: [DialogModule, DialogFocusReturnDirective, ButtonModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog header="Muayeneyi kesinleştir" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(520px, 95vw)' }" [(visible)]="visible">
+        <p-dialog header="Muayeneyi kesinleştir" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(37.1429rem, 95vw)' }" [(visible)]="visible">
             <p class="mt-0">
                 Kesinleştirdikten sonra bu muayenenin içeriği <strong>değiştirilemez</strong>; işlem geri alınamaz. Sonradan düzeltme gerekirse yalnızca gerekçeli bir <strong>ek not</strong> eklenebilir.
                 <strong data-testid="finalize-locks-linked">Kesinleştirdikten sonra tedavi, reçete, aşı ve uygulama yalnız gerekçeyle eklenebilir; yatış eklenemez.</strong>

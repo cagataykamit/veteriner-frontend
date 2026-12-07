@@ -23,7 +23,7 @@ import { toIstanbulDateInputValue } from '@/app/shared/utils/date.utils';
     imports: [ReactiveFormsModule, DialogModule, DialogFocusReturnDirective, ButtonModule, SelectButtonModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog header="KVKK rıza durumunu işaretle" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(520px, 95vw)' }" [(visible)]="visible">
+        <p-dialog header="KVKK rıza durumunu işaretle" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(37.1429rem, 95vw)' }" [(visible)]="visible">
             @if (client(); as c) {
                 <p class="mt-0 mb-4 text-sm text-muted-color">
                     <span class="font-semibold text-color">{{ c.fullName }}</span> imzalı formu teslim etti. Form kâğıtta kalır; burada yalnız sonucu ve tarihi kaydedilir.

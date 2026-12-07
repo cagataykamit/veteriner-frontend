@@ -32,7 +32,7 @@ export interface ChargeSuggestionOverrides {
     imports: [CommonModule, ReactiveFormsModule, DialogModule, DialogUnsavedChangesDirective, DialogFocusReturnDirective, ButtonModule, FormSubmitDirective, FormErrorSummaryComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog [appUnsavedChanges]="form.dirty" header="Ücrete çevir" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(560px, 95vw)' }" [(visible)]="visible">
+        <p-dialog [appUnsavedChanges]="form.dirty" header="Ücrete çevir" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(40rem, 95vw)' }" [(visible)]="visible">
             @if (suggestion(); as s) {
                 <p class="mt-0 mb-1 font-medium">{{ s.clientName }} · {{ s.petName }}</p>
                 @if (s.suggestedUnitPrice === null) {

@@ -58,7 +58,7 @@ const ACTION_BASE =
         }
     `,
     template: `
-        <p-confirmdialog key="client-portal" [style]="{ width: 'min(450px, 95vw)' }" />
+        <p-confirmdialog key="client-portal" [style]="{ width: 'min(32.1429rem, 95vw)' }" />
         <!--
             Yazı ölçüsü yanındaki "Belgeler ve rıza" kartıyla aynı (2026-12-03): gövde boyu; eylemler o kartın bağlantı satırları gibi alt alta.
             Durum bilgisi tek uzun satır değil, etiket–değer satırları.

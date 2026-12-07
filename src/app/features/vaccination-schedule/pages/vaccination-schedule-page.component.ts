@@ -211,7 +211,7 @@ import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.d
             </form>
         </p-dialog>
 
-        <p-confirmdialog [style]="{ width: 'min(480px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(34.2858rem, 95vw)' }" />
     `
 })
 export class VaccinationSchedulePageComponent implements OnInit {

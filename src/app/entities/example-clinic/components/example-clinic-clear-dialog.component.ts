@@ -21,7 +21,7 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
     imports: [ButtonModule, DialogModule, DialogFocusReturnDirective, ExampleClinicSummaryComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog header="Örnek veriyi kalıcı olarak sil" [modal]="true" [dismissableMask]="!clearing()" [closable]="!clearing()" [style]="{ width: 'min(560px, 95vw)' }" [visible]="visible()" (visibleChange)="visible.set($event)" (onShow)="clearError.set(null)">
+        <p-dialog header="Örnek veriyi kalıcı olarak sil" [modal]="true" [dismissableMask]="!clearing()" [closable]="!clearing()" [style]="{ width: 'min(40rem, 95vw)' }" [visible]="visible()" (visibleChange)="visible.set($event)" (onShow)="clearError.set(null)">
             @if (counts(); as c) {
                 <p class="mt-0 mb-3">Aşağıdaki örnek kayıtlar ve bunlara bağlı her şey kalıcı olarak silinecek. <strong>Bu işlem geri alınamaz.</strong></p>
                 <app-example-clinic-summary [summary]="c" [note]="false" />

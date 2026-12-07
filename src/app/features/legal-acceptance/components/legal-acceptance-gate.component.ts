@@ -33,7 +33,7 @@ import { messageFromHttpError } from '@/app/shared/utils/api-error.utils';
             [dismissableMask]="false"
             [draggable]="false"
             [resizable]="false"
-            [style]="{ width: 'min(560px, 95vw)' }"
+            [style]="{ width: 'min(40rem, 95vw)' }"
             styleClass="legal-acceptance-gate"
         >
             <p class="mt-0 mb-3 text-sm text-surface-700 dark:text-surface-200">Vetinity'yi kullanmaya devam etmek için aşağıdaki metinlerin güncel sürümünü onaylamanız gerekiyor.</p>

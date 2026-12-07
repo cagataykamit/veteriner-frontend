@@ -22,7 +22,7 @@ export interface TenantActionSubmit {
     imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, TextareaModule, DialogFocusReturnDirective],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog [header]="header()" [modal]="true" [dismissableMask]="!busy()" [closable]="!busy()" [style]="{ width: 'min(560px, 95vw)' }" [(visible)]="visible">
+        <p-dialog [header]="header()" [modal]="true" [dismissableMask]="!busy()" [closable]="!busy()" [style]="{ width: 'min(40rem, 95vw)' }" [(visible)]="visible">
             <p class="mt-0 mb-3 text-sm" data-testid="tenant-action-intro">{{ intro() }}</p>
             @if (warning(); as w) {
                 <p class="mt-0 mb-3 text-sm rounded-border border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300" role="alert" data-testid="tenant-action-warning">

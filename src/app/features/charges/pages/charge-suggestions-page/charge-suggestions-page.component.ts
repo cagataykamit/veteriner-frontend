@@ -242,7 +242,7 @@ interface ConvertedRow {
             [execute]="waive"
             (confirmed)="afterAction()"
         />
-        <p-confirmdialog [style]="{ width: 'min(480px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(34.2858rem, 95vw)' }" />
     `
 })
 export class ChargeSuggestionsPageComponent implements OnInit {

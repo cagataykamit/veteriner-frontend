@@ -236,7 +236,7 @@ import { ClinicPortalBulkInviteComponent } from '@/app/features/clinic-portal/co
             </section>
         </div>
 
-        <p-confirmdialog [style]="{ width: 'min(480px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(34.2858rem, 95vw)' }" />
     `
 })
 export class ClinicPortalSettingsPageComponent implements OnInit {

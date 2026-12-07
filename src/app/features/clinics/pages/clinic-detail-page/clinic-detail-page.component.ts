@@ -247,7 +247,7 @@ import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-o
                 <app-clinic-taxpayer-settings-section [clinicId]="d.id" (saved)="returnBanner.recheck()" />
             }
         }
-        <p-confirmdialog [style]="{ width: 'min(450px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(32.1429rem, 95vw)' }" />
     `
 })
 export class ClinicDetailPageComponent implements OnInit {

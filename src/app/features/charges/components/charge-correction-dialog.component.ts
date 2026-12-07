@@ -29,7 +29,7 @@ import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.d
     imports: [CommonModule, ReactiveFormsModule, DialogModule, DialogUnsavedChangesDirective, DialogFocusReturnDirective, ButtonModule, ChargeTaxFieldsComponent, MoneyPipe, FormSubmitDirective, FormErrorSummaryComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog [appUnsavedChanges]="form.dirty" header="Ücreti düzelt" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(560px, 95vw)' }" [(visible)]="visible">
+        <p-dialog [appUnsavedChanges]="form.dirty" header="Ücreti düzelt" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(40rem, 95vw)' }" [(visible)]="visible">
             @if (charge(); as c) {
                 <p class="mt-0 mb-1 font-medium">{{ c.clientName }}</p>
                 @if (c.allocatedAmount) {

@@ -180,7 +180,7 @@ const NUMBER = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
             </p-dialog>
         }
 
-        <p-confirmdialog [style]="{ width: 'min(480px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(34.2858rem, 95vw)' }" />
     `
 })
 export class AiSettingsPageComponent implements OnInit {

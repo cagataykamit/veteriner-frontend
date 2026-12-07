@@ -23,7 +23,7 @@ export const KEYBOARD_SHORTCUTS: readonly KeyboardShortcut[] = [
     imports: [DialogModule, DialogFocusReturnDirective],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog header="Klavye kısayolları" [modal]="true" [dismissableMask]="true" [draggable]="false" [style]="{ width: 'min(520px, 95vw)' }" [(visible)]="visible">
+        <p-dialog header="Klavye kısayolları" [modal]="true" [dismissableMask]="true" [draggable]="false" [style]="{ width: 'min(37.1429rem, 95vw)' }" [(visible)]="visible">
             <dl class="m-0 flex flex-col gap-3" data-testid="keyboard-shortcuts">
                 @for (s of shortcuts; track s.description) {
                     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

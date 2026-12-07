@@ -21,7 +21,7 @@ import { DialogFocusReturnDirective } from '@/app/shared/ui/dialog/dialog-focus-
     imports: [RouterLink, ButtonModule, DialogModule, DialogFocusReturnDirective],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog [header]="kind() === 'client' ? 'Müşteriyi sil' : 'Hastayı sil'" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(520px, 95vw)' }" [(visible)]="visible">
+        <p-dialog [header]="kind() === 'client' ? 'Müşteriyi sil' : 'Hastayı sil'" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(37.1429rem, 95vw)' }" [(visible)]="visible">
             <p class="mt-0 mb-3" data-testid="delete-subject">
                 <span class="font-semibold">{{ recordName() }}</span>
                 @if (kind() === 'client' && petCount(); as n) {

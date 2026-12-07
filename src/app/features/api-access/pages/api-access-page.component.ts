@@ -187,7 +187,7 @@ const NAME_MAX = 100;
             </div>
         }
 
-        <p-confirmdialog [style]="{ width: 'min(480px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(34.2858rem, 95vw)' }" />
     `
 })
 export class ApiAccessPageComponent implements OnInit {

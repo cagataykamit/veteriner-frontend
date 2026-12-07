@@ -48,7 +48,7 @@ interface SkippedRow {
             }
         </div>
 
-        <p-dialog header="Portal daveti gönder" [modal]="true" [(visible)]="dialogOpen" [closable]="!sending()" [dismissableMask]="!sending()" [style]="{ width: 'min(480px, 95vw)' }">
+        <p-dialog header="Portal daveti gönder" [modal]="true" [(visible)]="dialogOpen" [closable]="!sending()" [dismissableMask]="!sending()" [style]="{ width: 'min(34.2858rem, 95vw)' }">
             @if (preview(); as p) {
                 <p class="mt-0 mb-3" data-testid="portal-bulk-invite-summary">
                     <span class="font-semibold tabular-nums">{{ sendCount(p) }}</span> müşteriye hasta sahibi portalı daveti e-postası gider. Bağlantı süreli ve tek kullanımlıktır.

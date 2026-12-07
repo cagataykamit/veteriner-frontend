@@ -34,7 +34,7 @@ export type VisitCorrectionTarget = Pick<TodayItemVm, 'visitId' | 'petName' | 'c
             [modal]="true"
             [dismissableMask]="!submitting()"
             [closable]="!submitting()"
-            [style]="{ width: 'min(560px, 95vw)' }"
+            [style]="{ width: 'min(40rem, 95vw)' }"
             [contentStyle]="{ overflow: 'visible' }"
             [(visible)]="visible"
         >

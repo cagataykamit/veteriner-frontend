@@ -47,7 +47,7 @@ interface GroupState {
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [FormsModule, RouterLink, ButtonModule, DialogModule, DialogFocusReturnDirective, InputTextModule, AppStatusTagComponent, AppLoadingStateComponent, MoneyPipe],
     template: `
-        <p-dialog [header]="header()" [modal]="true" [dismissableMask]="!busy() && !note.trim()" [style]="{ width: 'min(560px, 95vw)' }" [(visible)]="visible" (onShow)="load()" (onHide)="onHide()">
+        <p-dialog [header]="header()" [modal]="true" [dismissableMask]="!busy() && !note.trim()" [style]="{ width: 'min(40rem, 95vw)' }" [(visible)]="visible" (onShow)="load()" (onHide)="onHide()">
             @if (loading()) {
                 <app-loading-state message="Belge hazırlanıyor…" />
             } @else if (loadError()) {
