@@ -30,7 +30,7 @@ export interface ChargeDueDateTarget {
     imports: [FormsModule, DialogModule, DialogFocusReturnDirective, ButtonModule, CheckboxModule, DateInputComponent, AppStatusTagComponent, MoneyPipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog header="Vade" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(560px, 95vw)' }" [focusOnShow]="false" [(visible)]="visible">
+        <p-dialog header="Vade" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(40rem, 95vw)' }" [focusOnShow]="false" [(visible)]="visible">
             <form id="charge-due-date-form" (ngSubmit)="save(dueDate())">
                 <p class="mt-0 mb-4 text-sm text-muted-color">Vadesi geçen borç <strong class="text-color">Vadesi geçen borçlar</strong> raporunda görünür; borç hatırlatıcısı açıksa vadeden sonraki gün müşteriye e-posta gider.</p>
 
