@@ -311,6 +311,15 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 claims: [CHARGES_READ_CLAIM],
                 alsoAnyOfClaims: MONEY_HANDLING_CLAIMS,
                 description: 'Müşterilerin şu anki kalan borcu.'
+            },
+            {
+                // M7: borç raporuyla aynı izin.
+                label: 'Vadesi geçen borçlar',
+                icon: 'pi pi-fw pi-clock',
+                route: `${REPORTS_ROUTE}/overdue-charges`,
+                claims: [CHARGES_READ_CLAIM],
+                alsoAnyOfClaims: MONEY_HANDLING_CLAIMS,
+                description: 'Vadesi geçmiş ödenmemiş ücretler; müşteri, tutar, gecikme günü.'
             }
         ]
     },

@@ -410,7 +410,9 @@ describe('panel-navigation', () => {
             'Kasa hareketleri',
             'Tahsilat hareketleri',
             'Gelir-gider',
+            'Muhasebeci dökümü',
             'Borç raporu',
+            'Vadesi geçen borçlar',
             'Muayene Kayıt Defteri',
             'Reçete Kayıt Defteri',
             'Aşı Kayıt Defteri',
@@ -424,15 +426,15 @@ describe('panel-navigation', () => {
 
         expect(labels(some)).toEqual(['Muayene raporu', 'Gün sonu', 'Tahsilat hareketleri', 'Muayene Kayıt Defteri']);
         expect(labels(visibleGroups(REPORT_SECTIONS, only('Visits.Read', 'CashRegisters.Read')))).toEqual(['Gün sonu', 'Kasa hareketleri']);
-        expect(labels(visibleGroups(REPORT_SECTIONS, only('Charges.Read', 'Payments.Create')))).toEqual(['Borç raporu']);
-        expect(labels(visibleGroups(REPORT_SECTIONS, only('Expenses.Read')))).toEqual(['Gelir-gider']);
+        expect(labels(visibleGroups(REPORT_SECTIONS, only('Charges.Read', 'Payments.Create')))).toEqual(['Borç raporu', 'Vadesi geçen borçlar']);
+        expect(labels(visibleGroups(REPORT_SECTIONS, only('Expenses.Read')))).toEqual(['Gelir-gider', 'Muhasebeci dökümü']);
         expect(labels(visibleGroups(REPORT_SECTIONS, (c) => c === 'Prescriptions.Read'))).toEqual(['Reçete Kayıt Defteri', 'HBS takibi — reçeteler']);
         expect(labels(visibleGroups(REPORT_SECTIONS, (c) => c === 'Vaccinations.Read'))).toEqual(['Aşı raporu', 'HBS takibi — aşılar']);
         expect(visibleGroups(REPORT_SECTIONS, () => false)).toEqual([]);
     });
 
     it('para raporları (gün sonu, ödeme hareketleri, borç) veri izniyle birlikte ödeme alma ya da kasa yetkisi ister; hekim görmez (bulgu 64)', () => {
-        const money = ['Gün sonu', 'Tahsilat hareketleri', 'Borç raporu'];
+        const money = ['Gün sonu', 'Tahsilat hareketleri', 'Borç raporu', 'Vadesi geçen borçlar'];
         const vet = only('Visits.Read', 'Payments.Read', 'Charges.Read', 'Examinations.Read', 'Vaccinations.Read', 'Appointments.Read');
         const vetReports = labels(visibleGroups(REPORT_SECTIONS, vet));
 

@@ -183,5 +183,13 @@ export default [
             import('@/app/features/reports/outstanding-balances/pages/outstanding-balances-report-page/outstanding-balances-report-page.component').then(
                 (m) => m.OutstandingBalancesReportPageComponent
             )
+    },
+    {
+        path: 'overdue-charges',
+        canActivate: [requireReportEntry('overdue-charges')],
+        loadComponent: () =>
+            import('@/app/features/reports/overdue-charges/pages/overdue-charges-report-page/overdue-charges-report-page.component').then(
+                (m) => m.OverdueChargesReportPageComponent
+            )
     }
 ] as Routes;

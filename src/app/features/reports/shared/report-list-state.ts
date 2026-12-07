@@ -64,8 +64,8 @@ export interface ReportListConfig<Q, R> {
     readClaim: string | readonly string[];
     /** Content-Disposition yoksa dosya adı: `<önek>-<tarih>.csv|xlsx|pdf`. */
     exportFilePrefix: string;
-    /** Rapora özgü tek süzgeç (ödeme: `method`, randevu ve aşı: `status`, borç: `minAmount`). */
-    extraFilterKey?: 'method' | 'status' | 'minAmount';
+    /** Rapora özgü tek süzgeç (ödeme: `method`, randevu ve aşı: `status`, borç: `minAmount`, vadesi geçen: `minDaysOverdue`). */
+    extraFilterKey?: 'method' | 'status' | 'minAmount' | 'minDaysOverdue';
     /** "Şu anki" durum raporu: tarih aralığı süzgeci yoktur (borç raporu). */
     snapshot?: boolean;
     /** Kayıt defterleri: yalnız tarih aralığı + klinik süzgeci; `from`/`to` takvim günü (`yyyy-MM-dd`) olarak gider, arama yoktur. */

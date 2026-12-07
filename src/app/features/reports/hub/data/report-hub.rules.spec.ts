@@ -74,7 +74,7 @@ function summary(overrides: Partial<ReportHubSummaryDto> = {}): ReportHubSummary
 const subText = (q: { figure: { when: string | null; parts: readonly { text: string }[] } | null }) => (q.figure?.when ? `${q.figure.when} · ` : '') + (q.figure?.parts.map((p) => p.text).join('') ?? '');
 
 describe('report-hub.rules (ADR-052, tasarım B)', () => {
-    it('19 raporun her biri bir soruya bağlı; tam yetkide sekiz kart taslak sırasıyla', () => {
+    it('20 raporun her biri bir soruya bağlı; tam yetkide sekiz kart taslak sırasıyla', () => {
         const questions = visibleQuestions(visibleReports(has(ALL)), null, 'week');
 
         expect(questions.map((q) => q.id)).toEqual(['cash', 'period', 'collections', 'outstanding', 'appointments', 'clinical', 'hbs', 'registers']);
@@ -157,7 +157,7 @@ describe('report-hub.rules (ADR-052, tasarım B)', () => {
         const hits = (q: string) => reports.filter((r) => reportMatches(r, q)).map((r) => r.label);
 
         expect(hits('narkotik')).toEqual(['Narkotik ve Psikotropik Defteri']);
-        expect(hits('borc')).toEqual(['Borç raporu']);
+        expect(hits('borc')).toEqual(['Borç raporu', 'Vadesi geçen borçlar']);
         expect(hits('   ')).toEqual([]);
     });
 });

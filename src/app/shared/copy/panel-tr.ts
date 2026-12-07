@@ -278,6 +278,7 @@ export const REPORT_HUB_COPY = {
         'cash-registers': 'kasa nakit aktarım giriş çıkış',
         payments: 'tahsilat pos kart nakit havale mutabakat',
         'outstanding-balances': 'borç alacak veresiye açık hesap',
+        'overdue-charges': 'vade vadesi geçen gecikmiş borç tahsilat takip veresiye',
         'registers.examinations': 'defter yasal denetim yazdır',
         'registers.prescriptions': 'reçete defter yasal denetim',
         'registers.vaccines': 'aşı stok seri son kullanma fatura firma',

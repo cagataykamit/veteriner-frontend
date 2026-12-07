@@ -19,7 +19,7 @@ type QuestionScope = 'period' | 'today' | 'now' | 'static';
 
 interface ReportHubQuestionDefinition {
     readonly id: ReportHubQuestionId;
-    /** Cevabı veren raporların anahtarları (`reportKeyFromRoute`); 19 raporun her biri en az bir soruda. */
+    /** Cevabı veren raporların anahtarları (`reportKeyFromRoute`); 20 raporun her biri en az bir soruda. */
     readonly reports: readonly string[];
     readonly scope: QuestionScope;
 }
@@ -28,7 +28,7 @@ const QUESTIONS: readonly ReportHubQuestionDefinition[] = [
     { id: 'cash', reports: ['end-of-day', 'cash-registers'], scope: 'today' },
     { id: 'period', reports: ['performance', 'clinics-overview', 'income-expense', 'accountant-package'], scope: 'period' },
     { id: 'collections', reports: ['payments'], scope: 'period' },
-    { id: 'outstanding', reports: ['outstanding-balances'], scope: 'now' },
+    { id: 'outstanding', reports: ['outstanding-balances', 'overdue-charges'], scope: 'now' },
     { id: 'appointments', reports: ['appointments'], scope: 'period' },
     { id: 'clinical', reports: ['examinations', 'vaccinations'], scope: 'period' },
     { id: 'hbs', reports: ['registers.hbs-prescriptions', 'registers.hbs-vaccinations'], scope: 'now' },
