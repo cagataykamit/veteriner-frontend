@@ -269,7 +269,7 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                                         </ul>
                                     } @else if (paymentSummary()!.totalPaidAmount != null && paymentSummary()!.totalPaidAmount !== 0) {
                                         <p class="m-0 font-semibold text-sm text-surface-900 dark:text-surface-0 tabular-nums">{{ money(paymentSummary()!.totalPaidAmount, 'TRY') }}</p>
-                                        <p class="text-muted-color text-[10px] m-0 mt-0.5 leading-tight">Genel toplam (rapor)</p>
+                                        <p class="text-muted-color text-[0.7143rem] m-0 mt-0.5 leading-tight">Genel toplam (rapor)</p>
                                     } @else if (paymentSummary()!.totalPaidAmount === 0 && paymentSummary()!.totalPaymentsCount > 0) {
                                         <p class="text-muted-color text-xs m-0 leading-snug">Farklı para birimlerindeki tutarlar toplanmaz; her para birimi ayrı gösterilir.</p>
                                     } @else if (paymentSummary()!.totalPaymentsCount === 0) {

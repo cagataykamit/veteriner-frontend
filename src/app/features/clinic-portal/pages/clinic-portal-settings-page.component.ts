@@ -61,7 +61,7 @@ import { ClinicPortalBulkInviteComponent } from '@/app/features/clinic-portal/co
     styles: `
         /* A-04 başlık biçimi 2: zemin bandı ve renkli kenar yok; düzey farkı yazı boyu, boşluk ve çizgi kalınlığıyla. */
         .portal-rules th.rule-head {
-            font-size: 12px;
+            font-size: 0.8572rem;
             font-weight: 600;
             letter-spacing: 0.05em;
             text-transform: uppercase;
@@ -92,7 +92,7 @@ import { ClinicPortalBulkInviteComponent } from '@/app/features/clinic-portal/co
             padding-top: 0.75rem;
         }
         .rule-group-title {
-            font-size: 17px;
+            font-size: 1.2143rem;
             font-weight: 700;
             color: var(--text-color);
         }
@@ -213,8 +213,8 @@ import { ClinicPortalBulkInviteComponent } from '@/app/features/clinic-portal/co
                                     <th colspan="4" scope="colgroup">
                                         <span class="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
                                             <b class="rule-group-title">{{ group(r.category).title }}</b>
-                                            <small class="text-muted-color text-[13.5px]">{{ group(r.category).description }}</small>
-                                            <span class="ml-auto text-[13px] font-medium text-muted-color pr-2.5 tabular-nums">{{ categoryCount(r.category) }} bildirim</span>
+                                            <small class="text-muted-color text-[0.9643rem]">{{ group(r.category).description }}</small>
+                                            <span class="ml-auto text-[0.9286rem] font-medium text-muted-color pr-2.5 tabular-nums">{{ categoryCount(r.category) }} bildirim</span>
                                         </span>
                                     </th>
                                 </tr>

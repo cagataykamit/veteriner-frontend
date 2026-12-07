@@ -22,25 +22,25 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
             background: #fff;
             color: #0f172a;
             border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            padding: 20px;
+            border-radius: 1rem;
+            padding: 1.4286rem;
             display: flex;
             flex-direction: column;
-            gap: 16px;
-            font-size: 15px;
+            gap: 1.1429rem;
+            font-size: 1.0715rem;
         }
         .pv-step {
             display: flex;
             align-items: center;
-            gap: 12px;
-            font-size: 17px;
+            gap: 0.8572rem;
+            font-size: 1.2143rem;
             font-weight: 600;
         }
         .pv-step-num {
             display: inline-grid;
             place-items: center;
-            width: 32px;
-            height: 32px;
+            width: 2.2858rem;
+            height: 2.2858rem;
             border-radius: 999px;
             background: #0b1d3a;
             color: #fff;
@@ -49,34 +49,34 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
         }
         .pv-urgent {
             border: 1px solid #f5b8a8;
-            border-radius: 12px;
+            border-radius: 0.8572rem;
             background: #fff5f2;
             color: #7a2410;
             overflow: hidden;
         }
         .pv-urgent-text {
             display: flex;
-            gap: 10px;
-            padding: 12px 14px;
+            gap: 0.7143rem;
+            padding: 0.8572rem 1rem;
             line-height: 1.45;
         }
         .pv-urgent-phone {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            padding: 10px 14px;
+            gap: 0.8572rem;
+            padding: 0.7143rem 1rem;
             border-top: 1px solid #f5b8a8;
             background: #fff;
         }
         .pv-phone-label {
             display: block;
-            font-size: 12px;
+            font-size: 0.8572rem;
             font-weight: 600;
             color: #475569;
         }
         .pv-phone-number {
-            font-size: 18px;
+            font-size: 1.2858rem;
             font-weight: 700;
             color: #0f172a;
             font-variant-numeric: tabular-nums;
@@ -84,10 +84,10 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
         .pv-call {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            min-height: 44px;
-            padding: 0 16px;
-            border-radius: 10px;
+            gap: 0.5715rem;
+            min-height: 3.1429rem;
+            padding: 0 1.1429rem;
+            border-radius: 0.7143rem;
             background: #b42318;
             color: #fff;
             font-weight: 600;
@@ -98,23 +98,23 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
             padding: 0;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 0.5715rem;
         }
         .pv-reason {
             display: flex;
             align-items: center;
-            gap: 12px;
-            min-height: 56px;
-            padding: 12px 16px;
+            gap: 0.8572rem;
+            min-height: 4rem;
+            padding: 0.8572rem 1.1429rem;
             border: 1px solid #e2e8f0;
-            border-radius: 14px;
+            border-radius: 1rem;
         }
         .pv-reason--other {
             border-style: dashed;
         }
         .pv-radio {
-            width: 20px;
-            height: 20px;
+            width: 1.4286rem;
+            height: 1.4286rem;
             border-radius: 999px;
             border: 2px solid #94a3b8;
             flex: 0 0 auto;
@@ -125,38 +125,38 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
         }
         .pv-reason-hint {
             display: block;
-            font-size: 13px;
+            font-size: 0.9286rem;
             color: #475569;
         }
         .pv-chip {
             flex: 0 0 auto;
-            padding: 2px 10px;
+            padding: 0.1429rem 0.7143rem;
             border-radius: 999px;
             background: #eef2f6;
             color: #334155;
-            font-size: 13px;
+            font-size: 0.9286rem;
             font-weight: 600;
         }
         .pv-note-head {
             display: flex;
             justify-content: space-between;
             font-weight: 600;
-            margin-bottom: 6px;
+            margin-bottom: 0.4286rem;
         }
         .pv-note-count {
             font-weight: 500;
             color: #475569;
         }
         .pv-note-box {
-            min-height: 72px;
+            min-height: 5.1429rem;
             border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            padding: 10px 12px;
+            border-radius: 0.7143rem;
+            padding: 0.7143rem 0.8572rem;
             color: #94a3b8;
         }
         .pv-note-hint {
-            margin: 6px 0 0;
-            font-size: 13px;
+            margin: 0.4286rem 0 0;
+            font-size: 0.9286rem;
             color: #475569;
         }
     `,

@@ -23,15 +23,15 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         .external-link {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            min-height: 44px;
-            padding: 0 8px;
-            border-radius: 8px;
+            gap: 0.4286rem;
+            min-height: 3.1429rem;
+            padding: 0 0.5715rem;
+            border-radius: 0.5715rem;
             color: inherit;
-            font-size: 13px;
+            font-size: 0.9286rem;
             font-weight: 600;
             text-decoration: underline;
-            text-underline-offset: 3px;
+            text-underline-offset: 0.2143rem;
             white-space: nowrap;
         }
 
@@ -40,13 +40,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         }
 
         .external-link .pi {
-            font-size: 12px;
+            font-size: 0.8572rem;
         }
 
         @media (max-width: 1279.98px) {
             .is-collapsible {
                 justify-content: center;
-                min-width: 44px;
+                min-width: 3.1429rem;
                 padding: 0;
             }
 
@@ -60,7 +60,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
             }
 
             .is-collapsible .pi {
-                font-size: 15px;
+                font-size: 1.0715rem;
             }
         }
     `

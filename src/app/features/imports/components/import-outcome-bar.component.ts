@@ -11,15 +11,15 @@ import { formatCount } from '@/app/features/imports/utils/import-review.utils';
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: 'block' },
     template: `
-        <div class="flex w-full overflow-hidden rounded-full gap-[2px]" [class]="thin() ? 'h-1.5' : 'h-3'" role="img" [attr.aria-label]="label()">
+        <div class="flex w-full overflow-hidden rounded-full gap-[0.1429rem]" [class]="thin() ? 'h-1.5' : 'h-3'" role="img" [attr.aria-label]="label()">
             @if (importable() > 0) {
-                <span class="bg-primary min-w-[6px] basis-0" [style.flex-grow]="importable()"></span>
+                <span class="bg-primary min-w-[0.4286rem] basis-0" [style.flex-grow]="importable()"></span>
             }
             @if (skipped() > 0) {
-                <span class="bg-surface-300 dark:bg-surface-600 min-w-[6px] basis-0" [style.flex-grow]="skipped()"></span>
+                <span class="bg-surface-300 dark:bg-surface-600 min-w-[0.4286rem] basis-0" [style.flex-grow]="skipped()"></span>
             }
             @if (errors() > 0) {
-                <span class="bg-amber-500 min-w-[6px] basis-0" [style.flex-grow]="errors()"></span>
+                <span class="bg-amber-500 min-w-[0.4286rem] basis-0" [style.flex-grow]="errors()"></span>
             }
         </div>
     `

@@ -107,7 +107,7 @@ export interface NavigationCardStatus {
 
         /* Bağlantının kendi iç boşluğu (8 px) kadar sola: yazı açıklamayla aynı hizada. */
         .card-link app-external-link {
-            margin-left: -8px;
+            margin-left: -0.5715rem;
         }
 
         @media (max-width: 575px) {

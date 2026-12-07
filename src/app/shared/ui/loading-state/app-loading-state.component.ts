@@ -9,7 +9,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <div class="flex flex-col items-center justify-center py-8 gap-4">
-            <p-progressspinner strokeWidth="4" [style]="{ width: '40px', height: '40px' }" />
+            <p-progressspinner strokeWidth="4" [style]="{ width: '2.8572rem', height: '2.8572rem' }" />
             @if (message()) {
                 <span class="text-muted-color text-sm">{{ message() }}</span>
             }

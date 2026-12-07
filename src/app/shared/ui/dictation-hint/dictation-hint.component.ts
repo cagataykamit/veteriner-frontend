@@ -23,8 +23,8 @@ export function isWindowsDesktop(): boolean {
         @if (visible) {
             <span class="inline-flex items-center gap-1.5 text-xs text-muted-color" data-testid="dictation-hint">
                 <i class="pi pi-microphone !text-xs" aria-hidden="true"></i>
-                Sesle yazmak için alana tıklayıp <kbd class="px-1 rounded border border-surface-300 dark:border-surface-600 font-sans text-[11px]">Win</kbd> +
-                <kbd class="px-1 rounded border border-surface-300 dark:border-surface-600 font-sans text-[11px]">H</kbd>
+                Sesle yazmak için alana tıklayıp <kbd class="px-1 rounded border border-surface-300 dark:border-surface-600 font-sans text-[0.7858rem]">Win</kbd> +
+                <kbd class="px-1 rounded border border-surface-300 dark:border-surface-600 font-sans text-[0.7858rem]">H</kbd>
                 tuşlarına basın
             </span>
         }

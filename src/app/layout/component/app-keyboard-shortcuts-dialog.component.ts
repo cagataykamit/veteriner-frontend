@@ -53,7 +53,7 @@ export const KEYBOARD_SHORTCUTS: readonly KeyboardShortcut[] = [
             padding: 0.125rem 0.4rem;
             border: 1px solid var(--p-content-border-color);
             border-bottom-width: 2px;
-            border-radius: 4px;
+            border-radius: 0.2858rem;
             font: 600 0.8125rem/1.4 inherit;
             text-align: center;
             background: var(--p-content-background);
