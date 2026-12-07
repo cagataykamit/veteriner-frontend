@@ -115,7 +115,9 @@ export const ApiEndpoints = {
         /** POST `{ reason }`; 204. */
         void: (id: string) => `/api/v1/charges/${encodeURIComponent(id)}/void`,
         /** POST (`Charges.Create`) çok kalemli ücret `{ clientId, …, requestId, lines[] }`; 200 `{ created, charges, totalAmount }` (ADR-056 K2). */
-        batch: () => `/api/v1/charges/batch`
+        batch: () => `/api/v1/charges/batch`,
+        /** PUT (`Charges.Create`) `{ chargeIds, dueDate }` aynı müşterinin ücretlerine vade verir/kaldırır (M7, `CHARGE_DUE_DATE_API_CONTRACT.md`). */
+        dueDate: () => `/api/v1/charges/due-date`
     },
     /** Günlük kasa kontrolü (TIER-008, `CASH_COUNT_API_CONTRACT.md`): tek klinik zorunlu. */
     cashCounts: {
@@ -499,6 +501,11 @@ export const ApiEndpoints = {
         outstandingBalancesExport: () => `/api/v1/reports/outstanding-balances/export`,
         outstandingBalancesExportXlsx: () => `/api/v1/reports/outstanding-balances/export-xlsx`,
         outstandingBalancesExportPdf: () => `/api/v1/reports/outstanding-balances/export-pdf`,
+        /** Vadesi geçen borçlar (M7): `minDaysOverdue`, `search`, `clinicId`, sayfa. */
+        overdueCharges: () => `/api/v1/reports/overdue-charges`,
+        overdueChargesExport: () => `/api/v1/reports/overdue-charges/export`,
+        overdueChargesExportXlsx: () => `/api/v1/reports/overdue-charges/export-xlsx`,
+        overdueChargesExportPdf: () => `/api/v1/reports/overdue-charges/export-pdf`,
         /** Kayıt defterleri (`examinations` | `prescriptions`…): liste, `/export` (CSV), `/export-xlsx`, `/export-pdf`; `from`, `to` (yyyy-MM-dd), `clinicId`, `page`, `pageSize`. */
         register: (book: string) => `/api/v1/reports/registers/${book}`,
         /** Gün sonu (D6): günlük işlem dökümü (`Payments.Read` + `Charges.Read`), liste, `/export`, `/export-xlsx`; `from`, `to` (yyyy-MM-dd), `clinicId`, `kind`, `paymentMethod`, `performedByUserId`, `page`, `pageSize`. */

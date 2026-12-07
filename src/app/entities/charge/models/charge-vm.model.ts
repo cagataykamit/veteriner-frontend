@@ -24,6 +24,8 @@ export interface ChargeVm {
     isImported?: boolean;
     /** Bağlı geçerli e-belge; `null` = belgesiz. */
     eDocumentId: string | null;
+    /** Ödeme vadesi `yyyy-MM-dd` (M7); `null` = vadesiz. */
+    dueDate: string | null;
 }
 
 export interface ChargesPagedVm {
@@ -58,6 +60,8 @@ export interface CreateChargeRequest {
     /** Verilmezse sunucu hizmet + klinik varsayılanı KDV yazar. */
     lineKind?: ChargeLineKind;
     vatRate?: number | null;
+    /** Ödeme vadesi `yyyy-MM-dd` (M7); boş = vadesiz. */
+    dueDate?: string | null;
 }
 
 /** Çok kalemli ücret (ADR-056 K2): ortak bağlam ve satırlar; tek istekte atomik. */
@@ -69,6 +73,8 @@ export interface CreateChargesRequest {
     /** Form başına bir kez üretilir; satırların anahtarı sunucuda bundan türetilir. */
     requestId: string;
     lines: Pick<CreateChargeRequest, 'description' | 'quantity' | 'unitPrice' | 'lineKind' | 'vatRate'>[];
+    /** Tüm satırlara yazılan ödeme vadesi `yyyy-MM-dd` (M7); boş = vadesiz. */
+    dueDate?: string | null;
 }
 
 export interface CorrectChargeRequest {

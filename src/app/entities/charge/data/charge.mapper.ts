@@ -45,7 +45,8 @@ export function mapChargeDtoToVm(dto: ChargeDto): ChargeVm {
         lineKind: parseChargeLineKind(dto.lineKind),
         vatRate: dto.vatRate ?? null,
         isImported: dto.isImported === true,
-        eDocumentId: dto.eDocumentId ?? null
+        eDocumentId: dto.eDocumentId ?? null,
+        dueDate: trimmedOrNull(dto.dueDate)
     };
 }
 
@@ -90,7 +91,8 @@ export function mapCreateChargeToApiBody(clinicId: string, req: CreateChargeRequ
         quantity: req.quantity,
         unitPrice: req.unitPrice,
         requestId: trimmedOrNull(req.requestId),
-        ...chargeTaxBody(req)
+        ...chargeTaxBody(req),
+        ...dueDateBody(req.dueDate)
     };
 }
 
@@ -102,8 +104,16 @@ export function mapCreateChargesToApiBody(clinicId: string, req: CreateChargesRe
         visitId: trimmedOrNull(req.visitId),
         examinationId: trimmedOrNull(req.examinationId),
         requestId: req.requestId,
-        lines: req.lines.map((l) => ({ description: l.description.trim(), quantity: l.quantity, unitPrice: l.unitPrice, ...chargeTaxBody(l) }))
+        lines: req.lines.map((l) => ({ description: l.description.trim(), quantity: l.quantity, unitPrice: l.unitPrice, ...chargeTaxBody(l) })),
+        ...dueDateBody(req.dueDate)
     };
+}
+
+/** Vade seçildiyse `dueDate`; seçilmediyse alan gönderilmez (vadesiz ücret). */
+function dueDateBody(dueDate: string | null | undefined): { dueDate?: string } {
+    const v = dueDate?.trim();
+
+    return v ? { dueDate: v } : {};
 }
 
 /** Gerekçe sunucuda kırpılarak doğrulanır; istemci de kırpıp gönderir. */

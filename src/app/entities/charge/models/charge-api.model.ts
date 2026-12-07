@@ -33,6 +33,8 @@ export interface ChargeDto {
     isImported?: boolean | null;
     /** Ücretin bağlı olduğu geçerli e-belge (`E_DOCUMENTS_API_CONTRACT.md` §4.7); okunur. */
     eDocumentId?: string | null;
+    /** Ödeme vadesi `yyyy-MM-dd` (`CHARGE_DUE_DATE_API_CONTRACT.md`, M7); `null` = vadesiz. */
+    dueDate?: string | null;
 }
 
 /** `POST/PUT /charges` isteğe bağlı `tax` nesnesi (`INVOICING_IDENTITY_API_CONTRACT.md` §5). */
@@ -76,6 +78,19 @@ export interface ChargeCreateRequestDto {
     unitPrice: number;
     requestId: string | null;
     tax?: ChargeTaxDto;
+    /** Ödeme vadesi `yyyy-MM-dd`; verilmezse vadesiz (M7). */
+    dueDate?: string;
+}
+
+/** PUT /charges/due-date gövdesi (M7): aynı müşterinin ücretleri; `dueDate: null` vadeyi kaldırır. */
+export interface ChargesDueDateRequestDto {
+    chargeIds: string[];
+    dueDate: string | null;
+}
+
+/** PUT /charges/due-date yanıtı (istek sırasıyla). */
+export interface ChargesDueDateResultDto {
+    charges: ChargeDto[];
 }
 
 /** POST /charges/batch gövdesi (ADR-056 K2). */
@@ -87,6 +102,8 @@ export interface ChargesBatchCreateRequestDto {
     examinationId: string | null;
     requestId: string;
     lines: { description: string; quantity: number; unitPrice: number; tax?: ChargeTaxDto }[];
+    /** Tüm satırlara yazılan ödeme vadesi `yyyy-MM-dd` (M7). */
+    dueDate?: string;
 }
 
 /** POST /charges/batch yanıtı. */
