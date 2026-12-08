@@ -17,7 +17,7 @@ import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only
 import type { SupplierDto, SupplierStatusFilter } from '@/app/entities/supplier/models/supplier.model';
 import { SuppliersService } from '@/app/entities/supplier/services/suppliers.service';
 import { SupplierFormComponent } from '@/app/features/expenses/components/supplier-form.component';
-import { supplierDueText } from '@/app/features/expenses/utils/supplier.utils';
+import { supplierDueText, supplierPhoneText } from '@/app/features/expenses/utils/supplier.utils';
 import { ListPageState } from '@/app/shared/list/list-page-state';
 import { MoneyPipe } from '@/app/shared/pipes/money.pipe';
 import { AppListEmptyStateComponent } from '@/app/shared/ui/empty-state/app-list-empty-state.component';
@@ -153,7 +153,7 @@ const STATUS_OPTIONS: { label: string; value: SupplierStatusFilter }[] = [
                                             <span class="ml-2 rounded px-1.5 text-xs font-semibold bg-surface-100 dark:bg-surface-800">Pasif</span>
                                         }
                                     </td>
-                                    <td class="whitespace-nowrap">{{ row.phone || '—' }}</td>
+                                    <td class="whitespace-nowrap">{{ phoneText(row.phone) ?? '—' }}</td>
                                     <td class="text-right whitespace-nowrap font-medium tabular-nums">{{ row.balance | money: row.currency }}</td>
                                     <td class="text-right whitespace-nowrap tabular-nums" [class]="row.overdueAmount > 0 ? 'text-red-600 dark:text-red-400' : ''">
                                         {{ row.overdueAmount > 0 ? (row.overdueAmount | money: row.currency) : '—' }}
@@ -173,7 +173,7 @@ const STATUS_OPTIONS: { label: string; value: SupplierStatusFilter }[] = [
                                     <b class="tabular-nums whitespace-nowrap">{{ row.balance | money: row.currency }}</b>
                                 </div>
                                 <div class="flex justify-between gap-3 text-sm text-muted-color mt-1">
-                                    <span>{{ row.phone || '—' }}</span>
+                                    <span>{{ phoneText(row.phone) ?? '—' }}</span>
                                     @if (row.overdueAmount > 0) {
                                         <span class="text-red-600 dark:text-red-400 whitespace-nowrap">Vadesi geçen {{ row.overdueAmount | money: row.currency }}</span>
                                     } @else {
@@ -216,6 +216,7 @@ export class SuppliersPageComponent implements OnInit {
     protected readonly suppliersRoute = SUPPLIERS_ROUTE;
     protected readonly day = (ymd: string) => formatDateDisplay(ymd);
     protected readonly dueText = supplierDueText;
+    protected readonly phoneText = supplierPhoneText;
 
     searchDraft = '';
     readonly search = signal('');

@@ -15,7 +15,7 @@ import { SuppliersService } from '@/app/entities/supplier/services/suppliers.ser
 import { type ExpenseSaved, ExpenseFormComponent } from '@/app/features/expenses/components/expense-form.component';
 import { SupplierBillFormComponent } from '@/app/features/expenses/components/supplier-bill-form.component';
 import { SupplierFormComponent } from '@/app/features/expenses/components/supplier-form.component';
-import { SUPPLIER_STATEMENT_KIND_LABELS, supplierBalanceText, supplierStatementPeriodText } from '@/app/features/expenses/utils/supplier.utils';
+import { SUPPLIER_STATEMENT_KIND_LABELS, supplierBalanceText, supplierPhoneText, supplierStatementPeriodText } from '@/app/features/expenses/utils/supplier.utils';
 import { DateRangeInputComponent } from '@/app/shared/forms/date-range-input/date-range-input.component';
 import type { DateRange } from '@/app/shared/forms/date-range-input/date-range-presets';
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
@@ -75,7 +75,7 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
                     </div>
                     <div class="rounded-border border border-surface p-3 text-sm">
                         <dt class="text-muted-color">İletişim</dt>
-                        <dd class="m-0 mt-1 break-words">{{ s.phone || 'Telefon yok' }}</dd>
+                        <dd class="m-0 mt-1 break-words">{{ phoneText(s.phone) ?? 'Telefon yok' }}</dd>
                         <dd class="m-0 break-words">{{ s.email || '' }}</dd>
                         @if (s.taxIdentity) {
                             <dd class="m-0 text-muted-color">VKN/TCKN {{ s.taxIdentity }}</dd>
@@ -262,6 +262,7 @@ export class SupplierDetailPageComponent implements OnInit {
     protected readonly money = (amount: number) => formatMoney(amount);
     protected readonly balanceText = (balance: number) => supplierBalanceText(balance);
     protected readonly day = (ymd: string) => formatDateDisplay(ymd);
+    protected readonly phoneText = supplierPhoneText;
 
     readonly supplierId = this.route.snapshot.paramMap.get('id') ?? '';
     readonly clinicId = this.auth.getClinicId()?.trim() || null;

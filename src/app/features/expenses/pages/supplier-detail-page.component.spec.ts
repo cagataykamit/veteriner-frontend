@@ -7,7 +7,7 @@ import { CashRegistersService } from '@/app/entities/cash-register/services/cash
 import type { SupplierDto, SupplierStatementDto } from '@/app/entities/supplier/models/supplier.model';
 import { SuppliersService } from '@/app/entities/supplier/services/suppliers.service';
 import { SupplierDetailPageComponent } from './supplier-detail-page.component';
-import { supplierBalanceText, supplierDueText } from '@/app/features/expenses/utils/supplier.utils';
+import { supplierBalanceText, supplierDueText, supplierPhoneText } from '@/app/features/expenses/utils/supplier.utils';
 
 const SUPPLIER = {
     id: 's1',
@@ -112,10 +112,13 @@ describe('SupplierDetailPageComponent', () => {
         expect(service.voidBill).toHaveBeenCalledWith('b2', 'Yanlış tedarikçi');
     });
 
-    it('vade ve bakiye metinleri', () => {
+    it('vade, bakiye ve telefon metinleri', () => {
         expect(supplierDueText({ oldestOverdueDueDate: '2026-12-05', nextDueDate: '2026-12-18' })).toBe('05.12.2026 geçti');
         expect(supplierDueText({ oldestOverdueDueDate: null, nextDueDate: null })).toBe('—');
         expect(supplierBalanceText(600)).toContain('borcumuz');
         expect(supplierBalanceText(-50)).toContain('alacağımız');
+        expect(supplierPhoneText(' ')).toBeNull();
+        expect(supplierPhoneText('0212 555 00 11')).toBe('0212 555 00 11');
+        expect(supplierPhoneText('905324440033')).not.toBe('905324440033');
     });
 });

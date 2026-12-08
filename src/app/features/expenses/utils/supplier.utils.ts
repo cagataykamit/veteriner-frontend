@@ -1,6 +1,7 @@
 import type { SupplierDto, SupplierStatementLineKind } from '@/app/entities/supplier/models/supplier.model';
 import { formatDateDisplay } from '@/app/shared/utils/date.utils';
 import { formatMoney } from '@/app/shared/utils/money.utils';
+import { formatClientPhoneForDisplay } from '@/app/shared/utils/phone-display.utils';
 
 export const SUPPLIER_STATEMENT_KIND_LABELS: Record<SupplierStatementLineKind, string> = {
     Purchase: 'Alış',
@@ -26,4 +27,9 @@ export function supplierBalanceText(balance: number, currency = 'TRY'): string {
 
 export function supplierStatementPeriodText(from: string | null, to: string): string {
     return from ? `${formatDateDisplay(from)} – ${formatDateDisplay(to)}` : `İlk hareketten ${formatDateDisplay(to)} tarihine kadar`;
+}
+
+/** Telefon müşteri telefonuyla aynı gösterilir (cep numarası biçimlenir, sabit hat yazıldığı gibi); boşsa `null`. */
+export function supplierPhoneText(phone: string | null | undefined): string | null {
+    return phone?.trim() ? formatClientPhoneForDisplay(phone) : null;
 }
