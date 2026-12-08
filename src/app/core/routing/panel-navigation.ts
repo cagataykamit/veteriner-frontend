@@ -156,6 +156,8 @@ export const CASH_REGISTER_DEFINITIONS_ROUTE = `${DEFINITIONS_ROUTE}/cash-regist
 export const CASH_REGISTER_ROUTE = '/panel/cash-registers';
 /** Muhasebe › Giderler sekmesi (FIN-010): kliniğin yaptığı ödemeler; nakit gider kasadan çıkış yazar. */
 export const EXPENSES_ROUTE = '/panel/expenses';
+/** Muhasebe › Tedarikçiler sekmesi (M5): tedarikçi kartı, borcumuz, ekstre; kart `/:id`. */
+export const SUPPLIERS_ROUTE = '/panel/suppliers';
 
 /** Ücret, tahsilat, kasa ve e-belge bölümünün adı: menü öğesi, Raporlar kart grubu ve hasta kartı eylem grubu aynı adı kullanır. */
 export const ACCOUNTING_LABEL = 'Muhasebe';
@@ -320,6 +322,14 @@ export const REPORT_SECTIONS: readonly CardSection[] = [
                 claims: [CHARGES_READ_CLAIM],
                 alsoAnyOfClaims: MONEY_HANDLING_CLAIMS,
                 description: 'Vadesi geçmiş ödenmemiş ücretler; müşteri, tutar, gecikme günü.'
+            },
+            {
+                // M5: gider izniyle (sahip ve yöneticiler); her pakette.
+                label: 'Tedarikçi borçları',
+                icon: 'pi pi-fw pi-truck',
+                route: `${REPORTS_ROUTE}/supplier-payables`,
+                claims: [EXPENSES_READ_CLAIM],
+                description: 'Tedarikçilere bugünkü borcumuz; vadesi geçen tutar ve gecikme günü.'
             }
         ]
     },
@@ -484,19 +494,26 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
     {
         heading: `${ACCOUNTING_LABEL} ve stok`,
         entries: [
-            tabbedEntry(ACCOUNTING_LABEL, 'fa-solid fa-fw fa-wallet', [
-                // Kasa günün ilk ve son işi olduğu için ilk sekme (S-05 A); izin ve paket kilidi eski Raporlar › Kasa kartıyla aynı.
-                // Paketi kasayı açmayan klinikte menü bağlantısı kilitsiz ilk sekmeye gider (`menuLinkRoute`).
-                { label: 'Kasa', route: CASH_REGISTER_ROUTE, claims: [CASH_REGISTERS_READ_CLAIM], planFeature: 'CashManagement' },
-                // Müşteriden alınan para; kliniğin yaptığı ödeme (gider) ile karışmasın diye "Tahsilatlar".
-                { label: 'Tahsilatlar', route: '/panel/payments', claims: [PAYMENTS_READ_CLAIM] },
-                // Kliniğin yaptığı ödeme; her pakette açık (kasa kilidinden bağımsız, nakit gider Ana kasaya yazılır).
-                { label: 'Giderler', route: EXPENSES_ROUTE, claims: [EXPENSES_READ_CLAIM] },
-                { label: 'Ücretler', route: '/panel/charges', claims: [CHARGES_READ_CLAIM] },
-                { label: 'Ücret bekleyenler', route: '/panel/charges/pending', claims: [CHARGES_READ_CLAIM] },
-                { label: 'Satışlar', route: '/panel/sales', claims: [SALES_READ_CLAIM] },
-                { label: 'e-Belgeler', route: '/panel/e-documents', claims: [EDOCUMENTS_READ_CLAIM], badge: 'eDocumentReminders' }
-            ], { badge: 'eDocumentReminders', badgeText: 'belgesi kesilmemiş ödenmiş ücret' }),
+            tabbedEntry(
+                ACCOUNTING_LABEL,
+                'fa-solid fa-fw fa-wallet',
+                [
+                    // Kasa günün ilk ve son işi olduğu için ilk sekme (S-05 A); izin ve paket kilidi eski Raporlar › Kasa kartıyla aynı.
+                    // Paketi kasayı açmayan klinikte menü bağlantısı kilitsiz ilk sekmeye gider (`menuLinkRoute`).
+                    { label: 'Kasa', route: CASH_REGISTER_ROUTE, claims: [CASH_REGISTERS_READ_CLAIM], planFeature: 'CashManagement' },
+                    // Müşteriden alınan para; kliniğin yaptığı ödeme (gider) ile karışmasın diye "Tahsilatlar".
+                    { label: 'Tahsilatlar', route: '/panel/payments', claims: [PAYMENTS_READ_CLAIM] },
+                    // Kliniğin yaptığı ödeme; her pakette açık (kasa kilidinden bağımsız, nakit gider Ana kasaya yazılır).
+                    { label: 'Giderler', route: EXPENSES_ROUTE, claims: [EXPENSES_READ_CLAIM] },
+                    // M5: tedarikçi cari; gider izinleriyle, her pakette (ödeme gider kaydıdır).
+                    { label: 'Tedarikçiler', route: SUPPLIERS_ROUTE, claims: [EXPENSES_READ_CLAIM] },
+                    { label: 'Ücretler', route: '/panel/charges', claims: [CHARGES_READ_CLAIM] },
+                    { label: 'Ücret bekleyenler', route: '/panel/charges/pending', claims: [CHARGES_READ_CLAIM] },
+                    { label: 'Satışlar', route: '/panel/sales', claims: [SALES_READ_CLAIM] },
+                    { label: 'e-Belgeler', route: '/panel/e-documents', claims: [EDOCUMENTS_READ_CLAIM], badge: 'eDocumentReminders' }
+                ],
+                { badge: 'eDocumentReminders', badgeText: 'belgesi kesilmemiş ödenmiş ücret' }
+            ),
             tabbedEntry('Stok', 'fa-solid fa-fw fa-boxes-stacked', [
                 { label: 'Ürünler', route: '/panel/products', claims: [PRODUCTS_READ_CLAIM] },
                 { label: 'Stok durumu', route: '/panel/stocks', claims: [PRODUCTS_READ_CLAIM] },

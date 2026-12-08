@@ -19,6 +19,7 @@ export function mapGoodsReceiptFormToRequest(form: GoodsReceiptFormGroup, reques
         dispatchedDate: orNull(v.dispatchedDate),
         transportMethod: orNull(v.transportMethod),
         coldChainMonitor: orNull(v.coldChainMonitor),
+        ...(v.supplierId?.trim() ? { supplierId: v.supplierId.trim(), payableAmount: v.payableAmount === null || (v.payableAmount as unknown) === '' ? null : Number(v.payableAmount), dueDate: orNull(v.dueDate) } : {}),
         lines: v.lines.map((l) => {
             const expiryDate = orNull(l.expiryDate);
 

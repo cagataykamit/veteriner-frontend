@@ -57,6 +57,10 @@ export function createGoodsReceiptFormGroup(fb: FormBuilder) {
             dispatchedDate: [''],
             transportMethod: ['', Validators.maxLength(STOCK_BATCH_TRANSPORT_MAX)],
             coldChainMonitor: ['', Validators.maxLength(STOCK_BATCH_TRANSPORT_MAX)],
+            // M5: tedarikçi cariye borç; boş tedarikçide gönderilmez. Tutar boşsa sunucu satır maliyeti toplamını yazar.
+            supplierId: [''],
+            payableAmount: [null as number | null, Validators.min(0)],
+            dueDate: [''],
             lines: new FormArray<GoodsReceiptLineGroup>([createGoodsReceiptLineGroup(fb)], Validators.required)
         },
         { validators: [dispatchedNotAfterReceivedValidator] }

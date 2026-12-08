@@ -74,7 +74,7 @@ function summary(overrides: Partial<ReportHubSummaryDto> = {}): ReportHubSummary
 const subText = (q: { figure: { when: string | null; parts: readonly { text: string }[] } | null }) => (q.figure?.when ? `${q.figure.when} · ` : '') + (q.figure?.parts.map((p) => p.text).join('') ?? '');
 
 describe('report-hub.rules (ADR-052, tasarım B)', () => {
-    it('20 raporun her biri bir soruya bağlı; tam yetkide sekiz kart taslak sırasıyla', () => {
+    it('21 raporun her biri bir soruya bağlı; tam yetkide sekiz kart taslak sırasıyla', () => {
         const questions = visibleQuestions(visibleReports(has(ALL)), null, 'week');
 
         expect(questions.map((q) => q.id)).toEqual(['cash', 'period', 'collections', 'outstanding', 'appointments', 'clinical', 'hbs', 'registers']);
@@ -131,9 +131,7 @@ describe('report-hub.rules (ADR-052, tasarım B)', () => {
         ]);
         expect(attentionRows(summary(), has(ALL), now)[0].hint).toBe('En eskisi 9 gün önce · HBS takibi — reçeteler');
         // Sayaç sunucuda son 1 takvim ayı ile sınırlı (VaccinationDueRule); metin bunu söyler.
-        expect(attentionRows(summary({ attention: { ...summary().attention, overdueVaccinationCount: 4 } }), has(ALL), now).find((r) => r.key === 'overdueVaccinations')?.text).toBe(
-            '4 aşının zamanı son 1 ayda geçti'
-        );
+        expect(attentionRows(summary({ attention: { ...summary().attention, overdueVaccinationCount: 4 } }), has(ALL), now).find((r) => r.key === 'overdueVaccinations')?.text).toBe('4 aşının zamanı son 1 ayda geçti');
         expect(attentionRows(summary(), has([PRESCRIPTIONS_READ_CLAIM]), now).map((r) => r.key)).toEqual(['hbsPrescriptions']);
         expect(attentionRows(null, has(ALL), now)).toEqual([]);
 
@@ -157,7 +155,7 @@ describe('report-hub.rules (ADR-052, tasarım B)', () => {
         const hits = (q: string) => reports.filter((r) => reportMatches(r, q)).map((r) => r.label);
 
         expect(hits('narkotik')).toEqual(['Narkotik ve Psikotropik Defteri']);
-        expect(hits('borc')).toEqual(['Borç raporu', 'Vadesi geçen borçlar']);
+        expect(hits('borc')).toEqual(['Borç raporu', 'Vadesi geçen borçlar', 'Tedarikçi borçları']);
         expect(hits('   ')).toEqual([]);
     });
 });

@@ -336,16 +336,16 @@ describe('AppMenu', () => {
             para.focus();
             key(para, 'ArrowRight');
             fixture.detectChanges();
-            expect(itemLabels()).toEqual(['Kasa', 'Tahsilatlar', 'Giderler', 'Ücretler', 'Ücret bekleyenler', 'Satışlar', 'e-Belgeler']);
+            expect(itemLabels()).toEqual(['Kasa', 'Tahsilatlar', 'Giderler', 'Tedarikçiler', 'Ücretler', 'Ücret bekleyenler', 'Satışlar', 'e-Belgeler']);
             expect(document.activeElement).toBe(items()[0]);
 
             key(items()[0], 'ArrowDown');
             expect(document.activeElement).toBe(items()[1]);
             key(items()[1], 'ArrowUp');
             key(items()[0], 'ArrowUp');
-            expect(document.activeElement).toBe(items()[6]);
+            expect(document.activeElement).toBe(items()[7]);
 
-            key(items()[6], 'Escape');
+            key(items()[7], 'Escape');
             fixture.detectChanges();
             expect(panels()).toEqual([]);
             expect(document.activeElement).toBe(para);

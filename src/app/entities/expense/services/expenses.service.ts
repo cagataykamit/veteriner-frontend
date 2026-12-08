@@ -11,13 +11,7 @@ export class ExpensesService {
     private readonly api = inject(ApiClient);
 
     list(query: ExpenseListQuery): Observable<ExpenseListDto> {
-        let params = new HttpParams()
-            .set('clinicId', query.clinicId)
-            .set('from', query.from)
-            .set('to', query.to)
-            .set('includeVoided', String(query.includeVoided))
-            .set('page', String(query.page))
-            .set('pageSize', String(query.pageSize));
+        let params = new HttpParams().set('clinicId', query.clinicId).set('from', query.from).set('to', query.to).set('includeVoided', String(query.includeVoided)).set('page', String(query.page)).set('pageSize', String(query.pageSize));
 
         if (query.categoryId) {
             params = params.set('categoryId', query.categoryId);
@@ -25,6 +19,10 @@ export class ExpensesService {
 
         if (query.method) {
             params = params.set('method', query.method);
+        }
+
+        if (query.supplierId) {
+            params = params.set('supplierId', query.supplierId);
         }
 
         return this.api.get<ExpenseListDto>(ApiEndpoints.expenses.list(), params);
