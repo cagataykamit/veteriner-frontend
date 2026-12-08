@@ -231,7 +231,7 @@ const VOIDED_TAG = { label: 'İptal edildi', severity: 'danger' } as const;
             }
         </div>
 
-        <p-dialog [visible]="formOpen()" (visibleChange)="$event || formOpen.set(false)" header="Yeni gider" [modal]="true" [dismissableMask]="false" [draggable]="false" [style]="{ width: 'min(44rem, 96vw)' }">
+        <p-dialog [visible]="formOpen()" (visibleChange)="$event || formOpen.set(false)" header="Yeni gider" [modal]="true" [dismissableMask]="false" [draggable]="false" [focusOnShow]="false" [style]="{ width: 'min(44rem, 96vw)' }">
             @if (formOpen() && clinicId) {
                 <app-expense-form [clinicId]="clinicId" [categories]="categories()" (saved)="onSaved($event)" (cancelled)="formOpen.set(false)" />
             }
