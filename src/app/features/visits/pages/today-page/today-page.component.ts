@@ -235,14 +235,14 @@ export class TodayPageComponent implements OnInit {
      */
     readonly columns = computed<TodayColumn[]>(() => [
         // Önceki günden kalan gelişte saatin altındaki not tarihlidir ("19.11 05:37 geldi"); tek satıra sığsın diye sütun genişler (B-03).
-        { label: 'Saat', className: this.hasCarriedOver() ? 'w-[128px]' : 'w-[80px]' },
-        { label: 'Hasta', className: 'w-[200px] @max-[72rem]:w-auto' },
-        { label: 'Müşteri', className: 'w-[200px] @max-[72rem]:w-auto' },
-        ...(this.hasVet() ? [{ label: 'Hekim', className: 'w-[150px] @max-[72rem]:hidden' }] : []),
-        { label: 'Durum', className: 'w-[170px]' },
+        { label: 'Saat', className: this.hasCarriedOver() ? 'w-[9.1429rem]' : 'w-[5.7143rem]' },
+        { label: 'Hasta', className: 'w-[14.2858rem] @max-[72rem]:w-auto' },
+        { label: 'Müşteri', className: 'w-[14.2858rem] @max-[72rem]:w-auto' },
+        ...(this.hasVet() ? [{ label: 'Hekim', className: 'w-[10.7143rem] @max-[72rem]:hidden' }] : []),
+        { label: 'Durum', className: 'w-[12.1429rem]' },
         // En az genişlik: sabit genişlikli sütunlar arasında nedenin harf harf kırılmasını önler (süreç denetimi 10).
         { label: 'Neden / not', className: 'w-auto min-w-[10rem] @max-[64rem]:hidden' },
-        { label: 'İşlem', className: 'w-[292px] @max-[72rem]:w-[216px] @max-[50rem]:w-[132px]' }
+        { label: 'İşlem', className: 'w-[20.8572rem] @max-[72rem]:w-[15.4286rem] @max-[50rem]:w-[9.4286rem]' }
     ]);
     /**
      * Telefonda "⋯" menüsündeki hızlı işlemler (B-01): geniş ekrandaki düğmelerle aynı yetki kuralı; salt okunurda pasif. Yetkisi olmayan
@@ -344,14 +344,14 @@ export class TodayPageComponent implements OnInit {
         done: 'bg-surface-50! dark:bg-surface-950! [&_td]:bg-transparent! [&_td]:text-muted-color'
     };
     readonly sectionHeadClass: Record<TodaySectionTone, string> = {
-        clinic: 'pt-[14px] pb-[12px]',
-        planned: 'py-[12px] border-b border-surface-200 dark:border-surface-700',
-        done: 'py-[8px] pr-[10px] border-b border-surface-200 dark:border-surface-700'
+        clinic: 'pt-[1rem] pb-[0.8572rem]',
+        planned: 'py-[0.8572rem] border-b border-surface-200 dark:border-surface-700',
+        done: 'py-[0.5715rem] pr-[0.7143rem] border-b border-surface-200 dark:border-surface-700'
     };
     readonly sectionTitleClass: Record<TodaySectionTone, string> = {
-        clinic: 'text-[18px] font-bold',
-        planned: 'text-[15px] font-bold',
-        done: 'text-[14px] font-semibold text-muted-color'
+        clinic: 'text-[1.2858rem] font-bold',
+        planned: 'text-[1.0715rem] font-bold',
+        done: 'text-[1rem] font-semibold text-muted-color'
     };
     readonly waitAlertClass: Record<WaitAlertLevel, string> = {
         none: '',

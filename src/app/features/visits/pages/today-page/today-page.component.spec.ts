@@ -1281,8 +1281,8 @@ describe('TodayPageComponent', () => {
 
             expect(root.querySelector('[data-testid="today-completed-toggle"]')).toBeNull();
             expect(done.getAttribute('data-today-row')).toBe('done');
-            expect(done.className).toContain('[&>td]:h-[38px]');
-            expect(open.className).toContain('[&>td]:h-[54px]');
+            expect(done.className).toContain('[&>td]:h-[2.7143rem]');
+            expect(open.className).toContain('[&>td]:h-[3.8572rem]');
             expect(done.querySelector('[data-testid="today-pet-link"]')?.className).not.toContain('text-primary');
             expect(open.querySelector('[data-testid="today-pet-link"]')?.className).toContain('text-primary');
         });
@@ -1295,13 +1295,13 @@ describe('TodayPageComponent', () => {
             const toggle = root.querySelector('[data-testid="today-completed-toggle"]')!;
 
             expect(clinic.className).toContain('border-t-4!');
-            expect(clinic.querySelector('h3')?.className).toContain('text-[18px]');
+            expect(clinic.querySelector('h3')?.className).toContain('text-[1.2858rem]');
             expect(planned.className).not.toContain('border-t-4!');
             expect(completed.className).toContain('bg-surface-50!');
             expect(completed.querySelector('h3')?.className).toContain('text-muted-color');
             expect(completed.querySelector('h3')!.parentElement!.contains(toggle)).toBe(true);
         });
-        it('taslak ölçüleri: px sütun genişlikleri (İşlem üç yuvaya yetecek kadar), küçük soluk başlıklar, kalın kart başlığı; müşteri adı düz metin renginde', async () => {
+        it('taslak ölçüleri: rem sütun genişlikleri (14 px kökte taslağın px değeri) (İşlem üç yuvaya yetecek kadar), küçük soluk başlıklar, kalın kart başlığı; müşteri adı düz metin renginde', async () => {
             const f = await create(['Visits.Read'], { date: 'd', activeHospitalizations: [], items: [item({ key: 'w', clientPhone: '905439580091' })] });
             const root = f.nativeElement as HTMLElement;
             // Genişlik başlık hücrelerinde (B-06: <col> yok, gizli sütun yer tutmaz).
@@ -1310,8 +1310,8 @@ describe('TodayPageComponent', () => {
             const groupTitle = root.querySelector('[data-testid="today-group-header"]') as HTMLElement;
             const client = root.querySelector('[data-testid="today-client-link"]') as HTMLElement;
 
-            expect(cols).toEqual(['w-[80px]', 'w-[200px]', 'w-[200px]', 'w-[150px]', 'w-[170px]', 'w-auto', 'w-[292px]']);
-            expect(wrapper.className).toContain('[&_th]:text-[12px]!');
+            expect(cols).toEqual(['w-[5.7143rem]', 'w-[14.2858rem]', 'w-[14.2858rem]', 'w-[10.7143rem]', 'w-[12.1429rem]', 'w-auto', 'w-[20.8572rem]']);
+            expect(wrapper.className).toContain('[&_th]:text-[0.8572rem]!');
             expect(wrapper.className).toContain('[&_th]:text-muted-color!');
             expect(groupTitle.tagName).toBe('H3');
             expect(groupTitle.className).toContain('font-bold');

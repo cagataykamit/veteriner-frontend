@@ -56,23 +56,23 @@ const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
                             [attr.data-testid]="'calendar-month-day-' + c.dateKey"
                         >
                             <span
-                                class="absolute top-1 left-1.5 inline-flex items-center justify-center min-w-6 h-6 rounded-full text-[13.5px] font-bold tabular-nums"
+                                class="absolute top-1 left-1.5 inline-flex items-center justify-center min-w-6 h-6 rounded-full text-[0.9643rem] font-bold tabular-nums"
                                 [class]="c.today ? 'bg-primary text-primary-contrast' : ''"
                                 >{{ c.dayNumber }}</span
                             >
                             @if (c.closed) {
-                                <span class="absolute top-1.5 right-2 text-[11.5px] text-muted-color">kapalı</span>
+                                <span class="absolute top-1.5 right-2 text-[0.8215rem] text-muted-color">kapalı</span>
                             }
                             @if (c.appointments) {
                                 <!-- Sayı ve "randevu" tek satırda: alttaki aşı/gecikmiş satırıyla çakışmasın. -->
                                 <span class="flex items-baseline gap-1 -mt-2"
-                                    ><span class="text-xl md:text-[26px] font-bold leading-none tabular-nums">{{ c.appointments }}</span
-                                    ><span class="hidden md:inline text-[11.5px] text-muted-color">randevu</span></span
+                                    ><span class="text-xl md:text-[1.8572rem] font-bold leading-none tabular-nums">{{ c.appointments }}</span
+                                    ><span class="hidden md:inline text-[0.8215rem] text-muted-color">randevu</span></span
                                 >
                             }
-                            <span class="hidden md:flex absolute left-2 right-2 bottom-1 items-center gap-1.5 text-[11.5px] text-muted-color">
+                            <span class="hidden md:flex absolute left-2 right-2 bottom-1 items-center gap-1.5 text-[0.8215rem] text-muted-color">
                                 @if (c.vaccines) {
-                                    <span class="inline-flex items-center gap-1"><i class="pi pi-shield !text-[11px]" aria-hidden="true"></i>{{ c.vaccines }}</span>
+                                    <span class="inline-flex items-center gap-1"><i class="pi pi-shield !text-[0.7858rem]" aria-hidden="true"></i>{{ c.vaccines }}</span>
                                 }
                                 @if (c.overdue) {
                                     <span class="ml-auto font-semibold text-red-600 dark:text-red-400" data-testid="calendar-month-overdue">{{ c.overdue }} gecikmiş</span>
@@ -89,7 +89,7 @@ const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
         <p class="m-0 mt-1.5 flex items-center justify-end gap-1.5 text-xs text-muted-color" aria-hidden="true">
             az
             @for (l of legend; track l) {
-                <span class="inline-block w-[18px] h-3 rounded-sm border border-surface-100 dark:border-surface-800" [style.background-color]="mix(l)"></span>
+                <span class="inline-block w-[1.2858rem] h-3 rounded-sm border border-surface-100 dark:border-surface-800" [style.background-color]="mix(l)"></span>
             }
             dolu
         </p>
@@ -97,7 +97,7 @@ const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
     `,
     styles: `
         .calendar-closed {
-            background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--p-surface-400) 12%, transparent) 6px 8px);
+            background-image: repeating-linear-gradient(135deg, transparent 0 0.4286rem, color-mix(in srgb, var(--p-surface-400) 12%, transparent) 0.4286rem 0.5715rem);
         }
     `
 })

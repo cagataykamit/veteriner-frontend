@@ -18,7 +18,7 @@ import { UnsavedChangesService } from '@/app/shared/ui/unsaved-changes/unsaved-c
             [modal]="true"
             [draggable]="false"
             [resizable]="false"
-            [style]="{ width: 'min(440px, 95vw)' }"
+            [style]="{ width: 'min(31.4286rem, 95vw)' }"
             role="alertdialog"
         >
             <p class="m-0 flex items-start gap-3"><i class="pi pi-exclamation-triangle text-xl text-orange-500" aria-hidden="true"></i>{{ copy.message }}</p>

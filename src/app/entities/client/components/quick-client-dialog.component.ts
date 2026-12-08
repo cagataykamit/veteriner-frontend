@@ -31,7 +31,7 @@ import { FormSubmitDirective } from '@/app/shared/forms/form-field/form-submit.d
     imports: [CommonModule, ReactiveFormsModule, DialogModule, DialogUnsavedChangesDirective, DialogFocusReturnDirective, ButtonModule, InputTextModule, AppTrialLimitNoticeComponent, PhoneFormatDirective, FormSubmitDirective, FormErrorSummaryComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog [appUnsavedChanges]="form.dirty" header="Yeni müşteri ekle" [modal]="true" [dismissableMask]="true" [style]="{ width: 'min(520px, 95vw)' }" [(visible)]="visible" (onShow)="onShow()">
+        <p-dialog [appUnsavedChanges]="form.dirty" header="Yeni müşteri ekle" [modal]="true" [dismissableMask]="true" [style]="{ width: 'min(37.1429rem, 95vw)' }" [(visible)]="visible" (onShow)="onShow()">
             <form appFormSubmit [formGroup]="form" (ngSubmit)="onSubmit()" id="quick-client-form">
                 <app-form-error-summary />
                 <div class="grid grid-cols-12 gap-4">

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, Directive, ElementRef, inject, Injectable, input, OnDestroy, signal } from '@angular/core';
+import { pxToRem, scaledPx } from '@/app/shared/utils/root-scale.utils';
 
 /** Takvim kartının ayrıntı balonu (E-vet'teki gibi): saat, tür/neden, müşteri – hasta, klinik – hekim, not ve durum. */
 export interface CalendarBubbleData {
@@ -138,6 +139,7 @@ export class CalendarBubbleDirective implements OnDestroy {
     }
 }
 
+/** Ölçüler 14 px köke göre px; geniş ekranda `scaledPx` / rem ile kökle büyür. */
 const WIDTH = 288;
 const GAP = 6;
 
@@ -156,7 +158,7 @@ const GAP = 6;
         @if (view(); as v) {
             <div
                 class="fixed z-[1200] pointer-events-none rounded-border border border-surface bg-surface-0 dark:bg-surface-900 shadow-lg p-3 text-sm"
-                [style.width.px]="width"
+                [style.width.rem]="width"
                 [style.left.px]="v.left"
                 [style.top.px]="v.top"
                 [style.transform]="v.above ? 'translateY(-100%)' : null"
@@ -177,7 +179,7 @@ const GAP = 6;
 })
 export class CalendarBubbleComponent {
     protected readonly bubble = inject(CalendarBubbleService);
-    protected readonly width = WIDTH;
+    protected readonly width = pxToRem(WIDTH);
 
     protected readonly view = computed(() => {
         const s = this.bubble.state();
@@ -189,10 +191,12 @@ export class CalendarBubbleComponent {
         const r = s.anchor.getBoundingClientRect();
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const above = vh - r.bottom < 200 && r.top > vh - r.bottom;
-        const left = Math.max(8, Math.min(r.left, vw - WIDTH - 8));
+        const edge = scaledPx(8);
+        const gap = scaledPx(GAP);
+        const above = vh - r.bottom < scaledPx(200) && r.top > vh - r.bottom;
+        const left = Math.max(edge, Math.min(r.left, vw - scaledPx(WIDTH) - edge));
 
-        return { data: s.data, left, top: above ? r.top - GAP : r.bottom + GAP, above };
+        return { data: s.data, left, top: above ? r.top - gap : r.bottom + gap, above };
     });
 
     protected onDocumentPointerDown(e: PointerEvent): void {

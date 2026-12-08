@@ -61,8 +61,8 @@ export const ROW_ACTIONS: Readonly<
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 32px; // ADR-026: en az 32 px; rem ile 14 px kökte 31,98 px oluyordu
-            height: 32px;
+            width: 2.2858rem; // ADR-026: en az 32 px; 2.2857rem 14 px kökte 31,98 px oluyordu, yukarı yuvarlandı (32,001 px)
+            height: 2.2858rem;
             padding: 0;
             border: 0;
             border-radius: var(--content-border-radius);

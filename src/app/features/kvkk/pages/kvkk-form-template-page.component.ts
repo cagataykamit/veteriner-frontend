@@ -37,7 +37,7 @@ const PREVIEW_CLIENT_NAME = 'Örnek Müşteri';
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <p-toast position="top-right" />
-        <p-confirmdialog [style]="{ width: 'min(450px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(32.1429rem, 95vw)' }" />
         <app-page-header title="KVKK metinleri" [description]="'Müşteri kartından yazdırılan açık rıza formu ve aydınlatma metni' + (clinicName ? ' · ' + clinicName : '') + '.'" />
 
         <div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Metin türü" data-testid="kvkk-kind">

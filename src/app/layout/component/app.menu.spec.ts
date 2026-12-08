@@ -184,6 +184,7 @@ describe('AppMenu', () => {
         afterEach(() => {
             vi.useRealTimers();
             panels().forEach((p) => p.remove());
+            document.documentElement.style.removeProperty('font-size');
         });
 
         it('açık menüde ok ve açılır işaret yalnız sekmeli satırlardadır; sekmesiz satırda panel açılmaz', () => {
@@ -231,6 +232,8 @@ describe('AppMenu', () => {
         });
 
         it('panelin oku satırın ortasını gösterir; panel pencere kenarına kaysa da', () => {
+            // Panel kök yazıyla (14 px taban) ölçeklenir; test tarayıcısının varsayılan 16 px kökü yerine panelin kökü.
+            document.documentElement.style.fontSize = '14px';
             const fixture = create();
             const rowCenter = () => panel().style.getPropertyValue('--layout-menu-flyout-row-center');
             const anchorAt = (label: string, top: number) => vi.spyOn(link(fixture, label), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, top, 200, 38));
@@ -244,6 +247,12 @@ describe('AppMenu', () => {
             hover(fixture, 'Stok');
             expect(panel().style.top, 'pencere kenarından 8 px içeride').toBe('8px');
             expect(rowCenter()).toBe('13px');
+
+            // Geniş ekranda kök 17,5 px: kenar payı da aynı oranda büyür (8 × 17,5 / 14 = 10).
+            document.documentElement.style.fontSize = '17.5px';
+            anchorAt('Muhasebe', 2);
+            hover(fixture, 'Muhasebe');
+            expect(panel().style.top).toBe('10px');
         });
 
         it('aynı anda tek panel açıktır', () => {

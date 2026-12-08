@@ -50,7 +50,7 @@
     blockquote {
         margin: 1rem 0;
         padding: 0 2rem;
-        border-left: 4px solid #90a4ae;
+        border-left: 0.2858rem solid #90a4ae;
     }
 
     hr {
@@ -61,7 +61,7 @@
 
     // Form ipucu ve alan mesajı (`<small>`) en az 12 px (G-14): tarayıcının `smaller` küçültmesi 14 px kökte 11,2 px veriyordu.
     small {
-        font-size: max(12px, 0.8em);
+        font-size: max(0.8572rem, 0.8em);
     }
 
     p {

@@ -8,6 +8,7 @@ import { type CalendarBlock, clockLabel, isOpenAt, type WorkingDay } from '@/app
 import { appointmentBubble, vaccinationBubble, waitingLabel } from '@/app/features/appointments/pages/appointments-calendar-page/calendar-layer.utils';
 import { appointmentTone, type CalendarTone, type CareMark, initials, toneCardClass, vaccineTone } from '@/app/features/appointments/pages/appointments-calendar-page/calendar-tone.utils';
 import { toIstanbulTimeInputValue } from '@/app/shared/utils/date.utils';
+import { pxToRem } from '@/app/shared/utils/root-scale.utils';
 
 /** Kaynak sütununun odası ya da cihazı (ADR-053 K8). */
 export interface DayBoardColumnResource {
@@ -53,7 +54,8 @@ export interface CalendarSlotPick {
 
 type BoardColumn = { kind: 'vet'; col: DayBoardColumn } | { kind: 'vaccines' };
 
-/** Saat başı 84 px (taslak 3, seçenek 1): 30 dakikalık kartta iki satır rahat sığar. */
+/** Saat başı 84 px (taslak 3, seçenek 1): 30 dakikalık kartta iki satır rahat sığar. Ölçüler 14 px köke göre px; şablona rem yazılır,
+ * geniş ekranda kök büyüyünce takvim de aynı oranda büyür. */
 const PX_PER_MIN = 84 / 60;
 const VACCINE_ROW_PX = 32;
 /** 1280 px'te beş hekim ve dar Aşılar sütunu yana kaymadan sığar (R-02); daha çok sütunda takvim yana kayar. */
@@ -79,7 +81,7 @@ const UNTIMED_LIMIT = 4;
         <div class="relative overflow-clip rounded-border border border-surface bg-surface-0 dark:bg-surface-900" data-testid="calendar-grid">
             <!-- Başlık sayfa kayarken üst çubuğun altında kalır; yatay kaydırmayı gövdeden alır (yalnız yatayda kırpılır, aşı listesi aşağı açılabilsin). -->
             <div class="sticky top-16 z-30 bg-surface-0 dark:bg-surface-900 border-b border-surface [overflow-x:clip]" data-grid-head>
-                <div class="grid" [style.min-width.px]="minWidth()" [style.grid-template-columns]="template()" [style.transform]="'translateX(' + -scrollX() + 'px)'">
+                <div class="grid" [style.min-width.rem]="rem(minWidth())" [style.grid-template-columns]="template()" [style.transform]="'translateX(' + -scrollX() + 'px)'">
                     <div class="relative z-40 bg-surface-0 dark:bg-surface-900" [style.transform]="'translateX(' + scrollX() + 'px)'"></div>
                     @for (c of boardColumns(); track $index) {
                         @if (c.kind === 'vaccines') {
@@ -108,7 +110,7 @@ const UNTIMED_LIMIT = 4;
                                 @if (listOpen()) {
                                     <!-- Satırlar truncate ile overflow gizli: flex içinde büzülmesinler (shrink-0), liste kendi içinde kaysın. -->
                                     <div class="absolute left-2 right-2 top-full mt-1 z-50 max-h-80 overflow-y-auto rounded-lg border border-surface bg-surface-0 dark:bg-surface-900 shadow-lg p-2 flex flex-col gap-1" data-testid="calendar-vaccine-list">
-                                        <p class="m-0 mt-1 px-1 shrink-0 text-[10.5px] font-bold uppercase tracking-wide text-muted-color">Uygulandı · {{ vaccines()!.applied.length }}</p>
+                                        <p class="m-0 mt-1 px-1 shrink-0 text-[0.75rem] font-bold uppercase tracking-wide text-muted-color">Uygulandı · {{ vaccines()!.applied.length }}</p>
                                         @for (v of vaccines()!.applied; track v.key) {
                                             <button
                                                 type="button"
@@ -137,8 +139,8 @@ const UNTIMED_LIMIT = 4;
                                     <span class="flex items-center gap-2 font-semibold min-w-0"
                                         ><span class="truncate">{{ c.col.title }}</span>
                                         @if (c.col.conflictCount) {
-                                            <span class="shrink-0 inline-flex items-center gap-1 rounded bg-red-600 text-white text-[10px] px-1" [attr.aria-label]="c.col.conflictCount + ' çakışma'"
-                                                ><i class="pi pi-exclamation-triangle !text-[10px]" aria-hidden="true"></i>{{ c.col.conflictCount }}</span
+                                            <span class="shrink-0 inline-flex items-center gap-1 rounded bg-red-600 text-white text-[0.7143rem] px-1" [attr.aria-label]="c.col.conflictCount + ' çakışma'"
+                                                ><i class="pi pi-exclamation-triangle !text-[0.7143rem]" aria-hidden="true"></i>{{ c.col.conflictCount }}</span
                                             >
                                         }
                                     </span>
@@ -150,8 +152,8 @@ const UNTIMED_LIMIT = 4;
                 </div>
                 @if (untimedRow().length) {
                     <!-- Saatsiz (ve mesai dışı) aşılar basmadan görünür: başlıkla birlikte sabit satır; açılınca kendi içinde kayar, takvimi örtmez. -->
-                    <div class="grid border-t border-surface-100 dark:border-surface-800" [style.min-width.px]="minWidth()" [style.grid-template-columns]="template()" [style.transform]="'translateX(' + -scrollX() + 'px)'" data-testid="calendar-untimed-row">
-                        <div class="relative z-40 bg-surface-0 dark:bg-surface-900 flex items-start justify-end pr-2 pt-2 text-[10.5px] font-semibold text-muted-color" [style.transform]="'translateX(' + scrollX() + 'px)'">Saatsiz</div>
+                    <div class="grid border-t border-surface-100 dark:border-surface-800" [style.min-width.rem]="rem(minWidth())" [style.grid-template-columns]="template()" [style.transform]="'translateX(' + -scrollX() + 'px)'" data-testid="calendar-untimed-row">
+                        <div class="relative z-40 bg-surface-0 dark:bg-surface-900 flex items-start justify-end pr-2 pt-2 text-[0.75rem] font-semibold text-muted-color" [style.transform]="'translateX(' + scrollX() + 'px)'">Saatsiz</div>
                         @for (c of boardColumns(); track $index) {
                             @if (c.kind === 'vaccines') {
                                 <div class="border-l border-surface-100 dark:border-surface-800 p-1 flex flex-col gap-1 min-w-0 max-h-60 overflow-y-auto bg-amber-50/50 dark:bg-amber-950/20">
@@ -168,10 +170,10 @@ const UNTIMED_LIMIT = 4;
                                             @if (v.timeSpecified) {
                                                 <span class="tabular-nums text-xs font-semibold text-muted-color shrink-0">{{ vaccineClock(v) }}</span>
                                             }
-                                            <b class="text-[13.5px] truncate shrink-0 max-w-[55%]">{{ v.petName }}</b>
-                                            <span class="text-[13px] text-muted-color truncate">· {{ v.vaccineName }}</span>
+                                            <b class="text-[0.9643rem] truncate shrink-0 max-w-[55%]">{{ v.petName }}</b>
+                                            <span class="text-[0.9286rem] text-muted-color truncate">· {{ v.vaccineName }}</span>
                                             @if (v.state === 'Overdue') {
-                                                <span class="ml-auto shrink-0 rounded px-1 text-[10px] font-bold bg-red-600 text-white">!</span>
+                                                <span class="ml-auto shrink-0 rounded px-1 text-[0.7143rem] font-bold bg-red-600 text-white">!</span>
                                             }
                                         </button>
                                     }
@@ -192,27 +194,27 @@ const UNTIMED_LIMIT = 4;
             </div>
 
             <div #scroller class="overflow-x-auto" (scroll)="scrollX.set(scroller.scrollLeft)">
-                <div class="grid" [style.min-width.px]="minWidth()" [style.grid-template-columns]="template()" data-grid-body>
-                    <div class="sticky left-0 z-20 bg-surface-0 dark:bg-surface-900 border-r border-surface-100 dark:border-surface-800" [style.height.px]="height()">
+                <div class="grid" [style.min-width.rem]="rem(minWidth())" [style.grid-template-columns]="template()" data-grid-body>
+                    <div class="sticky left-0 z-20 bg-surface-0 dark:bg-surface-900 border-r border-surface-100 dark:border-surface-800" [style.height.rem]="rem(height())">
                         <div class="relative h-full">
                             @for (m of hourMarks(); track m) {
-                                <div class="absolute right-2 text-[11.5px] text-muted-color tabular-nums -translate-y-1/2 scroll-mt-32" [style.top.px]="y(m) + (m === start() ? 8 : 0)" [attr.data-minute]="m">{{ clock(m) }}</div>
+                                <div class="absolute right-2 text-[0.8215rem] text-muted-color tabular-nums -translate-y-1/2 scroll-mt-32" [style.top.rem]="rem(y(m) + (m === start() ? 8 : 0))" [attr.data-minute]="m">{{ clock(m) }}</div>
                             }
                             @if (showNow()) {
-                                <div class="absolute left-1 z-10 -translate-y-1/2 rounded-md bg-primary text-primary-contrast text-[11px] font-bold tabular-nums px-1.5 py-px" [style.top.px]="y(nowMinute()!)" data-testid="calendar-now">
+                                <div class="absolute left-1 z-10 -translate-y-1/2 rounded-md bg-primary text-primary-contrast text-[0.7858rem] font-bold tabular-nums px-1.5 py-px" [style.top.rem]="rem(y(nowMinute()!))" data-testid="calendar-now">
                                     {{ clock(nowMinute()!) }}
                                 </div>
                             }
                         </div>
                     </div>
                     @for (c of boardColumns(); track $index) {
-                        <div class="relative border-l border-surface-100 dark:border-surface-800" [style.height.px]="height()">
+                        <div class="relative border-l border-surface-100 dark:border-surface-800" [style.height.rem]="rem(height())">
                             @for (m of quarterLines(); track m) {
-                                <div class="absolute inset-x-0 border-t" [class]="m % 60 === 0 ? 'border-surface-200 dark:border-surface-700' : 'border-dotted border-surface-100 dark:border-surface-800'" [style.top.px]="y(m)"></div>
+                                <div class="absolute inset-x-0 border-t" [class]="m % 60 === 0 ? 'border-surface-200 dark:border-surface-700' : 'border-dotted border-surface-100 dark:border-surface-800'" [style.top.rem]="rem(y(m))"></div>
                             }
                             @if (c.kind === 'vaccines') {
                                 @for (v of vaccineRows(); track v.item.key) {
-                                    <div class="absolute inset-x-0 z-10 px-1 py-0.5" [style.top.px]="v.top" [style.height.px]="vaccineRowPx">
+                                    <div class="absolute inset-x-0 z-10 px-1 py-0.5" [style.top.rem]="rem(v.top)" [style.height.rem]="rem(vaccineRowPx)">
                                         <button
                                             type="button"
                                             class="w-full h-full flex items-center gap-1.5 rounded-lg border border-l-[3px] px-2 text-left cursor-pointer shadow-sm hover:shadow-md whitespace-nowrap overflow-hidden"
@@ -223,10 +225,10 @@ const UNTIMED_LIMIT = 4;
                                             [attr.data-testid]="'calendar-vaccine-' + v.item.key"
                                         >
                                             <span class="tabular-nums text-xs font-semibold text-muted-color shrink-0">{{ clock(v.minute) }}</span>
-                                            <b class="text-[13.5px] truncate shrink-0 max-w-[55%]">{{ v.item.petName }}</b>
-                                            <span class="text-[13px] text-muted-color truncate">· {{ v.item.vaccineName }}</span>
+                                            <b class="text-[0.9643rem] truncate shrink-0 max-w-[55%]">{{ v.item.petName }}</b>
+                                            <span class="text-[0.9286rem] text-muted-color truncate">· {{ v.item.vaccineName }}</span>
                                             @if (v.item.state === 'Overdue') {
-                                                <span class="ml-auto shrink-0 rounded px-1 text-[10px] font-bold bg-red-600 text-white">!</span>
+                                                <span class="ml-auto shrink-0 rounded px-1 text-[0.7143rem] font-bold bg-red-600 text-white">!</span>
                                             }
                                         </button>
                                     </div>
@@ -237,21 +239,21 @@ const UNTIMED_LIMIT = 4;
                                         <button
                                             type="button"
                                             class="group absolute inset-x-0 cursor-pointer hover:bg-primary-50 dark:hover:bg-primary-950/60 text-left"
-                                            [style.top.px]="y(m)"
-                                            [style.height.px]="rowPx()"
+                                            [style.top.rem]="rem(y(m))"
+                                            [style.height.rem]="rem(rowPx())"
                                             [attr.aria-label]="'Yeni randevu ' + c.col.title + ' ' + clock(m)"
                                             (click)="slotPick.emit({ dateKey: dateKey(), vetId: c.col.vetId, resource: c.col.resource ?? null, minute: m })"
                                         >
                                             <span class="hidden group-hover:inline-flex group-focus:inline-flex items-center gap-1 px-2 pt-0.5 text-xs text-primary font-medium"
-                                                ><i class="pi pi-plus !text-[10px]" aria-hidden="true"></i>{{ clock(m) }}</span
+                                                ><i class="pi pi-plus !text-[0.7143rem]" aria-hidden="true"></i>{{ clock(m) }}</span
                                             >
                                         </button>
                                     } @else if (!isOpen(m)) {
-                                        <div class="calendar-closed absolute inset-x-0" [style.top.px]="y(m)" [style.height.px]="rowPx()"></div>
+                                        <div class="calendar-closed absolute inset-x-0" [style.top.rem]="rem(y(m))" [style.height.rem]="rem(rowPx())"></div>
                                     }
                                 }
                                 @for (b of c.col.blocks; track b.item.id) {
-                                    <div class="absolute z-10 px-1 py-0.5" [style.top.px]="y(b.start)" [style.height.px]="(b.end - b.start) * pxPerMin" [style.left.%]="(b.lane / b.lanes) * 100" [style.width.%]="100 / b.lanes">
+                                    <div class="absolute z-10 px-1 py-0.5" [style.top.rem]="rem(y(b.start))" [style.height.rem]="rem((b.end - b.start) * pxPerMin)" [style.left.%]="(b.lane / b.lanes) * 100" [style.width.%]="100 / b.lanes">
                                         <button
                                             type="button"
                                             class="w-full h-full flex flex-col gap-px text-left rounded-lg border border-l-[3px] px-2.5 py-1 overflow-hidden cursor-pointer shadow-sm hover:shadow-md"
@@ -261,13 +263,13 @@ const UNTIMED_LIMIT = 4;
                                             (click)="open.emit(b.item.id)"
                                             [attr.data-testid]="'calendar-block-' + b.item.id"
                                         >
-                                            <span class="flex items-center gap-1.5 text-[11.5px] leading-4 whitespace-nowrap overflow-hidden min-w-0" [class]="tone(b) === 'room' ? '' : 'text-muted-color'">
+                                            <span class="flex items-center gap-1.5 text-[0.8215rem] leading-4 whitespace-nowrap overflow-hidden min-w-0" [class]="tone(b) === 'room' ? '' : 'text-muted-color'">
                                                 <b class="font-semibold tabular-nums shrink-0" [class]="tone(b) === 'room' ? '' : 'text-color'">{{ range(b) }}</b>
                                                 @if (!tall(b)) {
                                                     <span class="truncate min-w-0"
                                                         >·
                                                         @if (isVaccination(b)) {
-                                                            <i class="pi pi-shield !text-[10px]" aria-hidden="true"></i>
+                                                            <i class="pi pi-shield !text-[0.7143rem]" aria-hidden="true"></i>
                                                         }
                                                         {{ kind(b) }}</span
                                                     >
@@ -275,30 +277,30 @@ const UNTIMED_LIMIT = 4;
                                                 @if (b.item.overrideSummary; as overridden) {
                                                     <!-- Gerekçeyle kaydedilen randevu (bulgu 5/52): hangi kural aşıldı ve neden. -->
                                                     <span
-                                                        class="shrink-0 inline-flex items-center gap-1 rounded px-1 bg-amber-500 text-white text-[10px] leading-4"
+                                                        class="shrink-0 inline-flex items-center gap-1 rounded px-1 bg-amber-500 text-white text-[0.7143rem] leading-4"
                                                         [class.ml-auto]="!conflicts().has(b.item.id)"
                                                         [attr.title]="'Gerekçeyle kaydedildi (' + overridden + '): ' + (b.item.overrideReason ?? '')"
                                                         [attr.aria-label]="'Gerekçeyle kaydedildi: ' + overridden"
                                                         data-testid="calendar-override-badge"
-                                                        ><i class="pi pi-flag !text-[10px]" aria-hidden="true"></i>{{ overridden }}</span
+                                                        ><i class="pi pi-flag !text-[0.7143rem]" aria-hidden="true"></i>{{ overridden }}</span
                                                     >
                                                 }
                                                 @if (conflicts().has(b.item.id)) {
-                                                    <span class="ml-auto shrink-0 inline-flex items-center gap-1 rounded px-1 bg-red-600 text-white text-[10px] leading-4"
-                                                        ><i class="pi pi-exclamation-triangle !text-[10px]" aria-hidden="true"></i>Çakışma</span
+                                                    <span class="ml-auto shrink-0 inline-flex items-center gap-1 rounded px-1 bg-red-600 text-white text-[0.7143rem] leading-4"
+                                                        ><i class="pi pi-exclamation-triangle !text-[0.7143rem]" aria-hidden="true"></i>Çakışma</span
                                                     >
                                                 }
                                                 @if (statusBadge(b); as s) {
-                                                    <span class="shrink-0 rounded px-1 text-[10.5px] font-bold leading-4" [class]="s.cls + (conflicts().has(b.item.id) ? '' : ' ml-auto')">{{ s.text }}</span>
+                                                    <span class="shrink-0 rounded px-1 text-[0.75rem] font-bold leading-4" [class]="s.cls + (conflicts().has(b.item.id) ? '' : ' ml-auto')">{{ s.text }}</span>
                                                 }
                                             </span>
-                                            <span class="block truncate text-[14.5px] leading-5 font-bold" [class.line-through]="tone(b) === 'off'"
-                                                >{{ b.item.petName }} <span class="font-normal text-[13px]" [class]="tone(b) === 'room' ? 'opacity-85' : 'text-muted-color'">· {{ b.item.clientName }}</span></span
+                                            <span class="block truncate text-[1.0358rem] leading-5 font-bold" [class.line-through]="tone(b) === 'off'"
+                                                >{{ b.item.petName }} <span class="font-normal text-[0.9286rem]" [class]="tone(b) === 'room' ? 'opacity-85' : 'text-muted-color'">· {{ b.item.clientName }}</span></span
                                             >
                                             @if (tall(b)) {
                                                 <span class="block truncate text-xs" [class]="tone(b) === 'room' ? 'opacity-85' : 'text-muted-color'">
                                                     @if (isVaccination(b)) {
-                                                        <i class="pi pi-shield !text-[10px]" aria-hidden="true"></i>
+                                                        <i class="pi pi-shield !text-[0.7143rem]" aria-hidden="true"></i>
                                                     }
                                                     {{ kind(b) }}
                                                 </span>
@@ -308,7 +310,7 @@ const UNTIMED_LIMIT = 4;
                                 }
                             }
                             @if (showNow()) {
-                                <div class="absolute inset-x-0 z-20 h-0.5 bg-primary pointer-events-none" [style.top.px]="y(nowMinute()!)" aria-hidden="true"></div>
+                                <div class="absolute inset-x-0 z-20 h-0.5 bg-primary pointer-events-none" [style.top.rem]="rem(y(nowMinute()!))" aria-hidden="true"></div>
                             }
                         </div>
                     }
@@ -318,7 +320,7 @@ const UNTIMED_LIMIT = 4;
     `,
     styles: `
         .calendar-closed {
-            background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--p-surface-400) 16%, transparent) 6px 8px);
+            background: repeating-linear-gradient(135deg, transparent 0 0.4286rem, color-mix(in srgb, var(--p-surface-400) 16%, transparent) 0.4286rem 0.5715rem);
         }
     `
 })
@@ -346,6 +348,7 @@ export class AppointmentCalendarGridComponent {
     readonly vaccinePick = output<VaccinePick>();
 
     protected readonly pxPerMin = PX_PER_MIN;
+    protected readonly rem = pxToRem;
     protected readonly vaccineRowPx = VACCINE_ROW_PX;
     protected readonly listOpen = signal(false);
     /** Gövdenin yatay kaydırması; sabit başlık aynı miktarda kayar. */
@@ -367,8 +370,8 @@ export class AppointmentCalendarGridComponent {
 
     protected readonly template = computed(
         () =>
-            `56px ${this.boardColumns()
-                .map((c) => (c.kind === 'vaccines' && this.vaccinesFirst() ? `${NARROW_VACCINE_PX}px` : `minmax(${COLUMN_MIN_PX}px, 1fr)`))
+            `${pxToRem(56)}rem ${this.boardColumns()
+                .map((c) => (c.kind === 'vaccines' && this.vaccinesFirst() ? `${pxToRem(NARROW_VACCINE_PX)}rem` : `minmax(${pxToRem(COLUMN_MIN_PX)}rem, 1fr)`))
                 .join(' ')}`
     );
     protected readonly minWidth = computed(() => 56 + this.boardColumns().length * COLUMN_MIN_PX);

@@ -107,7 +107,7 @@ import { LayoutService } from '@/app/layout/service/layout.service';
                 </div>
             </div>
         </div>
-        <p-confirmdialog [style]="{ width: 'min(450px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(32.1429rem, 95vw)' }" />
         <app-keyboard-shortcuts-dialog [(visible)]="shortcutsOpen" />`
 })
 export class AppTopbar implements OnInit {

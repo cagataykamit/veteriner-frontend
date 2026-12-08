@@ -79,7 +79,7 @@ interface Option {
                             (click)="toggleState(s)"
                             [attr.data-testid]="'calendar-filter-state-' + s"
                         >
-                            <span class="w-[3px] h-3 rounded-sm" [class]="dot(s)" aria-hidden="true"></span>{{ stateLabel(s) }}
+                            <span class="w-[0.2143rem] h-3 rounded-sm" [class]="dot(s)" aria-hidden="true"></span>{{ stateLabel(s) }}
                         </button>
                     }
                 </div>

@@ -24,7 +24,7 @@ import { formatDateDisplay, formatTimeDisplay } from '@/app/shared/utils/date.ut
                 (click)="open.set(!open())"
                 data-testid="calendar-request-badge"
             >
-                <i class="pi pi-inbox !text-[11px]" aria-hidden="true"></i>{{ items().length }} talep
+                <i class="pi pi-inbox !text-[0.7858rem]" aria-hidden="true"></i>{{ items().length }} talep
             </button>
             @if (open()) {
                 <section

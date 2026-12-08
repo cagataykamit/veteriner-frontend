@@ -190,7 +190,7 @@ const MONTH_TITLE = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'num
                     }
                     @if (conflictCount()) {
                         <span class="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 px-2 py-0.5 text-xs font-semibold"
-                            ><i class="pi pi-exclamation-triangle !text-[11px]" aria-hidden="true"></i>{{ conflictCount() }} çakışma</span
+                            ><i class="pi pi-exclamation-triangle !text-[0.7858rem]" aria-hidden="true"></i>{{ conflictCount() }} çakışma</span
                         >
                     }
                     @if (vaccineError(); as ve) {
@@ -200,9 +200,9 @@ const MONTH_TITLE = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'num
                     <!-- Telefonda Gün (ajanda) ve Ay; Hafta geniş ekranda. Düğme genişlikleri sabit (seçili olanın kalın yazısı yeri kaydırmasın);
                          sağındaki öğelerin genişliği de sabit, Gün/Hafta/Ay'ın yeri hiç değişmez. -->
                     <div class="inline-flex rounded-lg border border-surface bg-surface-50 dark:bg-surface-800 p-0.5" role="group" aria-label="Görünüm">
-                        <button type="button" class="w-[4.75rem] py-1.5 rounded-md text-[15px] text-center cursor-pointer" [class]="segClass('day')" [attr.aria-pressed]="viewMode() === 'day'" (click)="changeViewMode('day')">Gün</button>
-                        <button type="button" class="hidden lg:block w-[4.75rem] py-1.5 rounded-md text-[15px] text-center cursor-pointer" [class]="segClass('week')" [attr.aria-pressed]="viewMode() === 'week'" (click)="changeViewMode('week')">Hafta</button>
-                        <button type="button" class="w-[4.75rem] py-1.5 rounded-md text-[15px] text-center cursor-pointer" [class]="segClass('month')" [attr.aria-pressed]="viewMode() === 'month'" (click)="changeViewMode('month')" data-testid="calendar-view-month">Ay</button>
+                        <button type="button" class="w-[4.75rem] py-1.5 rounded-md text-[1.0715rem] text-center cursor-pointer" [class]="segClass('day')" [attr.aria-pressed]="viewMode() === 'day'" (click)="changeViewMode('day')">Gün</button>
+                        <button type="button" class="hidden lg:block w-[4.75rem] py-1.5 rounded-md text-[1.0715rem] text-center cursor-pointer" [class]="segClass('week')" [attr.aria-pressed]="viewMode() === 'week'" (click)="changeViewMode('week')">Hafta</button>
+                        <button type="button" class="w-[4.75rem] py-1.5 rounded-md text-[1.0715rem] text-center cursor-pointer" [class]="segClass('month')" [attr.aria-pressed]="viewMode() === 'month'" (click)="changeViewMode('month')" data-testid="calendar-view-month">Ay</button>
                     </div>
                     <!-- Filtreler açılır panelde; düğmede etkin filtre sayısı. Durum çiplerindeki şerit renk açıklamasıdır. -->
                     <div class="relative">
@@ -216,7 +216,7 @@ const MONTH_TITLE = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'num
                         >
                             <i class="pi pi-filter !text-xs" aria-hidden="true"></i>Filtre
                             <!-- Rozetin yeri hep ayrılır; filtre açılıp kapanınca düğme genişliği değişmez. -->
-                            <span class="min-w-[1.25rem] rounded-full bg-primary text-primary-contrast text-[11px] leading-4 px-1.5 text-center" [class.invisible]="!activeFilterCount()" [attr.aria-hidden]="!activeFilterCount()">{{ activeFilterCount() || 0 }}</span>
+                            <span class="min-w-[1.25rem] rounded-full bg-primary text-primary-contrast text-[0.7858rem] leading-4 px-1.5 text-center" [class.invisible]="!activeFilterCount()" [attr.aria-hidden]="!activeFilterCount()">{{ activeFilterCount() || 0 }}</span>
                         </button>
                         @if (filtersOpen()) {
                             <div class="absolute right-0 top-full mt-1 z-50 w-[min(46rem,calc(100vw-2rem))] rounded-lg border border-surface bg-surface-0 dark:bg-surface-900 shadow-lg p-3" data-testid="calendar-filter-panel">
@@ -309,7 +309,7 @@ const MONTH_TITLE = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'num
                     <app-appointment-calendar-week class="hidden lg:block" [days]="weekDays()" [nowMinute]="nowMinute()" [care]="care()" [clinicName]="clinicName" (open)="openDetail($event)" (dayOpen)="openDay($event)" />
                 } @else {
                     <!-- Günün özeti tek satır; hekim seçici ("Yalnız benim", çipler; boş hekim gizli) aynı satırın sağında. Seçim kullanıcı başına hatırlanır. -->
-                    <div class="hidden lg:flex flex-wrap items-center gap-x-4 gap-y-1 mb-2 min-h-8 text-[13px]" data-testid="calendar-kpis">
+                    <div class="hidden lg:flex flex-wrap items-center gap-x-4 gap-y-1 mb-2 min-h-8 text-[0.9286rem]" data-testid="calendar-kpis">
                         <p class="m-0 mr-auto flex flex-wrap items-center gap-x-1.5 text-muted-color">
                             @for (k of summary(); track k.key; let last = $last) {
                                 <span [attr.title]="k.title"
@@ -322,10 +322,10 @@ const MONTH_TITLE = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'num
                         </p>
                         <!-- Sağdaki düğmeler (R-02 A): 1440 px altında "Klinikte n" ve "Boş saat bul" paneli ızgaranın üstüne açar;
                              hekim adı sütun başlığında bir kez yazar, sütun gizleme "Hekimler n/n" menüsünde. -->
-                        <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5 text-[13px]">
+                        <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5 text-[0.9286rem]">
                             @if (resourceColumnsAvailable()) {
                                 <!-- Sütun seçimi (ADR-053 K8): hekim ya da oda ve cihaz; klinikte aktif kaynak yoksa görünmez. Seçim adreste (columns=resources). -->
-                                <div class="inline-flex rounded-lg border border-surface bg-surface-50 dark:bg-surface-800 p-0.5 text-[12.5px]" role="group" aria-label="Sütunlar" data-testid="calendar-column-mode">
+                                <div class="inline-flex rounded-lg border border-surface bg-surface-50 dark:bg-surface-800 p-0.5 text-[0.8929rem]" role="group" aria-label="Sütunlar" data-testid="calendar-column-mode">
                                     <button type="button" class="px-2.5 py-1 rounded-md cursor-pointer" [class]="columnSegClass('vets')" [attr.aria-pressed]="!resourceMode()" (click)="changeColumnMode('vets')">Hekim</button>
                                     <button type="button" class="px-2.5 py-1 rounded-md cursor-pointer" [class]="columnSegClass('resources')" [attr.aria-pressed]="resourceMode()" (click)="changeColumnMode('resources')" data-testid="calendar-column-resources">Oda ve cihaz</button>
                                 </div>
@@ -333,7 +333,7 @@ const MONTH_TITLE = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'num
                             @if (!wideScreen()) {
                                 @if (inClinic(); as list) {
                                     <button type="button" [class]="panelButtonClass('clinic')" [attr.aria-pressed]="overlayPanel() === 'clinic'" (click)="toggleOverlayPanel('clinic')" data-testid="calendar-panel-clinic">
-                                        Klinikte <span class="min-w-[1.25rem] rounded-full bg-amber-400 text-amber-950 text-[11px] font-bold leading-4 px-1.5 text-center">{{ list.length }}</span>
+                                        Klinikte <span class="min-w-[1.25rem] rounded-full bg-amber-400 text-amber-950 text-[0.7858rem] font-bold leading-4 px-1.5 text-center">{{ list.length }}</span>
                                     </button>
                                 }
                                 @if (showFinder()) {
@@ -366,7 +366,7 @@ const MONTH_TITLE = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'num
                                     data-testid="calendar-vet-menu"
                                 >
                                     <i class="pi pi-users !text-xs text-muted-color" aria-hidden="true"></i>Hekimler <b class="tabular-nums">{{ vetCountLabel() }}</b>
-                                    <i class="pi pi-chevron-down !text-[10px] text-muted-color" aria-hidden="true"></i>
+                                    <i class="pi pi-chevron-down !text-[0.7143rem] text-muted-color" aria-hidden="true"></i>
                                 </button>
                             }
                         </div>
@@ -376,7 +376,7 @@ const MONTH_TITLE = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'num
                             @for (v of vetChips(); track v.id) {
                                 <label class="flex items-center gap-2.5 min-h-9 px-2 rounded-md cursor-pointer hover:bg-surface-100 dark:hover:bg-surface-800" [attr.data-testid]="'calendar-vet-chip-' + v.id">
                                     <p-checkbox [binary]="true" [ngModel]="v.on" (onChange)="toggleVet(v.id)" [inputId]="'calendar-vet-' + v.id" />
-                                    <span class="w-[22px] h-[22px] shrink-0 rounded-full grid place-items-center text-[10px] font-bold bg-primary text-primary-contrast" aria-hidden="true">{{ v.initials }}</span>
+                                    <span class="w-[1.5715rem] h-[1.5715rem] shrink-0 rounded-full grid place-items-center text-[0.7143rem] font-bold bg-primary text-primary-contrast" aria-hidden="true">{{ v.initials }}</span>
                                     <span class="text-sm">{{ v.name }}</span>
                                 </label>
                             }
@@ -400,7 +400,7 @@ const MONTH_TITLE = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'num
                                 (click)="toggleRail()"
                                 data-testid="calendar-rail-toggle"
                             >
-                                <i class="pi !text-[10px]" [class]="railOpen() ? 'pi-chevron-right' : 'pi-chevron-left'" aria-hidden="true"></i>
+                                <i class="pi !text-[0.7143rem]" [class]="railOpen() ? 'pi-chevron-right' : 'pi-chevron-left'" aria-hidden="true"></i>
                             </button>
                         }
                         <app-appointment-calendar-grid
@@ -482,7 +482,7 @@ const MONTH_TITLE = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'num
         <!-- "Klinikte": geniş ekranda sağ panelde katlanır; dar ekranda ızgaranın üstüne açılan panelde kapat düğmesiyle. -->
         <ng-template #inClinicPanel let-list let-overlay="overlay">
             <section class="rounded-lg border border-surface bg-surface-0 dark:bg-surface-900 px-3.5 py-3" aria-labelledby="calendar-in-clinic-title" data-testid="calendar-in-clinic">
-                <h3 id="calendar-in-clinic-title" class="m-0 text-[15px] font-semibold">
+                <h3 id="calendar-in-clinic-title" class="m-0 text-[1.0715rem] font-semibold">
                     @if (overlay) {
                         <span class="flex items-center gap-2">
                             Klinikte <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">{{ list.length }} hasta</span>
@@ -507,7 +507,7 @@ const MONTH_TITLE = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'num
                     <p class="m-0 mt-0.5 mb-2 text-xs text-muted-color">Kabulden · {{ clockText(nowMinute() ?? 0) }}</p>
                     @for (p of list; track p.key) {
                         <div class="flex items-center gap-2.5 py-1.5 border-t border-surface-100 dark:border-surface-800">
-                            <span class="w-[34px] h-[34px] shrink-0 rounded-full grid place-items-center text-[13px] font-bold" [class]="p.waiting ? 'bg-amber-400 text-amber-950' : 'bg-primary text-primary-contrast'" aria-hidden="true">{{ p.initials }}</span>
+                            <span class="w-[2.4286rem] h-[2.4286rem] shrink-0 rounded-full grid place-items-center text-[0.9286rem] font-bold" [class]="p.waiting ? 'bg-amber-400 text-amber-950' : 'bg-primary text-primary-contrast'" aria-hidden="true">{{ p.initials }}</span>
                             <span class="min-w-0">
                                 <b class="block text-sm truncate">{{ p.petName }} · {{ p.clientName }}</b>
                                 <span class="block text-xs font-semibold truncate" [class]="p.waiting ? 'text-amber-600 dark:text-amber-400' : 'text-primary'">{{ p.status }}</span>

@@ -263,7 +263,7 @@ export const MIN_LEAD_OPTIONS: { label: string; value: number }[] = [
             </div>
         }
 
-        <p-confirmdialog [style]="{ width: 'min(450px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(32.1429rem, 95vw)' }" />
     `
 })
 export class OnlineBookingSettingsPageComponent implements OnInit {

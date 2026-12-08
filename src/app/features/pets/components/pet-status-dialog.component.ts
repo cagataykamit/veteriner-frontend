@@ -41,7 +41,7 @@ interface AppointmentCancelFailure {
     imports: [ReactiveFormsModule, RouterLink, DialogModule, DialogFocusReturnDirective, ButtonModule, CheckboxModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog [header]="cancelOutcome() || markingDeceased() ? 'Vefat olarak işaretle' : 'Aktife al'" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(520px, 95vw)' }" [(visible)]="visible">
+        <p-dialog [header]="cancelOutcome() || markingDeceased() ? 'Vefat olarak işaretle' : 'Aktife al'" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(37.1429rem, 95vw)' }" [(visible)]="visible">
             @if (cancelOutcome(); as o) {
                 <p class="mt-0 mb-2">Hasta vefat olarak işaretlendi.</p>
                 <p class="mt-0 mb-2 text-danger" role="alert" data-testid="cancel-failures">{{ o.total }} randevudan {{ o.failures.length }} tanesi iptal edilemedi:</p>

@@ -212,7 +212,7 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
         }
 
         <p-toast position="top-right" />
-        <p-confirmdialog key="client-statement" [style]="{ width: 'min(450px, 95vw)' }" />
+        <p-confirmdialog key="client-statement" [style]="{ width: 'min(32.1429rem, 95vw)' }" />
     `
 })
 export class ClientStatementPageComponent implements OnInit {

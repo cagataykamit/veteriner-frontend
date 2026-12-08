@@ -24,7 +24,7 @@ let nextReasonFormId = 0;
     imports: [CommonModule, ReactiveFormsModule, DialogModule, DialogUnsavedChangesDirective, DialogFocusReturnDirective, ButtonModule, FormSubmitDirective, FormErrorSummaryComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog [appUnsavedChanges]="form.dirty" [header]="header()" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(520px, 95vw)' }" [(visible)]="visible">
+        <p-dialog [appUnsavedChanges]="form.dirty" [header]="header()" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(37.1429rem, 95vw)' }" [(visible)]="visible">
             @if (summary()) {
                 <p class="mt-0 mb-2 font-medium">{{ summary() }}</p>
             }

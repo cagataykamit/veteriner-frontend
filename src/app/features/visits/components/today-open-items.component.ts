@@ -17,7 +17,7 @@ type OpenItemEntry = {
 } & ({ link: string; queryParams?: Record<string, string>; visits?: never } | { visits: OpenItemVisitKind; link?: never; queryParams?: never });
 
 /** Çip görünümü tek yerde (B-02 seçenek B'nin ton kuralı): kırmızı yalnız sıcak işte, diğerleri sakin çerçeve; telefonda 44 px. */
-const CHIP_BASE = 'inline-flex items-center gap-[6px] rounded-border border px-[10px] min-h-[28px] text-sm whitespace-nowrap no-underline cursor-pointer touch:min-h-(--touch-target)';
+const CHIP_BASE = 'inline-flex items-center gap-[0.4286rem] rounded-border border px-[0.7143rem] min-h-[2rem] text-sm whitespace-nowrap no-underline cursor-pointer touch:min-h-(--touch-target)';
 const CHIP_HOT = `${CHIP_BASE} bg-red-50 border-red-300 text-red-700 dark:bg-red-400/10 dark:border-red-800 dark:text-red-300`;
 const CHIP_CALM = `${CHIP_BASE} bg-surface-0 border-surface-300 text-color dark:bg-surface-900 dark:border-surface-600 [&>i]:text-muted-color`;
 
@@ -59,8 +59,8 @@ const CHIP_CALM = `${CHIP_BASE} bg-surface-0 border-surface-300 text-color dark:
                     <i class="pi text-xs" [class]="expanded() ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
                 </button>
             }
-            <div id="todayOpenItemsList" class="flex flex-wrap items-center gap-[6px] max-sm:flex-col max-sm:items-stretch" [class.max-sm:hidden]="total() > 0 && !expanded()" [class.max-sm:mt-2]="total() > 0">
-                <span class="text-[13px] font-semibold mr-[2px]" [class.max-sm:hidden]="total() > 0">Açık işler</span>
+            <div id="todayOpenItemsList" class="flex flex-wrap items-center gap-[0.4286rem] max-sm:flex-col max-sm:items-stretch" [class.max-sm:hidden]="total() > 0 && !expanded()" [class.max-sm:mt-2]="total() > 0">
+                <span class="text-[0.9286rem] font-semibold mr-[0.1429rem]" [class.max-sm:hidden]="total() > 0">Açık işler</span>
                 <ng-content />
                 @for (e of entries(); track e.key) {
                     @if (e.visits; as kind) {

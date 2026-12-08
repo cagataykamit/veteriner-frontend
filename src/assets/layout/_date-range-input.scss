@@ -84,7 +84,7 @@
 /* ---- Panel ---- */
 
 .p-popover.date-range-popover {
-    margin-top: 4px;
+    margin-top: 0.2858rem;
 
     &::before,
     &::after {
@@ -101,7 +101,7 @@
     --drp-band-strong: var(--p-primary-200);
     --drp-cell: 2.25rem;
     --drp-dot: 2.125rem;
-    --drp-inset: 2px;
+    --drp-inset: 0.1429rem;
 
     display: grid;
     grid-template-columns: 11.5rem auto;
@@ -337,7 +337,7 @@
 .p-drawer.date-range-sheet {
     height: auto !important;
     max-height: 92vh;
-    border-radius: 16px 16px 0 0;
+    border-radius: 1.1429rem 1.1429rem 0 0;
 
     .p-drawer-header {
         padding: 0.5rem 0.5rem 0 1rem;
@@ -354,7 +354,7 @@
     .date-range-panel {
         --drp-cell: var(--touch-target);
         --drp-dot: 2.5rem;
-        --drp-inset: 4px;
+        --drp-inset: 0.2858rem;
 
         display: block;
     }
@@ -369,7 +369,7 @@
         scrollbar-width: none;
 
         button {
-            min-height: 40px;
+            min-height: 2.8572rem;
             padding: 0.4rem 0.9rem;
             border: 1px solid var(--p-form-field-border-color);
             border-radius: 99px;

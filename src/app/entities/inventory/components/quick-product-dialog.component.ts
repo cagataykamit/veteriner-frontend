@@ -59,7 +59,7 @@ export interface QuickProductCreated {
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog header="Yeni ürün" [modal]="true" [dismissableMask]="true" [appUnsavedChanges]="form.dirty" [style]="{ width: 'min(520px, 95vw)' }" [(visible)]="visible" (onShow)="onShow()">
+        <p-dialog header="Yeni ürün" [modal]="true" [dismissableMask]="true" [appUnsavedChanges]="form.dirty" [style]="{ width: 'min(37.1429rem, 95vw)' }" [(visible)]="visible" (onShow)="onShow()">
             <form appFormSubmit id="quick-product-form" [formGroup]="form" (ngSubmit)="onSubmit()">
                 <app-form-error-summary />
                 <div class="grid grid-cols-12 gap-4">

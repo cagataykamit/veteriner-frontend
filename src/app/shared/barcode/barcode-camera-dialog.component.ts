@@ -20,7 +20,7 @@ const SCAN_INTERVAL_MS = 250;
     imports: [DialogModule, DialogFocusReturnDirective, ButtonModule, InputTextModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog [header]="header()" [modal]="true" [dismissableMask]="true" [style]="{ width: 'min(480px, 95vw)' }" [(visible)]="visible" (onShow)="start()" (onHide)="stop()">
+        <p-dialog [header]="header()" [modal]="true" [dismissableMask]="true" [style]="{ width: 'min(34.2858rem, 95vw)' }" [(visible)]="visible" (onShow)="start()" (onHide)="stop()">
             <div class="flex flex-col gap-3">
                 @if (failure(); as message) {
                     <p class="m-0 text-sm text-amber-700 dark:text-amber-300" role="alert" data-testid="barcode-camera-failure">{{ message }}</p>

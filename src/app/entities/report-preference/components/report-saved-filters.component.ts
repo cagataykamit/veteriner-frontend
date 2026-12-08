@@ -89,7 +89,7 @@ export interface SavedFilterSource {
                 <p class="text-danger text-sm mt-2 mb-0" role="alert">{{ message }}</p>
             }
 
-            <p-dialog [header]="copy.reportsSavedFilterSave" [modal]="true" appendTo="body" [dismissableMask]="!busy() && !nameChanged()" [style]="{ width: 'min(440px, 95vw)' }" [(visible)]="dialogVisible">
+            <p-dialog [header]="copy.reportsSavedFilterSave" [modal]="true" appendTo="body" [dismissableMask]="!busy() && !nameChanged()" [style]="{ width: 'min(31.4286rem, 95vw)' }" [(visible)]="dialogVisible">
                 <label for="reportSavedFilterName" class="block text-sm font-medium text-muted-color mb-2">{{ copy.reportsSavedFilterNameLabel }}</label>
                 <input
                     id="reportSavedFilterName"
@@ -115,7 +115,7 @@ export interface SavedFilterSource {
                     </button>
                 </ng-template>
             </p-dialog>
-            <p-confirmdialog appendTo="body" [style]="{ width: 'min(450px, 95vw)' }" />
+            <p-confirmdialog appendTo="body" [style]="{ width: 'min(32.1429rem, 95vw)' }" />
         }
     `
 })

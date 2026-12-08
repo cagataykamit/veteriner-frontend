@@ -7,8 +7,10 @@ import { ClinicalSnippetMenuComponent } from '@/app/entities/clinical-snippet/co
 import type { ClinicalSnippetDto } from '@/app/entities/clinical-snippet/models/clinical-snippet.model';
 import { ClinicalSnippetsService } from '@/app/entities/clinical-snippet/services/clinical-snippets.service';
 import { filterSnippets, findSnippetToken, replaceSnippetToken, type SnippetToken } from '@/app/entities/clinical-snippet/utils/clinical-snippet-text.utils';
+import { scaledPx } from '@/app/shared/utils/root-scale.utils';
 
 const MAX_SUGGESTIONS = 20;
+/** Liste ölçüleri 14 px köke göre px; konum hesabında `scaledPx` ile geçerli köke çevrilir. */
 const MENU_WIDTH_PX = 352;
 const MENU_MAX_HEIGHT_PX = 288;
 const VIEWPORT_GAP_PX = 8;
@@ -241,9 +243,11 @@ export class ClinicalSnippetTriggerDirective implements OnInit {
         const caret = caretOffset(this.textarea, index);
         const lineTop = Math.min(Math.max(rect.top + caret.top - this.textarea.scrollTop, rect.top), rect.bottom - caret.height);
         const lineBottom = lineTop + caret.height;
-        const left = Math.max(VIEWPORT_GAP_PX, Math.min(rect.left + caret.left - this.textarea.scrollLeft, window.innerWidth - MENU_WIDTH_PX - VIEWPORT_GAP_PX));
+        const gap = scaledPx(VIEWPORT_GAP_PX);
+        const maxHeight = scaledPx(MENU_MAX_HEIGHT_PX);
+        const left = Math.max(gap, Math.min(rect.left + caret.left - this.textarea.scrollLeft, window.innerWidth - scaledPx(MENU_WIDTH_PX) - gap));
 
-        if (lineBottom + MENU_MAX_HEIGHT_PX > window.innerHeight - VIEWPORT_GAP_PX && lineTop > MENU_MAX_HEIGHT_PX) {
+        if (lineBottom + maxHeight > window.innerHeight - gap && lineTop > maxHeight) {
             return { left, top: null, bottom: window.innerHeight - lineTop };
         }
 

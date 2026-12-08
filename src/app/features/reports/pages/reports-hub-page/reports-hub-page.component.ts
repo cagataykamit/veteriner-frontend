@@ -95,12 +95,12 @@ const PERIODS: readonly ReportHubPeriod[] = ['today', 'week', 'month'];
                         <span class="w-11 shrink-0 text-xl font-semibold text-right tabular-nums text-amber-700 dark:text-amber-400">{{ row.count }}</span>
                         <span class="grow min-w-0 basis-[calc(100%-3.5rem)] sm:basis-0">
                             <span class="font-medium">{{ row.text }}</span>
-                            <small class="block text-muted-color text-[12.5px]">{{ row.hint }}</small>
+                            <small class="block text-muted-color text-[0.8929rem]">{{ row.hint }}</small>
                         </span>
                         <a
                             [routerLink]="row.route"
                             [queryParams]="row.queryParams ?? null"
-                            class="ml-14 sm:ml-0 inline-flex items-center h-[30px] px-2.5 rounded-lg border border-surface text-sm font-medium text-color no-underline whitespace-nowrap hover:bg-emphasis touch:min-h-(--touch-target)"
+                            class="ml-14 sm:ml-0 inline-flex items-center h-[2.1429rem] px-2.5 rounded-lg border border-surface text-sm font-medium text-color no-underline whitespace-nowrap hover:bg-emphasis touch:min-h-(--touch-target)"
                             >{{ row.action }}</a
                         >
                     </div>
@@ -114,9 +114,9 @@ const PERIODS: readonly ReportHubPeriod[] = ['today', 'week', 'month'];
                     <span class="w-11 shrink-0 text-xl">&nbsp;</span>
                     <span class="grow min-w-0 basis-[calc(100%-3.5rem)] sm:basis-0">
                         <span class="inline-block w-64 max-w-full rounded bg-surface-200 dark:bg-surface-700 animate-pulse">&nbsp;</span>
-                        <small class="block text-[12.5px]">&nbsp;</small>
+                        <small class="block text-[0.8929rem]">&nbsp;</small>
                     </span>
-                    <span class="ml-14 sm:ml-0 w-24 h-[30px] rounded-lg bg-surface-200 dark:bg-surface-700 animate-pulse touch:min-h-(--touch-target)"></span>
+                    <span class="ml-14 sm:ml-0 w-24 h-[2.1429rem] rounded-lg bg-surface-200 dark:bg-surface-700 animate-pulse touch:min-h-(--touch-target)"></span>
                 </div>
             </section>
         }
@@ -125,7 +125,7 @@ const PERIODS: readonly ReportHubPeriod[] = ['today', 'week', 'month'];
             @for (q of questions(); track q.id) {
                 @let hit = isHit(q.reports);
                 <section
-                    class="card !mb-0 !p-4 md:!px-[18px] md:!pt-[18px] md:!pb-2.5 flex flex-col min-w-0 transition-opacity"
+                    class="card !mb-0 !p-4 md:!px-[1.2858rem] md:!pt-[1.2858rem] md:!pb-2.5 flex flex-col min-w-0 transition-opacity"
                     [class.opacity-35]="query().trim() && !hit"
                     [class.ring-2]="hit"
                     [class.ring-primary]="hit"
@@ -133,17 +133,17 @@ const PERIODS: readonly ReportHubPeriod[] = ['today', 'week', 'month'];
                     [attr.data-testid]="'question-' + q.id"
                 >
                     <div class="flex items-start justify-between gap-3">
-                        <h3 [id]="'q-' + q.id" class="m-0 text-base font-semibold leading-[22px]">{{ q.title }}</h3>
-                        <span class="inline-flex items-center gap-1 h-5 px-[7px] rounded-md text-[11.5px] font-medium bg-emphasis text-muted-color whitespace-nowrap"><i class="pi pi-clock text-[10px]" aria-hidden="true"></i>{{ q.cadence }}</span>
+                        <h3 [id]="'q-' + q.id" class="m-0 text-base font-semibold leading-[1.5715rem]">{{ q.title }}</h3>
+                        <span class="inline-flex items-center gap-1 h-5 px-[0.5rem] rounded-md text-[0.8215rem] font-medium bg-emphasis text-muted-color whitespace-nowrap"><i class="pi pi-clock text-[0.7143rem]" aria-hidden="true"></i>{{ q.cadence }}</span>
                     </div>
 
                     @if (q.figure; as f) {
                         <div class="flex flex-col md:flex-row md:items-end justify-between gap-2.5 md:gap-4 mt-3.5 mb-3 min-h-14">
                             <div>
-                                <div class="text-[28px] font-semibold leading-tight tabular-nums" data-testid="figure-value">
+                                <div class="text-[2rem] font-semibold leading-tight tabular-nums" data-testid="figure-value">
                                     {{ f.value }}<small class="ml-1 text-sm font-medium text-muted-color">{{ f.unit }}</small>
                                 </div>
-                                <div class="mt-1 text-[13px] text-muted-color" data-testid="figure-sub">
+                                <div class="mt-1 text-[0.9286rem] text-muted-color" data-testid="figure-sub">
                                     @if (f.when) {
                                         <span>{{ f.when }}{{ f.parts.length ? ' · ' : '' }}</span>
                                     }
@@ -157,7 +157,7 @@ const PERIODS: readonly ReportHubPeriod[] = ['today', 'week', 'month'];
                                     <app-report-hub-sparkline class="shrink-0" [values]="spark" [label]="hub.figures.trend" />
                                 }
                             } @else if (f.split; as split) {
-                                <div class="w-full md:w-[210px] shrink-0">
+                                <div class="w-full md:w-[15rem] shrink-0">
                                     <div class="flex gap-0.5 h-2.5 rounded overflow-hidden" role="img" [attr.aria-label]="hub.figures.split + ': ' + splitLabel(split)">
                                         @for (s of split; track s.label; let i = $index) {
                                             <span class="bg-primary" [style.width.%]="s.percent" [style.opacity]="1 - i * 0.3" [title]="s.label + ' %' + s.percent"></span>
@@ -176,8 +176,8 @@ const PERIODS: readonly ReportHubPeriod[] = ['today', 'week', 'month'];
                     } @else if (awaitingSummary()) {
                         <!-- Sayı gelene kadar aynı ölçüde yer tutucu: kart veri gelince büyümez. -->
                         <div class="mt-3.5 mb-3 min-h-14" aria-hidden="true" data-testid="figure-placeholder">
-                            <div class="text-[28px] leading-tight"><span class="inline-block w-32 rounded-md bg-surface-200 dark:bg-surface-700 animate-pulse">&nbsp;</span></div>
-                            <div class="mt-1 text-[13px]"><span class="inline-block w-44 max-w-full rounded bg-surface-200 dark:bg-surface-700 animate-pulse">&nbsp;</span></div>
+                            <div class="text-[2rem] leading-tight"><span class="inline-block w-32 rounded-md bg-surface-200 dark:bg-surface-700 animate-pulse">&nbsp;</span></div>
+                            <div class="mt-1 text-[0.9286rem]"><span class="inline-block w-44 max-w-full rounded bg-surface-200 dark:bg-surface-700 animate-pulse">&nbsp;</span></div>
                         </div>
                     } @else {
                         <div class="mt-3"></div>
@@ -186,9 +186,9 @@ const PERIODS: readonly ReportHubPeriod[] = ['today', 'week', 'month'];
                     <div class="-mx-2 mt-auto pt-1.5 border-t border-surface" [class]="q.id === 'registers' ? 'grid md:grid-cols-2 gap-x-2' : ''">
                         @for (r of q.reports; track r.route) {
                             @let fav = favoriteRoutes().has(r.route);
-                            <div class="group flex items-center gap-2.5 px-2 py-[7px] rounded-lg hover:bg-emphasis" [class.ring-1]="query().trim() && matches(r)" [class.ring-primary]="query().trim() && matches(r)">
+                            <div class="group flex items-center gap-2.5 px-2 py-[0.5rem] rounded-lg hover:bg-emphasis" [class.ring-1]="query().trim() && matches(r)" [class.ring-primary]="query().trim() && matches(r)">
                                 <a [routerLink]="r.route" class="flex flex-1 min-w-0 items-center gap-2.5 no-underline text-color touch:min-h-(--touch-target)" data-testid="report-link">
-                                    <span class="w-7 h-7 shrink-0 rounded-lg grid place-items-center bg-primary-50 dark:bg-primary-950 text-primary text-[12.5px]"><i [class]="r.icon" aria-hidden="true"></i></span>
+                                    <span class="w-7 h-7 shrink-0 rounded-lg grid place-items-center bg-primary-50 dark:bg-primary-950 text-primary text-[0.8929rem]"><i [class]="r.icon" aria-hidden="true"></i></span>
                                     <span class="flex-1 min-w-0">
                                         <span class="flex items-center gap-1.5 font-medium text-sm">
                                             {{ r.label }}
@@ -197,13 +197,13 @@ const PERIODS: readonly ReportHubPeriod[] = ['today', 'week', 'month'];
                                             }
                                         </span>
                                         @if (q.id !== 'registers') {
-                                            <span class="block text-[12.5px] leading-[17px] text-muted-color">{{ r.description }}</span>
+                                            <span class="block text-[0.8929rem] leading-[1.2143rem] text-muted-color">{{ r.description }}</span>
                                         }
                                     </span>
                                 </a>
                                 <button
                                     type="button"
-                                    class="touch:touch-hit w-[26px] h-[26px] shrink-0 grid place-items-center rounded-lg border-0 bg-transparent cursor-pointer hover:bg-emphasis"
+                                    class="touch:touch-hit w-[1.8572rem] h-[1.8572rem] shrink-0 grid place-items-center rounded-lg border-0 bg-transparent cursor-pointer hover:bg-emphasis"
                                     [class]="fav ? 'text-amber-500' : 'text-muted-color opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100'"
                                     [attr.aria-pressed]="fav"
                                     [attr.aria-label]="(fav ? copy.reportsFavoriteRemove : copy.reportsFavoriteAdd) + ': ' + r.label"

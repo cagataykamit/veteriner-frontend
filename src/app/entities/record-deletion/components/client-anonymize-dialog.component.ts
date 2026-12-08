@@ -34,7 +34,7 @@ function nameKey(value: string): string {
     imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputTextModule, TextareaModule, DialogFocusReturnDirective],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog header="KVKK: müşteriyi anonimleştir" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(600px, 95vw)' }" [(visible)]="visible">
+        <p-dialog header="KVKK: müşteriyi anonimleştir" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(42.8572rem, 95vw)' }" [(visible)]="visible">
             @if (loading()) {
                 <p class="m-0 text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-1" aria-hidden="true"></i>Önizleme hazırlanıyor…</p>
             } @else if (loadError(); as msg) {

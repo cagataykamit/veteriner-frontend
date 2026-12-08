@@ -74,7 +74,7 @@ interface BreakdownRow {
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <p-toast position="top-right" />
-        <p-confirmdialog [style]="{ width: 'min(450px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(32.1429rem, 95vw)' }" />
         <app-ai-fund-grant-dialog [(visible)]="fundDialogVisible" [clinic]="fundClinic()" (granted)="onFundGranted($event)" />
 
         <app-page-header

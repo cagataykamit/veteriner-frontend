@@ -3,6 +3,7 @@ import type { VitalPointVm, VitalSignDefinition } from '@/app/entities/vital-mea
 import { niceTicks, timeTicks } from '@/app/entities/vital-measurement/utils/vital-chart.utils';
 import { formatVitalValue } from '@/app/entities/vital-measurement/utils/vital-measurement-rules';
 import { formatUtcIsoAsLocalDateTimeDisplay } from '@/app/shared/utils/date.utils';
+import { pxToRem, scaledPx } from '@/app/shared/utils/root-scale.utils';
 
 const MARGIN = { left: 44, right: 14, top: 10, bottom: 22 };
 const FALLBACK_WIDTH = 480;
@@ -31,7 +32,7 @@ const TIP_EDGE = 80;
         @if (plot(); as p) {
             <svg
                 [attr.viewBox]="'0 0 ' + width() + ' ' + height()"
-                [attr.height]="height()"
+                [style.height.rem]="rem(height())"
                 class="block w-full overflow-visible cursor-pointer"
                 style="touch-action: pan-y"
                 role="img"
@@ -70,8 +71,8 @@ const TIP_EDGE = 80;
             @if (p.tip; as tip) {
                 <div
                     class="absolute z-10 pointer-events-none rounded-border border border-surface-300 dark:border-surface-600 bg-surface-0 dark:bg-surface-900 px-2 py-1 text-xs shadow-md whitespace-nowrap"
-                    [style.left.px]="tip.x"
-                    [style.top.px]="tip.y"
+                    [style.left.rem]="rem(tip.x)"
+                    [style.top.rem]="rem(tip.y)"
                     [style.transform]="tip.transform"
                     data-testid="vital-tip"
                 >
@@ -102,6 +103,7 @@ export class VitalTrendChartComponent {
 
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     protected readonly width = signal(FALLBACK_WIDTH);
+    protected readonly rem = pxToRem;
 
     protected readonly lowerLabel = computed(() => this.sign().label.toLocaleLowerCase('tr'));
 
@@ -186,7 +188,7 @@ export class VitalTrendChartComponent {
                 ? {
                       x: hoveredDot.x,
                       y: hoveredDot.y < 44 ? hoveredDot.y + 12 : hoveredDot.y - 36,
-                      transform: hoveredDot.x < TIP_EDGE ? 'translateX(-8px)' : hoveredDot.x > s.right - TIP_EDGE ? 'translateX(calc(-100% + 8px))' : 'translateX(-50%)',
+                      transform: hoveredDot.x < TIP_EDGE ? 'translateX(-0.5715rem)' : hoveredDot.x > s.right - TIP_EDGE ? 'translateX(calc(-100% + 0.5715rem))' : 'translateX(-50%)',
                       value: `${formatVitalValue(def, hoveredDot.value)} ${def.unit}`,
                       when: formatUtcIsoAsLocalDateTimeDisplay(hoveredDot.when)
                   }
@@ -197,13 +199,14 @@ export class VitalTrendChartComponent {
     constructor() {
         const destroyRef = inject(DestroyRef);
 
-        // Çizim gerçek piksel genişliğinde yapılır (yazı ölçeklenmesin); test ortamında gözlemci yoksa varsayılan genişlik kalır.
+        // Çizim 14 px köke göre piksel genişliğinde yapılır (yazı ölçeklenmesin); geniş ekranda kök büyüyünce çizim ve yazısı aynı oranda
+        // büyür (yükseklik rem). Test ortamında gözlemci yoksa varsayılan genişlik kalır.
         afterNextRender(() => {
             const el = this.host.nativeElement;
 
             const measure = () => {
                 if (el.clientWidth > 0) {
-                    this.width.set(el.clientWidth);
+                    this.width.set(el.clientWidth / scaledPx(1));
                 }
             };
 

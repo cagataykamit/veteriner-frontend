@@ -37,7 +37,7 @@ import { formatMoney } from '@/app/shared/utils/money.utils';
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <p-toast position="top-right" />
-        <p-confirmdialog [style]="{ width: 'min(450px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(32.1429rem, 95vw)' }" />
         <app-page-header
             title="Çift ödemeler"
             description="Aynı kurumdan aynı ödeme denemesinde ikinci bir ödeme gelirse otomatik iptal/iade edilir. Otomatik iade başarısız olursa burada “Elle iade gerekli” görünür. Yalnız Vetinity platform yöneticisi görür."

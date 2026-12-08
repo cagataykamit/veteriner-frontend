@@ -178,7 +178,7 @@ const MAX_COUNTED = 1_000_000;
             [execute]="cancelCount"
             (confirmed)="load()"
         />
-        <p-confirmdialog [style]="{ width: 'min(480px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(34.2858rem, 95vw)' }" />
     `
 })
 export class StockCountPageComponent implements OnInit, HasUnsavedChanges {

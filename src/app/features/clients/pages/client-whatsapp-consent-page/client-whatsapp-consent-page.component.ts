@@ -174,7 +174,7 @@ const PAGE_SIZE = 50;
             </div>
         </div>
 
-        <p-dialog header="WhatsApp izni" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(520px, 95vw)' }" [(visible)]="confirmVisible">
+        <p-dialog header="WhatsApp izni" [modal]="true" [dismissableMask]="!submitting()" [closable]="!submitting()" [style]="{ width: 'min(37.1429rem, 95vw)' }" [(visible)]="confirmVisible">
             <p class="mt-0 text-sm">{{ selectedCount() }} müşteride WhatsApp'tan hatırlatma izni açılacak. Kim, ne zaman ve kaç müşteri işaretlediği kayda geçer.</p>
             <label for="waDeclaration" class="flex items-start gap-2 cursor-pointer text-sm" data-testid="wa-consent-declaration">
                 <p-checkbox inputId="waDeclaration" [binary]="true" [ngModel]="declarationAccepted()" (ngModelChange)="declarationAccepted.set($event)" />

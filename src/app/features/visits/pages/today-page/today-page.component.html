@@ -137,7 +137,7 @@
         @let listTitle = view() === 'voided' ? 'Yanlış işaretlenenler' : 'Günlük liste';
         <!-- Grup başına ayrı kart (2026-11-28, taslak 2): Klinikte üstte ve belirgin, Sıradaki randevular sade, bitmiş iş soluk ve katlı. -->
         <section class="mb-4" [attr.aria-label]="listTitle" data-testid="today-list">
-            <div class="flex flex-wrap items-center gap-x-[10px] gap-y-1 px-[2px] mb-3">
+            <div class="flex flex-wrap items-center gap-x-[0.7143rem] gap-y-1 px-[0.1429rem] mb-3">
                 @if (compact()) {
                     <p-select
                         [options]="viewOptions"
@@ -150,10 +150,10 @@
                         data-testid="today-view-select"
                     />
                 } @else {
-                    <h2 class="m-0 text-[16px] font-bold">{{ listTitle }}</h2>
+                    <h2 class="m-0 text-[1.1429rem] font-bold">{{ listTitle }}</h2>
                 }
                 <span
-                    class="text-[12px] font-semibold rounded-full px-[8px] py-px border border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-800 text-muted-color"
+                    class="text-[0.8572rem] font-semibold rounded-full px-[0.5715rem] py-px border border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-800 text-muted-color"
                     [attr.aria-label]="(today()?.items?.length ?? 0) + ' kayıt'"
                     >{{ today()?.items?.length ?? 0 }}</span
                 >
@@ -165,15 +165,15 @@
                 <section class="card mb-4 p-0! overflow-hidden" [class]="sectionClass[section.tone]" [attr.aria-label]="section.group.title" data-testid="today-section" [attr.data-group]="section.group.key">
                     <!-- Yanlış işaretlenenler görünümünde tek grup var; adı liste başlığında, kart başlığı tekrar etmez. -->
                     @if (view() !== 'voided') {
-                        <div class="flex flex-wrap items-center gap-x-[10px] gap-y-1 px-[16px]" [class]="sectionHeadClass[section.tone]">
+                        <div class="flex flex-wrap items-center gap-x-[0.7143rem] gap-y-1 px-[1.1429rem]" [class]="sectionHeadClass[section.tone]">
                             <h3 class="m-0" [class]="sectionTitleClass[section.tone]" data-testid="today-group-header">
                                 {{ section.group.title }}<ng-container *ngTemplateOutlet="groupCount; context: { $implicit: section.group.items.length }" />
                             </h3>
                             @if (section.summary.length > 0) {
-                                <div class="flex flex-wrap gap-x-[14px] gap-y-1 ml-auto" data-testid="today-group-summary">
+                                <div class="flex flex-wrap gap-x-[1rem] gap-y-1 ml-auto" data-testid="today-group-summary">
                                     @for (s of section.summary; track s.tone) {
-                                        <span class="inline-flex items-center gap-[7px] text-[13px] font-semibold whitespace-nowrap" [class]="statusTextClass[s.tone]">
-                                            <span class="w-[9px] h-[9px] rounded-full shrink-0" [class]="statusDotClass[s.tone]" aria-hidden="true"></span>{{ s.text }}
+                                        <span class="inline-flex items-center gap-[0.5rem] text-[0.9286rem] font-semibold whitespace-nowrap" [class]="statusTextClass[s.tone]">
+                                            <span class="w-[0.6429rem] h-[0.6429rem] rounded-full shrink-0" [class]="statusDotClass[s.tone]" aria-hidden="true"></span>{{ s.text }}
                                         </span>
                                     }
                                 </div>
@@ -237,10 +237,10 @@
                             yer tutar ve ekran okuyucuya okunur (sabit düzen genişliği başlık hücresinden alır).
                         -->
                         <div
-                            class="@container overflow-x-auto [&_th]:px-[10px]! [&_tbody>tr:last-child>td]:border-b-0!"
+                            class="@container overflow-x-auto [&_th]:px-[0.7143rem]! [&_tbody>tr:last-child>td]:border-b-0!"
                             [class]="
                                 first
-                                    ? '[&_th]:py-[7px]! [&_th]:text-[12px]! [&_th]:font-semibold! [&_th]:text-muted-color! [&_th]:bg-surface-50! dark:[&_th]:bg-surface-800!'
+                                    ? '[&_th]:py-[0.5rem]! [&_th]:text-[0.8572rem]! [&_th]:font-semibold! [&_th]:text-muted-color! [&_th]:bg-surface-50! dark:[&_th]:bg-surface-800!'
                                     : '[&_th]:h-0! [&_th]:py-0! [&_th]:border-0! [&_th]:text-[0px]! [&_th]:leading-[0]! [&_th]:bg-transparent!'
                             "
                         >
@@ -259,12 +259,12 @@
                                     @let note = timeNote(item, done);
                                     <!-- Klinikteki satır 54 px, sıradaki 46 px, bitmiş satır 38 px (yükseklik en az değerdir; uzun ad ya da rozet satırı uzatabilir). -->
                                     <tr
-                                        [class]="done ? '[&>td]:h-[38px] [&>td]:py-0! [&>td]:px-[10px]!' : clinic ? '[&>td]:h-[54px] [&>td]:py-[3px]! [&>td]:px-[10px]!' : '[&>td]:h-[46px] [&>td]:py-[3px]! [&>td]:px-[10px]!'"
+                                        [class]="done ? '[&>td]:h-[2.7143rem] [&>td]:py-0! [&>td]:px-[0.7143rem]!' : clinic ? '[&>td]:h-[3.8572rem] [&>td]:py-[0.2143rem]! [&>td]:px-[0.7143rem]!' : '[&>td]:h-[3.2858rem] [&>td]:py-[0.2143rem]! [&>td]:px-[0.7143rem]!'"
                                         [attr.data-today-row]="done ? 'done' : 'open'"
                                         [attr.data-group]="section.group.key"
                                     >
                                         <td class="tabular-nums leading-tight" [attr.title]="item.arrivedAtUtc ? 'Geliş ' + arrival(item.arrivedAtUtc) : null">
-                                            <div [class]="done ? 'text-[14.5px] font-medium text-muted-color' : clinic ? 'text-[15.5px] font-bold' : 'text-[14.5px] font-bold'">{{ mainTime(item) }}</div>
+                                            <div [class]="done ? 'text-[1.0358rem] font-medium text-muted-color' : clinic ? 'text-[1.1072rem] font-bold' : 'text-[1.0358rem] font-bold'">{{ mainTime(item) }}</div>
                                             @if (note) {
                                                 <div class="text-xs text-muted-color whitespace-nowrap" data-testid="today-time-note">{{ note }}</div>
                                             }
@@ -273,11 +273,11 @@
                                             <ng-container *ngTemplateOutlet="petCell; context: { $implicit: item, done: done }" />
                                             @if (item.responsibleVeterinarianName; as vet) {
                                                 <!-- Hekim sütunu yoksa (dar kapsayıcı) ad burada görünür -->
-                                                <div class="text-[12px] text-muted-color truncate @min-[72rem]:hidden" [attr.title]="vet">{{ vet }}</div>
+                                                <div class="text-[0.8572rem] text-muted-color truncate @min-[72rem]:hidden" [attr.title]="vet">{{ vet }}</div>
                                             }
                                         </td>
                                         <td class="leading-tight">
-                                            <div class="flex items-center gap-[6px] min-w-0">
+                                            <div class="flex items-center gap-[0.4286rem] min-w-0">
                                                 <!-- Müşteri adı düz metin renginde (bağlantı yalnız üzerine gelince belli olur); hasta adı ana renkte kalır -->
                                                 <a
                                                     [routerLink]="['/panel/clients', item.clientId]"
@@ -289,15 +289,15 @@
                                                 <ng-container *ngTemplateOutlet="clientDebt; context: { $implicit: item }" />
                                             </div>
                                             @if (item.clientPhone && !done) {
-                                                <div class="text-[12px] text-muted-color whitespace-nowrap">{{ phone(item.clientPhone) }}</div>
+                                                <div class="text-[0.8572rem] text-muted-color whitespace-nowrap">{{ phone(item.clientPhone) }}</div>
                                             }
                                         </td>
                                         @if (hasVet()) {
                                             <td class="@max-[72rem]:hidden">
                                                 @if (item.responsibleVeterinarianName; as vet) {
-                                                    <span class="flex items-center gap-[7px] min-w-0 text-[13px]" [attr.title]="vet">
+                                                    <span class="flex items-center gap-[0.5rem] min-w-0 text-[0.9286rem]" [attr.title]="vet">
                                                         <span
-                                                            class="w-[24px] h-[24px] rounded-full grid place-items-center shrink-0 text-[10.5px] font-bold bg-primary-100 text-primary-700 dark:bg-primary-400/20 dark:text-primary-300"
+                                                            class="w-[1.7143rem] h-[1.7143rem] rounded-full grid place-items-center shrink-0 text-[0.75rem] font-bold bg-primary-100 text-primary-700 dark:bg-primary-400/20 dark:text-primary-300"
                                                             aria-hidden="true"
                                                             >{{ initials(vet) }}</span
                                                         >
@@ -310,7 +310,7 @@
                                         }
                                         <td>
                                             <!-- Durum uzun olabilir ("Bekleniyor · 1 sa 10 dk gecikti"): süre alt satıra sarar, yandaki sütunun üstüne binmez. -->
-                                            <div class="flex flex-wrap items-center gap-x-[6px] gap-y-1">
+                                            <div class="flex flex-wrap items-center gap-x-[0.4286rem] gap-y-1">
                                                 <ng-container *ngTemplateOutlet="statusLine; context: { $implicit: item }" />
                                                 <ng-container *ngTemplateOutlet="statusExtras; context: { $implicit: item }" />
                                             </div>
@@ -323,14 +323,14 @@
                                             }
                                         </td>
                                         <td class="@max-[64rem]:hidden min-w-[10rem]">
-                                            <div class="flex flex-wrap items-center gap-x-[6px] gap-y-1 min-w-0">
+                                            <div class="flex flex-wrap items-center gap-x-[0.4286rem] gap-y-1 min-w-0">
                                                 <ng-container *ngTemplateOutlet="moneyTags; context: { $implicit: item }" />
                                                 <ng-container *ngTemplateOutlet="reasonIcons; context: { $implicit: item }" />
                                             </div>
                                         </td>
                                         <td>
                                             <!-- Üç sabit yuva [Muayene aç][birincil adım][⋯]: birincil düğme her satırda ve her kartta aynı genişlikte, aynı yerde. -->
-                                            <div class="grid grid-cols-[minmax(0,1fr)_8.75rem_2.25rem] @max-[50rem]:grid-cols-[minmax(0,1fr)_2.25rem_2.25rem] items-center gap-[6px] whitespace-nowrap">
+                                            <div class="grid grid-cols-[minmax(0,1fr)_8.75rem_2.25rem] @max-[50rem]:grid-cols-[minmax(0,1fr)_2.25rem_2.25rem] items-center gap-[0.4286rem] whitespace-nowrap">
                                                 <ng-container *ngTemplateOutlet="actionButtons; context: { $implicit: item, slots: true }" />
                                             </div>
                                         </td>
@@ -369,10 +369,10 @@
         <a
             routerLink="/panel/appointments/calendar"
             [queryParams]="{ date: today()?.date }"
-            class="inline-flex items-center gap-[7px] text-[13px] text-muted-color whitespace-nowrap no-underline hover:underline touch:min-h-(--touch-target)"
+            class="inline-flex items-center gap-[0.5rem] text-[0.9286rem] text-muted-color whitespace-nowrap no-underline hover:underline touch:min-h-(--touch-target)"
             data-testid="today-cancelled-count"
             title="Bu gün için iptal edilen randevular (Randevu takvimi)"
-            ><i class="pi pi-ban text-[11px]" aria-hidden="true"></i>{{ cancelledAppointments() }} randevu iptal edildi</a
+            ><i class="pi pi-ban text-[0.7858rem]" aria-hidden="true"></i>{{ cancelledAppointments() }} randevu iptal edildi</a
         >
     }
 </ng-template>
@@ -443,8 +443,8 @@
 <ng-template #statusLine let-item>
     @let s = statusOf(item);
     @let wait = waitAlertOf(item);
-    <span class="inline-flex items-center gap-[7px] text-[13px] font-semibold whitespace-nowrap" [class]="statusTextClass[s.tone]" data-testid="today-status">
-        <span class="w-[9px] h-[9px] rounded-full shrink-0" [class]="statusDotClass[s.tone]" aria-hidden="true"></span>
+    <span class="inline-flex items-center gap-[0.5rem] text-[0.9286rem] font-semibold whitespace-nowrap" [class]="statusTextClass[s.tone]" data-testid="today-status">
+        <span class="w-[0.6429rem] h-[0.6429rem] rounded-full shrink-0" [class]="statusDotClass[s.tone]" aria-hidden="true"></span>
         <span>{{ s.label }}</span>
         @if (s.detail) {
             <span class="font-normal" [class]="wait === 'none' ? 'text-muted-color' : waitAlertClass[wait]" [attr.title]="waitTitle(wait)">
@@ -488,7 +488,7 @@
 <!-- Grup ara başlığındaki kayıt sayısı: başlıktan ayrışsın diye liste başlığındaki sayaçla aynı küçük rozet. -->
 <ng-template #groupCount let-count>
     <span
-        class="ml-[7px] inline-block align-[1px] text-xs leading-[16px] font-semibold rounded-full px-[7px] border border-surface-200 dark:border-surface-700 bg-surface-0 dark:bg-surface-800 text-muted-color"
+        class="ml-[0.5rem] inline-block align-[0.0715rem] text-xs leading-[1.1429rem] font-semibold rounded-full px-[0.5rem] border border-surface-200 dark:border-surface-700 bg-surface-0 dark:bg-surface-800 text-muted-color"
         [attr.aria-label]="count + ' kayıt'"
         data-testid="today-group-count"
         >{{ count }}</span
@@ -497,7 +497,7 @@
 
 <!-- Hasta: ad, tür, uyarı rozetleri ve Acil aynı yazı çizgisinde yan yana (dar sütunda rozetler alt satıra sarar); uyarı notu tek satır, tam metin ipucunda. -->
 <ng-template #petCell let-item let-done="done">
-    <div class="flex flex-wrap items-baseline gap-x-[6px] gap-y-1 min-w-0">
+    <div class="flex flex-wrap items-baseline gap-x-[0.4286rem] gap-y-1 min-w-0">
         <a
             [routerLink]="['/panel/pets', item.petId]"
             class="touch:touch-hit line-clamp-2 break-words min-w-0 no-underline"
@@ -506,7 +506,7 @@
             [attr.title]="item.petName"
             >{{ item.petName }}</a
         >
-        <span class="text-[12.5px] text-muted-color whitespace-nowrap">{{ item.speciesName }}</span>
+        <span class="text-[0.8929rem] text-muted-color whitespace-nowrap">{{ item.speciesName }}</span>
         <app-pet-alert-badges class="min-w-0 max-w-full" [alerts]="item.petAlerts" />
         @if (item.isUrgent) {
             <app-status-tag class="shrink-0" label="Acil" severity="danger" />
@@ -523,7 +523,7 @@
         @if (canCollectPayment && !ro.mutationBlocked() && !item.isVoided) {
             <button
                 type="button"
-                class="shrink-0 inline-flex items-center text-xs font-semibold px-[7px] py-px rounded-full border-0 cursor-pointer whitespace-nowrap bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300 touch:touch-hit"
+                class="shrink-0 inline-flex items-center text-xs font-semibold px-[0.5rem] py-px rounded-full border-0 cursor-pointer whitespace-nowrap bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300 touch:touch-hit"
                 data-testid="today-client-debt-pay"
                 title="Müşterinin toplam açık borcu — ödeme al"
                 [attr.aria-label]="'Müşteri borcu ' + (item.clientOutstandingAmount | money) + ', ödeme al'"
@@ -532,7 +532,7 @@
                 Borç {{ item.clientOutstandingAmount | money }}
             </button>
         } @else {
-            <span class="shrink-0 inline-flex items-center text-xs font-semibold px-[7px] py-px rounded-full whitespace-nowrap bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300" title="Müşterinin toplam açık borcu" data-testid="today-client-debt"
+            <span class="shrink-0 inline-flex items-center text-xs font-semibold px-[0.5rem] py-px rounded-full whitespace-nowrap bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300" title="Müşterinin toplam açık borcu" data-testid="today-client-debt"
                 >Borç {{ item.clientOutstandingAmount | money }}</span
             >
         }

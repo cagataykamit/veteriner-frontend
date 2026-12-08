@@ -78,7 +78,7 @@ const PDF_URL_REVOKE_MS = 60_000;
             [modal]="true"
             [dismissableMask]="true"
             [header]="lightboxTitle()"
-            [style]="{ width: 'min(1100px, 96vw)' }"
+            [style]="{ width: 'min(78.5715rem, 96vw)' }"
             (onHide)="lightboxIndex.set(null)"
         >
             @if (lightboxFile(); as f) {

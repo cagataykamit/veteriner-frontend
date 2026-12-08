@@ -30,7 +30,7 @@ const KIND_TITLE: Readonly<Record<HbsRecordKind, string>> = {
     imports: [ReactiveFormsModule, DialogModule, DialogFocusReturnDirective, ButtonModule, TooltipModule, HbsStatusBadgeComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog [header]="title()" [modal]="true" [dismissableMask]="!saving()" [closable]="!saving()" [style]="{ width: 'min(720px, 95vw)' }" [(visible)]="visible">
+        <p-dialog [header]="title()" [modal]="true" [dismissableMask]="!saving()" [closable]="!saving()" [style]="{ width: 'min(51.4286rem, 95vw)' }" [(visible)]="visible">
             @if (loading()) {
                 <p class="m-0 text-muted-color">HBS verisi yükleniyor…</p>
             } @else if (loadError()) {

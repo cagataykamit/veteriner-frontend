@@ -245,7 +245,7 @@ const BRIDGE_PACKAGE_URL = '/indir/VetinityKopru.zip';
             </div>
         }
 
-        <p-confirmdialog [style]="{ width: 'min(480px, 95vw)' }" />
+        <p-confirmdialog [style]="{ width: 'min(34.2858rem, 95vw)' }" />
     `
 })
 export class DeviceBridgesPageComponent implements OnInit {

@@ -22,7 +22,7 @@ export interface ClinicAddressGrantSubmit {
     imports: [FormsModule, ButtonModule, DialogModule, SelectButtonModule, TextareaModule, DialogFocusReturnDirective],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        <p-dialog header="Ek hak ver" [modal]="true" [dismissableMask]="!busy()" [closable]="!busy()" [style]="{ width: 'min(520px, 95vw)' }" [(visible)]="visible">
+        <p-dialog header="Ek hak ver" [modal]="true" [dismissableMask]="!busy()" [closable]="!busy()" [style]="{ width: 'min(37.1429rem, 95vw)' }" [(visible)]="visible">
             @if (row(); as r) {
                 <div class="mb-4 rounded-border bg-emphasis p-3 text-sm" data-testid="ca-grant-site">
                     <div class="font-semibold">{{ r.clinicName }}</div>

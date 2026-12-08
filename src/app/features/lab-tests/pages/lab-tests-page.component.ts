@@ -121,7 +121,7 @@ function parameterGroup(p?: LabTestDefinition['parameters'][number]): ParameterG
             }
         </div>
 
-        <p-dialog [appUnsavedChanges]="form.dirty" [header]="editingId() ? 'Lab testini düzenle' : 'Yeni lab testi'" [modal]="true" [(visible)]="dialogOpen" [style]="{ width: 'min(900px, 96vw)' }" [closable]="!busy()">
+        <p-dialog [appUnsavedChanges]="form.dirty" [header]="editingId() ? 'Lab testini düzenle' : 'Yeni lab testi'" [modal]="true" [(visible)]="dialogOpen" [style]="{ width: 'min(64.2858rem, 96vw)' }" [closable]="!busy()">
             <form [formGroup]="form" (ngSubmit)="save()" id="lab-test-form">
                 <div class="grid grid-cols-12 gap-4">
                     <div class="col-span-12 md:col-span-6">
