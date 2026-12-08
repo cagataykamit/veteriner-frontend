@@ -87,7 +87,7 @@ export interface ExpenseSaved {
             }
             @if (supplier(); as fixed) {
                 <div class="col-span-12 rounded-border bg-surface-50 dark:bg-surface-800 p-3 text-sm" data-testid="expense-fixed-supplier">
-                    <span class="text-muted-color">Tedarikçi</span> <b>{{ fixed.name }}</b>
+                    <span class="text-muted-color mr-1">Tedarikçi</span><b>{{ fixed.name }}</b>
                     <span class="text-muted-color"> · bugünkü borcumuz {{ money(fixed.balance) }}</span>
                 </div>
             } @else {
