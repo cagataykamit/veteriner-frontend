@@ -1,8 +1,11 @@
 import { Routes } from '@angular/router';
+import { panelHomeGuard } from '@/app/core/routing/panel-home.redirect';
 import { subscriptionAccessGuard } from '@/app/core/auth/subscription-access.guard';
 import { tenantManagementGuard } from '@/app/core/auth/tenant-management.guard';
 
 export default [
+    // `/panel` açılışı izne göre yönlenir; koruma menü ağacını kullandığı için burada durur, menü ilk pakete girmez.
+    { path: '', pathMatch: 'full', canActivate: [panelHomeGuard], children: [] },
     // Özet kaldırıldı (ADR-052); eski adres ve yer imleri Raporlar'a açılır (ADR-017: rota silinmez, yönlenir).
     { path: 'dashboard', redirectTo: 'reports' },
     { path: 'today', loadChildren: () => import('../visits/routes/visits.routes') },

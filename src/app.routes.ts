@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@/app/core/auth/auth.guard';
 import { legalStatusResolver } from '@/app/features/legal-acceptance/legal-status.resolver';
-import { panelHomeGuard } from '@/app/core/routing/panel-home.redirect';
 import { surfaceOriginGuard } from '@/app/core/routing/surface-origin.guard';
 import { PUBLIC_PATHS } from '@/app/features/public/utils/public-navigation.utils';
 import { referralCodeRedirect } from '@/app/features/sales-partners/routes/referral-code.redirect';
@@ -79,10 +78,7 @@ export const appRoutes: Routes = [
         loadComponent: () => import('./app/layout/component/app.layout').then((m) => m.AppLayout),
         canActivate: [surfaceOriginGuard('panel'), authGuard],
         resolve: { legalStatus: legalStatusResolver },
-        children: [
-            { path: '', pathMatch: 'full', canActivate: [panelHomeGuard], children: [] },
-            { path: '', loadChildren: () => import('./app/features/panel/panel.routes') }
-        ]
+        children: [{ path: '', loadChildren: () => import('./app/features/panel/panel.routes') }]
     },
     { path: 'notfound', loadComponent: () => import('./app/pages/notfound/notfound').then((m) => m.Notfound) },
     {

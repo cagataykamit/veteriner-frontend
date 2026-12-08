@@ -24,13 +24,22 @@ describe('firstWeekGuideInterceptor', () => {
 
     afterEach(() => controller.verify());
 
-    it('kayıt başarıyla oluşunca adımı yapıldı işaretler', () => {
+    it('kayıt başarıyla oluşunca adımı yapıldı işaretler (adım tablosu yanıttan sonra yüklenir)', async () => {
         http.post('http://api.test/api/v1/appointments', {}).subscribe();
 
         expect(markDone).not.toHaveBeenCalled();
         controller.expectOne('http://api.test/api/v1/appointments').flush({ id: 'a1' }, { status: 201, statusText: 'Created' });
 
-        expect(markDone).toHaveBeenCalledWith(['appointment']);
+        await vi.waitFor(() => expect(markDone).toHaveBeenCalledWith(['appointment']));
+    });
+
+    it('rehber adımına karşılık gelmeyen başarılı kayıtta işaret koymaz', async () => {
+        http.post('http://api.test/api/v1/species', {}).subscribe();
+        controller.expectOne('http://api.test/api/v1/species').flush({ id: 's1' }, { status: 201, statusText: 'Created' });
+        await import('@/app/entities/first-week-guide/utils/first-week-guide.steps');
+        await new Promise((resolve) => setTimeout(resolve));
+
+        expect(markDone).not.toHaveBeenCalled();
     });
 
     it('hata yanıtında işaret koymaz', () => {
