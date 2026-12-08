@@ -19,14 +19,15 @@ type QuestionScope = 'period' | 'today' | 'now' | 'static';
 
 interface ReportHubQuestionDefinition {
     readonly id: ReportHubQuestionId;
-    /** Cevabı veren raporların anahtarları (`reportKeyFromRoute`); 20 raporun her biri en az bir soruda. */
+    /** Cevabı veren raporların anahtarları (`reportKeyFromRoute`); 21 raporun her biri en az bir soruda. */
     readonly reports: readonly string[];
     readonly scope: QuestionScope;
 }
 
 const QUESTIONS: readonly ReportHubQuestionDefinition[] = [
     { id: 'cash', reports: ['end-of-day', 'cash-registers'], scope: 'today' },
-    { id: 'period', reports: ['performance', 'clinics-overview', 'income-expense', 'accountant-package'], scope: 'period' },
+    // Tedarikçi borçları (M5) ay sonu ödeme planının parçası: gelir-gider ve muhasebeci dökümüyle aynı kartta.
+    { id: 'period', reports: ['performance', 'clinics-overview', 'income-expense', 'accountant-package', 'supplier-payables'], scope: 'period' },
     { id: 'collections', reports: ['payments'], scope: 'period' },
     { id: 'outstanding', reports: ['outstanding-balances', 'overdue-charges'], scope: 'now' },
     { id: 'appointments', reports: ['appointments'], scope: 'period' },

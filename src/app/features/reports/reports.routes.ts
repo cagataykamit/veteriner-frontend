@@ -55,78 +55,59 @@ export default [
         path: '',
         pathMatch: 'full',
         canActivate: [requireAnyClaim(REPORT_SECTIONS.flatMap((s) => s.entries.flatMap((e) => e.claims ?? [])))],
-        loadComponent: () =>
-            import('@/app/features/reports/pages/reports-hub-page/reports-hub-page.component').then((m) => m.ReportsHubPageComponent)
+        loadComponent: () => import('@/app/features/reports/pages/reports-hub-page/reports-hub-page.component').then((m) => m.ReportsHubPageComponent)
     },
     {
         path: 'performance',
         canActivate: [requireAnyClaim([MANAGER_LEVEL_CLAIM])],
-        loadComponent: () =>
-            import('@/app/features/reports/performance/pages/performance-page/performance-page.component').then((m) => m.PerformancePageComponent)
+        loadComponent: () => import('@/app/features/reports/performance/pages/performance-page/performance-page.component').then((m) => m.PerformancePageComponent)
     },
     {
         path: 'clinics-overview',
         canActivate: [requireAnyClaim([MANAGER_LEVEL_CLAIM])],
-        loadComponent: () =>
-            import('@/app/features/reports/performance/pages/clinics-overview-page/clinics-overview-page.component').then((m) => m.ClinicsOverviewPageComponent)
+        loadComponent: () => import('@/app/features/reports/performance/pages/clinics-overview-page/clinics-overview-page.component').then((m) => m.ClinicsOverviewPageComponent)
     },
     {
         path: 'payments',
         canActivate: [requireReportEntry('payments')],
-        loadComponent: () =>
-            import('@/app/features/reports/payments/pages/payments-report-page/payments-report-page.component').then(
-                (m) => m.PaymentsReportPageComponent
-            )
+        loadComponent: () => import('@/app/features/reports/payments/pages/payments-report-page/payments-report-page.component').then((m) => m.PaymentsReportPageComponent)
     },
     {
         path: 'end-of-day',
         canActivate: [requireReportEntry('end-of-day')],
-        loadComponent: () =>
-            import('@/app/features/reports/end-of-day/pages/end-of-day-page/end-of-day-page.component').then((m) => m.EndOfDayPageComponent)
+        loadComponent: () => import('@/app/features/reports/end-of-day/pages/end-of-day-page/end-of-day-page.component').then((m) => m.EndOfDayPageComponent)
     },
     {
         // Gelir-gider (M2): kartla aynı izin (gider okuma); para yetkisi olmayan kullanıcıda tahsilat ve net sunucuda boş gelir.
         path: 'income-expense',
         canActivate: [requireReportEntry('income-expense')],
-        loadComponent: () =>
-            import('@/app/features/reports/income-expense/pages/income-expense-page.component').then((m) => m.IncomeExpensePageComponent)
+        loadComponent: () => import('@/app/features/reports/income-expense/pages/income-expense-page.component').then((m) => m.IncomeExpensePageComponent)
     },
     {
         // Muhasebeci dökümü (M6): gelir-gider ile aynı izin; bölümler sunucuda kendi iznine göre dosyaya girer.
         path: 'accountant-package',
         canActivate: [requireReportEntry('accountant-package')],
-        loadComponent: () =>
-            import('@/app/features/reports/accountant-package/pages/accountant-package-page.component').then((m) => m.AccountantPackagePageComponent)
+        loadComponent: () => import('@/app/features/reports/accountant-package/pages/accountant-package-page.component').then((m) => m.AccountantPackagePageComponent)
     },
     {
         path: 'cash-registers',
         canActivate: [requireAnyClaim([CASH_REGISTERS_READ_CLAIM])],
-        loadComponent: () =>
-            import('@/app/features/reports/cash-registers/pages/cash-registers-page.component').then((m) => m.CashRegistersPageComponent)
+        loadComponent: () => import('@/app/features/reports/cash-registers/pages/cash-registers-page.component').then((m) => m.CashRegistersPageComponent)
     },
     {
         path: 'appointments',
         canActivate: [requireAnyClaim([APPOINTMENTS_READ_CLAIM])],
-        loadComponent: () =>
-            import('@/app/features/reports/appointments/pages/appointments-report-page/appointments-report-page.component').then(
-                (m) => m.AppointmentsReportPageComponent
-            )
+        loadComponent: () => import('@/app/features/reports/appointments/pages/appointments-report-page/appointments-report-page.component').then((m) => m.AppointmentsReportPageComponent)
     },
     {
         path: 'examinations',
         canActivate: [requireAnyClaim([EXAMINATIONS_READ_CLAIM])],
-        loadComponent: () =>
-            import('@/app/features/reports/examinations/pages/examinations-report-page/examinations-report-page.component').then(
-                (m) => m.ExaminationsReportPageComponent
-            )
+        loadComponent: () => import('@/app/features/reports/examinations/pages/examinations-report-page/examinations-report-page.component').then((m) => m.ExaminationsReportPageComponent)
     },
     {
         path: 'vaccinations',
         canActivate: [requireAnyClaim([VACCINATIONS_READ_CLAIM])],
-        loadComponent: () =>
-            import('@/app/features/reports/vaccinations/pages/vaccinations-report-page/vaccinations-report-page.component').then(
-                (m) => m.VaccinationsReportPageComponent
-            )
+        loadComponent: () => import('@/app/features/reports/vaccinations/pages/vaccinations-report-page/vaccinations-report-page.component').then((m) => m.VaccinationsReportPageComponent)
     },
     {
         path: 'registers/examinations',
@@ -179,17 +160,16 @@ export default [
     {
         path: 'outstanding-balances',
         canActivate: [requireReportEntry('outstanding-balances')],
-        loadComponent: () =>
-            import('@/app/features/reports/outstanding-balances/pages/outstanding-balances-report-page/outstanding-balances-report-page.component').then(
-                (m) => m.OutstandingBalancesReportPageComponent
-            )
+        loadComponent: () => import('@/app/features/reports/outstanding-balances/pages/outstanding-balances-report-page/outstanding-balances-report-page.component').then((m) => m.OutstandingBalancesReportPageComponent)
     },
     {
         path: 'overdue-charges',
         canActivate: [requireReportEntry('overdue-charges')],
-        loadComponent: () =>
-            import('@/app/features/reports/overdue-charges/pages/overdue-charges-report-page/overdue-charges-report-page.component').then(
-                (m) => m.OverdueChargesReportPageComponent
-            )
+        loadComponent: () => import('@/app/features/reports/overdue-charges/pages/overdue-charges-report-page/overdue-charges-report-page.component').then((m) => m.OverdueChargesReportPageComponent)
+    },
+    {
+        path: 'supplier-payables',
+        canActivate: [requireReportEntry('supplier-payables')],
+        loadComponent: () => import('@/app/features/reports/supplier-payables/pages/supplier-payables-report-page.component').then((m) => m.SupplierPayablesReportPageComponent)
     }
 ] as Routes;

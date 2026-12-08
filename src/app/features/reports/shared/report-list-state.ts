@@ -10,11 +10,7 @@ import { isReportUiClinicIdMisalignedWithJwt, isReportUiClinicIdUnknownToMyClini
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import { debouncedAction } from '@/app/shared/ui/search-input/debounced-action';
 import { isReportRecoverableClinicConstraint403, isTrialLimitError, panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
-import {
-    dateOnlyInputToIstanbulEndUtcIso,
-    dateOnlyInputToIstanbulStartUtcIso,
-    localDateYyyyMmDd
-} from '@/app/shared/utils/date.utils';
+import { dateOnlyInputToIstanbulEndUtcIso, dateOnlyInputToIstanbulStartUtcIso, localDateYyyyMmDd } from '@/app/shared/utils/date.utils';
 import { fileNameFromContentDisposition, triggerBlobDownload } from '@/app/shared/utils/file-download.utils';
 
 /** Dört rapor sorgusunun ortak alanları; rapora özgü tek süzgeç (`method` / `status`) dizin imzasıyla eklenir. */
@@ -64,8 +60,8 @@ export interface ReportListConfig<Q, R> {
     readClaim: string | readonly string[];
     /** Content-Disposition yoksa dosya adı: `<önek>-<tarih>.csv|xlsx|pdf`. */
     exportFilePrefix: string;
-    /** Rapora özgü tek süzgeç (ödeme: `method`, randevu ve aşı: `status`, borç: `minAmount`, vadesi geçen: `minDaysOverdue`). */
-    extraFilterKey?: 'method' | 'status' | 'minAmount' | 'minDaysOverdue';
+    /** Rapora özgü tek süzgeç (ödeme: `method`, randevu ve aşı: `status`, borç: `minAmount`, vadesi geçen: `minDaysOverdue`, tedarikçi borçları: `onlyOverdue`). */
+    extraFilterKey?: 'method' | 'status' | 'minAmount' | 'minDaysOverdue' | 'onlyOverdue';
     /** "Şu anki" durum raporu: tarih aralığı süzgeci yoktur (borç raporu). */
     snapshot?: boolean;
     /** Kayıt defterleri: yalnız tarih aralığı + klinik süzgeci; `from`/`to` takvim günü (`yyyy-MM-dd`) olarak gider, arama yoktur. */
