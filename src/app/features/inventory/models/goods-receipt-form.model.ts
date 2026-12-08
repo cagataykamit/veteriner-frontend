@@ -10,6 +10,9 @@ export interface GoodsReceiptProductPick {
 export interface GoodsReceiptResultVm {
     created: boolean;
     lineCount: number;
+    /** M5: tedarikçiye borç yazıldıysa alış kimliği. */
+    supplierBillId?: string | null;
+    supplierId?: string | null;
 }
 
 /** Sunucu hatası: genel mesaj + satır indeksine (0 tabanlı) göre mesajlar. */

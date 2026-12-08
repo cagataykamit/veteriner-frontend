@@ -12,6 +12,8 @@ import { GoodsReceiptService } from '@/app/features/inventory/services/goods-rec
 import { ProductService } from '@/app/entities/inventory/services/product.service';
 import type { ProductDetailVm, ProductListItemVm } from '@/app/entities/inventory/models/product-vm.model';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
+import type { SupplierDto } from '@/app/entities/supplier/models/supplier.model';
+import { SuppliersService } from '@/app/entities/supplier/services/suppliers.service';
 
 const plain: GoodsReceiptProductPick = { id: 'p1', label: 'Serum (S1)', barcode: '869', requiresLotAndExpiry: false };
 const vaccine: GoodsReceiptProductPick = { id: 'p2', label: 'Kuduz aşısı (V1)', barcode: '', requiresLotAndExpiry: true };
@@ -22,7 +24,7 @@ describe('GoodsReceiptPageComponent', () => {
     let service: MockedObject<GoodsReceiptService>;
     let products: MockedObject<ProductService>;
 
-    const setup = async (query: Record<string, string> = {}) => {
+    const setup = async (query: Record<string, string> = {}, claims: string[] = []) => {
         service = {
             create: vi.fn().mockName('GoodsReceiptService.create')
         } as unknown as MockedObject<GoodsReceiptService>;
@@ -40,7 +42,8 @@ describe('GoodsReceiptPageComponent', () => {
                 { provide: ProductService, useValue: products },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false, lockedPlanFeature: () => null } },
                 { provide: ClinicsService, useValue: { listClinics: () => of([{ id: 'c1', name: 'Merkez', isActive: true }]) } },
-                { provide: AuthService, useValue: { getClinicId: () => 'c1', getClinicName: () => 'Merkez', hasOperationClaim: () => false } },
+                { provide: AuthService, useValue: { getClinicId: () => 'c1', getClinicName: () => 'Merkez', hasOperationClaim: (c: string) => claims.includes(c) } },
+                { provide: SuppliersService, useValue: { listActive: () => of([{ id: 's1', name: 'Anadolu Ecza', balance: 0, isActive: true }]), create: vi.fn() } },
                 { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } }
             ]
         }).compileComponents();
@@ -51,7 +54,7 @@ describe('GoodsReceiptPageComponent', () => {
 
     const fillFirstLine = (product: GoodsReceiptProductPick, extra: Record<string, unknown> = {}) => cmp.lines.at(0).patchValue({ product, quantity: 2, ...extra });
 
-    it('S-03 telefon: girilen satır tek satır özete iner, aynı anda tek satır açık; eksik zorunlu seri/lot özette kırmızı; Sil Tamam\'ın sağında', async () => {
+    it("S-03 telefon: girilen satır tek satır özete iner, aynı anda tek satır açık; eksik zorunlu seri/lot özette kırmızı; Sil Tamam'ın sağında", async () => {
         const narrow = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList);
 
         await setup();
@@ -119,6 +122,48 @@ describe('GoodsReceiptPageComponent', () => {
         const sent = vi.mocked(service.create).mock.lastCall![0] as CreateGoodsReceiptRequest;
 
         expect(sent.lines[0]).toEqual(expect.objectContaining({ productId: 'p2', lotNumber: 'L1', expiryDate: '2020-01-01', acknowledgeExpired: true }));
+    });
+
+    it('M5: gider izni olmadan tedarikçi cari alanı yok, gövdede tedarikçi gitmez', async () => {
+        await setup();
+        service.create.mockReturnValue(of({ created: true, lineCount: 1 }));
+
+        expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="gr-supplier-account"]')).toBeNull();
+        fillFirstLine(plain, { unitCost: 50 });
+        cmp.onSubmit();
+        const sent = vi.mocked(service.create).mock.lastCall![0] as CreateGoodsReceiptRequest;
+
+        expect(sent.supplierId).toBeUndefined();
+        expect(sent.payableAmount).toBeUndefined();
+    });
+
+    it('M5: tedarikçi seçilince firma adı dolar; tutar ve vade borç olarak gönderilir, tedarikçi kaldırılınca temizlenir', async () => {
+        await setup({}, ['Expenses.Create']);
+        service.create.mockReturnValue(of({ created: true, lineCount: 1, supplierBillId: 'b1', supplierId: 's1' }));
+        const root = fixture.nativeElement as HTMLElement;
+
+        expect(root.querySelector('[data-testid="gr-supplier-account"]')).not.toBeNull();
+        cmp.setSupplier('s1');
+        cmp.onSupplierSelected({ id: 's1', name: 'Anadolu Ecza' } as SupplierDto);
+        fixture.detectChanges();
+        expect(cmp.form.controls.supplierName.value).toBe('Anadolu Ecza');
+        expect(root.querySelector('[data-testid="gr-supplier-hint"]')?.textContent).toContain('borç yazılır');
+
+        cmp.form.patchValue({ payableAmount: 1180, dueDate: '2099-01-31' });
+        fillFirstLine(plain, { unitCost: 500 });
+        cmp.onSubmit();
+        const sent = vi.mocked(service.create).mock.lastCall![0] as CreateGoodsReceiptRequest;
+
+        expect(sent).toEqual(expect.objectContaining({ supplierId: 's1', payableAmount: 1180, dueDate: '2099-01-31', supplierName: 'Anadolu Ecza' }));
+        fixture.detectChanges();
+        expect(root.querySelector('[data-testid="goods-receipt-debt"]')).not.toBeNull();
+        expect(root.querySelector('[data-testid="goods-receipt-supplier-link"]')).not.toBeNull();
+
+        cmp.startNew();
+        cmp.setSupplier('s1');
+        cmp.form.patchValue({ payableAmount: 10 });
+        cmp.setSupplier(null);
+        expect(cmp.form.controls.payableAmount.value).toBeNull();
     });
 
     it('hata sonrası form korunur ve yeniden gönderim aynı requestId ile gider; hata satıra yansır', async () => {

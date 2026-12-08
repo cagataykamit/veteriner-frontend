@@ -26,6 +26,11 @@ export interface CreateGoodsReceiptRequest {
     dispatchedDate: string | null;
     transportMethod: string | null;
     coldChainMonitor: string | null;
+    /** M5: tedarikçi cariye borç (alış). Borç yazmak `Expenses.Create` ister. */
+    supplierId?: string | null;
+    /** Boşsa sunucu satırların miktar × birim maliyet toplamını yazar; 0 ise borç yazılmaz. */
+    payableAmount?: number | null;
+    dueDate?: string | null;
     lines: CreateGoodsReceiptLineRequest[];
 }
 
@@ -34,4 +39,6 @@ export interface GoodsReceiptResultDto {
     created: boolean;
     clinicId: string;
     lines?: unknown[] | null;
+    /** M5: yazılan alış; tekrar isteğinde aynı alış, borç yoksa `null`. */
+    supplierBillId?: string | null;
 }

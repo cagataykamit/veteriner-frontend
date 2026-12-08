@@ -9,7 +9,11 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { PRODUCTS_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { EXPENSES_CREATE_CLAIM, PRODUCTS_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { SUPPLIERS_ROUTE } from '@/app/core/routing/panel-navigation';
+import { SupplierSelectComponent } from '@/app/entities/supplier/components/supplier-select.component';
+import type { SupplierDto } from '@/app/entities/supplier/models/supplier.model';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { QuickProductDialogComponent, type QuickProductCreated } from '@/app/entities/inventory/components/quick-product-dialog.component';
 import { type InlineCreateConfig, InlineCreateDirective } from '@/app/shared/forms/inline-create/inline-create.directive';
 import { InlineCreateOptionComponent } from '@/app/shared/forms/inline-create/inline-create-option.component';
@@ -45,7 +49,24 @@ function toProductPick(p: Pick<ProductListItemVm, 'id' | 'name' | 'sku' | 'barco
 @Component({
     selector: 'app-goods-receipt-page',
     standalone: true,
-    imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, AutoCompleteModule, BarcodeScanButtonComponent, DateInputComponent, AppListHeaderComponent, InlineCreateDirective, InlineCreateOptionComponent, QuickProductDialogComponent, ReadOnlyReasonDirective],
+    imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        RouterLink,
+        ButtonModule,
+        InputTextModule,
+        InputNumberModule,
+        SelectModule,
+        AutoCompleteModule,
+        BarcodeScanButtonComponent,
+        DateInputComponent,
+        AppListHeaderComponent,
+        InlineCreateDirective,
+        InlineCreateOptionComponent,
+        QuickProductDialogComponent,
+        ReadOnlyReasonDirective,
+        SupplierSelectComponent
+    ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <div class="card">
@@ -66,12 +87,18 @@ function toProductPick(p: Pick<ProductListItemVm, 'id' | 'name' | 'sku' | 'barco
                     <p class="m-0 text-muted-color">
                         @if (r.created) {
                             Ürünler stoğa eklendi.
+                            @if (r.supplierBillId) {
+                                <span data-testid="goods-receipt-debt">Fatura tutarı tedarikçiye borç olarak yazıldı.</span>
+                            }
                         } @else {
                             Bu mal kabul zaten alınmış ({{ r.lineCount }} satır); tekrar kaydedilmedi.
                         }
                     </p>
                     <div class="flex flex-wrap gap-2">
                         <a routerLink="/panel/stocks" class="p-button p-component no-underline">Stok durumuna git</a>
+                        @if (r.supplierBillId && r.supplierId) {
+                            <a [routerLink]="[suppliersRoute, r.supplierId]" class="p-button p-component p-button-secondary p-button-outlined no-underline" data-testid="goods-receipt-supplier-link">Tedarikçi kartı</a>
+                        }
                         <button pButton type="button" severity="secondary" (click)="startNew()"><i class="p-button-icon pi pi-plus"></i>Yeni mal kabul</button>
                     </div>
                 </div>
@@ -102,6 +129,30 @@ function toProductPick(p: Pick<ProductListItemVm, 'id' | 'name' | 'sku' | 'barco
                             <app-date-input inputId="grReceived" type="date" formControlName="receivedDate" limit="past" />
                         </div>
                     </div>
+
+                    @if (canPostDebt()) {
+                        <div class="grid grid-cols-12 gap-4 rounded-border border border-surface p-3" data-testid="gr-supplier-account">
+                            <div class="col-span-12 md:col-span-4 flex flex-col gap-1">
+                                <label for="grSupplierAccount" class="block text-sm font-medium text-muted-color">Tedarikçi cari</label>
+                                <app-supplier-select inputId="grSupplierAccount" placeholder="Borç yazılmasın" [value]="form.controls.supplierId.value || null" (valueChange)="setSupplier($event)" (selected)="onSupplierSelected($event)" />
+                            </div>
+                            @if (form.controls.supplierId.value) {
+                                <div class="col-span-12 sm:col-span-6 md:col-span-4 flex flex-col gap-1">
+                                    <label for="grPayable" class="block text-sm font-medium text-muted-color">Ödenecek tutar (KDV dahil)</label>
+                                    <p-inputnumber inputId="grPayable" formControlName="payableAmount" mode="decimal" locale="tr-TR" [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" [fluid]="true" [placeholder]="totalText()" />
+                                </div>
+                                <div class="col-span-12 sm:col-span-6 md:col-span-4 flex flex-col gap-1">
+                                    <label for="grDue" class="block text-sm font-medium text-muted-color">Vade</label>
+                                    <app-date-input inputId="grDue" type="date" formControlName="dueDate" />
+                                </div>
+                                <p class="col-span-12 m-0 text-sm text-muted-color" data-testid="gr-supplier-hint">
+                                    Kaydedince fatura tutarı tedarikçiye borç yazılır. Tutar boşsa satır maliyetleri toplamı ({{ totalText() }} TL) yazılır; fatura KDV dahilse tutarı faturadaki gibi girin.
+                                </p>
+                            } @else {
+                                <p class="col-span-12 md:col-span-8 m-0 md:self-end md:pb-2 text-sm text-muted-color">Tedarikçi seçilirse bu alış tedarikçiye borç olarak yazılır; ödemesi Tedarikçiler'den yapılır.</p>
+                            }
+                        </div>
+                    }
 
                     <div>
                         <button type="button" class="p-0 bg-transparent border-0 text-primary cursor-pointer text-sm font-medium" [attr.aria-expanded]="shippingOpen()" (click)="shippingOpen.set(!shippingOpen())">
@@ -156,14 +207,29 @@ function toProductPick(p: Pick<ProductListItemVm, 'id' | 'name' | 'sku' | 'barco
                                             <div class="grid grid-cols-2 gap-3">
                                                 <div>
                                                     <label class="block text-xs font-medium text-muted-color mb-1" [attr.for]="'gr-qty-' + i">Miktar *</label>
-                                                    <input pInputText class="w-full" [id]="'gr-qty-' + i" type="number" inputmode="decimal" step="any" min="0" [formControl]="line.controls.quantity" [class.p-invalid]="line.controls.quantity.invalid && line.controls.quantity.touched" />
+                                                    <input
+                                                        pInputText
+                                                        class="w-full"
+                                                        [id]="'gr-qty-' + i"
+                                                        type="number"
+                                                        inputmode="decimal"
+                                                        step="any"
+                                                        min="0"
+                                                        [formControl]="line.controls.quantity"
+                                                        [class.p-invalid]="line.controls.quantity.invalid && line.controls.quantity.touched"
+                                                    />
                                                 </div>
                                                 <div>
                                                     <label class="block text-xs font-medium text-muted-color mb-1" [attr.for]="'gr-cost-' + i">Birim maliyet</label>
                                                     <input pInputText class="w-full" [id]="'gr-cost-' + i" type="number" inputmode="decimal" step="0.01" min="0" [formControl]="line.controls.unitCost" />
                                                 </div>
                                                 <div>
-                                                    <label class="block text-xs font-medium text-muted-color mb-1" [attr.for]="'gr-lot-' + i">Seri / lot no @if (requiresLot(line)) {<span class="text-danger">· Zorunlu</span>}</label>
+                                                    <label class="block text-xs font-medium text-muted-color mb-1" [attr.for]="'gr-lot-' + i"
+                                                        >Seri / lot no
+                                                        @if (requiresLot(line)) {
+                                                            <span class="text-danger">· Zorunlu</span>
+                                                        }
+                                                    </label>
                                                     <input
                                                         pInputText
                                                         class="w-full"
@@ -177,7 +243,12 @@ function toProductPick(p: Pick<ProductListItemVm, 'id' | 'name' | 'sku' | 'barco
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label class="block text-xs font-medium text-muted-color mb-1" [attr.for]="'gr-expiry-' + i">SKT @if (requiresLot(line)) {<span class="text-danger">· Zorunlu</span>}</label>
+                                                    <label class="block text-xs font-medium text-muted-color mb-1" [attr.for]="'gr-expiry-' + i"
+                                                        >SKT
+                                                        @if (requiresLot(line)) {
+                                                            <span class="text-danger">· Zorunlu</span>
+                                                        }
+                                                    </label>
                                                     <app-date-input [inputId]="'gr-expiry-' + i" type="date" [formControl]="line.controls.expiryDate" limit="planned" />
                                                 </div>
                                             </div>
@@ -186,8 +257,12 @@ function toProductPick(p: Pick<ProductListItemVm, 'id' | 'name' | 'sku' | 'barco
                                             }
                                             <div class="flex items-center gap-2">
                                                 <button pButton type="button" (click)="closeLine(line)" data-testid="gr-line-done"><i class="p-button-icon pi pi-check"></i>Tamam</button>
-                                                <button pButton type="button" severity="danger" [outlined]="true" [disabled]="lines.length === 1" (click)="removeLine(i)" data-testid="gr-line-remove"><i class="p-button-icon pi pi-trash"></i>Sil</button>
-                                                <span class="ml-auto text-sm">Tutar <b class="tabular-nums">{{ lineTotalText(line) }}</b></span>
+                                                <button pButton type="button" severity="danger" [outlined]="true" [disabled]="lines.length === 1" (click)="removeLine(i)" data-testid="gr-line-remove">
+                                                    <i class="p-button-icon pi pi-trash"></i>Sil
+                                                </button>
+                                                <span class="ml-auto text-sm"
+                                                    >Tutar <b class="tabular-nums">{{ lineTotalText(line) }}</b></span
+                                                >
                                             </div>
                                         </div>
                                     } @else {
@@ -215,79 +290,82 @@ function toProductPick(p: Pick<ProductListItemVm, 'id' | 'name' | 'sku' | 'barco
                                     }
                                 }
                             </div>
-                        } @else {                        <div class="overflow-x-auto">
-                            <table class="w-full border-collapse" style="min-width: 52rem" formArrayName="lines">
-                                <thead>
-                                    <tr class="text-left text-sm text-muted-color">
-                                        <th class="p-2 w-8">#</th>
-                                        <th class="p-2" style="min-width: 16rem">Ürün *</th>
-                                        <th class="p-2 w-28">Miktar *</th>
-                                        <th class="p-2 w-40">Seri / lot no</th>
-                                        <th class="p-2 w-44">SKT</th>
-                                        <th class="p-2 w-32">Birim maliyet</th>
-                                        <th class="p-2 w-24 text-right">Tutar</th>
-                                        <th class="p-2 w-10"></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @for (line of lines.controls; track line; let i = $index) {
-                                        <tr [formGroupName]="i" (keydown.enter)="onRowEnter($event, i)" class="align-top" [attr.data-testid]="'gr-row-' + i">
-                                            <td class="p-2 text-muted-color text-sm pt-4">{{ i + 1 }}</td>
-                                            <td class="p-2">
-                                                <ng-container *ngTemplateOutlet="productField; context: { $implicit: line, i: i }" />
-                                            </td>
-                                            <td class="p-2">
-                                                <input
-                                                    pInputText
-                                                    class="w-full"
-                                                    type="number"
-                                                    step="any"
-                                                    min="0"
-                                                    formControlName="quantity"
-                                                    [attr.aria-label]="'Miktar, satır ' + (i + 1)"
-                                                    [class.p-invalid]="line.controls.quantity.invalid && line.controls.quantity.touched"
-                                                />
-                                            </td>
-                                            <td class="p-2">
-                                                <input
-                                                    pInputText
-                                                    class="w-full"
-                                                    type="text"
-                                                    formControlName="lotNumber"
-                                                    autocomplete="off"
-                                                    [attr.maxlength]="lotMax"
-                                                    [attr.aria-required]="requiresLot(line)"
-                                                    [attr.aria-label]="'Seri / lot no, satır ' + (i + 1)"
-                                                    [placeholder]="requiresLot(line) ? 'Zorunlu' : ''"
-                                                    [class.p-invalid]="line.controls.lotNumber.touched && line.hasError('lotRequired')"
-                                                />
-                                            </td>
-                                            <td class="p-2">
-                                                <app-date-input [inputId]="'gr-expiry-' + i" type="date" formControlName="expiryDate" limit="planned" />
-                                                @if (requiresLot(line)) {
-                                                    <small class="text-muted-color">Zorunlu</small>
-                                                }
-                                            </td>
-                                            <td class="p-2">
-                                                <input pInputText class="w-full" type="number" step="0.01" min="0" formControlName="unitCost" [attr.aria-label]="'Birim maliyet, satır ' + (i + 1)" />
-                                            </td>
-                                            <td class="p-2 text-right text-sm pt-4 whitespace-nowrap">{{ lineTotalText(line) }}</td>
-                                            <td class="p-2">
-                                                <button pButton type="button" iconOnly severity="danger" [text]="true" [disabled]="lines.length === 1" (click)="removeLine(i)" [attr.aria-label]="'Satır ' + (i + 1) + ' sil'"><i class="p-button-icon pi pi-trash"></i></button>
-                                            </td>
+                        } @else {
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse" style="min-width: 52rem" formArrayName="lines">
+                                    <thead>
+                                        <tr class="text-left text-sm text-muted-color">
+                                            <th class="p-2 w-8">#</th>
+                                            <th class="p-2" style="min-width: 16rem">Ürün *</th>
+                                            <th class="p-2 w-28">Miktar *</th>
+                                            <th class="p-2 w-40">Seri / lot no</th>
+                                            <th class="p-2 w-44">SKT</th>
+                                            <th class="p-2 w-32">Birim maliyet</th>
+                                            <th class="p-2 w-24 text-right">Tutar</th>
+                                            <th class="p-2 w-10"></th>
                                         </tr>
-                                        @if (rowNotes(line, i); as notes) {
-                                            <tr [attr.data-testid]="'gr-row-notes-' + i">
-                                                <td></td>
-                                                <td colspan="7" class="px-2 pb-3">
-                                                    <ng-container *ngTemplateOutlet="rowNotesField; context: { $implicit: notes, line: line, i: i }" />
+                                    </thead>
+                                    <tbody>
+                                        @for (line of lines.controls; track line; let i = $index) {
+                                            <tr [formGroupName]="i" (keydown.enter)="onRowEnter($event, i)" class="align-top" [attr.data-testid]="'gr-row-' + i">
+                                                <td class="p-2 text-muted-color text-sm pt-4">{{ i + 1 }}</td>
+                                                <td class="p-2">
+                                                    <ng-container *ngTemplateOutlet="productField; context: { $implicit: line, i: i }" />
+                                                </td>
+                                                <td class="p-2">
+                                                    <input
+                                                        pInputText
+                                                        class="w-full"
+                                                        type="number"
+                                                        step="any"
+                                                        min="0"
+                                                        formControlName="quantity"
+                                                        [attr.aria-label]="'Miktar, satır ' + (i + 1)"
+                                                        [class.p-invalid]="line.controls.quantity.invalid && line.controls.quantity.touched"
+                                                    />
+                                                </td>
+                                                <td class="p-2">
+                                                    <input
+                                                        pInputText
+                                                        class="w-full"
+                                                        type="text"
+                                                        formControlName="lotNumber"
+                                                        autocomplete="off"
+                                                        [attr.maxlength]="lotMax"
+                                                        [attr.aria-required]="requiresLot(line)"
+                                                        [attr.aria-label]="'Seri / lot no, satır ' + (i + 1)"
+                                                        [placeholder]="requiresLot(line) ? 'Zorunlu' : ''"
+                                                        [class.p-invalid]="line.controls.lotNumber.touched && line.hasError('lotRequired')"
+                                                    />
+                                                </td>
+                                                <td class="p-2">
+                                                    <app-date-input [inputId]="'gr-expiry-' + i" type="date" formControlName="expiryDate" limit="planned" />
+                                                    @if (requiresLot(line)) {
+                                                        <small class="text-muted-color">Zorunlu</small>
+                                                    }
+                                                </td>
+                                                <td class="p-2">
+                                                    <input pInputText class="w-full" type="number" step="0.01" min="0" formControlName="unitCost" [attr.aria-label]="'Birim maliyet, satır ' + (i + 1)" />
+                                                </td>
+                                                <td class="p-2 text-right text-sm pt-4 whitespace-nowrap">{{ lineTotalText(line) }}</td>
+                                                <td class="p-2">
+                                                    <button pButton type="button" iconOnly severity="danger" [text]="true" [disabled]="lines.length === 1" (click)="removeLine(i)" [attr.aria-label]="'Satır ' + (i + 1) + ' sil'">
+                                                        <i class="p-button-icon pi pi-trash"></i>
+                                                    </button>
                                                 </td>
                                             </tr>
+                                            @if (rowNotes(line, i); as notes) {
+                                                <tr [attr.data-testid]="'gr-row-notes-' + i">
+                                                    <td></td>
+                                                    <td colspan="7" class="px-2 pb-3">
+                                                        <ng-container *ngTemplateOutlet="rowNotesField; context: { $implicit: notes, line: line, i: i }" />
+                                                    </td>
+                                                </tr>
+                                            }
                                         }
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
+                                    </tbody>
+                                </table>
+                            </div>
                         }
                         <div class="flex flex-wrap items-center justify-between gap-3 mt-3">
                             <div class="flex items-center gap-3">
@@ -416,8 +494,30 @@ export class GoodsReceiptPageComponent implements OnInit, HasUnsavedChanges {
         return MONEY.format(goodsReceiptTotalCost(this.lines.getRawValue()));
     });
 
+    /** Mal kabulden tedarikçiye borç yazmak gider kaydı iznini de ister (M5; sunucu 403). */
+    protected readonly canPostDebt = computed(() => this.auth.hasOperationClaim(EXPENSES_CREATE_CLAIM));
+    protected readonly suppliersRoute = SUPPLIERS_ROUTE;
+
     get lines() {
         return this.form.controls.lines;
+    }
+
+    setSupplier(id: string | null): void {
+        this.form.controls.supplierId.setValue(id ?? '');
+        this.form.controls.supplierId.markAsDirty();
+
+        if (!id) {
+            this.form.patchValue({ payableAmount: null, dueDate: '' });
+        }
+    }
+
+    /** Serbest metin firma adı boşsa seçilen tedarikçinin adı yazılır (parti kaydında görünür). */
+    onSupplierSelected(supplier: SupplierDto | null): void {
+        const name = this.form.controls.supplierName;
+
+        if (supplier && !name.value.trim()) {
+            name.setValue(supplier.name.slice(0, this.supplierMax));
+        }
     }
 
     constructor() {
@@ -587,16 +687,9 @@ export class GoodsReceiptPageComponent implements OnInit, HasUnsavedChanges {
         const { product, quantity, unitCost, lotNumber, expiryDate } = line.getRawValue();
         const title = product ? (typeof product === 'string' ? product : product.label) : 'Boş satır';
         const detail = product
-            ? [
-                  quantity != null && `${quantity} × ${MONEY.format(Number(unitCost) || 0)}`,
-                  lotNumber?.trim() && `Lot ${lotNumber.trim()}`,
-                  expiryDate && `SKT ${expiryDate.slice(5, 7)}.${expiryDate.slice(0, 4)}`
-              ]
-                  .filter(Boolean)
-                  .join(' · ')
+            ? [quantity != null && `${quantity} × ${MONEY.format(Number(unitCost) || 0)}`, lotNumber?.trim() && `Lot ${lotNumber.trim()}`, expiryDate && `SKT ${expiryDate.slice(5, 7)}.${expiryDate.slice(0, 4)}`].filter(Boolean).join(' · ')
             : 'Dokunup ürün seçin';
-        const missing =
-            product && line.hasError('productMissing') ? 'Listeden bir ürün seçin' : line.hasError('lotRequired') || line.hasError('expiryRequired') ? 'Seri/lot ve SKT zorunlu' : null;
+        const missing = product && line.hasError('productMissing') ? 'Listeden bir ürün seçin' : line.hasError('lotRequired') || line.hasError('expiryRequired') ? 'Seri/lot ve SKT zorunlu' : null;
 
         return { title, detail, problem: this.lineErrors()[index] ?? missing ?? this.rowNotes(line, index)?.errors[0] ?? null };
     }
@@ -610,7 +703,8 @@ export class GoodsReceiptPageComponent implements OnInit, HasUnsavedChanges {
         this.destroyRef.onDestroy(() => query.removeEventListener('change', update));
     }
 
-    onSubmit(): void {        if (this.ro.mutationBlocked() || this.submitting()) {
+    onSubmit(): void {
+        if (this.ro.mutationBlocked() || this.submitting()) {
             return;
         }
 
