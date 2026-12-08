@@ -10,7 +10,8 @@ import { AuthService } from '@/app/core/auth/auth.service';
 import { OWNER_PORTAL_MANAGE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import type { ClientAnonymizationPreviewVm, DeleteBlockedVm } from '@/app/entities/record-deletion/models/record-deletion.model';
 import { RecordDeletionService } from '@/app/entities/record-deletion/services/record-deletion.service';
-import { type DeleteBlockItem, deleteBlockReasonItems, RecordDeletionError } from '@/app/entities/record-deletion/utils/record-deletion-error.utils';
+import { type DeleteBlockItem, deleteBlockReasonItems } from '@/app/entities/record-deletion/utils/record-deletion-block.utils';
+import { RecordDeletionError } from '@/app/entities/record-deletion/utils/record-deletion-error.utils';
 import { DialogFocusReturnDirective } from '@/app/shared/ui/dialog/dialog-focus-return.directive';
 
 /** Talep yanıtının hazır metni (ADR-055 K5): saklanan kayıtlar ve gerekçesi; kullanıcı düzenler. */

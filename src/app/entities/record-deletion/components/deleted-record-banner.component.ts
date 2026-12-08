@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { RecordDeletionService } from '@/app/entities/record-deletion/services/record-deletion.service';
 import type { DeletableRecordKind } from '@/app/entities/record-deletion/models/record-deletion.model';
-import { type DeleteBlockLink, restoreErrorLink } from '@/app/entities/record-deletion/utils/record-deletion-error.utils';
+import { type DeleteBlockLink, restoreErrorLink } from '@/app/entities/record-deletion/utils/record-deletion-block.utils';
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 
 /**

@@ -11,7 +11,7 @@ import { CLIENTS_DELETE_CLAIM, PETS_DELETE_CLAIM } from '@/app/core/auth/operati
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import type { DeletableRecordKind, DeletedRecordRowVm } from '@/app/entities/record-deletion/models/record-deletion.model';
 import { RecordDeletionService } from '@/app/entities/record-deletion/services/record-deletion.service';
-import { type DeleteBlockLink, restoreErrorLink } from '@/app/entities/record-deletion/utils/record-deletion-error.utils';
+import { type DeleteBlockLink, restoreErrorLink } from '@/app/entities/record-deletion/utils/record-deletion-block.utils';
 import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import { ListPageState } from '@/app/shared/list/list-page-state';
 import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
