@@ -214,7 +214,7 @@ describe('AppMenu', () => {
             expect(panel().getAttribute('aria-label')).toBe('Kayıtlar alt sayfaları');
             expect(link(fixture, 'Kayıtlar').getAttribute('aria-expanded')).toBe('true');
             expect(link(fixture, 'Kayıtlar').getAttribute('aria-controls')).toBe(panel().id);
-            expect(itemLabels()).toEqual(['Muayeneler', 'Tedaviler', 'Reçeteler', 'Aşılar', 'Lab sonuçları', 'Görüntüleme', 'Yatışlar', 'Uygulamalar']);
+            expect(itemLabels()).toEqual(['Muayeneler', 'Tedaviler', 'Reçeteler', 'Aşılar', 'Lab sonuçları', 'Görüntüleme', 'Yatışlar', 'Uygulamalar', 'Eşleşmeyen sonuçlar']);
             expect(panel().textContent, 'panelde başlık yok').not.toContain('Kayıtlar');
 
             pointer(row(fixture, 'Kayıtlar'), 'pointerleave');

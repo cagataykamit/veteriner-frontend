@@ -7,7 +7,8 @@ import { AuthService } from '@/app/core/auth/auth.service';
 import { CLIENTS_ANONYMIZE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { RecordDeletionService } from '@/app/entities/record-deletion/services/record-deletion.service';
 import type { DeletableRecordKind, DeleteBlockedDetailsVm } from '@/app/entities/record-deletion/models/record-deletion.model';
-import { type DeleteBlockItem, deleteBlockReasonItems, RecordDeletionError } from '@/app/entities/record-deletion/utils/record-deletion-error.utils';
+import { type DeleteBlockItem, deleteBlockReasonItems } from '@/app/entities/record-deletion/utils/record-deletion-block.utils';
+import { RecordDeletionError } from '@/app/entities/record-deletion/utils/record-deletion-error.utils';
 import { DialogFocusReturnDirective } from '@/app/shared/ui/dialog/dialog-focus-return.directive';
 
 /**

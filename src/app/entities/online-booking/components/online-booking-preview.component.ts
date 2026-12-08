@@ -13,10 +13,9 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
     selector: 'app-online-booking-preview',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
+    host: { class: 'block' },
+    // Düzen bildirimleri (display, flex, min-width) şablonda Tailwind sınıfıdır; bileşen stili 2 kB bütçesinde kalır.
     styles: `
-        :host {
-            display: block;
-        }
         .pv-card {
             max-width: 28rem;
             background: #fff;
@@ -24,8 +23,6 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
             border: 1px solid #e2e8f0;
             border-radius: 1rem;
             padding: 1.4286rem;
-            display: flex;
-            flex-direction: column;
             gap: 1.1429rem;
             font-size: 1.0715rem;
         }
@@ -45,7 +42,6 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
             background: #0b1d3a;
             color: #fff;
             font-weight: 700;
-            flex: 0 0 auto;
         }
         .pv-urgent {
             border: 1px solid #f5b8a8;
@@ -96,8 +92,6 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
             list-style: none;
             margin: 0;
             padding: 0;
-            display: flex;
-            flex-direction: column;
             gap: 0.5715rem;
         }
         .pv-reason {
@@ -117,11 +111,6 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
             height: 1.4286rem;
             border-radius: 999px;
             border: 2px solid #94a3b8;
-            flex: 0 0 auto;
-        }
-        .pv-reason-body {
-            flex: 1 1 auto;
-            min-width: 0;
         }
         .pv-reason-hint {
             display: block;
@@ -129,7 +118,6 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
             color: #475569;
         }
         .pv-chip {
-            flex: 0 0 auto;
             padding: 0.1429rem 0.7143rem;
             border-radius: 999px;
             background: #eef2f6;
@@ -161,8 +149,8 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
         }
     `,
     template: `
-        <div class="pv-card" aria-label="Müşterinin göreceği talep formu (önizleme)" data-testid="online-preview">
-            <div class="pv-step"><span class="pv-step-num" aria-hidden="true">1</span>Ne için geliyorsunuz?</div>
+        <div class="pv-card flex flex-col" aria-label="Müşterinin göreceği talep formu (önizleme)" data-testid="online-preview">
+            <div class="pv-step"><span class="pv-step-num flex-none" aria-hidden="true">1</span>Ne için geliyorsunuz?</div>
 
             <div class="pv-urgent">
                 <div class="pv-urgent-text">
@@ -180,21 +168,21 @@ import { onlineVisibleReasons } from '@/app/entities/online-booking/utils/online
                 }
             </div>
 
-            <ul class="pv-reasons" data-testid="online-preview-reasons">
+            <ul class="pv-reasons flex flex-col" data-testid="online-preview-reasons">
                 @for (reason of visible(); track reason.id) {
                     <li class="pv-reason">
-                        <span class="pv-radio" aria-hidden="true"></span>
-                        <span class="pv-reason-body">{{ reason.name }}</span>
-                        <span class="pv-chip">~{{ reason.defaultDurationMinutes }} dk</span>
+                        <span class="pv-radio flex-none" aria-hidden="true"></span>
+                        <span class="flex-auto min-w-0">{{ reason.name }}</span>
+                        <span class="pv-chip flex-none">~{{ reason.defaultDurationMinutes }} dk</span>
                     </li>
                 }
                 <li class="pv-reason pv-reason--other">
-                    <span class="pv-radio" aria-hidden="true"></span>
-                    <span class="pv-reason-body">
+                    <span class="pv-radio flex-none" aria-hidden="true"></span>
+                    <span class="flex-auto min-w-0">
                         {{ other.name }}
                         <span class="pv-reason-hint">Ne için geldiğinizi aşağıya yazın</span>
                     </span>
-                    <span class="pv-chip">~{{ other.durationMinutes }} dk</span>
+                    <span class="pv-chip flex-none">~{{ other.durationMinutes }} dk</span>
                 </li>
             </ul>
 
