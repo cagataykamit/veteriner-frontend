@@ -217,13 +217,13 @@ import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
             <section class="card"><p class="text-muted-color m-0" role="status">Yükleniyor…</p></section>
         }
 
-        <p-dialog [visible]="paymentOpen()" (visibleChange)="$event || paymentOpen.set(false)" header="Tedarikçiye ödeme" [modal]="true" [dismissableMask]="false" [draggable]="false" [style]="{ width: 'min(44rem, 96vw)' }">
+        <p-dialog [visible]="paymentOpen()" (visibleChange)="$event || paymentOpen.set(false)" header="Tedarikçiye ödeme" [modal]="true" [dismissableMask]="false" [draggable]="false" [focusOnShow]="false" [style]="{ width: 'min(44rem, 96vw)' }">
             @if (paymentOpen() && clinicId && supplier(); as s) {
                 <app-expense-form [clinicId]="clinicId" [categories]="categories()" [supplier]="s" (saved)="onPaid($event)" (cancelled)="paymentOpen.set(false)" />
             }
         </p-dialog>
 
-        <p-dialog [visible]="billOpen()" (visibleChange)="$event || billOpen.set(false)" header="Alış ekle" [modal]="true" [dismissableMask]="false" [draggable]="false" [style]="{ width: 'min(40rem, 96vw)' }">
+        <p-dialog [visible]="billOpen()" (visibleChange)="$event || billOpen.set(false)" header="Alış ekle" [modal]="true" [dismissableMask]="false" [draggable]="false" [focusOnShow]="false" [style]="{ width: 'min(40rem, 96vw)' }">
             @if (billOpen() && clinicId) {
                 <app-supplier-bill-form [supplierId]="supplierId" [clinicId]="clinicId" (saved)="onBillSaved()" (cancelled)="billOpen.set(false)" />
             }
