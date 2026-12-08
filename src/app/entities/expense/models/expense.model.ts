@@ -34,6 +34,9 @@ export interface ExpenseDto {
     voidedAtUtc: string | null;
     voidedByName: string | null;
     voidReason: string | null;
+    /** Tedarikçiye ödeme (M5): ödenen tedarikçi; değilse `null`. */
+    supplierId?: string | null;
+    supplierName?: string | null;
 }
 
 /** Sayfalı liste; `totalAmount` filtreye uyan iptal edilmemiş giderlerin toplamı, sayfadan bağımsız. */
@@ -52,6 +55,8 @@ export interface ExpenseListQuery {
     to: string;
     categoryId: string | null;
     method: ExpenseMethod | null;
+    /** Yalnız bu tedarikçiye ödemeler (M5). */
+    supplierId?: string | null;
     includeVoided: boolean;
     page: number;
     pageSize: number;
@@ -67,6 +72,8 @@ export interface CreateExpenseBody {
     cashRegisterId: string | null;
     description: string | null;
     documentNumber: string | null;
+    /** Tedarikçiye ödeme (M5): borcu en eski alıştan kapatır; borçtan fazlası 409. */
+    supplierId?: string | null;
 }
 
 /** Sunucu kuralları (`Expense`); doğrusu backend'dedir. */

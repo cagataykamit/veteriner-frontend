@@ -186,8 +186,13 @@ const VOIDED_TAG = { label: 'İptal edildi', severity: 'danger' } as const;
                                             @if (row.isVoided) {
                                                 <span class="ml-2 rounded px-1.5 text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300">İptal edildi</span>
                                             }
+                                            @if (row.supplierName) {
+                                                <div class="text-xs text-muted-color" data-testid="expense-row-supplier">{{ row.supplierName }}</div>
+                                            }
                                         </td>
-                                        <td><div class="max-w-[18rem] truncate" [title]="row.description ?? ''">{{ row.description || '—' }}</div></td>
+                                        <td>
+                                            <div class="max-w-[18rem] truncate" [title]="row.description ?? ''">{{ row.description || '—' }}</div>
+                                        </td>
                                         <td class="whitespace-nowrap">{{ methodText(row) }}</td>
                                         <td class="whitespace-nowrap">
                                             {{ row.documentNumber || '' }}
@@ -333,10 +338,7 @@ export class ExpensesPageComponent implements OnInit {
                 { label: 'Açıklama', value: row.description },
                 { label: 'Tutar', value: formatMoney(row.amount, row.currency) }
             ],
-            actions: [
-                { label: 'Ayrıntı', icon: 'pi pi-eye', run: () => this.openDetail(row) },
-                ...(this.canVoid() && !row.isVoided ? [{ label: 'İptal et', icon: 'pi pi-ban', danger: true, run: () => this.openVoid(row) }] : [])
-            ]
+            actions: [{ label: 'Ayrıntı', icon: 'pi pi-eye', run: () => this.openDetail(row) }, ...(this.canVoid() && !row.isVoided ? [{ label: 'İptal et', icon: 'pi pi-ban', danger: true, run: () => this.openVoid(row) }] : [])]
         }))
     );
 
@@ -408,11 +410,7 @@ export class ExpensesPageComponent implements OnInit {
     onSaved(result: ExpenseSaved): void {
         this.formOpen.set(false);
         this.toast(
-            result.failedFiles > 0
-                ? `Gider kaydedildi; ${result.failedFiles} belge yüklenemedi. Belgeyi giderin ayrıntısından yeniden ekleyin.`
-                : result.expense.method === 'Cash'
-                  ? 'Gider kaydedildi; kasadan çıkış yazıldı.'
-                  : 'Gider kaydedildi.',
+            result.failedFiles > 0 ? `Gider kaydedildi; ${result.failedFiles} belge yüklenemedi. Belgeyi giderin ayrıntısından yeniden ekleyin.` : result.expense.method === 'Cash' ? 'Gider kaydedildi; kasadan çıkış yazıldı.' : 'Gider kaydedildi.',
             result.failedFiles > 0 ? 'warn' : 'success'
         );
         this.list.loadFirstPage();

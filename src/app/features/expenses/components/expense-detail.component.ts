@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
 import { type ExpenseDto, expenseMethodLabel } from '@/app/entities/expense/models/expense.model';
@@ -17,7 +18,7 @@ import { formatDateDisplay, formatUtcIsoAsLocalDateTimeDisplay } from '@/app/sha
     selector: 'app-expense-detail',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonModule, MoneyPipe, StoredFileGalleryComponent, StoredFileUploadComponent],
+    imports: [RouterLink, ButtonModule, MoneyPipe, StoredFileGalleryComponent, StoredFileUploadComponent],
     template: `
         @let e = expense();
         <div class="flex flex-col gap-4" data-testid="expense-detail">
@@ -38,6 +39,13 @@ import { formatDateDisplay, formatUtcIsoAsLocalDateTimeDisplay } from '@/app/sha
                 <dd class="m-0 font-semibold tabular-nums">{{ e.amount | money: e.currency }}</dd>
                 <dt class="text-muted-color">Ödeme yöntemi</dt>
                 <dd class="m-0">{{ methodLabel(e.method) }}{{ e.cashRegisterName ? ' · ' + e.cashRegisterName + ' çıkışı' : '' }}</dd>
+                @if (e.supplierId) {
+                    <dt class="text-muted-color">Tedarikçi</dt>
+                    <dd class="m-0">
+                        <a [routerLink]="['/panel/suppliers', e.supplierId]" class="text-primary font-medium no-underline" data-testid="expense-detail-supplier">{{ e.supplierName || 'Tedarikçi' }}</a>
+                        <span class="text-muted-color"> · borçtan düşüldü</span>
+                    </dd>
+                }
                 @if (e.documentNumber) {
                     <dt class="text-muted-color">Belge no</dt>
                     <dd class="m-0">{{ e.documentNumber }}</dd>

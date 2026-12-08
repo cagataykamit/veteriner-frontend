@@ -156,13 +156,28 @@ export const ApiEndpoints = {
     },
     /** Gider kaydı (M1, `EXPENSES_API_CONTRACT.md`): her pakette; tek klinik, en çok 366 gün. */
     expenses: {
-        /** GET `?from&to&clinicId&categoryId&method&includeVoided&page&pageSize` (`ExpenseListDto`); POST yeni gider. */
+        /** GET `?from&to&clinicId&categoryId&method&supplierId&includeVoided&page&pageSize` (`ExpenseListDto`); POST yeni gider. */
         list: () => `/api/v1/expenses`,
         byId: (id: string) => `/api/v1/expenses/${encodeURIComponent(id)}`,
         /** POST `{ reason }`; 204. Nakit giderin kasa çıkışı birlikte iptal edilir. */
         void: (id: string) => `/api/v1/expenses/${encodeURIComponent(id)}/void`,
         /** Belge eklerinin sahip kökü (`/files`, `/files/{fileId}/content`, `/files/{fileId}/access-url`). */
         filesOwner: (id: string) => `/api/v1/expenses/${encodeURIComponent(id)}`
+    },
+    /** Tedarikçi cari (M5, `SUPPLIERS_API_CONTRACT.md`): gider izinleri, her pakette. Ödeme `expenses.list` POST ile (`supplierId`). */
+    suppliers: {
+        /** GET `?search&status&withBalanceOnly&clinicId&page&pageSize` (`SupplierListDto`); POST yeni tedarikçi. */
+        list: () => `/api/v1/suppliers`,
+        /** GET kart; PUT tüm alanlar + `isActive`. */
+        byId: (id: string) => `/api/v1/suppliers/${encodeURIComponent(id)}`,
+        /** POST elle alış (borç). */
+        bills: (id: string) => `/api/v1/suppliers/${encodeURIComponent(id)}/bills`,
+        /** POST `{ reason }`; 204. Ödemesi yapılmış alış 409. */
+        voidBill: (billId: string) => `/api/v1/suppliers/bills/${encodeURIComponent(billId)}/void`,
+        /** GET `?from&to`; `/pdf` ve `/export-xlsx` aynı dönemle. */
+        statement: (id: string) => `/api/v1/suppliers/${encodeURIComponent(id)}/statement`,
+        statementPdf: (id: string) => `/api/v1/suppliers/${encodeURIComponent(id)}/statement/pdf`,
+        statementXlsx: (id: string) => `/api/v1/suppliers/${encodeURIComponent(id)}/statement/export-xlsx`
     },
     /** Dış API anahtarları (TIER-009, `EXTERNAL_API_CONTRACT.md` §6): `ApiKeys.Manage`. */
     apiKeys: {
@@ -280,8 +295,7 @@ export const ApiEndpoints = {
         /** POST `Payments.Create`; krediden ücretlere mahsup, en eski kredi önce (§4). */
         creditsApply: (id: string) => `/api/v1/clients/${encodeURIComponent(id)}/credits/apply`,
         /** POST `Payments.Correct`; gövde `{ reason }`, 204 (§5). */
-        creditApplicationReverse: (id: string, applicationId: string) =>
-            `/api/v1/clients/${encodeURIComponent(id)}/credits/applications/${encodeURIComponent(applicationId)}/reverse`,
+        creditApplicationReverse: (id: string, applicationId: string) => `/api/v1/clients/${encodeURIComponent(id)}/credits/applications/${encodeURIComponent(applicationId)}/reverse`,
         /** POST `Payments.Correct`; gövde `{ reason, method }`, kalanın tamamı iade (§6). */
         creditRefund: (id: string, creditId: string) => `/api/v1/clients/${encodeURIComponent(id)}/credits/${encodeURIComponent(creditId)}/refund`,
         /** GET `Clients.Read`; `?kind=PortalInvite|AppointmentReminder|VaccinationReminder|BalanceSummary&targetId=` wa.me bağlantısı (`PORTAL_API_CONTRACT.md` §13.2). */
@@ -506,6 +520,11 @@ export const ApiEndpoints = {
         overdueChargesExport: () => `/api/v1/reports/overdue-charges/export`,
         overdueChargesExportXlsx: () => `/api/v1/reports/overdue-charges/export-xlsx`,
         overdueChargesExportPdf: () => `/api/v1/reports/overdue-charges/export-pdf`,
+        /** Tedarikçi borçları (M5): `onlyOverdue`, `search`, `clinicId`, sayfa. */
+        supplierPayables: () => `/api/v1/reports/supplier-payables`,
+        supplierPayablesExport: () => `/api/v1/reports/supplier-payables/export`,
+        supplierPayablesExportXlsx: () => `/api/v1/reports/supplier-payables/export-xlsx`,
+        supplierPayablesExportPdf: () => `/api/v1/reports/supplier-payables/export-pdf`,
         /** Kayıt defterleri (`examinations` | `prescriptions`…): liste, `/export` (CSV), `/export-xlsx`, `/export-pdf`; `from`, `to` (yyyy-MM-dd), `clinicId`, `page`, `pageSize`. */
         register: (book: string) => `/api/v1/reports/registers/${book}`,
         /** Gün sonu (D6): günlük işlem dökümü (`Payments.Read` + `Charges.Read`), liste, `/export`, `/export-xlsx`; `from`, `to` (yyyy-MM-dd), `clinicId`, `kind`, `paymentMethod`, `performedByUserId`, `page`, `pageSize`. */
@@ -619,22 +638,16 @@ export const ApiEndpoints = {
     clinicChargeSettings: (clinicId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/charge-settings`,
     appointmentReasons: {
         list: (clinicId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-reasons`,
-        byId: (clinicId: string, reasonId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-reasons/${encodeURIComponent(reasonId)}`,
-        activate: (clinicId: string, reasonId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-reasons/${encodeURIComponent(reasonId)}/activate`,
-        deactivate: (clinicId: string, reasonId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-reasons/${encodeURIComponent(reasonId)}/deactivate`
+        byId: (clinicId: string, reasonId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-reasons/${encodeURIComponent(reasonId)}`,
+        activate: (clinicId: string, reasonId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-reasons/${encodeURIComponent(reasonId)}/activate`,
+        deactivate: (clinicId: string, reasonId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-reasons/${encodeURIComponent(reasonId)}/deactivate`
     },
     /** Oda ve cihazlar (ADR-053; Veteriner `docs/APPOINTMENT_RESOURCES_API_CONTRACT.md` §1): GET randevu planlama yetkisi, yazma `Clinics.Update`. */
     appointmentResources: {
         list: (clinicId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-resources`,
-        byId: (clinicId: string, resourceId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-resources/${encodeURIComponent(resourceId)}`,
-        activate: (clinicId: string, resourceId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-resources/${encodeURIComponent(resourceId)}/activate`,
-        deactivate: (clinicId: string, resourceId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-resources/${encodeURIComponent(resourceId)}/deactivate`
+        byId: (clinicId: string, resourceId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-resources/${encodeURIComponent(resourceId)}`,
+        activate: (clinicId: string, resourceId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-resources/${encodeURIComponent(resourceId)}/activate`,
+        deactivate: (clinicId: string, resourceId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-resources/${encodeURIComponent(resourceId)}/deactivate`
     },
     /** Klinik web sitesi yönetimi (Veteriner `docs/CLINIC_SITE_API_CONTRACT.md` §2, ADR-045). */
     clinicSite: {
@@ -659,10 +672,8 @@ export const ApiEndpoints = {
         availability: (clinicId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/online-booking/availability`,
         emailTemplates: (clinicId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-request-email-templates`,
         /** PUT `{ subject, body }`, DELETE varsayılana döner. */
-        emailTemplate: (clinicId: string, kind: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-request-email-templates/${encodeURIComponent(kind)}`,
-        emailTemplatePreview: (clinicId: string, kind: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-request-email-templates/${encodeURIComponent(kind)}/preview`
+        emailTemplate: (clinicId: string, kind: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-request-email-templates/${encodeURIComponent(kind)}`,
+        emailTemplatePreview: (clinicId: string, kind: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/appointment-request-email-templates/${encodeURIComponent(kind)}/preview`
     },
     /** Veteriner bul kaydı (Veteriner `docs/VET_FINDER_API_CONTRACT.md` §2, ADR-047). */
     vetFinder: {
@@ -698,21 +709,14 @@ export const ApiEndpoints = {
         /** GET: aktif/pasif tüm bölümler odalarıyla (`Clinics_HospitalizationWardsRead`); POST `{ name, sortOrder }` (`Clinics.Update`). */
         list: (clinicId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards`,
         /** PUT `{ name, sortOrder }`; aktif/pasif bu uçla değişmez. */
-        byId: (clinicId: string, wardId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}`,
-        activate: (clinicId: string, wardId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/activate`,
-        deactivate: (clinicId: string, wardId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/deactivate`,
+        byId: (clinicId: string, wardId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}`,
+        activate: (clinicId: string, wardId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/activate`,
+        deactivate: (clinicId: string, wardId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/deactivate`,
         /** POST `{ name, sortOrder }`: bölüme oda ekler. */
-        rooms: (clinicId: string, wardId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/rooms`,
-        roomById: (clinicId: string, wardId: string, roomId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/rooms/${encodeURIComponent(roomId)}`,
-        roomActivate: (clinicId: string, wardId: string, roomId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/rooms/${encodeURIComponent(roomId)}/activate`,
-        roomDeactivate: (clinicId: string, wardId: string, roomId: string) =>
-            `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/rooms/${encodeURIComponent(roomId)}/deactivate`
+        rooms: (clinicId: string, wardId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/rooms`,
+        roomById: (clinicId: string, wardId: string, roomId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/rooms/${encodeURIComponent(roomId)}`,
+        roomActivate: (clinicId: string, wardId: string, roomId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/rooms/${encodeURIComponent(roomId)}/activate`,
+        roomDeactivate: (clinicId: string, wardId: string, roomId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/hospitalization-wards/${encodeURIComponent(wardId)}/rooms/${encodeURIComponent(roomId)}/deactivate`
     },
     careInstructions: {
         /** GET (Query: `Page`, `PageSize`, `clinicId`, `petId`, `hospitalizationId`, `examinationId`, `visitId`; en yeni üstte) ve POST. */
@@ -820,8 +824,7 @@ export const ApiEndpoints = {
     },
     productStocks: {
         list: () => `/api/v1/product-stocks`,
-        updateMinimumStockLevel: (id: string) =>
-            `/api/v1/product-stocks/${encodeURIComponent(id)}/minimum-stock-level`
+        updateMinimumStockLevel: (id: string) => `/api/v1/product-stocks/${encodeURIComponent(id)}/minimum-stock-level`
     },
     stockMovements: {
         list: () => `/api/v1/stock-movements`,
@@ -846,53 +849,37 @@ export const ApiEndpoints = {
         settings: (tenantId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/settings`,
         subscriptionSummary: (tenantId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-summary`,
         subscriptionCheckout: (tenantId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-checkout`,
-        subscriptionCheckoutById: (tenantId: string, checkoutSessionId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-checkout/${encodeURIComponent(checkoutSessionId)}`,
-        finalizeSubscriptionCheckout: (tenantId: string, checkoutSessionId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-checkout/${encodeURIComponent(checkoutSessionId)}/finalize`,
-        cancelSubscriptionCheckout: (tenantId: string, checkoutSessionId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-checkout/${encodeURIComponent(checkoutSessionId)}/cancel`,
-        scheduleSubscriptionDowngrade: (tenantId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-plan-change/downgrade`,
-        pendingSubscriptionPlanChange: (tenantId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-plan-change/pending`,
+        subscriptionCheckoutById: (tenantId: string, checkoutSessionId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-checkout/${encodeURIComponent(checkoutSessionId)}`,
+        finalizeSubscriptionCheckout: (tenantId: string, checkoutSessionId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-checkout/${encodeURIComponent(checkoutSessionId)}/finalize`,
+        cancelSubscriptionCheckout: (tenantId: string, checkoutSessionId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-checkout/${encodeURIComponent(checkoutSessionId)}/cancel`,
+        scheduleSubscriptionDowngrade: (tenantId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-plan-change/downgrade`,
+        pendingSubscriptionPlanChange: (tenantId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription-plan-change/pending`,
         /** Query: `Page`, `PageSize`, `Search` — kiracı kullanıcı üyeleri (salt liste). */
         members: (tenantId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/members`,
         /** GET: tek kiracı üyesi detayı (rol/claim ve klinik üyelikleri backend gönderirse). */
-        memberById: (tenantId: string, memberId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}`,
+        memberById: (tenantId: string, memberId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}`,
         /** DELETE: kiracı üyeliğini kaldırır (`/members/{memberId}`). */
-        memberRemove: (tenantId: string, memberId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}`,
+        memberRemove: (tenantId: string, memberId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}`,
         /** POST: gövde genelde `{}`; `operationClaimId` yol parametresinde — üyeye whitelist rol atanır. */
-        memberAssignClaim: (tenantId: string, memberId: string, operationClaimId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}/roles/${encodeURIComponent(operationClaimId)}`,
+        memberAssignClaim: (tenantId: string, memberId: string, operationClaimId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}/roles/${encodeURIComponent(operationClaimId)}`,
         /** DELETE: üyeden ilgili `operationClaimId` rolünü kaldırır. */
-        memberRemoveClaim: (tenantId: string, memberId: string, operationClaimId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}/roles/${encodeURIComponent(operationClaimId)}`,
+        memberRemoveClaim: (tenantId: string, memberId: string, operationClaimId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}/roles/${encodeURIComponent(operationClaimId)}`,
         /** POST: üyeye klinik üyeliği ekler; gövde `{}`, `clinicId` yol parametresinde. */
-        memberAssignClinic: (tenantId: string, memberId: string, clinicId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}/clinics/${encodeURIComponent(clinicId)}`,
+        memberAssignClinic: (tenantId: string, memberId: string, clinicId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}/clinics/${encodeURIComponent(clinicId)}`,
         /** DELETE: üyeden klinik üyeliğini kaldırır. */
-        memberRemoveClinic: (tenantId: string, memberId: string, clinicId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}/clinics/${encodeURIComponent(clinicId)}`,
+        memberRemoveClinic: (tenantId: string, memberId: string, clinicId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(memberId)}/clinics/${encodeURIComponent(clinicId)}`,
         /** GET: Query `Page`, `PageSize`, `Search` (davet listesi). POST: davet oluşturur. */
         invites: (tenantId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/invites`,
         /** GET: tek davet detayı. */
-        inviteById: (tenantId: string, inviteId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/invites/${encodeURIComponent(inviteId)}`,
+        inviteById: (tenantId: string, inviteId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/invites/${encodeURIComponent(inviteId)}`,
         /** POST: gövde genelde boş; bekleyen daveti iptal eder. */
-        inviteCancel: (tenantId: string, inviteId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/invites/${encodeURIComponent(inviteId)}/cancel`,
+        inviteCancel: (tenantId: string, inviteId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/invites/${encodeURIComponent(inviteId)}/cancel`,
         /** POST: davet e-postasını yeniden gönderir. */
-        inviteResend: (tenantId: string, inviteId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/invites/${encodeURIComponent(inviteId)}/resend`,
+        inviteResend: (tenantId: string, inviteId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/invites/${encodeURIComponent(inviteId)}/resend`,
         /** Davet formu: atanabilir operation claim listesi (`operationClaimId`, `operationClaimName`). */
-        assignableOperationClaims: (tenantId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/assignable-operation-claims`,
+        assignableOperationClaims: (tenantId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/assignable-operation-claims`,
         /** GET: rol → atanabilir permission matrisi (salt okunur; panel bilgilendirme). */
-        assignableRolePermissionMatrix: (tenantId: string) =>
-            `/api/v1/tenants/${encodeURIComponent(tenantId)}/assignable-role-permission-matrix`,
+        assignableRolePermissionMatrix: (tenantId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/assignable-role-permission-matrix`,
         /** GET: panel salt okunur / yazma kilit durumu (abonelik özetinden bağımsız). */
         accessState: (tenantId: string) => `/api/v1/tenants/${encodeURIComponent(tenantId)}/access-state`,
         /** GET (`Subscriptions.Read`) ve POST `{ code }` (`Subscriptions.Manage`): satış ortağı kodu (`SALES_PARTNER_DISCOUNT_API_CONTRACT.md` §4). */
@@ -905,16 +892,12 @@ export const ApiEndpoints = {
         list: () => `/api/v1/admin/sales-partners`,
         byId: (id: string) => `/api/v1/admin/sales-partners/${encodeURIComponent(id)}`,
         codes: (id: string) => `/api/v1/admin/sales-partners/${encodeURIComponent(id)}/codes`,
-        codeById: (id: string, codeId: string) =>
-            `/api/v1/admin/sales-partners/${encodeURIComponent(id)}/codes/${encodeURIComponent(codeId)}`,
-        codeDeactivate: (id: string, codeId: string) =>
-            `/api/v1/admin/sales-partners/${encodeURIComponent(id)}/codes/${encodeURIComponent(codeId)}/deactivate`,
-        codeActivate: (id: string, codeId: string) =>
-            `/api/v1/admin/sales-partners/${encodeURIComponent(id)}/codes/${encodeURIComponent(codeId)}/activate`,
+        codeById: (id: string, codeId: string) => `/api/v1/admin/sales-partners/${encodeURIComponent(id)}/codes/${encodeURIComponent(codeId)}`,
+        codeDeactivate: (id: string, codeId: string) => `/api/v1/admin/sales-partners/${encodeURIComponent(id)}/codes/${encodeURIComponent(codeId)}/deactivate`,
+        codeActivate: (id: string, codeId: string) => `/api/v1/admin/sales-partners/${encodeURIComponent(id)}/codes/${encodeURIComponent(codeId)}/activate`,
         redemptions: (id: string) => `/api/v1/admin/sales-partners/${encodeURIComponent(id)}/redemptions`,
         markPaid: (id: string) => `/api/v1/admin/sales-partners/${encodeURIComponent(id)}/commissions/mark-paid`,
-        cancelCollection: (id: string, collectionId: string) =>
-            `/api/v1/admin/sales-partners/${encodeURIComponent(id)}/collections/${encodeURIComponent(collectionId)}/cancel`,
+        cancelCollection: (id: string, collectionId: string) => `/api/v1/admin/sales-partners/${encodeURIComponent(id)}/collections/${encodeURIComponent(collectionId)}/cancel`,
         /** GET CSV; Query `partnerId` (yoksa tüm ortaklar). */
         exportCsv: () => `/api/v1/admin/sales-partners/export.csv`
     },
@@ -934,10 +917,8 @@ export const ApiEndpoints = {
         close: (tenantId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/close`,
         reopen: (tenantId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/reopen`,
         deletionRequests: (tenantId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/deletion-requests`,
-        approveDeletion: (tenantId: string, requestId: string) =>
-            `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/deletion-requests/${encodeURIComponent(requestId)}/approve`,
-        cancelDeletion: (tenantId: string, requestId: string) =>
-            `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/deletion-requests/${encodeURIComponent(requestId)}/cancel`
+        approveDeletion: (tenantId: string, requestId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/deletion-requests/${encodeURIComponent(requestId)}/approve`,
+        cancelDeletion: (tenantId: string, requestId: string) => `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/deletion-requests/${encodeURIComponent(requestId)}/cancel`
     },
     /** Platform yöneticisi: deneme aktivasyon özeti (`TRIAL_ACTIVATION_METRICS_API_CONTRACT.md` §3); Query `fromUtc`/`toUtc`. */
     trialMetrics: {
@@ -959,7 +940,7 @@ export const ApiEndpoints = {
     clinicAddressGrants: {
         /** GET `?search=&state=All|Exhausted|Published|Draft&page=&pageSize=`. */
         list: () => `/api/v1/admin/clinic-sites`,
-        grant:(slug: string) => `/api/v1/admin/clinic-sites/${encodeURIComponent(slug)}/address-change-grants`
+        grant: (slug: string) => `/api/v1/admin/clinic-sites/${encodeURIComponent(slug)}/address-change-grants`
     },
     /** Size özel geliştirme talepleri, platform tarafı (TIER-010, Veteriner `docs/CUSTOM_DEVELOPMENT_REQUESTS_API_CONTRACT.md` §4). Yalnız platform yöneticisi. */
     customDevelopmentRequestsAdmin: {
@@ -971,8 +952,7 @@ export const ApiEndpoints = {
     duplicatePayments: {
         list: () => `/api/v1/admin/billing/duplicate-payments`,
         /** POST `{}` → 204; yalnız `ManualRequired` satırda anlamlı, `Pending` için 409. */
-        markRefunded: (checkoutSessionId: string) =>
-            `/api/v1/admin/billing/duplicate-payments/${encodeURIComponent(checkoutSessionId)}/mark-refunded`
+        markRefunded: (checkoutSessionId: string) => `/api/v1/admin/billing/duplicate-payments/${encodeURIComponent(checkoutSessionId)}/mark-refunded`
     },
     public: {
         ownerSignup: () => `/api/v1/public/owner-signup`,
