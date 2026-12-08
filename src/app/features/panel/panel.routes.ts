@@ -18,6 +18,8 @@ export default [
     { path: 'vaccinations', loadChildren: () => import('../vaccinations/routes/vaccinations.routes') },
     { path: 'payments', loadChildren: () => import('../payments/routes/payments.routes') },
     { path: 'expenses', loadChildren: () => import('../expenses/routes/expenses.routes') },
+    // Muhasebe › Tedarikçiler (M5): gider izinleriyle, ödeme gider kaydıdır.
+    { path: 'suppliers', loadChildren: () => import('../expenses/routes/suppliers.routes') },
     { path: 'sales', loadChildren: () => import('../sales/routes/sales.routes') },
     { path: 'charges', loadChildren: () => import('../charges/routes/charges.routes') },
     { path: 'e-documents', loadChildren: () => import('../e-documents/routes/e-documents.routes') },

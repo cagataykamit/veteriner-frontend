@@ -87,10 +87,26 @@ describe('panel-navigation', () => {
             ['Kayıtlar', 'requestedLabResults'],
             ['Muhasebe', 'eDocumentReminders']
         ]);
-        expect(entry('Muhasebe').tabs!.filter((t) => t.badge).map((t) => [t.label, t.badge])).toEqual([['e-Belgeler', 'eDocumentReminders']]);
-        expect(entry('Müşteri ve Hasta').tabs!.filter((t) => t.badge).map((t) => [t.label, t.badge])).toEqual([['Portal gelen kutusu', 'openPortalDataRequests']]);
-        expect(entry('Kayıtlar').tabs!.filter((t) => t.badge).map((t) => [t.label, t.badge])).toEqual([['Lab sonuçları', 'requestedLabResults']]);
-        expect(entry('Randevular').tabs!.filter((t) => t.badge).map((t) => [t.label, t.badge])).toEqual([['Talepler', 'pendingAppointmentRequests']]);
+        expect(
+            entry('Muhasebe')
+                .tabs!.filter((t) => t.badge)
+                .map((t) => [t.label, t.badge])
+        ).toEqual([['e-Belgeler', 'eDocumentReminders']]);
+        expect(
+            entry('Müşteri ve Hasta')
+                .tabs!.filter((t) => t.badge)
+                .map((t) => [t.label, t.badge])
+        ).toEqual([['Portal gelen kutusu', 'openPortalDataRequests']]);
+        expect(
+            entry('Kayıtlar')
+                .tabs!.filter((t) => t.badge)
+                .map((t) => [t.label, t.badge])
+        ).toEqual([['Lab sonuçları', 'requestedLabResults']]);
+        expect(
+            entry('Randevular')
+                .tabs!.filter((t) => t.badge)
+                .map((t) => [t.label, t.badge])
+        ).toEqual([['Talepler', 'pendingAppointmentRequests']]);
     });
 
     it('birleşik öğelerin sekmeleri mevcut liste rotalarıdır', () => {
@@ -114,6 +130,7 @@ describe('panel-navigation', () => {
             ['Kasa', '/panel/cash-registers'],
             ['Tahsilatlar', '/panel/payments'],
             ['Giderler', '/panel/expenses'],
+            ['Tedarikçiler', '/panel/suppliers'],
             ['Ücretler', '/panel/charges'],
             ['Ücret bekleyenler', '/panel/charges/pending'],
             ['Satışlar', '/panel/sales'],
@@ -190,7 +207,13 @@ describe('panel-navigation', () => {
 
     it('Muhasebe bağlantısı Kasa sekmesine açılır; kasa paketi kilitliyse kilitsiz ilk sekmeye, hepsi kilitliyse yetkili ilk sekmeye', () => {
         expect(menuLinkRoute(entry('Muhasebe'), () => true)).toBe('/panel/cash-registers');
-        expect(menuLinkRoute(entry('Muhasebe'), () => true, (f) => f === 'CashManagement')).toBe('/panel/payments');
+        expect(
+            menuLinkRoute(
+                entry('Muhasebe'),
+                () => true,
+                (f) => f === 'CashManagement'
+            )
+        ).toBe('/panel/payments');
         expect(menuLinkRoute(entry('Muhasebe'), only('CashRegisters.Read'), () => true)).toBe('/panel/cash-registers');
     });
 
@@ -413,6 +436,7 @@ describe('panel-navigation', () => {
             'Muhasebeci dökümü',
             'Borç raporu',
             'Vadesi geçen borçlar',
+            'Tedarikçi borçları',
             'Muayene Kayıt Defteri',
             'Reçete Kayıt Defteri',
             'Aşı Kayıt Defteri',
@@ -427,7 +451,7 @@ describe('panel-navigation', () => {
         expect(labels(some)).toEqual(['Muayene raporu', 'Gün sonu', 'Tahsilat hareketleri', 'Muayene Kayıt Defteri']);
         expect(labels(visibleGroups(REPORT_SECTIONS, only('Visits.Read', 'CashRegisters.Read')))).toEqual(['Gün sonu', 'Kasa hareketleri']);
         expect(labels(visibleGroups(REPORT_SECTIONS, only('Charges.Read', 'Payments.Create')))).toEqual(['Borç raporu', 'Vadesi geçen borçlar']);
-        expect(labels(visibleGroups(REPORT_SECTIONS, only('Expenses.Read')))).toEqual(['Gelir-gider', 'Muhasebeci dökümü']);
+        expect(labels(visibleGroups(REPORT_SECTIONS, only('Expenses.Read')))).toEqual(['Gelir-gider', 'Muhasebeci dökümü', 'Tedarikçi borçları']);
         expect(labels(visibleGroups(REPORT_SECTIONS, (c) => c === 'Prescriptions.Read'))).toEqual(['Reçete Kayıt Defteri', 'HBS takibi — reçeteler']);
         expect(labels(visibleGroups(REPORT_SECTIONS, (c) => c === 'Vaccinations.Read'))).toEqual(['Aşı raporu', 'HBS takibi — aşılar']);
         expect(visibleGroups(REPORT_SECTIONS, () => false)).toEqual([]);
