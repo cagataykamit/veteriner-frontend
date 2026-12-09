@@ -21,6 +21,12 @@ import type {
     ProductDtoPagedResult,
     UpdateProductRequest
 } from '@/app/entities/inventory/models/product-api.model';
+import type {
+    BulkPriceApplyRequest,
+    BulkPriceApplyResultDto,
+    BulkPricePreviewDto,
+    BulkPricePreviewRequest
+} from '@/app/entities/inventory/models/product-bulk-price.model';
 import type { ProductStockDto } from '@/app/entities/inventory/models/product-stock-api.model';
 import type { ProductStockVm } from '@/app/entities/inventory/models/product-stock-vm.model';
 import type { ProductUpsertFormValue } from '@/app/entities/inventory/models/product-upsert-form.model';
@@ -142,6 +148,21 @@ export class ProductService {
             catchError((err: HttpErrorResponse) =>
                 throwError(() => new Error(messageFromHttpError(err, 'Ürün pasifleştirilemedi.')))
             )
+        );
+    }
+
+    /** Toplu fiyat önizlemesi; hiçbir şey yazılmaz (PRODUCT_BULK_PRICE_API_CONTRACT.md §3). */
+    previewBulkPrice(body: BulkPricePreviewRequest): Observable<BulkPricePreviewDto> {
+        return this.api.post<BulkPricePreviewDto>(ApiEndpoints.products.bulkPricePreview(), body).pipe(
+            map((res) => ({ ...res, items: res.items ?? [] })),
+            catchError((err: HttpErrorResponse) => throwError(() => new Error(messageFromHttpError(err, 'Önizleme hazırlanamadı.'))))
+        );
+    }
+
+    /** Seçili satırları tek işlemde yazar; önizlemeden sonra fiyatı değişen ürün varsa hiçbiri değişmez (§4, 409). */
+    applyBulkPrice(body: BulkPriceApplyRequest): Observable<BulkPriceApplyResultDto> {
+        return this.api.post<BulkPriceApplyResultDto>(ApiEndpoints.products.bulkPriceApply(), body).pipe(
+            catchError((err: HttpErrorResponse) => throwError(() => new Error(messageFromHttpError(err, 'Fiyatlar güncellenemedi.'))))
         );
     }
 
