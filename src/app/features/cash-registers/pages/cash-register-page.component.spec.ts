@@ -78,7 +78,7 @@ describe('CashRegisterPageComponent (Muhasebe › Kasa, S-05)', () => {
                 provideRouter([]),
                 { provide: ApiClient, useValue: api },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c), getClinicId: () => 'k1', canAccessSubscription: () => false } },
-                { provide: TenantReadOnlyContextService, useValue: { lockedPlanFeature: () => locked(), mutationBlocked: () => false } }
+                { provide: TenantReadOnlyContextService, useValue: { paymentsComingSoon: () => false, lockedPlanFeature: () => locked(), mutationBlocked: () => false } }
             ]
         });
     });

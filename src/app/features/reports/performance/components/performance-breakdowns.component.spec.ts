@@ -43,7 +43,7 @@ describe('PerformanceBreakdownsComponent (TIER-004)', () => {
                 provideRouter([]),
                 { provide: ApiClient, useValue: api },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true } },
-                { provide: TenantReadOnlyContextService, useValue: { lockedPlanFeature: () => (locked ? { feature: 'AdvancedReports', isEnabled: false, requiredPlanCode: 'Pro' } : null), planFeatureReady: () => settled() && !locked } }
+                { provide: TenantReadOnlyContextService, useValue: { paymentsComingSoon: () => false, lockedPlanFeature: () => (locked ? { feature: 'AdvancedReports', isEnabled: false, requiredPlanCode: 'Pro' } : null), planFeatureReady: () => settled() && !locked } }
             ]
         }).compileComponents();
         fixture = TestBed.createComponent(PerformanceBreakdownsComponent);

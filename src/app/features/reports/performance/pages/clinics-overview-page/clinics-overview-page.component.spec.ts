@@ -56,7 +56,7 @@ describe('ClinicsOverviewPageComponent (TIER-007)', () => {
                 provideRouter([]),
                 { provide: ApiClient, useValue: { get } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true } },
-                { provide: TenantReadOnlyContextService, useValue: { lockedPlanFeature: () => (locked ? { feature: 'ClinicsOverview', isEnabled: false, requiredPlanCode: 'Premium' } : null), planFeatureReady: () => settled() && !locked } }
+                { provide: TenantReadOnlyContextService, useValue: { paymentsComingSoon: () => false, lockedPlanFeature: () => (locked ? { feature: 'ClinicsOverview', isEnabled: false, requiredPlanCode: 'Premium' } : null), planFeatureReady: () => settled() && !locked } }
             ]
         }).compileComponents();
         fixture = TestBed.createComponent(ClinicsOverviewPageComponent);

@@ -57,6 +57,7 @@ describe('ClinicReminderRulesPanelComponent (TIER-003)', () => {
                 {
                     provide: TenantReadOnlyContextService,
                     useValue: {
+                        paymentsComingSoon: () => false,
                         mutationBlocked: () => readOnly,
                         lockedPlanFeature: (f: string) => (locked && f === 'AutomatedReminders' ? { feature: f, isEnabled: false, requiredPlanCode: 'Pro' } : null)
                     }

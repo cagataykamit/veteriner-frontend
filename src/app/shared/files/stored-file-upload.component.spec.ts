@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
+import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { TrialLimitError } from '@/app/shared/utils/api-error.utils';
 import type { StoredFileUploadEvent, StoredFileVm } from './stored-file.model';
 import { StoredFileUploadComponent } from './stored-file-upload.component';
@@ -19,6 +20,7 @@ describe('StoredFileUploadComponent — yükleme kuyruğu', () => {
             providers: [
                 provideRouter([]),
                 { provide: AuthService, useValue: { hasOperationClaim: () => true } },
+                { provide: TenantReadOnlyContextService, useValue: { paymentsComingSoon: () => false } },
                 { provide: StoredFilesService, useValue: { upload: (upload = vi.fn().mockName('upload')) } }
             ]
         });

@@ -62,6 +62,7 @@ describe('WaitlistPageComponent (bekleme listesi, TIER-018)', () => {
                 {
                     provide: TenantReadOnlyContextService,
                     useValue: {
+                        paymentsComingSoon: () => false,
                         mutationBlocked: () => false,
                         lockedPlanFeature: () => (planLocked ? { feature: 'Waitlist', isEnabled: false, requiredPlanCode: 'Pro' } : null)
                     }

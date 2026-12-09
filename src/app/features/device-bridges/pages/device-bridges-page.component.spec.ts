@@ -52,7 +52,7 @@ describe('DeviceBridgesPageComponent', () => {
                 provideRouter([]),
                 { provide: DeviceBridgesService, useValue: service },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true, getClinicId: () => 'c1' } },
-                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false, lockedPlanFeature: () => null } }
+                { provide: TenantReadOnlyContextService, useValue: { paymentsComingSoon: () => false, mutationBlocked: () => false, lockedPlanFeature: () => null } }
             ]
         }).compileComponents();
         fixture = TestBed.createComponent(DeviceBridgesPageComponent);

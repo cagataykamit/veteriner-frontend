@@ -48,6 +48,7 @@ describe('CustomDevelopmentPageComponent', () => {
                 {
                     provide: TenantReadOnlyContextService,
                     useValue: {
+                        paymentsComingSoon: () => false,
                         mutationBlocked: () => false,
                         lockedPlanFeature: () => (planLocked ? { feature: 'CustomDevelopment', isEnabled: false, requiredPlanCode: 'Premium' } : null)
                     }

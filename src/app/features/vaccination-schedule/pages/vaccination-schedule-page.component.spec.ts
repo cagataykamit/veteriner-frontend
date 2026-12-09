@@ -60,6 +60,7 @@ describe('VaccinationSchedulePageComponent (TIER-005)', () => {
                 {
                     provide: TenantReadOnlyContextService,
                     useValue: {
+                        paymentsComingSoon: () => false,
                         mutationBlocked: () => readOnly,
                         lockedPlanFeature: () => (locked ? { feature: 'VaccinationWizard', isEnabled: false, requiredPlanCode: 'Pro' } : null)
                     }

@@ -87,7 +87,7 @@ describe('CashCountPanelComponent', () => {
                 provideRouter([]),
                 { provide: ApiClient, useValue: api },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c) } },
-                { provide: TenantReadOnlyContextService, useValue: { lockedPlanFeature: () => locked(), mutationBlocked: () => false } }
+                { provide: TenantReadOnlyContextService, useValue: { paymentsComingSoon: () => false, lockedPlanFeature: () => locked(), mutationBlocked: () => false } }
             ]
         });
     });

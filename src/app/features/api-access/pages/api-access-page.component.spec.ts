@@ -47,6 +47,7 @@ describe('ApiAccessPageComponent', () => {
                 {
                     provide: TenantReadOnlyContextService,
                     useValue: {
+                        paymentsComingSoon: () => false,
                         mutationBlocked: () => false,
                         lockedPlanFeature: () => (planLocked ? { feature: 'ExternalApi', isEnabled: false, requiredPlanCode: 'Premium' } : null)
                     }
