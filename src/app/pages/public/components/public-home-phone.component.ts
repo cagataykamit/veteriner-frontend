@@ -33,7 +33,11 @@ import { PublicScreenshotComponent } from './public-screenshot.component';
         <section class="ps-ph-hero ps-tone-sun" aria-labelledby="public-home-hero-title">
             <div class="ps-wrap">
                 <p class="ps-ph-clock"><i class="pi pi-clock" aria-hidden="true"></i>{{ heroChip }}</p>
-                <h1 id="public-home-hero-title" class="public-h1">{{ hero.title }} <em class="ps-marker">{{ hero.marker }}</em></h1>
+                <h1 id="public-home-hero-title" class="public-h1">
+                    @for (word of heroTitleWords; track $index) {
+                        <span class="ps-ph-title-line">{{ word }} @if ($last) {<em class="ps-marker">{{ hero.marker }}</em>}</span>
+                    }
+                </h1>
                 <p class="ps-ph-lead">{{ hero.lead }}</p>
                 <div class="ps-ph-actions">
                     <a routerLink="/auth/signup" class="public-btn public-btn-primary">Ücretsiz dene</a>
@@ -185,6 +189,8 @@ import { PublicScreenshotComponent } from './public-screenshot.component';
 export class PublicHomePhoneComponent {
     readonly paths = PUBLIC_PATHS;
     readonly hero = PUBLIC_HOME_HERO;
+    /** Telefonda başlık sözcük sözcük alt alta dizilir; vurgu son sözcükle aynı satırdadır. */
+    readonly heroTitleWords = PUBLIC_HOME_HERO.title.split(' ');
     readonly heroChip = PUBLIC_HOME_PHONE_HERO_CHIP;
     readonly trialLine = PUBLIC_HOME_TRIAL_LINE;
     readonly trialParts = PUBLIC_HOME_TRIAL_LINE.split(' · ');
