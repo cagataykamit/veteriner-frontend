@@ -14,6 +14,7 @@ import type {
 } from '@/app/entities/subscription/models/subscription-vm.model';
 import type { SubscriptionSummaryRequestOptions } from '@/app/entities/subscription/services/subscriptions.service';
 import { CheckoutAlreadyPaidError, PlanLimitsExceededError } from '@/app/entities/subscription/services/subscription-checkout.errors';
+import { subscriptionPlanLabel } from '@/app/entities/subscription/utils/subscription-plan.utils';
 import { SubscriptionsService } from '@/app/entities/subscription/services/subscriptions.service';
 import { CheckoutReturnVerificationService, type CheckoutReturnVerificationHost } from '@/app/features/subscriptions/services/checkout-return-verification.service';
 import { isActiveTrialingSubscription, isExpiredReadOnlySubscription } from '@/app/features/subscriptions/utils/subscription-access.utils';
@@ -406,6 +407,16 @@ export class CheckoutFlowService {
 
         this.subscriptions.startCheckout(targetPlanCode, billingPeriod).subscribe({
             next: (session) => {
+                // Denemede ya da ücretsiz dönemde paket ödemesiz değişti, oturum açılmadı: özet (ve paket özellikleri) yenilenir.
+                if (session.trialPlanChangeApplied) {
+                    this.planActionLoadingCode.set(null);
+                    this.checkoutLoading.set(false);
+                    this.checkoutSession.set(null);
+                    this.reload(() => this.planActionInfo.set(`${subscriptionPlanLabel(targetPlanCode, null)} paketine geçildi.`), { bustSummaryCache: true });
+
+                    return;
+                }
+
                 this.checkoutSession.set(session);
                 const url = session.checkoutUrl?.trim();
 
