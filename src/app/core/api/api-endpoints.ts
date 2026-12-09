@@ -807,7 +807,11 @@ export const ApiEndpoints = {
         /** GET `?clinicId=` — parti bakiyesi (FEFO sıralı) + partisiz bakiye (`StockMovements.Read`). */
         stockBatches: (id: string) => `/api/v1/products/${encodeURIComponent(id)}/stock-batches`,
         /** PUT `{ licensedProductId }` — ilaç rehberi bağı; `null` kaldırır (LICENSED_DRUG_GUIDE_API_CONTRACT.md §4). */
-        licensedProduct: (id: string) => `/api/v1/products/${encodeURIComponent(id)}/licensed-product`
+        licensedProduct: (id: string) => `/api/v1/products/${encodeURIComponent(id)}/licensed-product`,
+        /** POST — toplu fiyat önizlemesi, yazmaz (PRODUCT_BULK_PRICE_API_CONTRACT.md §3). */
+        bulkPricePreview: () => `/api/v1/products/bulk-price/preview`,
+        /** POST — seçili ürünlerin satış fiyatını tek işlemde günceller (§4). */
+        bulkPriceApply: () => `/api/v1/products/bulk-price/apply`
     },
     /** İlaç rehberi (REF-001; LICENSED_DRUG_GUIDE_API_CONTRACT.md). */
     drugGuide: {
