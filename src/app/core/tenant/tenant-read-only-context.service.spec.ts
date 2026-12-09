@@ -65,6 +65,16 @@ describe('TenantReadOnlyContextService paket özellikleri (TIER-001)', () => {
         expect(service.lockedPlanFeature('OwnerPortal')).toBeNull();
     });
 
+    it('ödeme şalteri (§7) yalnız özet yüklenince bilinir: özet yokken ve açıkken "yakında" değil, kapalıyken "yakında"', () => {
+        expect(service.paymentsComingSoon()).toBe(false);
+
+        service.applySummary({ planCode: 'Basic', canManageSubscription: true, paymentsEnabled: true } as SubscriptionSummaryVm);
+        expect(service.paymentsComingSoon()).toBe(false);
+
+        service.applySummary({ planCode: 'Basic', canManageSubscription: true, paymentsEnabled: false } as SubscriptionSummaryVm);
+        expect(service.paymentsComingSoon()).toBe(true);
+    });
+
     it('paket bilgisi gelene kadar pakete bağlı istek beklenir; gelince yalnız açık özellikte gönderilir', () => {
         const pending = new Subject<TenantAccessStateVm>();
 

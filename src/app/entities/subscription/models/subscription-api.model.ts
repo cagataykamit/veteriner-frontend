@@ -40,6 +40,8 @@ export interface SubscriptionSummaryDto {
     priceLockedUntilUtc?: string | null;
     /** Kurucu klinik: ücretsiz dönemde ödeme alındıysa ödenen dönemin başlangıcı (= ücretsiz dönemin sonu); yoksa `null`. */
     paidPeriodStartsAtUtc?: string | null;
+    /** Ücretli abonelik açık mı (backend `Billing:PaymentsEnabled`, paket kataloğu sözleşmesi §7); `false` iken plan fiyatları `null`. Yoksa açık sayılır. */
+    paymentsEnabled?: boolean | null;
 }
 
 export interface PendingPlanChangeDto {
@@ -84,6 +86,8 @@ export interface SubscriptionCheckoutSessionDto {
     billingPeriod?: string | null;
     /** BILL-005: çift ödeme iadesi (`Pending` | `Refunded` | `ManualRequired`); olağan oturumda `null`. */
     refundStatus?: string | null;
+    /** Denemede ya da kurucu klinik ücretsiz döneminde paket ödemesiz değişti; oturum açılmadı (kimlik, durum ve adres `null`). */
+    trialPlanChangeApplied?: boolean | null;
 }
 
 export interface StartSubscriptionCheckoutRequestDto {

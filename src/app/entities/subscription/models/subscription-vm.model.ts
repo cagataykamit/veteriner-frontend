@@ -43,6 +43,8 @@ export interface SubscriptionSummaryVm {
     priceLockedUntilUtc?: string | null;
     /** Kurucu klinik: ücretsiz dönemde ödenmiş dönemin başlangıcı; yoksa `null`. */
     paidPeriodStartsAtUtc?: string | null;
+    /** Ücretli abonelik açık mı; kapalıyken fiyat ve ödeme yerine "yakında" (`paymentsComingSoon`). */
+    paymentsEnabled: boolean;
 }
 
 export type PendingPlanChangeTypeKey = 'downgrade' | 'upgrade' | 'unknown';
@@ -107,4 +109,6 @@ export interface SubscriptionCheckoutSessionVm {
     billingPeriod: SubscriptionBillingPeriod;
     /** BILL-005: ödeme aynı denemede ikinci ödeme sayıldı; paket açılmadı, iade ediliyor ya da edildi. */
     duplicatePaymentRefund: boolean;
+    /** Paket ödemesiz değişti (denemede ya da ücretsiz dönemde); ödeme oturumu yok, özet yenilenir. */
+    trialPlanChangeApplied: boolean;
 }

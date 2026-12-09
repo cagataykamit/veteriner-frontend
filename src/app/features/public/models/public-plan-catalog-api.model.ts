@@ -14,5 +14,7 @@ export interface PublicSubscriptionPlanCatalogDto {
     currency?: string | null;
     vatIncluded?: boolean | null;
     yearlyBilledMonths?: number | null;
+    /** Ücretli abonelik açık mı (backend `Billing:PaymentsEnabled`, sözleşme §7); `false` iken tüm fiyatlar `null`. Yoksa açık sayılır. */
+    paymentsEnabled?: boolean | null;
     plans?: PublicSubscriptionPlanDto[] | null;
 }
