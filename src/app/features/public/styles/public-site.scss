@@ -153,20 +153,20 @@ $ps: '.public-page.public-site';
     line-height: 1.25;
 }
 
-/* Okuyucu kadrajı: başlığın vurgulanan sözcükleri dört köşe işaretiyle çevrilir ve kendi satırına iner (kadraj satır ortasında
-   kalmasın diye) */
+/* Okuyucu kadrajı: başlığın vurgulanan sözcükleri dört köşe işaretiyle çevrilir; satır içinde kalır, önceki sözcükle arasında
+   kelime boşluğu durur */
 #{$ps} .ps-marker {
     --ps-marker-arm: 0.3em;
     --ps-marker-line: 0.065em;
-    display: block;
-    width: fit-content;
+    display: inline-block;
     position: relative;
-    overflow: hidden;
+    /* Tarama ışığının taşanını keser; overflow sözcüğü satır tabanından yukarı kaldırırdı */
+    clip-path: inset(0);
     font-style: normal;
     white-space: nowrap;
     line-height: 1.12;
     padding: 0.03em 0.24em 0.07em;
-    margin: 0.03em 0 0.03em -0.12em;
+    margin: 0.03em 0;
     background:
         linear-gradient(var(--ps-accent), var(--ps-accent)) 0 0 / var(--ps-marker-arm) var(--ps-marker-line),
         linear-gradient(var(--ps-accent), var(--ps-accent)) 0 0 / var(--ps-marker-line) var(--ps-marker-arm),
