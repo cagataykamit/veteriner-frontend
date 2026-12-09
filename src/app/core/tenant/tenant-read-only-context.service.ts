@@ -71,11 +71,11 @@ export class TenantReadOnlyContextService {
     );
 
     /**
-     * Ücretli abonelik henüz açılmadı (özetteki `paymentsEnabled: false`): paket kilidi, deneme sınırı ve salt okunur bant ödeme
-     * yerine "yakında / bize yazın" der. Bilgi yalnız bu oturumda özet yüklendiyse vardır (access-state taşımaz, ayrı istek yok);
+     * Ücretli abonelik henüz açılmadı (`paymentsEnabled: false`): paket kilidi, deneme sınırı ve salt okunur bant ödeme yerine
+     * "yakında / bize yazın" der. Kaynak her sayfada yüklenen access-state; abonelik özeti yüklendiyse o daha tazedir. İkisi de
      * yoksa `false` ve bugünkü metin kalır.
      */
-    readonly paymentsComingSoon = computed(() => paymentsComingSoon(this.subscriptionSummaryPatchSignal()));
+    readonly paymentsComingSoon = computed(() => paymentsComingSoon(this.subscriptionSummaryPatchSignal() ?? this.accessStateSignal()));
 
     /** Salt okunur banner’da abonelik linkleri — JWT ile abonelik sayfası erişimi olan roller. */
     readonly showReadOnlyBannerSubscriptionActions = computed(() => {
