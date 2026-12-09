@@ -29,6 +29,10 @@ import { ConfirmationService } from 'primeng/api';
 import { AppRowActionButtonComponent } from '@/app/shared/ui/row-action-button/app-row-action-button.component';
 import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 import { RowLinkDirective } from '@/app/shared/ui/row-link/row-link.directive';
+import { ProductBulkPriceDialogComponent } from '@/app/features/inventory/components/product-bulk-price-dialog/product-bulk-price-dialog.component';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import { addTracedToast } from '@/app/shared/utils/toast-trace.utils';
 
 type ProductsListState = {
     search: string;
@@ -62,9 +66,11 @@ const PRODUCTS_LIST_STATE_KEY = 'panel:inventory:products:listState';
         FilterFieldComponent,
         SearchInputComponent,
         BarcodeScanButtonComponent,
-        AppRowActionButtonComponent
+        AppRowActionButtonComponent,
+        ProductBulkPriceDialogComponent,
+        ToastModule
     ],
-    providers: [ConfirmationService],
+    providers: [ConfirmationService, MessageService],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <div class="card">
@@ -80,6 +86,9 @@ const PRODUCTS_LIST_STATE_KEY = 'panel:inventory:products:listState';
                                 <app-barcode-scan-button (scanned)="onScanned($event)" />
                             </div>
                         </app-filter-field>
+                        @if (canUpdateProduct && !ro.mutationBlocked()) {
+                            <button actions pButton type="button" severity="secondary" [outlined]="true" (click)="bulkPrice.open()" data-testid="bulk-price-open"><i class="pi pi-percentage"></i>Toplu fiyat güncelle</button>
+                        }
                         @if (canCreateProduct && !ro.mutationBlocked()) {
                             <a actions routerLink="/panel/products/new" pButton type="button" class="p-button-primary"><i class="pi pi-plus"></i>Yeni ürün</a>
                         } @else if (canCreateProduct && ro.mutationBlocked()) {
@@ -241,6 +250,8 @@ const PRODUCTS_LIST_STATE_KEY = 'panel:inventory:products:listState';
         </div>
 
         <p-confirmdialog [style]="{ width: 'min(32.1429rem, 95vw)' }" />
+        <p-toast position="top-right" />
+        <app-product-bulk-price-dialog #bulkPrice (applied)="onBulkPriceApplied($event)" />
     `
 })
 export class ProductListPageComponent implements OnInit {
@@ -250,6 +261,7 @@ export class ProductListPageComponent implements OnInit {
     private readonly productService = inject(ProductService);
     private readonly router = inject(Router);
     private readonly confirmationService = inject(ConfirmationService);
+    private readonly messages = inject(MessageService);
     private readonly auth = inject(AuthService);
     readonly ro = inject(TenantReadOnlyContextService);
 
@@ -362,6 +374,15 @@ export class ProductListPageComponent implements OnInit {
 
     reload(): void {
         this.list.reload();
+    }
+
+    onBulkPriceApplied(updatedCount: number): void {
+        addTracedToast(this.messages, 'ProductListPage', this.router.url, {
+            severity: 'success',
+            summary: 'Fiyatlar güncellendi',
+            detail: updatedCount === 0 ? 'Yeni fiyatlar eskileriyle aynı; değişen ürün olmadı.' : `${updatedCount} ürünün satış fiyatı güncellendi.`
+        });
+        this.reload();
     }
 
     isSearchActive(): boolean {
