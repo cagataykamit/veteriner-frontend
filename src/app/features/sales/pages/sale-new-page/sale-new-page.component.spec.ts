@@ -119,7 +119,7 @@ describe('SaleNewPageComponent', () => {
                 { provide: StockBatchService, useValue: { getByProduct: () => of(batches) } },
                 { provide: ClientSearchService, useValue: { search: () => of([]), getById: () => of({ id: 'cl1', fullName: 'Ali Veli', phone: '—', petNames: [], label: 'Ali Veli' }) } },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => c === 'Sales.Read' || c === 'CashRegisters.Read', getClinicId: () => 'c1' } },
-                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => mutationBlocked, lockedPlanFeature: () => locked() } },
+                { provide: TenantReadOnlyContextService, useValue: { paymentsComingSoon: () => false, mutationBlocked: () => mutationBlocked, lockedPlanFeature: () => locked() } },
                 { provide: CashRegistersService, useValue: { list: () => of(registers) } }
             ]
         }).compileComponents();

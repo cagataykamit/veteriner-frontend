@@ -3,7 +3,7 @@ import { environment } from '@/environments/environment';
 import { PUBLIC_CONTACT_EMAIL, PUBLIC_CONTACT_PHONE } from './public-contact-content.utils';
 import type { PublicFaqDef } from './public-faq-content.utils';
 import { PUBLIC_PATHS } from './public-navigation.utils';
-import { catalogOffer, planTitlesText, PRICING_PLAN_DEFS, type PricingCatalog, type PricingPlanDef } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { catalogOffer, paymentsComingSoon, planTitlesText, PRICING_PLAN_DEFS, PRICING_TRIAL_DAYS, type PricingCatalog, type PricingPlanDef } from '@/app/entities/subscription/utils/pricing-plan.utils';
 
 /** Canlı tanıtım sitesi kökü; canonical ve OG adresleri buradan türetilir (origin'den değil: staging kendini asıl saymaz). */
 export const PUBLIC_SITE_ORIGIN = 'https://www.vetinity.com';
@@ -55,6 +55,12 @@ export const PUBLIC_PACKAGES_PAGE_META: PublicPageMetaOptions = {
     title: 'Paketler ve fiyat — Vetinity',
     description: `Vetinity paketleri: ${planTitlesText()}; aylık ya da yıllık ödeme, fiyatlara KDV eklenir. Her paketi 14 gün ücretsiz deneyin.`,
     canonicalPath: PUBLIC_PATHS.packages
+};
+
+/** Paketler sayfası, ücretli abonelik henüz açılmamışken (`pricesComingSoon`): ödeme dönemi ve vergi anılmaz. */
+export const PUBLIC_PACKAGES_PAGE_META_PRICES_SOON: PublicPageMetaOptions = {
+    ...PUBLIC_PACKAGES_PAGE_META,
+    description: `Vetinity paketleri: ${planTitlesText()}. Fiyatlar yakında; şimdilik ödeme alınmıyor. Her paketi ${PRICING_TRIAL_DAYS} gün ücretsiz deneyin, kart gerekmez.`
 };
 
 export const PUBLIC_FAQ_PAGE_META: PublicPageMetaOptions = {
@@ -192,8 +198,9 @@ export function publicFaqPageJsonLd(faqs: readonly PublicFaqDef[]): Record<strin
 
 /** schema.org `SoftwareApplication` + paket teklifleri (ADR-035) — paketler sayfası; aylık fiyatlar backend kataloğundan (WEB-007). */
 export function publicPricingJsonLd(catalog: PricingCatalog, plans: readonly PricingPlanDef[] = PRICING_PLAN_DEFS): Record<string, unknown> {
+    // Ödeme kapalıyken (`paymentsComingSoon`) ya da tutar yokken teklif yazılmaz; hiç teklif yoksa `offers` alanı da yok.
     const offers = plans.flatMap((p) => {
-        const price = catalogOffer(catalog, p)?.monthlyPriceTry;
+        const price = paymentsComingSoon(catalog) ? null : catalogOffer(catalog, p)?.monthlyPriceTry;
 
         return price == null
             ? []
@@ -221,6 +228,6 @@ export function publicPricingJsonLd(catalog: PricingCatalog, plans: readonly Pri
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web',
         url: publicSiteUrl(PUBLIC_PATHS.packages),
-        offers
+        ...(offers.length > 0 ? { offers } : {})
     };
 }

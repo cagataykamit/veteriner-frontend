@@ -73,7 +73,7 @@ describe('ClientPortalAccessPanelComponent (müşteri kartı portal erişimi)', 
     const create = (opts: { canManage?: boolean } = {}) => {
         TestBed.configureTestingModule({
             imports: [ClientPortalAccessPanelComponent],
-            providers: [provideRouter([]), MessageService, { provide: AuthService, useValue: { hasOperationClaim: () => true } }, { provide: ClientsService, useValue: service }, { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: readOnly, lockedPlanFeature: () => ({ feature: 'OwnerPortal', isEnabled: false, requiredPlanCode: 'Pro' }) } }]
+            providers: [provideRouter([]), MessageService, { provide: AuthService, useValue: { hasOperationClaim: () => true } }, { provide: ClientsService, useValue: service }, { provide: TenantReadOnlyContextService, useValue: { paymentsComingSoon: () => false, mutationBlocked: readOnly, lockedPlanFeature: () => ({ feature: 'OwnerPortal', isEnabled: false, requiredPlanCode: 'Pro' }) } }]
         });
         messages = TestBed.inject(MessageService);
         vi.spyOn(messages, 'add').mockReturnValue(undefined);

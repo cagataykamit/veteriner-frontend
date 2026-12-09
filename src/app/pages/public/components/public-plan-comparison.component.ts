@@ -3,10 +3,11 @@ import { RouterLink } from '@angular/router';
 import { PUBLIC_PATHS } from '@/app/features/public/utils/public-navigation.utils';
 import {
     decidedFeatureRows,
-    formatPlanPrice,
     formatUserLimit,
     isPlanDifferenceRow,
     planOffer,
+    planPriceView,
+    pricesComingSoon,
     pricingFeatureRowsWithCatalog,
     pricingVatSuffix,
     PRICING_FEATURE_ROWS,
@@ -21,7 +22,7 @@ import {
 interface ComparisonHeadVm {
     readonly def: PricingPlanDef;
     readonly monthly: string | null;
-    /** Katalog geldi ama paketin fiyatı yok: "Fiyat için bize yazın". */
+    /** Katalog geldi ama paketin fiyatı yok: "Fiyat için bize yazın" (ödeme kapalıyken değil). */
     readonly priceOnRequest: boolean;
     readonly users: string | null;
 }
@@ -41,7 +42,8 @@ interface ComparisonGroupVm {
 /**
  * Paket karşılaştırma tablosu (tasarım belgesi 5.5, ADR-035): lacivert başlık bandında paket adı, aylık fiyat ve kullanıcı sınırı;
  * önerilen paketin sütunu baştan sona vurgulu; her alan numaralı bir bantla açılır. Fiyat ve sınır backend kataloğundan (WEB-007);
- * katalog yokken başlıkta yalnız paket adı kalır. Klinik sınırı backend'de yok, gösterilmez. Gösterilecek özellik satırı yoksa hiç
+ * katalog yokken ve ücretli abonelik henüz açılmamışken (`paymentsEnabled: false`; "Fiyatlar yakında" kartlarda yazar) başlıkta
+ * fiyat satırı olmaz, paket adı ve kullanıcı sınırı kalır. Klinik sınırı backend'de yok, gösterilmez. Gösterilecek özellik satırı yoksa hiç
  * çizilmez. Dar ekranda sütunlar sabit, metin sarar; daha darda yalnız tablo kabı kayar. "Sadece farkları göster" (varsayılan
  * kapalı, TIER-023) her pakette aynı olan satırları gizler; boş kalan alan bandı da gizlenir.
  * Telefonda (768 px altı, T-04 A) tablo yerine üstte yapışkan paket seçici ve yalnız seçili paketin listesi; farklar açık başlar,
@@ -296,12 +298,14 @@ export class PublicPlanComparisonComponent {
 
     readonly heads = computed<readonly ComparisonHeadVm[]>(() => {
         const state = this.pricing();
+        const catalog = state.status === 'ready' ? state.catalog : null;
+        const comingSoon = pricesComingSoon(state);
 
         return this.plans().map((def) => {
             const offer = planOffer(state, def);
-            const monthly = formatPlanPrice(offer?.monthlyPriceTry ?? null);
+            const monthly = planPriceView(offer, catalog)?.amount ?? null;
 
-            return { def, monthly, priceOnRequest: state.status === 'ready' && monthly === null, users: formatUserLimit(offer?.maxUsers ?? null) };
+            return { def, monthly, priceOnRequest: catalog !== null && monthly === null && !comingSoon, users: formatUserLimit(offer?.maxUsers ?? null) };
         });
     });
 

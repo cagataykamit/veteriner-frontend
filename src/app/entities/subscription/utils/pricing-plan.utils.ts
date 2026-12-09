@@ -99,11 +99,37 @@ export interface PricingCatalog {
     readonly vatIncluded: boolean;
     /** Yıllık ödemede ücretlendirilen ay (bugün 10: "2 ay hediye"; ADR-037). */
     readonly yearlyBilledMonths: number;
+    /** Ücretli abonelik açık mı (backend `paymentsEnabled`); kapalıyken fiyat yerine "Fiyatlar yakında" (`pricesComingSoon`). */
+    readonly paymentsEnabled: boolean;
     readonly plans: readonly PricingPlanOffer[];
 }
 
 /** Sayfadaki katalog durumu: yükleniyor, geldi ya da alınamadı (alınamazsa tutar yazılmaz, "Fiyat için bize yazın"). */
 export type PricingCatalogState = { readonly status: 'loading' } | { readonly status: 'ready'; readonly catalog: PricingCatalog } | { readonly status: 'error' };
+
+/**
+ * Ödeme şalteri (backend `Billing:PaymentsEnabled`, paket kataloğu sözleşmesi §7) yanıttan görünüme: alan gelmezse açık sayılır
+ * (geriye uyum). Tanıtım kataloğu ve panel abonelik özeti aynı kuralı kullanır.
+ */
+export function paymentsEnabledFromDto(value: boolean | null | undefined): boolean {
+    return value !== false;
+}
+
+/**
+ * Ücretli abonelik henüz açılmadı: fiyat, dönem seçimi ve ödeme eylemleri yerine "yakında" yazılır. Kaynak tanıtım kataloğu ya da
+ * panel abonelik özetidir; kaynak yoksa (yükleniyor, alınamadı) `false`, yani bugünkü görünüm kalır. Kural yalnız burada.
+ */
+export function paymentsComingSoon(source: { readonly paymentsEnabled: boolean } | null | undefined): boolean {
+    return source?.paymentsEnabled === false;
+}
+
+/** Tanıtım sayfasındaki katalog durumundan {@link paymentsComingSoon}. */
+export function pricesComingSoon(state: PricingCatalogState): boolean {
+    return paymentsComingSoon(state.status === 'ready' ? state.catalog : null);
+}
+
+/** Ödeme kapalıyken tutar yerine yazılan kısa metin (tanıtım paket kartları). */
+export const PRICING_COMING_SOON_TEXT = 'Fiyatlar yakında';
 
 /** Katalogda paketin sayıları; paket katalogda yoksa `null`. */
 export function catalogOffer(catalog: PricingCatalog, def: PricingPlanDef): PricingPlanOffer | null {
@@ -366,9 +392,12 @@ export interface PricingPriceView {
     readonly note: string | null;
 }
 
-/** Kart ve tablo için fiyat görünümü (varsayılan aylık); tutar yoksa `null` (sayfa "Fiyat için bize yazın" yazar). */
+/**
+ * Kart ve tablo için fiyat görünümü (varsayılan aylık); tutar yoksa `null` (sayfa "Fiyat için bize yazın" yazar). Ödeme kapalıyken
+ * tutar gelse de `null` (sayfa "Fiyatlar yakında" yazar).
+ */
 export function planPriceView(offer: PricingPlanOffer | null, catalog: PricingCatalog | null, period: PricingBillingPeriod = 'monthly'): PricingPriceView | null {
-    if (offer == null || catalog == null) {
+    if (offer == null || catalog == null || paymentsComingSoon(catalog)) {
         return null;
     }
 

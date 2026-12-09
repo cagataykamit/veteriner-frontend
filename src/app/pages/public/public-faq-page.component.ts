@@ -1,7 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { PUBLIC_FAQ_CATEGORIES, PUBLIC_FAQ_PAGE_STRUCTURED_FAQS } from '@/app/features/public/utils/public-faq-content.utils';
+import { pricesComingSoon } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { PublicPlanCatalogService } from '@/app/features/public/services/public-plan-catalog.service';
+import { PUBLIC_FAQ_CATEGORIES, PUBLIC_FAQ_PAGE_STRUCTURED_FAQS, publicFaqsForPayments } from '@/app/features/public/utils/public-faq-content.utils';
 import { PUBLIC_FAQ_PAGE_META, publicFaqPageJsonLd, removePublicJsonLd, setPublicJsonLd, setPublicPageMeta } from '@/app/features/public/utils/public-seo.utils';
 import { PublicCtaComponent } from './components/public-cta.component';
 import { PublicFaqListComponent } from './components/public-faq-list.component';
@@ -21,7 +23,7 @@ const FAQ_PAGE_JSON_LD_ID = 'faq-page';
         <div class="mx-auto max-w-6xl px-4 md:px-6">
             <div class="public-section grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr] lg:gap-14">
                 <div role="tablist" aria-label="SSS kategorileri" class="flex flex-wrap gap-2 lg:sticky lg:top-24 lg:flex-col lg:flex-nowrap lg:self-start">
-                    @for (category of categories; track category.id) {
+                    @for (category of categories(); track category.id) {
                         <button
                             type="button"
                             role="tab"
@@ -57,12 +59,19 @@ export class PublicFaqPageComponent implements OnInit {
     private readonly meta = inject(Meta);
     private readonly document = inject(DOCUMENT);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly planCatalog = inject(PublicPlanCatalogService);
 
-    readonly categories = PUBLIC_FAQ_CATEGORIES;
+    /** Ücretli abonelik henüz açılmamışken (katalog `paymentsEnabled: false`) fiyat ve ödeme soruları "yakında" yanıtıyla. */
+    readonly categories = computed(() => {
+        const comingSoon = pricesComingSoon(this.planCatalog.state());
+
+        return PUBLIC_FAQ_CATEGORIES.map((c) => ({ ...c, items: publicFaqsForPayments(c.items, comingSoon) }));
+    });
     readonly activeId = signal(PUBLIC_FAQ_CATEGORIES[0].id);
-    readonly active = computed(() => this.categories.find((c) => c.id === this.activeId()) ?? this.categories[0]);
+    readonly active = computed(() => this.categories().find((c) => c.id === this.activeId()) ?? this.categories()[0]);
 
     ngOnInit(): void {
+        this.planCatalog.ensureLoaded();
         setPublicPageMeta(this.title, this.meta, PUBLIC_FAQ_PAGE_META, this.document);
         setPublicJsonLd(this.document, FAQ_PAGE_JSON_LD_ID, publicFaqPageJsonLd(PUBLIC_FAQ_PAGE_STRUCTURED_FAQS));
         this.destroyRef.onDestroy(() => removePublicJsonLd(this.document, FAQ_PAGE_JSON_LD_ID));

@@ -11,7 +11,11 @@ import {
     planPriceView,
     planTitlesText,
     planTitlesWithFeature,
+    paymentsComingSoon,
+    paymentsEnabledFromDto,
     priceMinorToTry,
+    pricesComingSoon,
+    PRICING_COMING_SOON_TEXT,
     pricingFeatureRowsWithCatalog,
     PRICING_AI_CREDITS_ROW,
     PRICING_CUSTOM_SOLUTIONS,
@@ -32,6 +36,7 @@ import { PublicPlanComparisonComponent } from './public-plan-comparison.componen
 const SAMPLE_CATALOG: PricingCatalog = {
     vatIncluded: false,
     yearlyBilledMonths: 10,
+    paymentsEnabled: true,
     plans: [
         { apiCode: 'Basic', maxUsers: 2, monthlyPriceTry: 500, yearlyPriceTry: 5000, monthlyAiCredits: null },
         { apiCode: 'Pro', maxUsers: 8, monthlyPriceTry: 1000, yearlyPriceTry: 10000, monthlyAiCredits: null },
@@ -196,6 +201,24 @@ describe('Paket verisi (pricing-plan.utils)', () => {
         expect(planPriceView(basic, null)).toBeNull();
     });
 
+    it('ödeme şalteri (§7): alan yoksa açık; yalnız false "yakında"; kapalıyken tutar gelse de fiyat görünümü yok', () => {
+        const closed: PricingCatalog = { ...SAMPLE_CATALOG, paymentsEnabled: false };
+
+        expect(paymentsEnabledFromDto(undefined)).toBe(true);
+        expect(paymentsEnabledFromDto(null)).toBe(true);
+        expect(paymentsEnabledFromDto(true)).toBe(true);
+        expect(paymentsEnabledFromDto(false)).toBe(false);
+        expect(paymentsComingSoon(null)).toBe(false);
+        expect(paymentsComingSoon(SAMPLE_CATALOG)).toBe(false);
+        expect(paymentsComingSoon(closed)).toBe(true);
+        expect(pricesComingSoon({ status: 'loading' })).toBe(false);
+        expect(pricesComingSoon({ status: 'error' })).toBe(false);
+        expect(pricesComingSoon(READY)).toBe(false);
+        expect(pricesComingSoon({ status: 'ready', catalog: closed })).toBe(true);
+        expect(planPriceView(closed.plans[0], closed)).toBeNull();
+        expect(planPriceView(closed.plans[0], closed, 'yearly')).toBeNull();
+    });
+
     it('biçimlendirme: kuruş → TL, TL tutar, kullanıcı sınırı; geçersiz → null', () => {
         expect(priceMinorToTry(179000)).toBe(1790);
         expect(priceMinorToTry(0)).toBeNull();
@@ -304,6 +327,22 @@ describe('PublicPlanCardsComponent', () => {
         expect(el.textContent?.match(/hediye/g)?.length).toBe(1);
     });
 
+    it('ödeme kapalıyken (§7): her pakette "Fiyatlar yakında", tutar, iletişim bağlantısı ve Aylık/Yıllık anahtarı yok; sınır ve "Ücretsiz dene" kalır', () => {
+        const el = render({ status: 'ready', catalog: { ...SAMPLE_CATALOG, paymentsEnabled: false } }, true).nativeElement as HTMLElement;
+        const texts = (selector: string): string[] => Array.from(el.querySelectorAll(selector)).map((n) => n.textContent?.trim() ?? '');
+
+        expect(texts('[data-price-coming-soon]')).toEqual([PRICING_COMING_SOON_TEXT, PRICING_COMING_SOON_TEXT, PRICING_COMING_SOON_TEXT]);
+        expect(el.querySelector('[data-plan-price]')).toBeNull();
+        expect(el.querySelector('[data-price-on-request]')).toBeNull();
+        expect(el.querySelector('[aria-label="Ödeme dönemi"]')).toBeNull();
+        expect(el.querySelector('[data-yearly-offer]')).toBeNull();
+        expect(el.textContent).not.toContain('₺');
+        expect(el.textContent).not.toContain('KDV');
+        expect(el.textContent).toContain('Şimdilik ödeme alınmıyor');
+        expect(el.querySelector('[data-plan="pro"]')?.textContent).toContain('8 kullanıcı');
+        expect(texts('[data-plan]:not([data-plan="custom"]) a.public-btn')).toEqual(['Ücretsiz dene', 'Ücretsiz dene', 'Ücretsiz dene']);
+    });
+
     it('dördüncü kart "Size özel çözümler": fiyat ve ödeme yok; Teklif alın WhatsApp destek hattına, ikinci bağlantı e-postaya', () => {
         const el = render(READY, true).nativeElement as HTMLElement;
         const custom = el.querySelector('[data-plan="custom"]')!;
@@ -400,6 +439,18 @@ describe('PublicPlanComparisonComponent', () => {
         expect(link?.getAttribute('href')).toBe('/iletisim');
         expect(premium.textContent).not.toContain('₺');
         expect(premium.textContent).not.toContain('/ ay');
+        expect(premium.textContent).toContain('40 kullanıcı');
+    });
+
+    it('ödeme kapalıyken (§7): başlıkta fiyat ve "Fiyat için bize yazın" yok (kartlar "Fiyatlar yakında" der); kullanıcı sınırı kalır', () => {
+        const el = render({ status: 'ready', catalog: { ...SAMPLE_CATALOG, paymentsEnabled: false } });
+        const [basic, , premium] = planHeads(el);
+
+        expect(el.textContent).not.toContain('₺');
+        expect(el.textContent).not.toContain('/ ay');
+        expect(el.textContent).not.toContain(PRICING_ON_REQUEST_TEXT);
+        expect(el.querySelector('a')).toBeNull();
+        expect(basic.textContent).toContain('2 kullanıcı');
         expect(premium.textContent).toContain('40 kullanıcı');
     });
 

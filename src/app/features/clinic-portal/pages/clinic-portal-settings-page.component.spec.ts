@@ -42,6 +42,7 @@ describe('ClinicPortalSettingsPageComponent', () => {
                 {
                     provide: TenantReadOnlyContextService,
                     useValue: {
+                        paymentsComingSoon: () => false,
                         mutationBlocked: () => false,
                         lockedPlanFeature: () => (planLocked ? { feature: 'OwnerPortal', isEnabled: false, requiredPlanCode: 'Pro' } : null)
                     }

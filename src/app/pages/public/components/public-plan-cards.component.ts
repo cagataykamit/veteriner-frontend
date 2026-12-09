@@ -8,7 +8,9 @@ import {
     planCardFeatures,
     planOffer,
     planPriceView,
+    pricesComingSoon,
     pricingVatSuffix,
+    PRICING_COMING_SOON_TEXT,
     PRICING_CUSTOM_SOLUTIONS,
     PRICING_FEATURE_ROWS,
     PRICING_ON_REQUEST_TEXT,
@@ -34,7 +36,8 @@ interface PlanCardVm {
  * Metin `pricing-plan.utils.ts`'ten; kart "kimin için" satırını ve yalnız bir önceki paketten farkını sayar ("Temel'deki her şey,
  * artı:"), maddeler özellik tablosundan türer (TIER-023). Fiyat ve kullanıcı sınırı backend kataloğundan (WEB-007). Katalog
  * yüklenirken yer tutucu, alınamazsa ya da paketin fiyatı yoksa "Fiyat için bize yazın" (iletişim) yazar; sabit sayı yok.
- * Fiyatın yanında "+ KDV" (2026-11-25). Dördüncü kart "Size özel çözümler": fiyat yerine "Teklif alın" (WhatsApp destek hattı)
+ * Fiyatın yanında "+ KDV" (2026-11-25). Ücretli abonelik henüz açılmadıysa (`paymentsEnabled: false`) tutar yerine "Fiyatlar
+ * yakında" yazar, Aylık/Yıllık anahtarı çizilmez; "Ücretsiz dene" kalır. Dördüncü kart "Size özel çözümler": fiyat yerine "Teklif alın" (WhatsApp destek hattı)
  * ve e-posta; ödeme yok.
  */
 @Component({
@@ -43,7 +46,7 @@ interface PlanCardVm {
     imports: [RouterLink],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
-        @if (periodToggle() && hasYearly()) {
+        @if (periodToggle() && hasYearly() && !comingSoon()) {
             <div class="mb-6 flex flex-wrap items-center justify-center gap-3">
                 <div class="flex gap-2" role="group" aria-label="Ödeme dönemi">
                     @for (option of periodOptions; track option.value) {
@@ -76,6 +79,10 @@ interface PlanCardVm {
                             <span class="sr-only">Fiyat yükleniyor</span>
                         </p>
                         <p class="m-0 mt-1 min-h-5"></p>
+                    } @else if (comingSoon()) {
+                        <!-- Ücretli abonelik henüz açılmadı (backend paymentsEnabled: false): tutar ve iletişim bağlantısı yok, deneme açık. -->
+                        <p class="m-0 mt-5 public-plan-price public-plan-price--text text-surface-900 dark:text-surface-0" data-price-coming-soon>{{ comingSoonText }}</p>
+                        <p class="m-0 mt-1 min-h-5 text-sm text-muted-color">Şimdilik ödeme alınmıyor</p>
                     } @else if (card.price) {
                         <!-- Tutar, "+ KDV" ve dönem tek satır; kırılmaz (2026-11-29). -->
                         <p class="public-plan-price-line m-0 mt-5 flex items-baseline gap-x-1.5 whitespace-nowrap" data-plan-price>
@@ -169,6 +176,9 @@ export class PublicPlanCardsComponent {
 
     readonly paths = PUBLIC_PATHS;
     readonly onRequestText = PRICING_ON_REQUEST_TEXT;
+    readonly comingSoonText = PRICING_COMING_SOON_TEXT;
+    /** Ücretli abonelik henüz açılmadı: tutar ve dönem anahtarı yerine "Fiyatlar yakında". */
+    readonly comingSoon = computed(() => pricesComingSoon(this.pricing()));
     /** Paketler sayfasında Aylık/Yıllık anahtarı (BILL-001); ana sayfa yalnız aylık gösterir. */
     readonly periodToggle = input(false);
     readonly period = signal<PricingBillingPeriod>('monthly');

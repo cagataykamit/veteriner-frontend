@@ -63,7 +63,7 @@ describe('VisitQuickRegistrationComponent', () => {
                 { provide: SpeciesService, useValue: { getSpeciesList: () => of([{ id: 's1', name: 'Kedi' }]) } },
                 { provide: BreedsService, useValue: { getBreedList: () => of([{ id: 'b1', name: 'Tekir' }]) } },
                 { provide: AuthService, useValue: { hasOperationClaim: () => false } },
-                { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => false } }
+                { provide: TenantReadOnlyContextService, useValue: { paymentsComingSoon: () => false, mutationBlocked: () => false } }
             ]
         });
     });

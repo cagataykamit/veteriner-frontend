@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '@/app/core/auth/auth.service';
@@ -8,6 +9,7 @@ import { AppPlanUpgradeNoticeComponent } from './app-plan-upgrade-notice.compone
 describe('AppPlanUpgradeNoticeComponent', () => {
     let claims: Set<string>;
     let locked: TenantPlanFeatureVm | null;
+    const paymentsComingSoon = signal(false);
 
     function create(feature: PlanFeatureCode): HTMLElement {
         const fixture = TestBed.createComponent(AppPlanUpgradeNoticeComponent);
@@ -21,11 +23,12 @@ describe('AppPlanUpgradeNoticeComponent', () => {
     beforeEach(() => {
         claims = new Set();
         locked = null;
+        paymentsComingSoon.set(false);
         TestBed.configureTestingModule({
             providers: [
                 provideRouter([]),
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c) } },
-                { provide: TenantReadOnlyContextService, useValue: { lockedPlanFeature: () => locked } }
+                { provide: TenantReadOnlyContextService, useValue: { lockedPlanFeature: () => locked, paymentsComingSoon } }
             ]
         });
     });
@@ -38,6 +41,20 @@ describe('AppPlanUpgradeNoticeComponent', () => {
 
         expect(el.textContent).toContain('Bekleme listesi Profesyonel ve Kurumsal paketlerinde var.');
         expect(link?.textContent).toContain('Üst pakete geç');
+        expect(link?.getAttribute('href')).toBe('/panel/settings/subscription');
+        expect(el.querySelector('[data-testid="plan-upgrade-coming-soon"]')).toBeNull();
+    });
+
+    it('ödeme kapalıyken (§7): "yakında" notu, bağlantı "Paketleri görüntüle" ve yine abonelik sayfasına', () => {
+        claims.add('Subscriptions.Read');
+        paymentsComingSoon.set(true);
+        locked = { feature: 'Waitlist', isEnabled: false, requiredPlanCode: 'Pro' };
+        const el = create('Waitlist');
+        const link = el.querySelector<HTMLAnchorElement>('[data-testid="plan-upgrade-link"]');
+
+        expect(el.querySelector('[data-testid="plan-upgrade-coming-soon"]')?.textContent).toContain('Ücretli abonelik yakında açılacak.');
+        expect(link?.textContent).toContain('Paketleri görüntüle');
+        expect(link?.textContent).not.toContain('Üst pakete geç');
         expect(link?.getAttribute('href')).toBe('/panel/settings/subscription');
     });
 

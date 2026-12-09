@@ -2,22 +2,29 @@
  * Sık sorulan sorular — tek kaynak. `/sss` sayfası kategorilere göre gösterir; ana sayfa `homepage: true`
  * olanları (6–8 soru) listeler. Yalnız doğrulanmış yetenekler; paket adı paket verisinden (`pricing-plan.utils.ts`, ADR-035).
  * Tutar, yıllık kural ve sınır burada yazılmaz: backend kataloğundan Paketler sayfasında gösterilir (WEB-007); hatırlatma
- * yalnız e-posta, deneme sonu kuralı yazılmaz.
+ * yalnız e-posta, deneme sonu kuralı yazılmaz. Ücretli abonelik henüz açılmamışken (katalog `paymentsEnabled: false`) fiyat ve
+ * ödeme soruları `comingSoonAnswer` ile yanıtlanır (`publicFaqsForPayments`).
  */
 
 import { VETINITY_SUPPORT_PHONE_DISPLAY } from '@/app/core/support/vetinity-support.constants';
-import { planAvailabilityText, planTitlesText, planTitlesWithFeature, PRICING_VAT_NOTE } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { planAvailabilityText, planTitlesText, planTitlesWithFeature, PRICING_TRIAL_DAYS, PRICING_VAT_NOTE } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { PUBLIC_FIRST_WEEK_GUIDE, PUBLIC_MIGRATION_PROGRAMS_TEXT } from './public-migration-content.utils';
 import { PUBLIC_SITE_SHOWCASE } from './public-site-showcase-content.utils';
 
 /** Çok klinik yönetimi olan paketlerin adları ("Kurumsal"), özellik tablosundan. */
 const MULTI_CLINIC_PLANS = planTitlesWithFeature('multiClinic');
 
+/** "Fatura kesiliyor mu?" yanıtının klinik e-belge kısmı; abonelik cümlesi ödeme durumuna göre değişir. */
+const CLINIC_E_DOCUMENT_ANSWER =
+    "Klinikte aldığınız ödemeler için e-Fatura, e-Arşiv ve e-SMM'yi panelden kesersiniz: kendi e-belge sağlayıcı hesabınızı bağlarsınız, belge ücretleri sağlayıcınızla aranızdadır. Mali belge için e-Belge kesersiniz; tahsilat fişi müşteriye bilgi verir.";
+
 export interface PublicFaqDef {
     readonly question: string;
     readonly answer: string;
     /** Ana sayfadaki kısa listede de görünür. */
     readonly homepage?: boolean;
+    /** Ücretli abonelik henüz açılmamışken (`paymentsEnabled: false`) `answer` yerine; fiyat sayısı yazmaz. */
+    readonly comingSoonAnswer?: string;
 }
 
 export interface PublicFaqCategoryDef {
@@ -75,15 +82,18 @@ export const PUBLIC_FAQ_CATEGORIES: readonly PublicFaqCategoryDef[] = [
             {
                 question: 'Fiyat ne kadar?',
                 answer: `${planTitlesText()} paketlerinin aylık ve yıllık fiyatı Paketler sayfasında yazılıdır; fiyatlara KDV eklenir. Her paketi 14 gün ücretsiz, kart bilgisi vermeden deneyebilirsiniz.`,
+                comingSoonAnswer: `Ücretli abonelik yakında açılıyor; ${planTitlesText()} paketlerinin fiyatlarını o zaman Paketler sayfasında yayımlayacağız. Şimdilik ödeme alınmıyor: her paketi ${PRICING_TRIAL_DAYS} gün ücretsiz, kart bilgisi vermeden deneyebilirsiniz.`,
                 homepage: true
             },
             {
                 question: 'Fiyatlara KDV dahil mi?',
-                answer: `Hayır. Paket fiyatları ${PRICING_VAT_NOTE}; KDV ayrıca eklenir.`
+                answer: `Hayır. Paket fiyatları ${PRICING_VAT_NOTE}; KDV ayrıca eklenir.`,
+                comingSoonAnswer: `Fiyatlar yakında yayımlanacak; paket fiyatları ${PRICING_VAT_NOTE} olacak, KDV ayrıca eklenecek.`
             },
             {
                 question: 'Yıllık ödeme var mı?',
-                answer: 'Evet. Yıllık ödeme aylık ödemeye göre daha uygundur; tutarı ve hediye ay sayısını Paketler sayfasında Yıllık seçeneğinde görürsünüz. Aylık ödemeden yıllığa panelden istediğiniz an geçebilirsiniz; içinde bulunduğunuz ayın kalan günleri ücretten düşülür.'
+                answer: 'Evet. Yıllık ödeme aylık ödemeye göre daha uygundur; tutarı ve hediye ay sayısını Paketler sayfasında Yıllık seçeneğinde görürsünüz. Aylık ödemeden yıllığa panelden istediğiniz an geçebilirsiniz; içinde bulunduğunuz ayın kalan günleri ücretten düşülür.',
+                comingSoonAnswer: 'Ödeme seçeneklerini ücretli abonelik açıldığında Paketler sayfasında yayımlayacağız. Şimdilik ödeme alınmıyor; deneme süresince paketinizi ücretsiz kullanırsınız.'
             },
             {
                 question: 'Deneme nasıl işliyor?',
@@ -92,7 +102,9 @@ export const PUBLIC_FAQ_CATEGORIES: readonly PublicFaqCategoryDef[] = [
             },
             {
                 question: 'Paketimi sonradan değiştirebilir miyim?',
-                answer: 'Evet. Panelde Ayarlar > Abonelik ekranından daha büyük pakete hemen geçersiniz; daha küçük pakete geçiş dönem sonunda uygulanır. Verileriniz aynen kalır.'
+                answer: 'Evet. Panelde Ayarlar > Abonelik ekranından daha büyük pakete hemen geçersiniz; daha küçük pakete geçiş dönem sonunda uygulanır. Verileriniz aynen kalır.',
+                comingSoonAnswer:
+                    'Evet. Deneme süresince panelde Ayarlar > Abonelik ekranından daha büyük pakete hemen ve ödemesiz geçersiniz; daha küçük pakete geçiş deneme bitiminde uygulanır. Verileriniz aynen kalır.'
             },
             {
                 question: 'Sözleşme ve iptal nasıl?',
@@ -100,7 +112,8 @@ export const PUBLIC_FAQ_CATEGORIES: readonly PublicFaqCategoryDef[] = [
             },
             {
                 question: 'Fatura kesiliyor mu?',
-                answer: "Abonelik için fatura düzenlenir. Klinikte aldığınız ödemeler için e-Fatura, e-Arşiv ve e-SMM'yi panelden kesersiniz: kendi e-belge sağlayıcı hesabınızı bağlarsınız, belge ücretleri sağlayıcınızla aranızdadır. Mali belge için e-Belge kesersiniz; tahsilat fişi müşteriye bilgi verir."
+                answer: `Abonelik için fatura düzenlenir. ${CLINIC_E_DOCUMENT_ANSWER}`,
+                comingSoonAnswer: `Ücretli abonelik açıldığında abonelik için fatura düzenlenecek; şimdilik ödeme alınmıyor. ${CLINIC_E_DOCUMENT_ANSWER}`
             }
         ]
     },
@@ -182,6 +195,14 @@ export const PUBLIC_FAQ_CATEGORIES: readonly PublicFaqCategoryDef[] = [
 
 /** Ana sayfadaki kısa SSS (6–8 soru). */
 export const PUBLIC_HOME_FAQS: readonly PublicFaqDef[] = PUBLIC_FAQ_CATEGORIES.flatMap((c) => c.items.filter((i) => i.homepage));
+
+/**
+ * Ücretli abonelik henüz açılmamışken (`pricesComingSoon`) fiyat ve ödeme sorularının "yakında" yanıtı; açıkken liste olduğu gibi
+ * döner. Sayfada ve FAQPage verisinde aynı liste kullanılır.
+ */
+export function publicFaqsForPayments(items: readonly PublicFaqDef[], comingSoon: boolean): readonly PublicFaqDef[] {
+    return comingSoon ? items.map((item) => (item.comingSoonAnswer ? { ...item, answer: item.comingSoonAnswer } : item)) : items;
+}
 
 /** Belirli bir kategorinin soruları (sayfa içi kısa SSS blokları için). */
 export function publicFaqsOf(categoryId: string): readonly PublicFaqDef[] {

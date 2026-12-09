@@ -42,6 +42,7 @@ describe('PetVaccinationPlanPageComponent (TIER-005)', () => {
                 {
                     provide: TenantReadOnlyContextService,
                     useValue: {
+                        paymentsComingSoon: () => false,
                         mutationBlocked: () => false,
                         lockedPlanFeature: () => (locked ? { feature: 'VaccinationWizard', isEnabled: false, requiredPlanCode: 'Pro' } : null),
                         planFeatureReady: () => !locked

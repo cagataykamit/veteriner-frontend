@@ -1,4 +1,5 @@
 import type { TenantAccessStateVm, TenantPlanFeatureVm } from '@/app/core/tenant/models/tenant-access-state-vm.model';
+import { paymentsEnabledFromDto } from '@/app/entities/subscription/utils/pricing-plan.utils';
 
 function firstString(...values: unknown[]): string | null {
     for (const value of values) {
@@ -47,6 +48,7 @@ export function mapTenantAccessStateDtoToVm(raw: unknown): TenantAccessStateVm {
         reasonCode: firstString(o['reasonCode'], o['ReasonCode'], o['reason_code']),
         message: firstString(o['message'], o['Message']),
         planCode: firstString(o['planCode']),
-        planFeatures: mapPlanFeatures(o['planFeatures'])
+        planFeatures: mapPlanFeatures(o['planFeatures']),
+        paymentsEnabled: paymentsEnabledFromDto(o['paymentsEnabled'] as boolean | null | undefined)
     };
 }

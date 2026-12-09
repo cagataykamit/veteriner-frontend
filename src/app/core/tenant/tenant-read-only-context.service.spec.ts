@@ -65,6 +65,20 @@ describe('TenantReadOnlyContextService paket özellikleri (TIER-001)', () => {
         expect(service.lockedPlanFeature('OwnerPortal')).toBeNull();
     });
 
+    it('ödeme şalteri (§7) access-state yanıtından bilinir; özet yüklenince özet geçerlidir', () => {
+        expect(service.paymentsComingSoon()).toBe(false);
+
+        getState.mockReturnValue(of(mapTenantAccessStateDtoToVm({ tenantId: 't1', isReadOnly: true, planCode: 'Basic', paymentsEnabled: false })));
+        service.loadForPanel();
+        expect(service.paymentsComingSoon()).toBe(true);
+
+        service.applySummary({ planCode: 'Basic', canManageSubscription: true, paymentsEnabled: true } as SubscriptionSummaryVm);
+        expect(service.paymentsComingSoon()).toBe(false);
+
+        service.applySummary({ planCode: 'Basic', canManageSubscription: true, paymentsEnabled: false } as SubscriptionSummaryVm);
+        expect(service.paymentsComingSoon()).toBe(true);
+    });
+
     it('paket bilgisi gelene kadar pakete bağlı istek beklenir; gelince yalnız açık özellikte gönderilir', () => {
         const pending = new Subject<TenantAccessStateVm>();
 
@@ -85,6 +99,11 @@ describe('TenantReadOnlyContextService paket özellikleri (TIER-001)', () => {
 
         expect(service.lockedPlanFeature('MultiClinic')).toBeNull();
         expect(service.planFeatureReady('MultiClinic')).toBe(true);
+    });
+
+    it('eski yanıtta ödeme alanı yoksa ödeme açık sayılır', () => {
+        expect(mapTenantAccessStateDtoToVm({ tenantId: 't1' }).paymentsEnabled).toBe(true);
+        expect(mapTenantAccessStateDtoToVm({ tenantId: 't1', paymentsEnabled: false }).paymentsEnabled).toBe(false);
     });
 
     it('eski yanıtta özellik alanı yoksa kilit yok sayılır', () => {

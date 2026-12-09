@@ -16,4 +16,6 @@ export interface TenantAccessStateVm {
     readonly message: string | null;
     readonly planCode: string | null;
     readonly planFeatures: readonly TenantPlanFeatureVm[];
+    /** Ücretli abonelik açık mı (paket kataloğu sözleşmesi §7); eski yanıtta alan yoksa açık. */
+    readonly paymentsEnabled: boolean;
 }

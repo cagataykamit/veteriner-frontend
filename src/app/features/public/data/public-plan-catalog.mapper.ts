@@ -1,4 +1,4 @@
-import { priceMinorToTry, type PricingCatalog, type PricingPlanOffer } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { paymentsEnabledFromDto, priceMinorToTry, type PricingCatalog, type PricingPlanOffer } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import type { PublicSubscriptionPlanCatalogDto } from '@/app/features/public/models/public-plan-catalog-api.model';
 
 const whole = (value: number | null | undefined): number | null => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null);
@@ -30,5 +30,5 @@ export function mapPublicPlanCatalogDto(dto: PublicSubscriptionPlanCatalogDto | 
         })
         .filter((p): p is PricingPlanOffer => p !== null);
 
-    return { vatIncluded: dto.vatIncluded === true, yearlyBilledMonths, plans };
+    return { vatIncluded: dto.vatIncluded === true, yearlyBilledMonths, paymentsEnabled: paymentsEnabledFromDto(dto.paymentsEnabled), plans };
 }

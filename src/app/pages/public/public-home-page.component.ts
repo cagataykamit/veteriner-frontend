@@ -1,9 +1,10 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, computed, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { PUBLIC_AI_FEATURES, PUBLIC_AI_RULES, PUBLIC_AI_SECTION } from '@/app/features/public/utils/public-ai-content.utils';
-import { PUBLIC_HOME_FAQS } from '@/app/features/public/utils/public-faq-content.utils';
+import { pricesComingSoon } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { PUBLIC_HOME_FAQS, publicFaqsForPayments } from '@/app/features/public/utils/public-faq-content.utils';
 import { PUBLIC_HOME_AUDIENCE, PUBLIC_HOME_DAY_FLOW, PUBLIC_HOME_HERO, PUBLIC_HOME_SECTIONS, PUBLIC_HOME_TRIAL_LINE, PUBLIC_HOME_TRUST } from '@/app/features/public/utils/public-home-content.utils';
 import { PUBLIC_MIGRATION_HOME_STEPS, PUBLIC_MIGRATION_INCLUDED } from '@/app/features/public/utils/public-migration-content.utils';
 import { PUBLIC_PATHS } from '@/app/features/public/utils/public-navigation.utils';
@@ -312,7 +313,7 @@ const HOME_ORGANIZATION_JSON_LD_ID = 'home-organization';
                 <header class="ps-head ps-head--center">
                     <h2 id="public-home-faq-title" class="public-h2">Sık sorulan sorular</h2>
                 </header>
-                <app-public-faq-list [items]="faqs" idPrefix="home-faq" />
+                <app-public-faq-list [items]="faqs()" idPrefix="home-faq" />
                 <p class="ps-more ps-center">
                     <a [routerLink]="paths.faq" class="public-btn public-btn-secondary">Tüm sorular<i class="pi pi-arrow-right" aria-hidden="true"></i></a>
                 </p>
@@ -352,19 +353,23 @@ export class PublicHomePageComponent implements OnInit {
     readonly safetyItems = PUBLIC_RECORD_SAFETY_ITEMS;
     readonly migrationSteps = PUBLIC_MIGRATION_HOME_STEPS;
     readonly migrationIncluded = PUBLIC_MIGRATION_INCLUDED;
-    readonly faqs = PUBLIC_HOME_FAQS;
     readonly pricing = this.planCatalog.state;
+    /** Ücretli abonelik henüz açılmamışken fiyat sorusu "yakında" yanıtıyla (sayfada ve FAQPage verisinde aynı). */
+    readonly faqs = computed(() => publicFaqsForPayments(PUBLIC_HOME_FAQS, pricesComingSoon(this.pricing())));
 
     readonly activeFlowId = signal(PUBLIC_HOME_DAY_FLOW[0].id);
     readonly activeFlow = computed(() => this.dayFlow.find((s) => s.id === this.activeFlowId()) ?? this.dayFlow[0]);
     readonly activeFlowIndex = computed(() => this.dayFlow.indexOf(this.activeFlow()));
     readonly activeVisual = computed(() => PUBLIC_FEATURE_VISUALS[this.activeFlow().id]);
 
+    constructor() {
+        effect(() => setPublicJsonLd(this.document, HOME_FAQ_JSON_LD_ID, publicFaqPageJsonLd(this.faqs())));
+    }
+
     ngOnInit(): void {
         this.planCatalog.ensureLoaded();
         setPublicPageMeta(this.title, this.meta, PUBLIC_HOME_PAGE_META, this.document);
         setPublicJsonLd(this.document, HOME_ORGANIZATION_JSON_LD_ID, publicOrganizationJsonLd());
-        setPublicJsonLd(this.document, HOME_FAQ_JSON_LD_ID, publicFaqPageJsonLd(this.faqs));
         this.destroyRef.onDestroy(() => {
             removePublicJsonLd(this.document, HOME_ORGANIZATION_JSON_LD_ID);
             removePublicJsonLd(this.document, HOME_FAQ_JSON_LD_ID);

@@ -6,6 +6,7 @@ import { SUBSCRIPTIONS_MANAGE_CLAIM, SUBSCRIPTIONS_READ_CLAIM } from '@/app/core
 import { TenantAccessService } from '@/app/core/tenant/tenant-access.service';
 import type { PlanFeatureCode, TenantAccessStateVm, TenantPlanFeatureVm } from '@/app/core/tenant/models/tenant-access-state-vm.model';
 import type { SubscriptionSummaryVm } from '@/app/entities/subscription/models/subscription-vm.model';
+import { paymentsComingSoon } from '@/app/entities/subscription/utils/pricing-plan.utils';
 
 /** Paket dışı sekme ve kartın kısa ipucu (O7); sayfa açılınca "üst pakete geç" kutusu ayrıntıyı verir. */
 export const PLAN_LOCK_HINT = 'Üst pakette';
@@ -24,8 +25,8 @@ export class TenantReadOnlyContextService {
     /** access-state isteği sonuçlandı (başarılı ya da hatalı); paket kararı verilebilir. */
     private readonly accessSettledSignal = signal(false);
 
-    /** Abonelik özetinden gelen `canManageSubscription` (banner metni / senkron); erişim durumu access-state’ten. */
-    private readonly subscriptionSummaryPatchSignal = signal<{ readonly canManageSubscription: boolean } | null>(null);
+    /** Abonelik özetinden gelen `canManageSubscription` ve ödeme şalteri (banner metni / senkron); erişim durumu access-state’ten. */
+    private readonly subscriptionSummaryPatchSignal = signal<{ readonly canManageSubscription: boolean; readonly paymentsEnabled: boolean } | null>(null);
 
     /** Tek panel oturumunda bir kez HTTP; layout + dashboard ile paylaşılır. */
     private panelTenantAccess$: Observable<TenantAccessStateVm | null> | null = null;
@@ -68,6 +69,13 @@ export class TenantReadOnlyContextService {
     readonly canManageSubscription = computed(
         () => this.subscriptionSummaryPatchSignal()?.canManageSubscription === true
     );
+
+    /**
+     * Ücretli abonelik henüz açılmadı (`paymentsEnabled: false`): paket kilidi, deneme sınırı ve salt okunur bant ödeme yerine
+     * "yakında / bize yazın" der. Kaynak her sayfada yüklenen access-state; abonelik özeti yüklendiyse o daha tazedir. İkisi de
+     * yoksa `false` ve bugünkü metin kalır.
+     */
+    readonly paymentsComingSoon = computed(() => paymentsComingSoon(this.subscriptionSummaryPatchSignal() ?? this.accessStateSignal()));
 
     /** Salt okunur banner’da abonelik linkleri — JWT ile abonelik sayfası erişimi olan roller. */
     readonly showReadOnlyBannerSubscriptionActions = computed(() => {
@@ -157,7 +165,8 @@ export class TenantReadOnlyContextService {
      */
     applySummary(s: SubscriptionSummaryVm): void {
         this.subscriptionSummaryPatchSignal.set({
-            canManageSubscription: !!s.canManageSubscription
+            canManageSubscription: !!s.canManageSubscription,
+            paymentsEnabled: s.paymentsEnabled
         });
 
         const known = this.accessStateSignal()?.planCode;

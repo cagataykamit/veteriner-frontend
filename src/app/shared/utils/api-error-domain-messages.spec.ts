@@ -16,7 +16,8 @@ describe('api-error: alan tablolarının kod → mesaj eşlemesi', () => {
         ['LabResults.AlreadyCancelled', 'Bu lab kaydı zaten iptal edilmiş. Sayfayı yenileyin.'],
         ['CareInstructions.NotFound', 'Bakım talimatı bulunamadı.'],
         ['Examinations.NotFinalized', 'Ek not yalnızca kesinleşmiş muayeneye eklenebilir.'],
-        ['OwnerPortal.AlreadyLinked', 'Bu müşterinin portal erişimi zaten açık; yeni davet gerekmez.']
+        ['OwnerPortal.AlreadyLinked', 'Bu müşterinin portal erişimi zaten açık; yeni davet gerekmez.'],
+        ['Billing.PaymentsDisabled', 'Ücretli abonelik yakında açılacak. Şimdilik ödeme alınmıyor.']
     ])('%s', (code, message) => {
         expect(messageFromHttpError(problem(code))).toBe(message);
     });

@@ -3,14 +3,18 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import type { SubscriptionBillingPeriod, SubscriptionCheckoutSessionVm, SubscriptionPlanVm, SubscriptionSummaryVm } from '@/app/entities/subscription/models/subscription-vm.model';
-import { defByPlanKey, formatPlanPrice, formatUserLimit, planCardFeatures, yearlyOfferText, type PlanCardFeatures } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { defByPlanKey, formatPlanPrice, formatUserLimit, paymentsComingSoon, planCardFeatures, yearlyOfferText, type PlanCardFeatures } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { SUBSCRIPTION_BILLING_PERIOD_LABELS, subscriptionPlanLabel } from '@/app/entities/subscription/utils/subscription-plan.utils';
 import { canPayDuringComplimentary, isActiveTrialingSubscription, isExpiredReadOnlySubscription } from '@/app/features/subscriptions/utils/subscription-access.utils';
 import { canChooseBillingPeriod, isSwitchToYearly } from '@/app/features/subscriptions/utils/subscription-billing-period.utils';
-import { hasOpenCheckoutForPlan, isCurrentPlan, isDowngradePlan, isUpgradePlan } from '@/app/features/subscriptions/utils/subscription-plan-change.utils';
+import { hasOpenCheckoutForPlan, isCurrentPlan, isDowngradePlan, isPaymentFreePlanChange, isUpgradePlan } from '@/app/features/subscriptions/utils/subscription-plan-change.utils';
 import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-state.component';
 
-/** Abonelik sayfası plan kartı: ödeme dönemi seçimi, paket kartları ve paket eylemi. Eylemi sayfa yürütür. */
+/**
+ * Abonelik sayfası plan kartı: ödeme dönemi seçimi, paket kartları ve paket eylemi. Eylemi sayfa yürütür. Ücretli abonelik henüz
+ * açılmamışken (`paymentsComingSoon`) dönem seçimi ve fiyat yok; yalnız ödemesiz paket değişikliği düğmesi kalır
+ * (`isPaymentFreePlanChange`).
+ */
 @Component({
     selector: 'app-subscription-plan-cards',
     standalone: true,
@@ -20,7 +24,7 @@ import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-st
         @let s = summary();
         <div class="card mb-0">
             <h5 class="mt-0 mb-4">{{ canManage() ? 'Kullanılabilir planlar' : 'Plan bilgileri' }}</h5>
-            @if (canManage()) {
+            @if (canManage() && !paymentsComingSoon(s)) {
                 @if (canChooseBillingPeriod(s)) {
                     <div class="flex flex-wrap items-center gap-3 mb-4">
                         <p-selectbutton
@@ -138,6 +142,7 @@ export class SubscriptionPlanCardsComponent {
         return offer ? `${offer}: 12 ay için ${months} ay ücreti alınır. ${switchNote}` : switchNote;
     });
     readonly canChooseBillingPeriod = canChooseBillingPeriod;
+    readonly paymentsComingSoon = paymentsComingSoon;
     readonly isTrialingSubscription = isActiveTrialingSubscription;
     readonly isCurrentPlan = isCurrentPlan;
     /** Kullanıcı sınırı backend kataloğundan (`maxUsers`); klinik sınırı backend'de yok, gösterilmez (WEB-007). */
@@ -165,7 +170,8 @@ export class SubscriptionPlanCardsComponent {
     }
 
     planActionLabel(plan: SubscriptionPlanVm, summary: SubscriptionSummaryVm): string {
-        if (!hasOpenCheckoutForPlan(plan, this.checkoutSession(), this.billingPeriod())) {
+        // Ödeme kapalıyken açık ödeme oturumuna devam edilmez; düğme yalnız ödemesiz paket değişikliğidir.
+        if (paymentsComingSoon(summary) || !hasOpenCheckoutForPlan(plan, this.checkoutSession(), this.billingPeriod())) {
             if (isExpiredReadOnlySubscription(summary)) {
                 return isCurrentPlan(plan, summary) ? 'Aboneliği yenile' : 'Bu paketle devam et';
             }
@@ -197,6 +203,10 @@ export class SubscriptionPlanCardsComponent {
     }
 
     shouldShowPlanAction(plan: SubscriptionPlanVm, summary: SubscriptionSummaryVm): boolean {
+        if (paymentsComingSoon(summary)) {
+            return isPaymentFreePlanChange(plan, summary);
+        }
+
         if (isExpiredReadOnlySubscription(summary)) {
             return true;
         }
@@ -207,9 +217,13 @@ export class SubscriptionPlanCardsComponent {
     /**
      * Kartta seçilen dönemin fiyatı ("₺1.490 / ay", "₺14.900 / yıl"), backend özetinden; checkout aynı kuraldan çeker (WEB-007).
      * İndirim kodu bir sonraki ödemeye uygulanacaksa indirimli tutar yazılır, liste fiyatı yanında (`listText`, 2026-12-01).
-     * Fiyat yapılandırılmamışsa `null`.
+     * Fiyat yapılandırılmamışsa ya da ödeme kapalıysa `null`.
      */
     planPrice(plan: SubscriptionPlanVm, summary: SubscriptionSummaryVm): { readonly text: string; readonly listText: string | null } | null {
+        if (paymentsComingSoon(summary)) {
+            return null;
+        }
+
         const period = canChooseBillingPeriod(summary) ? this.billingPeriod() : summary.billingPeriod;
         const yearly = period === 'Yearly';
         const list = formatPlanPrice(yearly ? plan.yearlyPriceTry : plan.monthlyPriceTry);

@@ -1,5 +1,5 @@
 import type { PendingPlanChangeDto, SubscriptionCheckoutSessionDto, SubscriptionPlanDto, SubscriptionPlanFitDto, SubscriptionSummaryDto } from '@/app/entities/subscription/models/subscription-api.model';
-import { priceMinorToTry } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { paymentsEnabledFromDto, priceMinorToTry } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import type {
     PendingPlanChangeStatusKey,
     PendingPlanChangeTypeKey,
@@ -235,7 +235,8 @@ export function mapSubscriptionSummaryDtoToVm(dto: SubscriptionSummaryDto): Subs
         billingPeriod: parseBillingPeriod(dto.billingPeriod),
         complimentaryUntilUtc: trimOrNull(dto.complimentaryUntilUtc),
         priceLockedUntilUtc: trimOrNull(dto.priceLockedUntilUtc),
-        paidPeriodStartsAtUtc: trimOrNull(dto.paidPeriodStartsAtUtc)
+        paidPeriodStartsAtUtc: trimOrNull(dto.paidPeriodStartsAtUtc),
+        paymentsEnabled: paymentsEnabledFromDto(dto.paymentsEnabled)
     };
 }
 
@@ -270,6 +271,7 @@ export function mapSubscriptionCheckoutSessionDtoToVm(dto: SubscriptionCheckoutS
         chargeCurrencyCode: trimOrNull(dto.chargeCurrencyCode),
         prorationRatio: toNullableDecimal(dto.prorationRatio),
         billingPeriod: parseBillingPeriod(dto.billingPeriod),
-        duplicatePaymentRefund: trimOrNull(dto.refundStatus) !== null
+        duplicatePaymentRefund: trimOrNull(dto.refundStatus) !== null,
+        trialPlanChangeApplied: toBoolean(dto.trialPlanChangeApplied)
     };
 }

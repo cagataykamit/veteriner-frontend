@@ -29,6 +29,7 @@ describe('BarcodeScanButtonComponent', () => {
                 {
                     provide: TenantReadOnlyContextService,
                     useValue: {
+                        paymentsComingSoon: () => false,
                         lockedPlanFeature: (f: string) => {
                             asked.push(f);
 

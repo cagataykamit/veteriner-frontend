@@ -1,4 +1,5 @@
 import type { SubscriptionSummaryVm } from '@/app/entities/subscription/models/subscription-vm.model';
+import { paymentsComingSoon } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { formatDateDisplay } from '@/app/shared/utils/date.utils';
 
 /** Kiracı yazma erişimi kapalı — ödeme/yenileme CTA akışı gerekir. */
@@ -46,6 +47,11 @@ export function isPaidExpiredReadOnly(summary: SubscriptionSummaryVm): boolean {
 }
 
 export function expiredReadOnlyBannerMessage(summary: SubscriptionSummaryVm): string {
+    // Ödeme kapalıyken (paket kataloğu sözleşmesi §7) ödeme istenmez; ayrıntı "Ücretli abonelik yakında" kartında.
+    if (isExpiredReadOnlySubscription(summary) && paymentsComingSoon(summary)) {
+        return `${isTrialExpiredReadOnly(summary) ? 'Deneme süreniz sona erdi' : 'Aboneliğiniz salt okunur modda'}. Ücretli abonelik yakında açılacak; şimdilik ödeme alınmıyor.`;
+    }
+
     if (isTrialExpiredReadOnly(summary)) {
         return 'Deneme süreniz sona erdi. Devam etmek için paket seçip ödeme yapın.';
     }

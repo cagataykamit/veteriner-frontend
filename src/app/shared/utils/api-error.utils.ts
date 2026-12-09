@@ -84,6 +84,8 @@ const SUBSCRIPTION_WRITE_USER_MESSAGES: Record<string, string> = {
     'Subscriptions.DowngradeScheduleConflict': 'Bu plan geçişi şu an planlanamıyor. Özet bilgiyi yenileyip tekrar deneyin.',
     'Billing.PlanPriceNotConfigured':
         'Bu paket için ödeme yapılandırması tamamlanmamış. Lütfen daha sonra tekrar deneyin veya yöneticinizle iletişime geçin.',
+    /** Ödeme şalteri kapalı (paket kataloğu sözleşmesi §7, 409): ücretli checkout başlamaz, hiçbir şey değişmez. */
+    'Billing.PaymentsDisabled': 'Ücretli abonelik yakında açılacak. Şimdilik ödeme alınmıyor.',
     'Subscriptions.UpgradePriceDiffInvalid': 'Paket yükseltme tutarı hesaplanamadı. Lütfen daha sonra tekrar deneyin.'
 };
 

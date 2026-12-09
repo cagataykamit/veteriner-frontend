@@ -11,7 +11,7 @@ import { API_BASE_URL } from '@/app/core/api/api-base-url.token';
 import { PUBLIC_AI_FEATURES, PUBLIC_AI_RULES, PUBLIC_AI_SECTION } from '@/app/features/public/utils/public-ai-content.utils';
 import { PUBLIC_CONTACT_CARD_ROWS, PUBLIC_CONTACT_EMAIL } from '@/app/features/public/utils/public-contact-content.utils';
 import { PUBLIC_EDOCUMENT_SECTION, PUBLIC_EDOCUMENT_STEPS } from '@/app/features/public/utils/public-edocument-content.utils';
-import { PUBLIC_FAQ_CATEGORIES, PUBLIC_HOME_FAQS, PUBLIC_PACKAGES_FAQ_CATEGORY_ID, publicFaqsOf } from '@/app/features/public/utils/public-faq-content.utils';
+import { PUBLIC_FAQ_CATEGORIES, PUBLIC_HOME_FAQS, PUBLIC_PACKAGES_FAQ_CATEGORY_ID, publicFaqsForPayments, publicFaqsOf } from '@/app/features/public/utils/public-faq-content.utils';
 import { PUBLIC_FEATURE_GROUPS, PUBLIC_FEATURE_RECORDS, PUBLIC_FEATURE_SECTIONS } from '@/app/features/public/utils/public-features-content.utils';
 import {
     PUBLIC_HOME_AUDIENCE,
@@ -497,6 +497,48 @@ describe('Tanıtım sayfaları (PublicLayout)', () => {
             ['Kurumsal', 3790]
         ]);
         expect(data.offers[0].priceSpecification.valueAddedTaxIncluded).toBe(false);
+    });
+
+    it('paketler, ödeme kapalıyken (§7): "Fiyatlar yakında", anahtar ve teklif yok; açıklama ve SSS ödemeden söz etmez, deneme kalır', async () => {
+        await openPackages({ ...PLAN_CATALOG, paymentsEnabled: false, plans: PLAN_CATALOG.plans!.map((p) => ({ ...p, monthlyPriceMinor: null, yearlyPriceMinor: null })) });
+
+        const cards = root().querySelectorAll('[data-plan]:not([data-plan="custom"])');
+        const description = document.head.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
+        const pricing = JSON.parse(document.head.querySelector('script[data-public-json-ld="packages-offers"]')?.textContent ?? '{}');
+        const faq = JSON.parse(document.head.querySelector('script[data-public-json-ld="packages-faq"]')?.textContent ?? '{}');
+        const priceAnswer = faq.mainEntity.find((q: { name: string }) => q.name === 'Fiyat ne kadar?').acceptedAnswer.text as string;
+
+        expect(cards.length).toBe(3);
+        cards.forEach((card) => {
+            expect(card.querySelector('[data-price-coming-soon]')?.textContent?.trim()).toBe('Fiyatlar yakında');
+            expect(card.querySelector(`a[href="${PUBLIC_PATHS.contact}"]`)).toBeNull();
+            expect(card.textContent).toContain('Ücretsiz dene');
+        });
+        expect(root().querySelector('[aria-label="Ödeme dönemi"]')).toBeNull();
+        expect(root().querySelector('table.public-plan-compare thead')?.textContent).not.toMatch(/₺|KDV|bize yazın/);
+        expect(root().textContent).not.toContain(PRICING_ON_REQUEST_TEXT);
+        expect(pricing.offers).toBeUndefined();
+        expect(description).not.toMatch(/aylık ya da yıllık ödeme|KDV/);
+        expect(description).toContain('Fiyatlar yakında');
+        expect(priceAnswer).toContain('Ücretli abonelik yakında');
+        expect(priceAnswer).not.toMatch(/₺|\d{3,}/);
+        expect(priceAnswer).toContain('Şimdilik ödeme alınmıyor');
+    });
+
+    it('SSS, ödeme kapalıyken (§7): fiyat ve ödeme soruları "yakında" yanıtıyla, sayı yazmaz; açıkken liste aynen döner', () => {
+        const prices = publicFaqsOf(PUBLIC_PACKAGES_FAQ_CATEGORY_ID);
+        const soon = publicFaqsForPayments(prices, true);
+        const answer = (question: string) => soon.find((f) => f.question === question)?.answer ?? '';
+
+        expect(publicFaqsForPayments(prices, false)).toBe(prices);
+        expect(soon.map((f) => f.question)).toEqual(prices.map((f) => f.question));
+        for (const question of ['Fiyat ne kadar?', 'Fiyatlara KDV dahil mi?', 'Yıllık ödeme var mı?', 'Paketimi sonradan değiştirebilir miyim?', 'Fatura kesiliyor mu?']) {
+            expect(answer(question), question).not.toBe(prices.find((f) => f.question === question)?.answer);
+            expect(answer(question), question).not.toMatch(/₺|\d{3,}/);
+        }
+        expect(answer('Yıllık ödeme var mı?')).not.toMatch(/hediye|kalan günleri/);
+        expect(answer('Fatura kesiliyor mu?')).toContain('e-Fatura');
+        expect(answer('Deneme nasıl işliyor?')).toBe(prices.find((f) => f.question === 'Deneme nasıl işliyor?')?.answer);
     });
 
     it('sss: kategori sekmeleri; seçilen kategorinin soruları görünür', async () => {
