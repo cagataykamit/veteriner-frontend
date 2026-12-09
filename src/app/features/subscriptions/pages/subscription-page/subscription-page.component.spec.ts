@@ -38,6 +38,7 @@ const summary = (over: Partial<SubscriptionSummaryVm> = {}): SubscriptionSummary
         { code: 'premium', name: 'Premium', description: 'Çok şubeli kurumlar için', maxUsers: null, monthlyPriceTry: null, yearlyPriceTry: null }
     ],
     billingPeriod: 'Monthly',
+    paymentsEnabled: true,
     ...over
 });
 
@@ -58,6 +59,7 @@ const session = (over: Partial<SubscriptionCheckoutSessionVm> = {}): Subscriptio
     prorationRatio: null,
     billingPeriod: 'Monthly',
     duplicatePaymentRefund: false,
+    trialPlanChangeApplied: false,
     ...over
 });
 
@@ -123,7 +125,7 @@ describe('SubscriptionPageComponent', () => {
             providers: [
                 provideRouter([]),
                 { provide: SubscriptionsService, useValue: service },
-                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c), getAccessToken: () => null } },
+                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c), getAccessToken: () => null, activeClinicLabel: () => 'Merkez Pati Kliniği' } },
                 { provide: TenantReadOnlyContextService, useValue: tenantReadOnly },
                 { provide: DiscountCodesService, useValue: { getSubscriptionDiscount: () => NEVER, applySubscriptionDiscount: () => NEVER } },
                 { provide: ExampleClinicService, useValue: { getStatus: () => NEVER, load: () => NEVER, clear: () => NEVER } },
@@ -673,6 +675,100 @@ describe('SubscriptionPageComponent', () => {
 
             expect(service.cancelCheckout).toHaveBeenCalledWith('cs-9');
             expect(buttonLabels()).not.toContain('Ödemeye devam et');
+        });
+    });
+
+    describe('ödeme kapalı (Billing:PaymentsEnabled = false, paket kataloğu sözleşmesi §7)', () => {
+        const closedPlans = summary().availablePlans.map((p) => ({ ...p, monthlyPriceTry: null, yearlyPriceTry: null }));
+        const closed = (over: Partial<SubscriptionSummaryVm> = {}) => summary({ paymentsEnabled: false, availablePlans: closedPlans, ...over });
+        const comingSoonCard = () => el().querySelector('[data-testid="subscription-payments-coming-soon"]');
+
+        it('denemede: "Ücretli abonelik yakında" kartı ve WhatsApp destek; fiyat, dönem seçimi, ortak kodu ve ödeme kartı yok; ödemesiz paket değişikliği kalır', () => {
+            service.getSubscriptionSummary.mockReturnValue(of(closed({ status: 'trialing', trialStartsAtUtc: '2026-10-01T00:00:00Z', trialEndsAtUtc: '2099-10-15T00:00:00Z', daysRemaining: 9 })));
+            render();
+            const t = text();
+            const support = el().querySelector<HTMLAnchorElement>('[data-testid="subscription-payments-support-link"]');
+
+            expect(comingSoonCard()?.textContent).toContain('Ücretli abonelik yakında');
+            expect(comingSoonCard()?.textContent).toContain('Deneme süreniz boyunca seçtiğiniz paketi ücretsiz kullanırsınız.');
+            expect(support?.getAttribute('href')).toContain('https://wa.me/');
+            expect(support?.getAttribute('target')).toBe('_blank');
+            // Mevcut paket, deneme bitişi ve kalan gün kalır.
+            expect(t).toContain('Mevcut plan');
+            expect(t).toContain('Deneme bitişi');
+            expect(t).toContain('9 gün');
+            expect(el().querySelector('[data-testid="plan-price"]')).toBeNull();
+            expect(t).not.toContain('₺');
+            expect(el().querySelector('p-selectbutton')).toBeNull();
+            expect(el().querySelector('app-subscription-discount-card')).toBeNull();
+            expect(t).not.toContain('Ödeme durumu');
+            expect(t).toContain('Deneme süresince paket değişikliği ödemesizdir.');
+            expect(t).toContain('Deneme süreniz boyunca plan değişiklikleri ödeme gerektirmez.');
+            expect(buttonLabels()).toContain('Bu pakete geç');
+            expect(buttonLabels()).toContain('Deneme bitiminde bu pakete geç');
+        });
+
+        it('denemede üst pakete ödemesiz geçiş: oturum açılmaz, özet yenilenir ve bilgi yazılır', () => {
+            service.getSubscriptionSummary.mockReturnValue(of(closed({ status: 'trialing', planCode: 'basic', trialEndsAtUtc: '2099-10-15T00:00:00Z' })));
+            service.startCheckout.mockReturnValue(
+                of(session({ checkoutSessionId: '', status: 'unknown', provider: null, checkoutUrl: null, canContinue: false, currentPlanCode: 'basic', targetPlanCode: 'pro', trialPlanChangeApplied: true }))
+            );
+            render();
+            service.getSubscriptionSummary.mockReturnValue(of(closed({ status: 'trialing', planCode: 'pro', trialEndsAtUtc: '2099-10-15T00:00:00Z' })));
+            button('Bu pakete geç').click();
+            fixture.detectChanges();
+
+            expect(service.startCheckout).toHaveBeenCalledWith('pro', undefined);
+            expect(service.getSubscriptionSummary).toHaveBeenLastCalledWith({ bustCache: true });
+            expect(text()).toContain('Profesyonel paketine geçildi.');
+            expect(text()).not.toContain('Ödeme durumu');
+            expect(sessionStorage.length).toBe(0);
+        });
+
+        it('etkin abonelikte: yükseltme, yıllığa geçiş ve dönem seçimi yok; alt pakete geçiş dönem sonuna planlanır; ödeme maddeleri yerine yakında kartı', () => {
+            service.getSubscriptionSummary.mockReturnValue(of(closed()));
+            render();
+            const t = text();
+
+            expect(comingSoonCard()).not.toBeNull();
+            expect(comingSoonCard()?.textContent).not.toContain('Deneme süreniz');
+            expect(el().querySelector('p-selectbutton')).toBeNull();
+            expect(t).not.toContain('Yıllık ödemede 2 ay hediye');
+            expect(t).not.toContain('Ödemeler iyzico altyapısı');
+            expect(t).not.toContain('Paket yükseltmeleri güvenli ödeme adımıyla tamamlanır.');
+            expect(t).toContain('Ücretli abonelik yakında açılacak; şimdilik ödeme alınmıyor.');
+            expect(buttonLabels()).not.toContain('Hemen yükselt');
+            expect(buttonLabels()).toContain('Dönem sonunda bu pakete geç');
+        });
+
+        it('süresi dolmuş (salt okunur) abonelikte ödeme düğmesi yok; uyarı ödeme istemez', () => {
+            service.getSubscriptionSummary.mockReturnValue(of(closed({ status: 'readonly', isReadOnly: true, trialEndsAtUtc: '2026-10-01T00:00:00Z', daysRemaining: 0 })));
+            render();
+            const labels = buttonLabels();
+
+            expect(comingSoonCard()).not.toBeNull();
+            expect(text()).toContain('Deneme süreniz sona erdi. Ücretli abonelik yakında açılacak; şimdilik ödeme alınmıyor.');
+            expect(text()).not.toContain('paket seçip ödeme yapın');
+            expect(labels).not.toContain('Ödeme başlat');
+            expect(labels).not.toContain('Aboneliği yenile');
+            expect(labels).not.toContain('Bu paketle devam et');
+        });
+
+        it('kurucu klinik ücretsiz döneminde: "Şimdi öde" ve ödeme başlangıcı notu yok, üst pakete ödemesiz geçiş kalır', () => {
+            service.getSubscriptionSummary.mockReturnValue(of(closed({ planCode: 'basic', complimentaryUntilUtc: '2027-03-15T09:00:00Z', priceLockedUntilUtc: '2028-03-15T09:00:00Z' })));
+            render();
+
+            expect(buttonLabels()).not.toContain('Şimdi öde');
+            expect(buttonLabels()).toContain('Bu pakete geç');
+            expect(el().querySelector('[data-testid="founder-payment-start"]')).toBeNull();
+            expect(el().querySelector('[data-testid="price-lock"]')).toBeNull();
+            expect(text()).toContain('Ücretsiz döneminizde paket değişikliği ödemesizdir.');
+        });
+
+        it('ödeme açıkken yakında kartı yok', () => {
+            render();
+
+            expect(comingSoonCard()).toBeNull();
         });
     });
 });

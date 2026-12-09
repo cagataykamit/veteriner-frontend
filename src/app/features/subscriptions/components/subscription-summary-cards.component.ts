@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { SubscriptionSummaryVm } from '@/app/entities/subscription/models/subscription-vm.model';
+import { paymentsComingSoon } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { SUBSCRIPTION_BILLING_PERIOD_LABELS, subscriptionPlanLabel } from '@/app/entities/subscription/utils/subscription-plan.utils';
 import { subscriptionStatusLabel, subscriptionStatusSeverity } from '@/app/entities/subscription/utils/subscription-status.utils';
 import {
+    canPayDuringComplimentary,
     isActiveTrialingSubscription,
     isExpiredReadOnlySubscription,
     isSubscriptionPeriodEndPast,
@@ -12,7 +14,10 @@ import {
 import { TrDatePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag.component';
 
-/** Abonelik sayfası üst kartları: kurum özeti, dönem bilgisi, erişim durumu (sayfa ızgarasına doğrudan yerleşir). */
+/**
+ * Abonelik sayfası üst kartları: kurum özeti, dönem bilgisi, erişim durumu (sayfa ızgarasına doğrudan yerleşir). Ücretli abonelik
+ * henüz açılmamışken (`paymentsComingSoon`) fiyat kilidi ve "ödemeniz başlar" notu yazılmaz, yönetim ipucu ödemeden söz etmez.
+ */
 @Component({
     selector: 'app-subscription-summary-cards',
     standalone: true,
@@ -39,7 +44,7 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
                     </div>
                 </div>
                 <!-- Fiyat kilidi genel kod koşulu (kurucu klinik teklifinde yok, 2026-12-01); kilit düşünce alan boş gelir, satır çizilmez. -->
-                @if (s.priceLockedUntilUtc; as lockedUntil) {
+                @if (!paymentsComingSoon(s) && s.priceLockedUntilUtc; as lockedUntil) {
                     <p class="m-0 mt-4 flex items-start gap-2 text-sm text-color" data-testid="price-lock">
                         <i class="pi pi-lock mt-0.5 text-primary" aria-hidden="true"></i>
                         <span>Paket fiyatınız {{ lockedUntil | trDate }} tarihine kadar sabit.</span>
@@ -57,10 +62,12 @@ import { AppStatusTagComponent } from '@/app/shared/ui/status-tag/app-status-tag
                             <span class="text-muted-color">Ücretsiz dönem</span>
                             <span class="font-medium text-right">{{ freeUntil | trDate }} tarihine kadar</span>
                         </div>
-                        <!-- 2026-11-29: ücretsiz dönemde yapılan ödemenin dönemi ücretsiz dönem bitince başlar. -->
-                        <p class="m-0 p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-sm text-color" data-testid="founder-payment-start">
-                            Ödemeniz ücretsiz döneminiz bittikten sonra başlar: <span class="font-medium">{{ freeUntil | trDate }}</span>
-                        </p>
+                        <!-- 2026-11-29: ücretsiz dönemde yapılan ödemenin dönemi ücretsiz dönem bitince başlar. Ödeme kapalıyken yazılmaz. -->
+                        @if (!paymentsComingSoon(s)) {
+                            <p class="m-0 p-3 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-sm text-color" data-testid="founder-payment-start">
+                                Ödemeniz ücretsiz döneminiz bittikten sonra başlar: <span class="font-medium">{{ freeUntil | trDate }}</span>
+                            </p>
+                        }
                     }
                     @if (!isTrialingSubscription(s) && (!s.complimentaryUntilUtc || s.paidPeriodStartsAtUtc)) {
                         <div class="flex items-center justify-between gap-2">
@@ -135,6 +142,7 @@ export class SubscriptionSummaryCardsComponent {
     readonly isSubscriptionPeriodEndPast = isSubscriptionPeriodEndPast;
     readonly shouldShowMisleadingNextRenewal = shouldShowMisleadingNextRenewal;
     readonly nextRenewalWaitingText = nextRenewalWaitingText;
+    readonly paymentsComingSoon = paymentsComingSoon;
 
     statusLabel(summary: SubscriptionSummaryVm): string {
         return subscriptionStatusLabel(summary.status);
@@ -194,6 +202,18 @@ export class SubscriptionSummaryCardsComponent {
     }
 
     subscriptionManageFlowHint(summary: SubscriptionSummaryVm): string {
+        if (paymentsComingSoon(summary)) {
+            if (isActiveTrialingSubscription(summary)) {
+                return 'Deneme süresince paket değişikliği ödemesizdir.';
+            }
+
+            if (canPayDuringComplimentary(summary)) {
+                return 'Ücretsiz döneminizde paket değişikliği ödemesizdir.';
+            }
+
+            return 'Ücretli abonelik yakında açılacak; şimdilik ödeme alınmıyor.';
+        }
+
         if (isExpiredReadOnlySubscription(summary)) {
             return 'Aboneliğinizi yenilemek için mevcut paketinizde veya istediğiniz pakette ödeme adımını başlatın.';
         }

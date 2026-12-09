@@ -1,10 +1,14 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '@/app/core/auth/auth.service';
+import { supportWhatsAppUrl } from '@/app/core/support/vetinity-support.constants';
+import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { AppTrialLimitNoticeComponent } from './app-trial-limit-notice.component';
 
 describe('AppTrialLimitNoticeComponent', () => {
     let claims: Set<string>;
+    const paymentsComingSoon = signal(false);
 
     function create(message: string): HTMLElement {
         const fixture = TestBed.createComponent(AppTrialLimitNoticeComponent);
@@ -17,8 +21,13 @@ describe('AppTrialLimitNoticeComponent', () => {
 
     beforeEach(() => {
         claims = new Set();
+        paymentsComingSoon.set(false);
         TestBed.configureTestingModule({
-            providers: [provideRouter([]), { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c) } }]
+            providers: [
+                provideRouter([]),
+                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c), activeClinicLabel: () => 'Merkez Klinik' } },
+                { provide: TenantReadOnlyContextService, useValue: { paymentsComingSoon } }
+            ]
         });
     });
 
@@ -30,6 +39,7 @@ describe('AppTrialLimitNoticeComponent', () => {
         expect(el.textContent).toContain('1000 satır');
         expect(link?.textContent).toContain('Aboneliğe geç');
         expect(link?.getAttribute('href')).toBe('/panel/settings/subscription');
+        expect(el.querySelector('[data-testid="trial-limit-coming-soon"]')).toBeNull();
     });
 
     it('abonelik erişimi olmayan rolde bağlantı yerine yöneticiye yönlendirir', () => {
@@ -37,5 +47,18 @@ describe('AppTrialLimitNoticeComponent', () => {
 
         expect(el.querySelector('[data-testid="trial-limit-subscription-link"]')).toBeNull();
         expect(el.textContent).toContain('kurum yöneticinize');
+    });
+
+    it('ödeme kapalıyken (§7): "Aboneliğe geç" yerine "yakında" ve menüdeki WhatsApp destek adresine "Bize yazın"', () => {
+        claims.add('Subscriptions.Read');
+        paymentsComingSoon.set(true);
+        const el = create('Sınır aşıldı.');
+        const support = el.querySelector<HTMLAnchorElement>('[data-testid="trial-limit-support-link"]');
+
+        expect(el.querySelector('[data-testid="trial-limit-subscription-link"]')).toBeNull();
+        expect(el.querySelector('[data-testid="trial-limit-coming-soon"]')?.textContent).toContain('Ücretli abonelik yakında açılacak.');
+        expect(support?.textContent).toContain('Bize yazın');
+        expect(support?.getAttribute('href')).toBe(supportWhatsAppUrl('Merkez Klinik'));
+        expect(support?.getAttribute('target')).toBe('_blank');
     });
 });

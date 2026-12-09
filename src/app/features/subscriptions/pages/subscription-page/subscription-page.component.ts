@@ -1,8 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
+import { AuthService } from '@/app/core/auth/auth.service';
+import { supportWhatsAppUrl } from '@/app/core/support/vetinity-support.constants';
+import { paymentsComingSoon } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { AppEmptyStateComponent } from '@/app/shared/ui/empty-state/app-empty-state.component';
 import { AppErrorStateComponent } from '@/app/shared/ui/error-state/app-error-state.component';
 import { AppLoadingStateComponent } from '@/app/shared/ui/loading-state/app-loading-state.component';
@@ -112,11 +115,33 @@ import { TrDatePipe, TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
             <div class="grid grid-cols-12 gap-6">
                 <app-subscription-summary-cards [summary]="s" [canManage]="flow.canManageSubscriptionOperations(s)" />
 
+                <!-- Ücretli abonelik henüz açılmadı (özet paymentsEnabled: false): fiyat, dönem seçimi, ödeme düğmeleri ve ortak kodu yerine tek bilgi kartı. -->
+                @if (paymentsComingSoon(s)) {
+                    <div class="col-span-12">
+                        <div class="card mb-0" role="status" data-testid="subscription-payments-coming-soon">
+                            <h5 class="mt-0 mb-3">Ücretli abonelik yakında</h5>
+                            <p class="m-0 text-sm text-color">
+                                Şimdilik ödeme alınmıyor.
+                                @if (isTrialingSubscription(s)) {
+                                    Deneme süreniz boyunca seçtiğiniz paketi ücretsiz kullanırsınız.
+                                }
+                                Ödeme açıldığında bu sayfadan haber vereceğiz.
+                            </p>
+                            <p class="m-0 mt-2 text-sm text-muted-color">Sorunuz için WhatsApp destek hattından bize yazabilirsiniz.</p>
+                            <div class="mt-3">
+                                <a pButton severity="secondary" class="p-button-sm" [href]="supportWhatsAppUrl()" target="_blank" rel="noopener" data-testid="subscription-payments-support-link"><i class="pi pi-whatsapp"></i>WhatsApp destek</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+
                 <app-example-clinic-load-card class="col-span-12" [canManage]="flow.canManageSubscriptionOperations(s)" [trialing]="isTrialingSubscription(s)" [writable]="!isExpiredReadOnlySubscription(s)" />
 
                 <app-migration-support-card class="col-span-12" />
 
-                <app-subscription-discount-card class="col-span-12" [canManage]="flow.canManageSubscriptionOperations(s)" />
+                @if (!paymentsComingSoon(s)) {
+                    <app-subscription-discount-card class="col-span-12" [canManage]="flow.canManageSubscriptionOperations(s)" />
+                }
 
                 <app-subscription-plan-cards
                     class="col-span-12"
@@ -320,7 +345,8 @@ import { TrDatePipe, TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
                     </div>
                 }
 
-                @if (flow.canManageSubscriptionOperations(s)) {
+                <!-- Ödeme kapalıyken deneme dışındaki maddeler ödemeyi anlatır; yerine "Ücretli abonelik yakında" kartı var. -->
+                @if (flow.canManageSubscriptionOperations(s) && (isTrialingSubscription(s) || !paymentsComingSoon(s))) {
                     <div class="col-span-12">
                         <div class="card mb-0">
                             <h5 class="mt-0 mb-3">Bilgi</h5>
@@ -352,6 +378,7 @@ import { TrDatePipe, TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 export class SubscriptionPageComponent implements OnInit {
     /** Sayfa durumu ve ödeme akışı; sayfa bileşeninde sağlanır. */
     readonly flow = inject(CheckoutFlowService);
+    private readonly auth = inject(AuthService);
 
     readonly subscriptionHeaderDescription = 'Kurum abonelik özetinizi, mevcut paketinizi ve plan değişikliği işlemlerinizi görüntüleyin.';
     readonly billingPeriodLabels = SUBSCRIPTION_BILLING_PERIOD_LABELS;
@@ -364,6 +391,9 @@ export class SubscriptionPageComponent implements OnInit {
     readonly shouldShowMisleadingNextRenewal = shouldShowMisleadingNextRenewal;
     readonly isRenewalCheckoutContext = isRenewalCheckoutContext;
     readonly nextRenewalWaitingText = nextRenewalWaitingText;
+    readonly paymentsComingSoon = paymentsComingSoon;
+    /** Menüdeki "WhatsApp destek" ile aynı adres (hazır mesajda aktif klinik). */
+    readonly supportWhatsAppUrl = computed(() => supportWhatsAppUrl(this.auth.activeClinicLabel()));
 
     ngOnInit(): void {
         this.flow.start();

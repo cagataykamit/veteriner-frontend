@@ -28,7 +28,8 @@ const FEATURE_TITLES: Readonly<Record<PlanFeatureCode, string>> = {
 /**
  * Pakette olmayan özellik için "üst pakete geç" kutusu (TIER-001, `PLAN_FEATURES_API_CONTRACT.md`). Kilidin kararı backend'dedir;
  * çağıran `lockedPlanFeature` ya da sunucu koduna bakıp kutuyu çizer. Gereken paket `access-state`'ten okunur. Abonelik sayfasına
- * erişimi olmayan rolde bağlantı yerine yöneticiye yönlendirir (salt okunur banner ile aynı kural).
+ * erişimi olmayan rolde bağlantı yerine yöneticiye yönlendirir (salt okunur banner ile aynı kural). Ücretli abonelik henüz açılmamışken
+ * (bu oturumda yüklenen abonelik özetinden, `paymentsComingSoon`) "yakında" notu yazar, bağlantı "Paketleri görüntüle" olur.
  */
 @Component({
     selector: 'app-plan-upgrade-notice',
@@ -41,8 +42,11 @@ const FEATURE_TITLES: Readonly<Record<PlanFeatureCode, string>> = {
             @if (detail(); as d) {
                 <p class="m-0 text-sm text-muted-color">{{ d }}</p>
             }
+            @if (paymentsComingSoon()) {
+                <p class="m-0 text-sm text-muted-color" data-testid="plan-upgrade-coming-soon">Ücretli abonelik yakında açılacak. Deneme ve ücretsiz dönemde üst pakete geçiş ödemesizdir.</p>
+            }
             @if (canOpenSubscription()) {
-                <a pButton [routerLink]="subscriptionRoute" class="p-button-sm" data-testid="plan-upgrade-link"><i class="pi pi-arrow-up"></i>Üst pakete geç</a>
+                <a pButton [routerLink]="subscriptionRoute" class="p-button-sm" data-testid="plan-upgrade-link"><i class="pi pi-arrow-up"></i>{{ paymentsComingSoon() ? 'Paketleri görüntüle' : 'Üst pakete geç' }}</a>
             } @else {
                 <p class="m-0 text-sm text-muted-color">Paket değişikliği için kurum yöneticinize başvurun.</p>
             }
@@ -58,6 +62,7 @@ export class AppPlanUpgradeNoticeComponent {
     readonly detail = input<string | null>(null);
 
     protected readonly subscriptionRoute = SUBSCRIPTION_ROUTE;
+    protected readonly paymentsComingSoon = this.ro.paymentsComingSoon;
 
     protected readonly text = computed(() => {
         const required = this.ro.lockedPlanFeature(this.feature())?.requiredPlanCode;

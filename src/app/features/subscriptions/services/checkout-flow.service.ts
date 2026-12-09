@@ -14,6 +14,7 @@ import type {
 } from '@/app/entities/subscription/models/subscription-vm.model';
 import type { SubscriptionSummaryRequestOptions } from '@/app/entities/subscription/services/subscriptions.service';
 import { CheckoutAlreadyPaidError, PlanLimitsExceededError } from '@/app/entities/subscription/services/subscription-checkout.errors';
+import { paymentsComingSoon } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { subscriptionPlanLabel } from '@/app/entities/subscription/utils/subscription-plan.utils';
 import { SubscriptionsService } from '@/app/entities/subscription/services/subscriptions.service';
 import { CheckoutReturnVerificationService, type CheckoutReturnVerificationHost } from '@/app/features/subscriptions/services/checkout-return-verification.service';
@@ -88,11 +89,15 @@ export class CheckoutFlowService {
         return !!s && this.canManageSubscriptionOperations(s);
     });
 
-    /** Checkout kartı: dönem sonu düşürme beklerken boş “oturum yok” göstermemek için gizlenir (ödeme yok). Salt okunur/yenileme gerekli durumda her zaman gösterilir. */
+    /**
+     * Checkout kartı: dönem sonu düşürme beklerken boş “oturum yok” göstermemek için gizlenir (ödeme yok). Salt okunur/yenileme gerekli
+     * durumda her zaman gösterilir. Ücretli abonelik henüz açılmamışken (`paymentsComingSoon`) hiç gösterilmez; plan eyleminin hatası
+     * plan kartının altında yazar.
+     */
     readonly showSubscriptionCheckoutCard = computed(() => {
         const s = this.summary();
 
-        if (!s || !this.canManageSubscriptionOperations(s)) {
+        if (!s || !this.canManageSubscriptionOperations(s) || paymentsComingSoon(s)) {
             return false;
         }
 
@@ -245,7 +250,8 @@ export class CheckoutFlowService {
         this.planActionInfo.set(null);
         this.planFitBlock.set(null);
 
-        if (hasOpenCheckoutForPlan(plan, this.checkoutSession(), this.selectedBillingPeriod())) {
+        // Ödeme kapalıyken açık ödeme oturumuna devam edilmez (kart yalnız ödemesiz paket değişikliğini sunar).
+        if (!paymentsComingSoon(summary) && hasOpenCheckoutForPlan(plan, this.checkoutSession(), this.selectedBillingPeriod())) {
             if (this.checkoutSession()?.checkoutUrl?.trim()) {
                 this.continueCheckout();
 
