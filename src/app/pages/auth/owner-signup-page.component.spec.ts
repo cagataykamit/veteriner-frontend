@@ -382,6 +382,19 @@ describe('OwnerSignupPageComponent hukuki onay (ADR-029)', () => {
             expect(price.classList.contains('public-auth-option-price')).toBe(true);
         });
 
+        it('ödeme kapalıyken (§7) paket seçimi fiyatsız; kullanıcı sınırı ve "ödeme alınmaz" notu kalır', () => {
+            (TestBed.inject(PublicPlanCatalogService).state as unknown as WritableSignal<unknown>).set({
+                status: 'ready',
+                catalog: { vatIncluded: false, yearlyBilledMonths: 10, paymentsEnabled: false, plans: [{ apiCode: 'Basic', maxUsers: 3, monthlyPriceTry: 890, yearlyPriceTry: 8900, monthlyAiCredits: 0 }] }
+            });
+            fixture.detectChanges();
+
+            expect(host().querySelector('[data-plan-price]')).toBeNull();
+            expect(optionButton('basic').textContent).toContain('3 kullanıcı');
+            expect(host().textContent).not.toContain('₺');
+            expect(host().textContent).toContain('Bu adımda ödeme alınmaz');
+        });
+
         it('paket seçilince "Bir paket seçin" mesajı kalkar', () => {
             cmp.selectedPlan.set(null);
             cmp.submit();

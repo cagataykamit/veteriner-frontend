@@ -1,11 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, effect, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { PUBLIC_PACKAGES_FAQ_CATEGORY_ID, publicFaqsOf } from '@/app/features/public/utils/public-faq-content.utils';
-import { PRICING_PLAN_DEFS } from '@/app/entities/subscription/utils/pricing-plan.utils';
+import { PUBLIC_PACKAGES_FAQ_CATEGORY_ID, publicFaqsForPayments, publicFaqsOf } from '@/app/features/public/utils/public-faq-content.utils';
+import { pricesComingSoon, PRICING_PLAN_DEFS } from '@/app/entities/subscription/utils/pricing-plan.utils';
 import { PublicPlanCatalogService } from '@/app/features/public/services/public-plan-catalog.service';
 import {
     PUBLIC_PACKAGES_PAGE_META,
+    PUBLIC_PACKAGES_PAGE_META_PRICES_SOON,
     publicFaqPageJsonLd,
     publicPricingJsonLd,
     removePublicJsonLd,
@@ -24,7 +25,8 @@ const PRICING_FAQ_JSON_LD_ID = 'packages-faq';
 /**
  * Paketler (tasarım belgesi 5.5, ADR-035, WEB-007): üç paket kartı (Aylık/Yıllık), karşılaştırma tablosu, SSS. Tanıtım olmayanı saymaz, bulunanı söyler (kullanıcı kararı 2026-11-23).
  * Paket metni `pricing-plan.utils.ts`'ten; fiyat, yıllık kural ve kullanıcı sınırı backend kataloğundan, sayfa sayı kopyalamaz.
- * Teklif (JSON-LD) yalnız katalog gelince yazılır.
+ * Teklif (JSON-LD) yalnız katalog gelince yazılır. Ücretli abonelik henüz açılmamışken (`paymentsEnabled: false`) kartlar
+ * "Fiyatlar yakında" yazar, dönem anahtarı çizilmez; sayfa açıklaması ve SSS yanıtları ödemeden söz etmez.
  */
 @Component({
     selector: 'app-public-packages-page',
@@ -59,7 +61,7 @@ const PRICING_FAQ_JSON_LD_ID = 'packages-faq';
                 <header class="ps-head ps-head--center">
                     <h2 id="packages-faq-title" class="public-h2">Fiyat ve deneme hakkında</h2>
                 </header>
-                <app-public-faq-list [items]="faqs" idPrefix="packages-faq" />
+                <app-public-faq-list [items]="faqs()"idPrefix="packages-faq" />
             </div>
         </section>
 
@@ -75,7 +77,9 @@ export class PublicPackagesPageComponent implements OnInit {
 
     readonly plans = PRICING_PLAN_DEFS;
     readonly pricing = this.planCatalog.state;
-    readonly faqs = publicFaqsOf(PUBLIC_PACKAGES_FAQ_CATEGORY_ID);
+    /** Ücretli abonelik henüz açılmamışken fiyat ve ödeme soruları "yakında" yanıtıyla (sayfada ve FAQPage verisinde aynı). */
+    private readonly pricesSoon = computed(() => pricesComingSoon(this.pricing()));
+    readonly faqs = computed(() => publicFaqsForPayments(publicFaqsOf(PUBLIC_PACKAGES_FAQ_CATEGORY_ID), this.pricesSoon()));
 
     constructor() {
         effect(() => {
@@ -87,12 +91,14 @@ export class PublicPackagesPageComponent implements OnInit {
                 removePublicJsonLd(this.document, PRICING_JSON_LD_ID);
             }
         });
+        effect(() => {
+            setPublicPageMeta(this.title, this.meta, this.pricesSoon() ? PUBLIC_PACKAGES_PAGE_META_PRICES_SOON : PUBLIC_PACKAGES_PAGE_META, this.document);
+            setPublicJsonLd(this.document, PRICING_FAQ_JSON_LD_ID, publicFaqPageJsonLd(this.faqs()));
+        });
     }
 
     ngOnInit(): void {
         this.planCatalog.ensureLoaded();
-        setPublicPageMeta(this.title, this.meta, PUBLIC_PACKAGES_PAGE_META, this.document);
-        setPublicJsonLd(this.document, PRICING_FAQ_JSON_LD_ID, publicFaqPageJsonLd(this.faqs));
         this.destroyRef.onDestroy(() => {
             removePublicJsonLd(this.document, PRICING_JSON_LD_ID);
             removePublicJsonLd(this.document, PRICING_FAQ_JSON_LD_ID);
