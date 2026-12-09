@@ -185,18 +185,18 @@ const STATUS_OPTIONS = [
                         @if (p.totalCount === 0) {
                             <p class="text-sm text-muted-color m-0">Filtreye uyan ürün yok.</p>
                         } @else {
-                            <p-table [value]="p.items" dataKey="productId" [scrollable]="true" scrollHeight="22rem" [virtualScroll]="p.items.length > 100" [virtualScrollItemSize]="46" [tableStyle]="{ 'min-width': '52rem' }" size="small">
+                            <p-table [value]="p.items" dataKey="productId" [scrollable]="true" scrollHeight="22rem" [virtualScroll]="p.items.length > 100" [virtualScrollItemSize]="46" size="small">
                                 <ng-template #header>
                                     <tr>
                                         <th style="width: 3rem">
                                             <p-checkbox inputId="bpAll" [binary]="true" [ngModel]="allSelected()" (ngModelChange)="toggleAll($event)" ariaLabel="Tümünü seç" />
                                         </th>
                                         <th>Ürün</th>
-                                        <th>Kategori</th>
-                                        <th>Sınıf</th>
+                                        <th class="hidden md:table-cell">Kategori</th>
+                                        <th class="hidden md:table-cell">Sınıf</th>
                                         <th class="text-right">Eski fiyat</th>
                                         <th class="text-right">Yeni fiyat</th>
-                                        <th class="text-right">Fark</th>
+                                        <th class="hidden sm:table-cell text-right">Fark</th>
                                     </tr>
                                 </ng-template>
                                 <ng-template #body let-row>
@@ -210,8 +210,8 @@ const STATUS_OPTIONS = [
                                                 <span class="ml-1 text-xs text-muted-color">(pasif)</span>
                                             }
                                         </td>
-                                        <td>{{ row.productCategoryName ?? '—' }}</td>
-                                        <td>{{ kindLabel(row.kind) }}</td>
+                                        <td class="hidden md:table-cell">{{ row.productCategoryName ?? '—' }}</td>
+                                        <td class="hidden md:table-cell">{{ kindLabel(row.kind) }}</td>
                                         <td class="text-right tabular-nums">{{ money(row.currentUnitPrice, row.currency) }}</td>
                                         <td class="text-right tabular-nums font-semibold">
                                             @if (row.newUnitPrice === null) {
@@ -220,7 +220,7 @@ const STATUS_OPTIONS = [
                                                 {{ money(row.newUnitPrice, row.currency) }}
                                             }
                                         </td>
-                                        <td class="text-right tabular-nums" [class]="diffClass(row)">
+                                        <td class="hidden sm:table-cell text-right tabular-nums" [class]="diffClass(row)">
                                             {{ diffText(row) }}
                                         </td>
                                     </tr>
