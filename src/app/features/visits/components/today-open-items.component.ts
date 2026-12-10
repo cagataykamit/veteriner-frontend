@@ -1,11 +1,15 @@
 import { Component, computed, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { OpenItemVisitKind, OpenItemVisitVm, TodayOpenItemsVm } from '@/app/entities/visit/models/visit-vm.model';
+import { TodayFollowUpsChipComponent } from '@/app/features/visits/components/today-follow-ups-chip.component';
 import { TodayOpenVisitsChipComponent } from '@/app/features/visits/components/today-open-visits-chip.component';
 import { REPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { formatMoney } from '@/app/shared/utils/money.utils';
 
-/** Her çip bir yere götürür: mevcut liste sayfasına (`link`) ya da çipten açılan ziyaret listesine (`visits`, `OPEN_ITEMS_API_CONTRACT.md` §10). */
+/**
+ * Her çip bir yere götürür: mevcut liste sayfasına (`link`), çipten açılan ziyaret listesine (`visits`, `OPEN_ITEMS_API_CONTRACT.md` §10) ya da
+ * tekrar aranacaklar listesine (`followUps`, §11).
+ */
 type OpenItemEntry = {
     key: string;
     icon: string;
@@ -14,7 +18,11 @@ type OpenItemEntry = {
     title: string;
     /** Bugünün işini en çok etkileyen (ücret yok, lab bekliyor): kırmızı dolgulu çip, en başta. */
     hot: boolean;
-} & ({ link: string; queryParams?: Record<string, string>; visits?: never } | { visits: OpenItemVisitKind; link?: never; queryParams?: never });
+} & (
+    | { link: string; queryParams?: Record<string, string>; visits?: never; followUps?: never }
+    | { visits: OpenItemVisitKind; link?: never; queryParams?: never; followUps?: never }
+    | { followUps: true; link?: never; queryParams?: never; visits?: never }
+);
 
 /** Çip görünümü tek yerde (B-02 seçenek B'nin ton kuralı): kırmızı yalnız sıcak işte, diğerleri sakin çerçeve; telefonda 44 px. */
 const CHIP_BASE = 'inline-flex items-center gap-[0.4286rem] rounded-border border px-[0.7143rem] min-h-[2rem] text-sm whitespace-nowrap no-underline cursor-pointer touch:min-h-(--touch-target)';
@@ -33,7 +41,7 @@ const CHIP_CALM = `${CHIP_BASE} bg-surface-0 border-surface-300 text-color dark:
 @Component({
     selector: 'app-today-open-items',
     standalone: true,
-    imports: [RouterLink, TodayOpenVisitsChipComponent],
+    imports: [RouterLink, TodayOpenVisitsChipComponent, TodayFollowUpsChipComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         <section aria-label="Açık işler" data-testid="open-items-strip">
@@ -78,6 +86,8 @@ const CHIP_CALM = `${CHIP_BASE} bg-surface-0 border-surface-300 text-color dark:
                             (correct)="correctVisit.emit($event)"
                             (markNoCharge)="markNoCharge.emit($event)"
                         />
+                    } @else if (e.followUps) {
+                        <app-today-follow-ups-chip [value]="e.value" [title]="e.title" [chipClass]="chipClass(e)" [canMarkCalled]="canMarkCalled()" (changed)="followUpsChanged.emit()" />
                     } @else {
                         <a [routerLink]="e.link" [queryParams]="e.queryParams ?? null" [attr.title]="e.title" [class]="chipClass(e)" [attr.data-testid]="'open-items-link-' + e.key">
                             <i [class]="e.icon" aria-hidden="true"></i>{{ e.label }} <b class="tabular-nums">{{ e.value }}</b>
@@ -130,6 +140,10 @@ export class TodayOpenItemsComponent {
     readonly correctVisit = output<OpenItemVisitVm>();
     /** "Ücret yok" listesinde tamamlanmış gelişi ücretsiz işaretle. */
     readonly markNoCharge = output<OpenItemVisitVm>();
+    /** "Tekrar ara" listesinde "Arandı" (`ClientContactNotes.Create`, salt okunur değil). */
+    readonly canMarkCalled = input(false);
+    /** Tekrar ara listesinden bir hatırlatma kapatıldı (sayfa özeti tazelenir). */
+    readonly followUpsChanged = output<void>();
 
     /** Telefonda özet satırı açık mı (geniş ekranda çipler hep görünür). */
     readonly expanded = signal(false);
@@ -163,6 +177,19 @@ export class TodayOpenItemsComponent {
                 title: 'Sonucu girilmemiş lab istekleri (Lab sonuçları sayfası)',
                 link: '/panel/lab-results',
                 hot: true
+            });
+        }
+
+        // Geri arama hatırlatması (görüşme notu, OPEN_ITEMS madde 11): bugünün işi ama ücret/lab kadar acil değil, sakin çip.
+        if ((s.dueFollowUpCount ?? 0) > 0) {
+            out.push({
+                key: 'followUps',
+                icon: 'pi pi-phone',
+                label: 'Tekrar ara',
+                value: `${s.dueFollowUpCount}`,
+                title: 'Günü gelmiş geri arama hatırlatmaları (müşteri görüşme notları)',
+                followUps: true,
+                hot: false
             });
         }
 
@@ -224,8 +251,7 @@ ull, toplam 0 ise bağlantı yok.
      * görünür (veri gizlenmez kuralı). Yetki yoksa (`null`) görünmez.
      */
     readonly showOlderUncharged = computed(() => this.summary()?.unchargedVisitCount === 0);
-    readonly quietLinkClass =
-        'inline-flex items-center gap-1 text-sm text-muted-color bg-transparent border-0 p-0 cursor-pointer hover:underline touch:min-h-(--touch-target) sm:ml-1';
+    readonly quietLinkClass = 'inline-flex items-center gap-1 text-sm text-muted-color bg-transparent border-0 p-0 cursor-pointer hover:underline touch:min-h-(--touch-target) sm:ml-1';
     /** Özet satırındaki sayı: çipler ve yansıtılan talep çipi. */
     readonly total = computed(() => this.entries().length + (this.hasLeadingItem() ? 1 : 0));
     /** Özet satırında yazılı kalan iş: ilk sıcak iş, yoksa ilk iş (yalnız talep çipi varsa yazı yok). */

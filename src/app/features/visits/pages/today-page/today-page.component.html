@@ -104,6 +104,8 @@
             (completeVisit)="completeOpenVisit($event)"
             (correctVisit)="openCorrection($event)"
             (markNoCharge)="requestMarkNoCharge($event)"
+            [canMarkCalled]="canMarkCalled && !ro.mutationBlocked()"
+            (followUpsChanged)="refresh('silent')"
         >
             @if (showPendingChip()) {
                 <app-pending-appointment-requests-chip
