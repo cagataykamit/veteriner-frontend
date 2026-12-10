@@ -253,19 +253,24 @@ const UNTIMED_LIMIT = 4;
                                     }
                                 }
                                 @for (b of c.col.blocks; track b.item.id) {
-                                    <div class="absolute z-10 px-1 py-0.5" [style.top.rem]="rem(y(b.start))" [style.height.rem]="rem((b.end - b.start) * pxPerMin)" [style.left.%]="(b.lane / b.lanes) * 100" [style.width.%]="100 / b.lanes">
+                                    <div class="absolute z-10 px-1" [style.padding-block.rem]="short(b) ? 0.0625 : 0.125" [style.top.rem]="rem(y(b.start))" [style.height.rem]="rem((b.end - b.start) * pxPerMin)" [style.left.%]="(b.lane / b.lanes) * 100" [style.width.%]="100 / b.lanes">
                                         <button
                                             type="button"
-                                            class="w-full h-full flex flex-col gap-px text-left rounded-lg border border-l-[3px] px-2.5 py-1 overflow-hidden cursor-pointer shadow-sm hover:shadow-md"
-                                            [class]="cardClass(b)"
+                                            class="w-full h-full flex gap-px text-left rounded-lg border border-l-[3px] px-2.5 overflow-hidden cursor-pointer shadow-sm hover:shadow-md"
+                                            [class]="cardClass(b) + (short(b) ? ' flex-row items-center py-0' : ' flex-col py-1')"
                                             [appCalendarBubble]="bubble(b)"
                                             [attr.aria-label]="hint(b)"
                                             (click)="open.emit(b.item.id)"
                                             [attr.data-testid]="'calendar-block-' + b.item.id"
                                         >
-                                            <span class="flex items-center gap-1.5 text-[0.8215rem] leading-4 whitespace-nowrap overflow-hidden min-w-0" [class]="tone(b) === 'room' ? '' : 'text-muted-color'">
+                                            <span class="flex items-center gap-1.5 text-[0.8215rem] leading-4 whitespace-nowrap overflow-hidden min-w-0" [class]="tone(b) === 'room' ? '' : 'text-muted-color'" [class.flex-1]="short(b)">
                                                 <b class="font-semibold tabular-nums shrink-0" [class]="tone(b) === 'room' ? '' : 'text-color'">{{ range(b) }}</b>
-                                                @if (!tall(b)) {
+                                                @if (short(b)) {
+                                                    <!-- Kısa randevu (ör. 15 dk) tek satır: saat, hasta ve sahibi; tür balonda -->
+                                                    <span class="truncate min-w-0 font-bold" [class]="tone(b) === 'room' ? '' : 'text-color'" [class.line-through]="tone(b) === 'off'"
+                                                        >{{ b.item.petName }} <span class="font-normal" [class]="tone(b) === 'room' ? 'opacity-85' : 'text-muted-color'">· {{ b.item.clientName }}</span></span
+                                                    >
+                                                } @else if (!tall(b)) {
                                                     <span class="truncate min-w-0"
                                                         >·
                                                         @if (isVaccination(b)) {
@@ -294,9 +299,11 @@ const UNTIMED_LIMIT = 4;
                                                     <span class="shrink-0 rounded px-1 text-[0.75rem] font-bold leading-4" [class]="s.cls + (conflicts().has(b.item.id) ? '' : ' ml-auto')">{{ s.text }}</span>
                                                 }
                                             </span>
-                                            <span class="block truncate text-[1.0358rem] leading-5 font-bold" [class.line-through]="tone(b) === 'off'"
-                                                >{{ b.item.petName }} <span class="font-normal text-[0.9286rem]" [class]="tone(b) === 'room' ? 'opacity-85' : 'text-muted-color'">· {{ b.item.clientName }}</span></span
-                                            >
+                                            @if (!short(b)) {
+                                                <span class="block truncate text-[1.0358rem] leading-5 font-bold" [class.line-through]="tone(b) === 'off'"
+                                                    >{{ b.item.petName }} <span class="font-normal text-[0.9286rem]" [class]="tone(b) === 'room' ? 'opacity-85' : 'text-muted-color'">· {{ b.item.clientName }}</span></span
+                                                >
+                                            }
                                             @if (tall(b)) {
                                                 <span class="block truncate text-xs" [class]="tone(b) === 'room' ? 'opacity-85' : 'text-muted-color'">
                                                     @if (isVaccination(b)) {
@@ -454,6 +461,11 @@ export class AppointmentCalendarGridComponent {
 
     protected vaccineCard(v: VaccinationCalendarItemVm): string {
         return toneCardClass(vaccineTone(v));
+    }
+
+    /** İki satıra yer yoksa (ör. 15 dakikalık randevu) kart tek satırdır: saat, hasta ve sahibi. */
+    protected short(b: CalendarBlock): boolean {
+        return (b.end - b.start) * PX_PER_MIN - 4 < 36;
     }
 
     /** Kart iki satırdan uzunsa tür üçüncü satırda; kısa kartta saatin yanında. */
