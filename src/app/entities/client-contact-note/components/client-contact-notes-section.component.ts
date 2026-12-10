@@ -254,10 +254,11 @@ let nextKey = 1;
             background: var(--p-content-hover-background);
         }
 
+        /* Üst çubuk + kartın yapışkan hızlı eylem çubuğu (~7.3rem) altında kalır. */
         @container (min-width: 48rem) {
             .contact-form-panel {
                 position: sticky;
-                top: 5rem;
+                top: 8rem;
             }
         }
 
