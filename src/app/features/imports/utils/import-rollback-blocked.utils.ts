@@ -152,6 +152,7 @@ const REASON_TEXTS: Readonly<Partial<Record<ImportRollbackEntity, Readonly<Recor
         HasCharges: 'Bu müşteriye ücret yazılmış.',
         HasPayments: 'Bu müşteriden tahsilat alınmış.',
         HasSales: 'Bu müşteriye satış yapılmış.',
+        HasContactNotes: 'Bu müşteriye görüşme notu yazılmış.',
         HasOtherAccountEntries: 'Bu müşterinin başka aktarmadan gelen hesap hareketi var. Önce o aktarma geri alınmalı.',
         OpeningBalanceChanged: 'Devir bakiyesine tahsilat bağlanmış ya da ücret iptal edilmiş.'
     },
