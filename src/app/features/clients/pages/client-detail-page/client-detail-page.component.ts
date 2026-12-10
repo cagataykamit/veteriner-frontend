@@ -13,6 +13,7 @@ import { ClientKvkkConsentDialogComponent } from '@/app/features/clients/compone
 import { ClientPetsPanelComponent } from '@/app/features/clients/components/client-pets-panel.component';
 import { ClientPortalAccessPanelComponent } from '@/app/features/clients/components/client-portal-access-panel.component';
 import { CardDocumentsSectionComponent } from '@/app/entities/card-document/components/card-documents-section.component';
+import { ClientContactNotesSectionComponent } from '@/app/entities/client-contact-note/components/client-contact-notes-section.component';
 import { ClientCreditsPanelComponent } from '@/app/features/clients/components/client-credits-panel.component';
 import type { ClientBalanceVm } from '@/app/entities/client/models/client-balance-vm.model';
 import { ChargeDueDateDialogComponent, type ChargeDueDateTarget } from '@/app/entities/charge/components/charge-due-date-dialog.component';
@@ -39,7 +40,7 @@ import { flashHighlight, revealSection } from '@/app/shared/utils/reveal-section
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { CHARGES_CREATE_CLAIM, CHARGES_READ_CLAIM, CLIENTS_ANONYMIZE_CLAIM, CLIENTS_DELETE_CLAIM, CLIENTS_UPDATE_CLAIM, OWNER_PORTAL_INVITE_ACCESS_CLAIMS, OWNER_PORTAL_MANAGE_CLAIM, PAYMENTS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { CHARGES_CREATE_CLAIM, CHARGES_READ_CLAIM, CLIENT_CONTACT_NOTES_CREATE_CLAIM, CLIENTS_ANONYMIZE_CLAIM, CLIENTS_DELETE_CLAIM, CLIENTS_UPDATE_CLAIM, OWNER_PORTAL_INVITE_ACCESS_CLAIMS, OWNER_PORTAL_MANAGE_CLAIM, PAYMENTS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { DeletedRecordBannerComponent } from '@/app/entities/record-deletion/components/deleted-record-banner.component';
 import { RecordDeleteDialogComponent } from '@/app/entities/record-deletion/components/record-delete-dialog.component';
 import { ClientAnonymizeDialogComponent } from '@/app/entities/record-deletion/components/client-anonymize-dialog.component';
@@ -82,6 +83,7 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
         ClientCreditsPanelComponent,
         ClientImportedAccountEntriesPanelComponent,
         CardDocumentsSectionComponent,
+        ClientContactNotesSectionComponent,
         PetTodoPanelComponent,
         AppLoadingStateComponent,
         AppEmptyStateComponent,
@@ -316,6 +318,9 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                     </div>
                 </div>
 
+                <!-- Görüşme defteri (P4-14, CLIENT_CONTACT_NOTES_API_CONTRACT.md): sekreterin tarihli arama/görüşme kayıtları; tam genişlik. -->
+                <app-client-contact-notes-section [clientId]="c.id" [pets]="contactNotePets()" [canWrite]="canWriteContactNotes && !ro.mutationBlocked() && !deleted()" />
+
                 <!-- Müşteri kredisi (FIN-005): tam genişlik; kredi yoksa panel kendini gizler. -->
                 <app-client-credits-panel class="empty:hidden" [clientId]="c.id" />
 
@@ -420,6 +425,7 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     readonly statusLabel = appointmentStatusLabel;
     readonly payMethodLabel = paymentMethodLabel;
     readonly canUpdateClient = this.auth.hasOperationClaim(CLIENTS_UPDATE_CLAIM);
+    readonly canWriteContactNotes = this.auth.hasOperationClaim(CLIENT_CONTACT_NOTES_CREATE_CLAIM);
     readonly canReadCharges = this.auth.hasOperationClaim(CHARGES_READ_CLAIM);
     /** Hesap ekstresi (muhasebe M4): ücret ve tahsilat görme izinleri birlikte. */
     readonly canReadStatement = this.canReadCharges && this.auth.hasOperationClaim(PAYMENTS_READ_CLAIM);
@@ -462,6 +468,8 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     });
     /** Onay penceresinde "ve N hastası silinecek"; hasta okuma yetkisi yoksa ya da yüklenmediyse bilinmez. */
     readonly petCount = computed(() => okData(this.pets())?.length ?? null);
+    /** Görüşme notunda "ilgili hasta" seçenekleri. */
+    readonly contactNotePets = computed(() => (okData(this.pets()) ?? []).map((p) => ({ id: p.id, name: p.name })));
 
     readonly lastExamination = computed(() => this.recentSection((s) => s.examinations[0] ?? null));
     readonly nextAppointment = computed(() => this.recentSection((s) => nextScheduledAppointment(s.appointments)));

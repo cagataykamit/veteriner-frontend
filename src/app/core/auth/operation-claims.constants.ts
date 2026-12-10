@@ -45,6 +45,9 @@ export const CLIENTS_DELETE_CLAIM = 'Clients.Delete' as const;
 /** KVKK silme talebi için geri alınamaz anonimleştirme ve önizlemesi (ADR-055 K7). */
 export const CLIENTS_ANONYMIZE_CLAIM = 'Clients.Anonymize' as const;
 
+/** Müşteri kartına görüşme notu yazma; kendi notunu düzenleme ve silme (P4-14, `CLIENT_CONTACT_NOTES_API_CONTRACT.md` §2). Başkasının notu için kural sunucuda (`canEdit`). */
+export const CLIENT_CONTACT_NOTES_CREATE_CLAIM = 'ClientContactNotes.Create' as const;
+
 /** Hasta sahibi portalı: davet iptali, erişimi kapatma, toplu davet, portal gelen kutusu; yönetici düzeyi (ADR-031, `PORTAL_API_CONTRACT.md` §4) */
 export const OWNER_PORTAL_MANAGE_CLAIM = 'OwnerPortal.Manage' as const;
 /** Hasta sahibi portalı: müşterinin portal durumunu görme ve tek tek davet gönderme; Sekreter ve Veteriner de (2026-12-03, §4) */
