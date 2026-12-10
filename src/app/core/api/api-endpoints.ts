@@ -618,6 +618,13 @@ export const ApiEndpoints = {
         content: (ownerPath: string, fileId: string) => `${ownerPath}/files/${encodeURIComponent(fileId)}/content`,
         accessUrl: (ownerPath: string, fileId: string) => `${ownerPath}/files/${encodeURIComponent(fileId)}/access-url`
     },
+    /** Müşteri kartı görüşme notları (`docs/CLIENT_CONTACT_NOTES_API_CONTRACT.md`). */
+    clientContactNotes: {
+        list: (clientId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes`,
+        create: (clientId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes`,
+        update: (clientId: string, noteId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes/${encodeURIComponent(noteId)}`,
+        delete: (clientId: string, noteId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes/${encodeURIComponent(noteId)}`
+    },
     /** Hasta/müşteri kartı belgeleri (`docs/CARD_DOCUMENTS_API_CONTRACT.md`). `cardPath` = `pets/{id}` ya da `clients/{id}`. */
     cardDocuments: {
         list: (cardPath: string) => `/api/v1/${cardPath}/documents`,
