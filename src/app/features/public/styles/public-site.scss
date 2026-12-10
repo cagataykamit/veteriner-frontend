@@ -153,55 +153,46 @@ $ps: '.public-page.public-site';
     line-height: 1.25;
 }
 
-/* Okuyucu kadrajı: başlığın vurgulanan sözcükleri mikroçip okuyucusunun dört köşe işaretiyle çevrilir; açılışta bir kez tarama ışığı geçer */
+/* Okuyucu kadrajı: başlığın vurgulanan sözcükleri dört köşe işaretiyle çevrilir; satır içinde, önceki sözcüğün yanında durur */
 #{$ps} .ps-marker {
-    --k: var(--ps-accent);
-    --u: 0.3em; /* köşe kolunun boyu */
-    --t: 0.065em; /* çizgi kalınlığı */
+    --ps-marker-arm: 0.3em;
+    --ps-marker-line: 0.065em;
     display: inline-block;
     position: relative;
+    /* Tarama ışığının taşanını keser; sözcüğü satır tabanından biraz yukarı da kaldırır (istenen görünüm, düzeltilmez) */
     overflow: hidden;
     font-style: normal;
     white-space: nowrap;
+    line-height: 1.12;
     padding: 0.03em 0.24em 0.07em;
     margin: 0.03em 0 0.03em -0.12em;
-    line-height: 1.12;
     background:
-        linear-gradient(var(--k), var(--k)) 0 0 / var(--u) var(--t),
-        linear-gradient(var(--k), var(--k)) 0 0 / var(--t) var(--u),
-        linear-gradient(var(--k), var(--k)) 100% 0 / var(--u) var(--t),
-        linear-gradient(var(--k), var(--k)) 100% 0 / var(--t) var(--u),
-        linear-gradient(var(--k), var(--k)) 0 100% / var(--u) var(--t),
-        linear-gradient(var(--k), var(--k)) 0 100% / var(--t) var(--u),
-        linear-gradient(var(--k), var(--k)) 100% 100% / var(--u) var(--t),
-        linear-gradient(var(--k), var(--k)) 100% 100% / var(--t) var(--u);
+        linear-gradient(var(--ps-accent), var(--ps-accent)) 0 0 / var(--ps-marker-arm) var(--ps-marker-line),
+        linear-gradient(var(--ps-accent), var(--ps-accent)) 0 0 / var(--ps-marker-line) var(--ps-marker-arm),
+        linear-gradient(var(--ps-accent), var(--ps-accent)) 100% 0 / var(--ps-marker-arm) var(--ps-marker-line),
+        linear-gradient(var(--ps-accent), var(--ps-accent)) 100% 0 / var(--ps-marker-line) var(--ps-marker-arm),
+        linear-gradient(var(--ps-accent), var(--ps-accent)) 0 100% / var(--ps-marker-arm) var(--ps-marker-line),
+        linear-gradient(var(--ps-accent), var(--ps-accent)) 0 100% / var(--ps-marker-line) var(--ps-marker-arm),
+        linear-gradient(var(--ps-accent), var(--ps-accent)) 100% 100% / var(--ps-marker-arm) var(--ps-marker-line),
+        linear-gradient(var(--ps-accent), var(--ps-accent)) 100% 100% / var(--ps-marker-line) var(--ps-marker-arm);
     background-repeat: no-repeat;
 }
 
-/* Telefonda kadraj kendi satırına iner; yoksa önceki sözcüğün yanına sıkışır */
-@media (max-width: 639px) {
-    #{$ps} .ps-marker {
-        display: block;
-        width: fit-content;
-    }
-}
-
+/* Sayfa açılınca tarama ışığı bir kez geçer */
 @media (prefers-reduced-motion: no-preference) {
     #{$ps} .ps-marker::after {
         content: '';
         position: absolute;
-        top: 0;
-        right: 0.12em;
-        left: 0.12em;
+        inset: 0 0.12em auto;
         height: 0.42em;
-        border-bottom: 2px solid var(--ps-accent);
         background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ps-accent) 30%, transparent));
+        border-bottom: 2px solid var(--ps-accent);
         opacity: 0;
-        animation: ps-marker-tara 1.3s 0.6s ease-in-out 1 both;
+        animation: ps-marker-scan 1.3s 0.6s ease-in-out 1 both;
     }
 }
 
-@keyframes ps-marker-tara {
+@keyframes ps-marker-scan {
     0% {
         transform: translateY(-100%);
         opacity: 0;
@@ -2116,6 +2107,11 @@ $ps: '.public-page.public-site';
     margin-top: 1rem;
     font-size: 2.125rem;
     line-height: 1.12;
+}
+
+/* Telefonda başlığın her sözcüğü kendi satırında; vurgu son sözcüğün yanında kalır */
+#{$ps} .ps-ph-title-line {
+    display: block;
 }
 
 #{$ps} app-public-home-phone .ps-h3 {
