@@ -62,4 +62,40 @@ describe('ClientContactNotesService', () => {
 
         expect(message).toBe('Başkasının yazdığı görüşme notunu değiştirme yetkiniz yok.');
     });
+
+    it('"Arandı" sonuç notuyla POST edilir; kapatılan ve eklenen not döner', () => {
+        let result: { note: { id: string; followUpDoneAtUtc: string | null }; resultNote: { id: string } | null } | null = null;
+        const body = { channel: 'Phone' as const, resultText: 'Açtı, cumartesi gelecek', nextFollowUpOn: null };
+
+        service.completeFollowUp('c1', 'n1', body).subscribe((r) => (result = r));
+        const req = http.expectOne('http://api.test/api/v1/clients/c1/contact-notes/n1/follow-up-done');
+
+        expect(req.request.method).toBe('POST');
+        expect(req.request.body).toEqual(body);
+        req.flush({ note: { ...dto, followUpDoneAtUtc: '2026-12-10T09:00:00Z' }, resultNote: { ...dto, id: 'n2', followUpOn: null } });
+
+        expect(result!.note.followUpDoneAtUtc).toBe('2026-12-10T09:00:00Z');
+        expect(result!.resultNote!.id).toBe('n2');
+    });
+
+    it('tekrar aranacaklar Bugün açık iş ucundan sayfalı alınır', () => {
+        let total = 0;
+
+        service.listDueFollowUps(2, 50).subscribe((r) => (total = r.totalCount));
+        http.expectOne('http://api.test/api/v1/visits/open-items/follow-ups?page=2&pageSize=50').flush({ totalCount: 3, items: [], page: 2, pageSize: 50 });
+
+        expect(total).toBe(3);
+    });
+
+    it('ikinci "Arandı" çakışması Türkçe iletiye çevrilir', () => {
+        let message = '';
+
+        service.completeFollowUp('c1', 'n1').subscribe({ error: (e: Error) => (message = e.message) });
+        http.expectOne('http://api.test/api/v1/clients/c1/contact-notes/n1/follow-up-done').flush(
+            { status: 409, code: 'ClientContactNotes.FollowUpAlreadyDone', detail: 'x' },
+            { status: 409, statusText: 'Conflict', headers: { 'Content-Type': 'application/problem+json' } }
+        );
+
+        expect(message).toBe('Bu not az önce arandı olarak işaretlenmiş.');
+    });
 });

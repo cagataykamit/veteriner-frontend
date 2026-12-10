@@ -109,6 +109,7 @@ export interface TodayOpenItemsDto {
     pendingChargeItemCount?: number | null;
     /** ADR-052 K5: önceki günlerden (30 gün) kalan, hâlâ planlı, gelişi açılmamış randevu; `Appointments.Read` yoksa `null`. */
     overdueAppointmentCount?: number | null;
+    dueFollowUpCount?: number | null;
 }
 
 /** `GET /visits/open-items/{kind}` (`OPEN_ITEMS_API_CONTRACT.md` §10). */

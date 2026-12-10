@@ -12,6 +12,8 @@ const vm = (id: string, contactedAtUtc: string, extra: Partial<ClientContactNote
     petId: null,
     petName: null,
     followUpOn: null,
+    followUpDoneAtUtc: null,
+    followUpDoneByName: null,
     createdByName: 'Elif K.',
     edited: false,
     canEdit: true,
@@ -20,10 +22,10 @@ const vm = (id: string, contactedAtUtc: string, extra: Partial<ClientContactNote
 
 describe('ClientContactNotesSectionComponent', () => {
     let fixture: ComponentFixture<ClientContactNotesSectionComponent>;
-    let service: { list: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> };
+    let service: { list: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn>; completeFollowUp: ReturnType<typeof vi.fn> };
 
     const create = (notes: ClientContactNoteVm[], canWrite: boolean) => {
-        service = { list: vi.fn(() => of(notes)), create: vi.fn(), update: vi.fn(), delete: vi.fn(() => of(undefined)) };
+        service = { list: vi.fn(() => of(notes)), create: vi.fn(), update: vi.fn(), delete: vi.fn(() => of(undefined)), completeFollowUp: vi.fn() };
         TestBed.configureTestingModule({
             imports: [ClientContactNotesSectionComponent],
             providers: [{ provide: ClientContactNotesService, useValue: service }]
@@ -138,5 +140,27 @@ describe('ClientContactNotesSectionComponent', () => {
 
         expect(service.delete).toHaveBeenCalledWith('c1', 'a');
         expect(fixture.componentInstance.notes().map((n) => n.id)).toEqual(['b']);
+    });
+
+    it('"Arandı" başkasının notunda da çalışır, satır kapatılmış görünür ve filtreden düşer', () => {
+        create([vm('a', '2026-12-10T08:00:00Z', { followUpOn: '2026-12-10', canEdit: false }), vm('b', '2026-12-09T08:00:00Z', { followUpOn: '2026-12-31' })], true);
+        const closed = vm('a', '2026-12-10T08:00:00Z', { followUpOn: '2026-12-10', followUpDoneAtUtc: '2026-12-10T09:00:00Z', followUpDoneByName: 'Sekreter Ayşe', canEdit: false });
+
+        service.completeFollowUp.mockReturnValue(of({ note: closed, resultNote: null }));
+        (el().querySelector('[data-testid="contact-note-mark-called"]') as HTMLButtonElement).click();
+
+        expect(service.completeFollowUp).toHaveBeenCalledWith('c1', 'a');
+        const root = rerender();
+
+        expect(root.querySelector('[data-testid="contact-note-follow-up-done"]')?.textContent).toContain('Arandı');
+        expect(root.querySelectorAll('[data-testid="contact-note-mark-called"]').length).toBe(1);
+        fixture.componentInstance.filter.set('FollowUp');
+        expect(rerender().querySelectorAll('[data-testid="contact-note-row"]').length).toBe(1);
+    });
+
+    it('yazma izni yoksa "Arandı" düğmesi yok', () => {
+        const root = create([vm('a', '2026-12-10T08:00:00Z', { followUpOn: '2026-12-10' })], false);
+
+        expect(root.querySelector('[data-testid="contact-note-mark-called"]')).toBeNull();
     });
 });

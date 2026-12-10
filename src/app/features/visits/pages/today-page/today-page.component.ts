@@ -24,6 +24,7 @@ import {
     APPOINTMENTS_CREATE_CLAIM,
     APPOINTMENTS_NOSHOW_CLAIM,
     CHARGES_CREATE_CLAIM,
+    CLIENT_CONTACT_NOTES_CREATE_CLAIM,
     EDOCUMENTS_ISSUE_CLAIM,
     EXAMINATIONS_CREATE_CLAIM,
     HOSPITALIZATIONS_READ_CLAIM,
@@ -197,6 +198,8 @@ export class TodayPageComponent implements OnInit {
     readonly canCreateExamination = this.auth.hasOperationClaim(EXAMINATIONS_CREATE_CLAIM);
     readonly canCollectPayment = this.auth.hasOperationClaim(PAYMENTS_CREATE_CLAIM);
     readonly canCreateCharge = this.auth.hasOperationClaim(CHARGES_CREATE_CLAIM);
+    /** Bugün "Tekrar ara" listesinde "Arandı" (notu yazan olmak gerekmez). */
+    readonly canMarkCalled = this.auth.hasOperationClaim(CLIENT_CONTACT_NOTES_CREATE_CLAIM);
     readonly canIssueDocument = this.auth.hasOperationClaim(EDOCUMENTS_ISSUE_CLAIM);
     /** Ziyaret kapanışında belgesiz ücret varsa e-belge önerisi (ADR-036 AK-4 c). */
     documentOpen = false;

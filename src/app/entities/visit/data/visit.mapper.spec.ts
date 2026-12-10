@@ -141,7 +141,8 @@ describe('visit mapper — okuma', () => {
             hbsNotEnteredPrescriptionCount: null,
             hbsNotEnteredVaccinationCount: 2,
             pendingChargeItemCount: null,
-            overdueAppointmentCount: null
+            overdueAppointmentCount: null,
+            dueFollowUpCount: null
         });
     });
 
