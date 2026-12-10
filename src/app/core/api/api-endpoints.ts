@@ -618,6 +618,14 @@ export const ApiEndpoints = {
         content: (ownerPath: string, fileId: string) => `${ownerPath}/files/${encodeURIComponent(fileId)}/content`,
         accessUrl: (ownerPath: string, fileId: string) => `${ownerPath}/files/${encodeURIComponent(fileId)}/access-url`
     },
+    /** Hasta/müşteri kartı belgeleri (`docs/CARD_DOCUMENTS_API_CONTRACT.md`). `cardPath` = `pets/{id}` ya da `clients/{id}`. */
+    cardDocuments: {
+        list: (cardPath: string) => `/api/v1/${cardPath}/documents`,
+        upload: (cardPath: string) => `/api/v1/${cardPath}/documents`,
+        content: (cardPath: string, documentId: string) => `/api/v1/${cardPath}/documents/${encodeURIComponent(documentId)}/content`,
+        accessUrl: (cardPath: string, documentId: string) => `/api/v1/${cardPath}/documents/${encodeURIComponent(documentId)}/access-url`,
+        delete: (cardPath: string, documentId: string) => `/api/v1/${cardPath}/documents/${encodeURIComponent(documentId)}`
+    },
     hospitalizations: {
         /** Query: `Page`, `PageSize`, `Search`, `dateFromUtc`, `dateToUtc` (iki uç dahil, yatış zamanı), `Sort`, `Order` (+ `clinicId`, `PetId`, `ActiveOnly`). */
         list: () => `/api/v1/hospitalizations`,

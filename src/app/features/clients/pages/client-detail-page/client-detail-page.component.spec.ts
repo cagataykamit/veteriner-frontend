@@ -10,6 +10,7 @@ import type { ClientBalanceVm } from '@/app/entities/client/models/client-balanc
 import type { ClientDetailVm, ClientPaymentSummaryVm } from '@/app/entities/client/models/client-vm.model';
 import { ChargeDueDateService } from '@/app/entities/charge/services/charge-due-date.service';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
+import { CardDocumentsService } from '@/app/entities/card-document/services/card-documents.service';
 import { ClientCreditsService } from '@/app/entities/client-credit/services/client-credits.service';
 import { ImportedHistoryService } from '@/app/entities/imported-history/services/imported-history.service';
 import type { PetListItemVm } from '@/app/entities/pet/models/pet-vm.model';
@@ -110,6 +111,7 @@ describe('ClientDetailPageComponent (müşteri kartı)', () => {
                     }
                 },
                 { provide: ClientCreditsService, useValue: { getCredits: () => of([]) } },
+                { provide: CardDocumentsService, useValue: { list: () => of([]) } },
                 { provide: ImportedHistoryService, useValue: { getClientAccountEntries: () => of({ items: [], page: 1, pageSize: 20, totalItems: 0, totalPages: 0, totals: { debit: 0, credit: 0 } }) } },
                 { provide: VisitsService, useValue: { getVeterinarians: () => ({ subscribe: () => undefined }) } },
                 { provide: PetsService, useValue: {} },
