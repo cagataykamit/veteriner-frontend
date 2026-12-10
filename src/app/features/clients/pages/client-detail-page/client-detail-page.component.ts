@@ -12,6 +12,7 @@ import { type ClientCardChipTarget, ClientCardHeaderComponent } from '@/app/feat
 import { ClientKvkkConsentDialogComponent } from '@/app/features/clients/components/client-kvkk-consent-dialog.component';
 import { ClientPetsPanelComponent } from '@/app/features/clients/components/client-pets-panel.component';
 import { ClientPortalAccessPanelComponent } from '@/app/features/clients/components/client-portal-access-panel.component';
+import { CardDocumentsSectionComponent } from '@/app/entities/card-document/components/card-documents-section.component';
 import { ClientCreditsPanelComponent } from '@/app/features/clients/components/client-credits-panel.component';
 import type { ClientBalanceVm } from '@/app/entities/client/models/client-balance-vm.model';
 import { ChargeDueDateDialogComponent, type ChargeDueDateTarget } from '@/app/entities/charge/components/charge-due-date-dialog.component';
@@ -80,6 +81,7 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
         ClientPortalAccessPanelComponent,
         ClientCreditsPanelComponent,
         ClientImportedAccountEntriesPanelComponent,
+        CardDocumentsSectionComponent,
         PetTodoPanelComponent,
         AppLoadingStateComponent,
         AppEmptyStateComponent,
@@ -352,6 +354,9 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                         </ul>
                     </div>
                 </div>
+
+                <!-- Karta eklenen dosyalar (CARD_DOCUMENTS_API_CONTRACT.md): imzalı onam taraması, eski programdan belge. -->
+                <app-card-documents-section subject="Client" [subjectId]="c.id" [cardName]="c.fullName" [canWrite]="canUpdateClient && !ro.mutationBlocked() && !deleted()" />
             </div>
         }
     `

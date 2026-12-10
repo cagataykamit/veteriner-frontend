@@ -13,6 +13,7 @@ import { RecordDeleteDialogComponent } from '@/app/entities/record-deletion/comp
 import { RecentDeletionService } from '@/app/entities/record-deletion/services/recent-deletion.service';
 import { isRecordDeleted } from '@/app/entities/record-deletion/utils/record-deletion.utils';
 import type { ExaminationDetailVm } from '@/app/entities/examination/models/examination-vm.model';
+import { CardDocumentsSectionComponent } from '@/app/entities/card-document/components/card-documents-section.component';
 import { PetImagingSectionComponent } from '@/app/entities/imaging/components/pet-imaging-section.component';
 import { PetDeviceSectionComponent } from '@/app/entities/device/components/pet-device-section.component';
 import { VitalMeasurementsSectionComponent } from '@/app/entities/vital-measurement/components/vital-measurements-section.component';
@@ -68,6 +69,7 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
         RecordDeleteDialogComponent,
         DeletedRecordBannerComponent,
         PetImagingSectionComponent,
+        CardDocumentsSectionComponent,
         PetDeviceSectionComponent,
         VitalMeasurementsSectionComponent,
         PetImportedRecordsSectionComponent,
@@ -216,6 +218,9 @@ import { addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
                 @if (canReadImaging && p.ownerId) {
                     <app-pet-imaging-section [petId]="p.id" [clientId]="p.ownerId" [entryClosed]="deleted()" />
                 }
+
+                <!-- Karta eklenen dosyalar (CARD_DOCUMENTS_API_CONTRACT.md): tahlil, fotoğraf, onam, eski kayıt. -->
+                <app-card-documents-section subject="Pet" [subjectId]="p.id" [cardName]="p.name" [canWrite]="canUpdatePet && !ro.mutationBlocked() && !deleted()" />
 
                 <!-- Cihaz numarası ve cihazdan gelen sonuçlar (ADR-059); lab ya da görüntüleme okuması yeter, paket kapalıyken gösterilmez. -->
                 @if (canReadDeviceResults && !ro.lockedPlanFeature('DeviceIntegration')) {
