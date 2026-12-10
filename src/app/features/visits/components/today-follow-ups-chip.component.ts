@@ -10,6 +10,7 @@ import type { DueFollowUpVm, DueFollowUpsVm } from '@/app/entities/client-contac
 import { ClientContactNotesService } from '@/app/entities/client-contact-note/services/client-contact-notes.service';
 import { CLIENT_CONTACT_NOTE_TEXT_MAX, clientContactChannelIcon, clientContactChannelLabel, FOLLOW_UP_QUICK_OPTIONS, followUpLabel, followUpYmd, isFollowUpDue } from '@/app/entities/client-contact-note/utils/client-contact-note.utils';
 import { OPEN_ITEMS_PAGE_SIZE } from '@/app/features/visits/components/today-open-visits-chip.component';
+import { clientPhoneTelHref, formatClientPhoneForDisplay } from '@/app/shared/utils/phone-display.utils';
 
 /** "Yine ara" seçenekleri: kapatılan aramanın sonucu yeni hatırlatma olur ("bugün" anlamsız). */
 const AGAIN_OPTIONS = FOLLOW_UP_QUICK_OPTIONS.filter((o) => o.days > 0);
@@ -59,8 +60,8 @@ const AGAIN_OPTIONS = FOLLOW_UP_QUICK_OPTIONS.filter((o) => o.days > 0);
                                                     <span class="text-muted-color"> · {{ r.petName }}</span>
                                                 }
                                             </span>
-                                            @if (r.clientPhone) {
-                                                <a [href]="'tel:' + r.clientPhone" class="text-xs tabular-nums text-primary no-underline hover:underline" data-testid="follow-up-phone">{{ r.clientPhone }}</a>
+                                            @if (telHref(r.clientPhone); as href) {
+                                                <a [href]="href" class="text-xs tabular-nums text-primary no-underline hover:underline" data-testid="follow-up-phone">{{ phoneText(r.clientPhone) }}</a>
                                             }
                                             <span class="block mt-0.5 text-xs">
                                                 <span class="font-semibold" [class]="isDue(r.followUpOn) ? 'text-orange-700 dark:text-orange-300' : 'text-muted-color'">{{ dayText(r.followUpOn) }}</span>
@@ -155,6 +156,8 @@ export class TodayFollowUpsChipComponent {
     protected readonly againOptions = AGAIN_OPTIONS;
     protected readonly channelLabel = clientContactChannelLabel;
     protected readonly channelIcon = clientContactChannelIcon;
+    protected readonly telHref = clientPhoneTelHref;
+    protected readonly phoneText = formatClientPhoneForDisplay;
 
     readonly open = signal(false);
     readonly loading = signal(false);
