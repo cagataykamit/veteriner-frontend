@@ -221,7 +221,7 @@ let nextKey = 1;
 
             @if (dragActive()) {
                 <div class="card-docs-drop" aria-hidden="true">
-                    <i class="pi pi-cloud-upload text-3xl"></i>
+                    <i class="pi pi-cloud-upload !text-3xl"></i>
                     <div class="text-lg font-semibold">Bırakın</div>
                     <div class="text-sm">Dosyalar {{ cardName() || 'bu' }} kartına eklenecek · PDF, JPEG, PNG, WebP · en çok {{ maxSizeLabel }}</div>
                 </div>
@@ -244,7 +244,7 @@ let nextKey = 1;
                             @if (urls()[doc.id]; as url) {
                                 <img [src]="url" [alt]="doc.file.fileName" class="max-w-full max-h-[60vh] object-contain" (error)="onImageError(doc)" />
                             } @else {
-                                <i class="pi pi-image text-4xl text-muted-color" aria-hidden="true"></i>
+                                <i class="pi pi-image !text-4xl text-muted-color" aria-hidden="true"></i>
                             }
                         </div>
                     } @else {
