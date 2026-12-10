@@ -18,11 +18,12 @@ import {
     followUpLabel,
     followUpYmd,
     groupClientContactNotesByDay,
+    hasOpenFollowUp,
     isFollowUpDue
 } from '@/app/entities/client-contact-note/utils/client-contact-note.utils';
 import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
 import { TrTimePipe } from '@/app/shared/pipes/tr-date.pipe';
-import { fromIstanbulDateTimeLocalInputToUtcIso, toIstanbulDateTimeLocalInputValue } from '@/app/shared/utils/date.utils';
+import { fromIstanbulDateTimeLocalInputToUtcIso, toIstanbulDateInputValue, toIstanbulDateTimeLocalInputValue } from '@/app/shared/utils/date.utils';
 
 /** Yazma alanındaki hasta seçeneği (müşterinin hastaları). */
 export interface ClientContactNotePetOption {
@@ -149,9 +150,30 @@ let nextKey = 1;
                                                 <span class="contact-pet">{{ note.petName }}</span>
                                             }
                                             @if (note.followUpOn; as followUp) {
-                                                <span class="contact-callback" [class.contact-callback--due]="isDue(followUp)" data-testid="contact-note-follow-up">
-                                                    <i class="pi pi-clock !text-xs" aria-hidden="true"></i>Tekrar ara: {{ followUpText(followUp) }}
-                                                </span>
+                                                @if (note.followUpDoneAtUtc; as doneAt) {
+                                                    <span class="contact-callback !border-solid text-green-700 dark:text-green-300" [attr.title]="doneTitle(note)" data-testid="contact-note-follow-up-done">
+                                                        <i class="pi pi-check !text-xs" aria-hidden="true"></i>Arandı · {{ doneText(doneAt) }}
+                                                    </span>
+                                                } @else {
+                                                    <span class="contact-callback" [class.contact-callback--due]="isDue(followUp)" data-testid="contact-note-follow-up">
+                                                        <i class="pi pi-clock !text-xs" aria-hidden="true"></i>Tekrar ara: {{ followUpText(followUp) }}
+                                                    </span>
+                                                    @if (canWrite() && editingId() !== note.id) {
+                                                        <button
+                                                            pButton
+                                                            type="button"
+                                                            size="small"
+                                                            [text]="true"
+                                                            class="!py-0 !px-1.5 !text-xs"
+                                                            [disabled]="markingId() === note.id"
+                                                            title="Geri arandı; hatırlatma Bugün'den düşer"
+                                                            data-testid="contact-note-mark-called"
+                                                            (click)="markCalled(note)"
+                                                        >
+                                                            <i class="pi pi-check !text-xs" aria-hidden="true"></i>Arandı
+                                                        </button>
+                                                    }
+                                                }
                                             }
                                             @if (canWrite() && note.canEdit && editingId() !== note.id && confirmDeleteId() !== note.id) {
                                                 <span class="flex gap-0.5">
@@ -382,6 +404,7 @@ export class ClientContactNotesSectionComponent {
     protected readonly channelIcon = clientContactChannelIcon;
     protected readonly followUpText = (ymd: string) => followUpLabel(ymd);
     protected readonly isDue = (ymd: string) => isFollowUpDue(ymd);
+    protected readonly doneText = (doneAtUtc: string) => followUpLabel(toIstanbulDateInputValue(doneAtUtc));
 
     readonly notes = signal<ClientContactNoteVm[]>([]);
     readonly loading = signal(false);
@@ -396,13 +419,15 @@ export class ClientContactNotesSectionComponent {
     readonly saving = signal(false);
     readonly confirmDeleteId = signal<string | null>(null);
     readonly deletingId = signal<string | null>(null);
+    /** "Arandı" isteği süren not. */
+    readonly markingId = signal<string | null>(null);
 
     readonly petOptions = computed(() => this.pets().map((p) => ({ value: p.id, label: p.name })));
     readonly filterOptions = computed(() => [
         { label: `Tümü (${this.notes().length})`, value: 'All' as NoteFilter },
-        { label: `Tekrar aranacaklar (${this.notes().filter((n) => !!n.followUpOn).length})`, value: 'FollowUp' as NoteFilter }
+        { label: `Tekrar aranacaklar (${this.notes().filter(hasOpenFollowUp).length})`, value: 'FollowUp' as NoteFilter }
     ]);
-    readonly visible = computed(() => (this.filter() === 'FollowUp' ? this.notes().filter((n) => !!n.followUpOn) : this.notes()));
+    readonly visible = computed(() => (this.filter() === 'FollowUp' ? this.notes().filter(hasOpenFollowUp) : this.notes()));
     readonly groups = computed(() => groupClientContactNotesByDay(this.visible()));
     readonly isDirty = computed(() => {
         const f = this.form();
@@ -498,6 +523,30 @@ export class ClientContactNotesSectionComponent {
                     this.reset();
                 },
                 error: (err: Error) => this.formError.set(err.message)
+            });
+    }
+
+    doneTitle(note: ClientContactNoteVm): string {
+        return note.followUpDoneByName ? `Arayan: ${note.followUpDoneByName}` : 'Arandı';
+    }
+
+    /** Hatırlatmayı kapatır (yazma izni olan herkes; notu yazan olmak gerekmez). Sonuç için yeni not yazılır. */
+    markCalled(note: ClientContactNoteVm): void {
+        if (this.markingId()) {
+            return;
+        }
+
+        this.markingId.set(note.id);
+        this.actionError.set(null);
+        this.service
+            .completeFollowUp(this.clientId(), note.id)
+            .pipe(
+                finalize(() => this.markingId.set(null)),
+                takeUntilDestroyed(this.destroyRef)
+            )
+            .subscribe({
+                next: (r) => this.notes.update((rows) => rows.map((x) => (x.id === r.note.id ? r.note : x))),
+                error: (err: Error) => this.actionError.set(err.message)
             });
     }
 
