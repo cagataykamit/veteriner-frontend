@@ -124,7 +124,8 @@ export function mapTodayOpenItemsDtoToVm(dto: TodayOpenItemsDto): TodayOpenItems
         hbsNotEnteredPrescriptionCount: dto.hbsNotEnteredPrescriptionCount ?? null,
         hbsNotEnteredVaccinationCount: dto.hbsNotEnteredVaccinationCount ?? null,
         pendingChargeItemCount: dto.pendingChargeItemCount ?? null,
-        overdueAppointmentCount: dto.overdueAppointmentCount ?? null
+        overdueAppointmentCount: dto.overdueAppointmentCount ?? null,
+        dueFollowUpCount: dto.dueFollowUpCount ?? null
     };
 }
 

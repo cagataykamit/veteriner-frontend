@@ -1,4 +1,4 @@
-import type { ClientContactChannel, ClientContactNoteDto, ClientContactNoteVm } from '@/app/entities/client-contact-note/models/client-contact-note.model';
+import type { ClientContactChannel, ClientContactNoteDto, ClientContactNoteVm, DueFollowUpDto, DueFollowUpVm } from '@/app/entities/client-contact-note/models/client-contact-note.model';
 import type { ProblemMessages } from '@/app/shared/utils/api-error.utils';
 import { addGregorianDaysToYmd, toIstanbulDateInputValue } from '@/app/shared/utils/date.utils';
 
@@ -43,10 +43,31 @@ export function mapClientContactNoteDtoToVm(dto: ClientContactNoteDto): ClientCo
         petId: dto.petId ?? null,
         petName: dto.petName?.trim() || null,
         followUpOn: dto.followUpOn || null,
+        followUpDoneAtUtc: dto.followUpDoneAtUtc || null,
+        followUpDoneByName: dto.followUpDoneByName?.trim() || null,
         createdByName: dto.createdByName?.trim() || null,
         edited: !!dto.updatedAtUtc,
         canEdit: dto.canEdit === true
     };
+}
+
+export function mapDueFollowUpDtoToVm(dto: DueFollowUpDto): DueFollowUpVm {
+    return {
+        noteId: dto.noteId,
+        clientId: dto.clientId,
+        clientName: dto.clientName,
+        clientPhone: dto.clientPhone?.trim() || null,
+        petName: dto.petName?.trim() || null,
+        channel: toClientContactChannel(dto.channel),
+        text: dto.text ?? '',
+        followUpOn: dto.followUpOn,
+        createdByName: dto.createdByName?.trim() || null
+    };
+}
+
+/** "Tekrar ara" hâlâ açık: günü var, "Arandı" ile kapatılmamış. */
+export function hasOpenFollowUp(note: Pick<ClientContactNoteVm, 'followUpOn' | 'followUpDoneAtUtc'>): boolean {
+    return !!note.followUpOn && !note.followUpDoneAtUtc;
 }
 
 /** Bugünün İstanbul günü (`yyyy-MM-dd`). */
@@ -133,6 +154,9 @@ export function groupClientContactNotesByDay(notes: readonly ClientContactNoteVm
 export const CLIENT_CONTACT_NOTE_PROBLEM_MESSAGES: ProblemMessages = {
     'ClientContactNotes.NotFound': 'Görüşme notu bulunamadı ya da silinmiş.',
     'ClientContactNotes.EditForbidden': 'Başkasının yazdığı görüşme notunu değiştirme yetkiniz yok.',
+    'ClientContactNotes.FollowUpAlreadyDone': 'Bu not az önce arandı olarak işaretlenmiş.',
+    'ClientContactNotes.NoFollowUp': 'Bu notta tekrar arama günü yok.',
+    'Visits.OpenItemsForbidden': 'Tekrar aranacaklar listesi için müşteri okuma izni gerekir.',
     'ClientContactNotes.ClinicScopeRequired': 'Görüşme notu yazmak için aktif klinik seçili olmalı.',
     'Clients.Deleted': 'Müşteri silinmiş; görüşme notu yazılamaz ya da değiştirilemez.',
     'Clients.WalkInReadOnly': 'Peşin müşteriye görüşme notu yazılamaz.'

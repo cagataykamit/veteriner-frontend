@@ -97,6 +97,8 @@ export const ApiEndpoints = {
         today: () => `/api/v1/visits/today`,
         /** Bugün açık iş sayısının arkasındaki ziyaretler (`OPEN_ITEMS_API_CONTRACT.md` §10). Query: `clinicId`. */
         openItems: (kind: 'uncharged' | 'incomplete') => `/api/v1/visits/open-items/${kind}`,
+        /** Bugün "Tekrar ara" listesi (`OPEN_ITEMS_API_CONTRACT.md` madde 11). */
+        openItemFollowUps: () => '/api/v1/visits/open-items/follow-ups',
         byId: (id: string) => `/api/v1/visits/${encodeURIComponent(id)}`,
         start: (id: string) => `/api/v1/visits/${encodeURIComponent(id)}/start`,
         complete: (id: string) => `/api/v1/visits/${encodeURIComponent(id)}/complete`,
@@ -623,7 +625,8 @@ export const ApiEndpoints = {
         list: (clientId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes`,
         create: (clientId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes`,
         update: (clientId: string, noteId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes/${encodeURIComponent(noteId)}`,
-        delete: (clientId: string, noteId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes/${encodeURIComponent(noteId)}`
+        delete: (clientId: string, noteId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes/${encodeURIComponent(noteId)}`,
+        followUpDone: (clientId: string, noteId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes/${encodeURIComponent(noteId)}/follow-up-done`
     },
     /** Hasta/müşteri kartı belgeleri (`docs/CARD_DOCUMENTS_API_CONTRACT.md`). `cardPath` = `pets/{id}` ya da `clients/{id}`. */
     cardDocuments: {

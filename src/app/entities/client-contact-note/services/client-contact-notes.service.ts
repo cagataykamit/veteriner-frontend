@@ -1,10 +1,19 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, throwError } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api.client';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
-import type { ClientContactNoteDto, ClientContactNoteInput, ClientContactNoteVm } from '@/app/entities/client-contact-note/models/client-contact-note.model';
-import { CLIENT_CONTACT_NOTE_PROBLEM_MESSAGES, mapClientContactNoteDtoToVm } from '@/app/entities/client-contact-note/utils/client-contact-note.utils';
+import type {
+    ClientContactFollowUpDoneDto,
+    ClientContactFollowUpDoneInput,
+    ClientContactFollowUpDoneVm,
+    ClientContactNoteDto,
+    ClientContactNoteInput,
+    ClientContactNoteVm,
+    DueFollowUpsDto,
+    DueFollowUpsVm
+} from '@/app/entities/client-contact-note/models/client-contact-note.model';
+import { CLIENT_CONTACT_NOTE_PROBLEM_MESSAGES, mapClientContactNoteDtoToVm, mapDueFollowUpDtoToVm } from '@/app/entities/client-contact-note/utils/client-contact-note.utils';
 import { messageFromHttpError } from '@/app/shared/utils/api-error.utils';
 
 /** Müşteri kartı görüşme notları (`docs/CLIENT_CONTACT_NOTES_API_CONTRACT.md`). Hatalar Türkçe `Error` olarak döner. */
@@ -30,6 +39,22 @@ export class ClientContactNotesService {
         return this.api.put<ClientContactNoteDto>(ApiEndpoints.clientContactNotes.update(clientId, noteId), input).pipe(
             map(mapClientContactNoteDtoToVm),
             catchError((err: HttpErrorResponse) => throwError(() => new Error(noteErrorMessage(err, 'Görüşme notu kaydedilemedi.'))))
+        );
+    }
+
+    /** "Arandı": hatırlatmayı kapatır; sonuç notu yazıldıysa yeni kayıt da döner. */
+    completeFollowUp(clientId: string, noteId: string, input: ClientContactFollowUpDoneInput = {}): Observable<ClientContactFollowUpDoneVm> {
+        return this.api.post<ClientContactFollowUpDoneDto>(ApiEndpoints.clientContactNotes.followUpDone(clientId, noteId), input).pipe(
+            map((r) => ({ note: mapClientContactNoteDtoToVm(r.note), resultNote: r.resultNote ? mapClientContactNoteDtoToVm(r.resultNote) : null })),
+            catchError((err: HttpErrorResponse) => throwError(() => new Error(noteErrorMessage(err, 'Arandı olarak işaretlenemedi.'))))
+        );
+    }
+
+    /** Bugün "Tekrar ara" listesi: klinikte günü gelmiş, kapatılmamış hatırlatmalar ("tekrar ara" günü artan). */
+    listDueFollowUps(page = 1, pageSize = 50): Observable<DueFollowUpsVm> {
+        return this.api.get<DueFollowUpsDto>(ApiEndpoints.visits.openItemFollowUps(), new HttpParams({ fromObject: { page, pageSize } })).pipe(
+            map((r) => ({ totalCount: r.totalCount, page: r.page, items: (r.items ?? []).map(mapDueFollowUpDtoToVm) })),
+            catchError((err: HttpErrorResponse) => throwError(() => new Error(noteErrorMessage(err, 'Tekrar aranacaklar yüklenemedi.'))))
         );
     }
 

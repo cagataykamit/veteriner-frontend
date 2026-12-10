@@ -1,5 +1,5 @@
 import type { ClientContactNoteVm } from '@/app/entities/client-contact-note/models/client-contact-note.model';
-import { followUpLabel, followUpYmd, groupClientContactNotesByDay, isFollowUpDue, mapClientContactNoteDtoToVm, toClientContactChannel } from './client-contact-note.utils';
+import { followUpLabel, followUpYmd, groupClientContactNotesByDay, hasOpenFollowUp, isFollowUpDue, mapClientContactNoteDtoToVm, mapDueFollowUpDtoToVm, toClientContactChannel } from './client-contact-note.utils';
 
 /** İstanbul 10 Aralık 2026 Perşembe, 14:00 (UTC+3). */
 const NOW = new Date('2026-12-10T11:00:00Z');
@@ -12,6 +12,8 @@ const vm = (id: string, contactedAtUtc: string): ClientContactNoteVm => ({
     petId: null,
     petName: null,
     followUpOn: null,
+    followUpDoneAtUtc: null,
+    followUpDoneByName: null,
     createdByName: null,
     edited: false,
     canEdit: false
@@ -56,5 +58,31 @@ describe('client-contact-note.utils', () => {
         expect(isFollowUpDue('2026-12-10', NOW)).toBe(true);
         expect(isFollowUpDue('2026-12-11', NOW)).toBe(false);
         expect(isFollowUpDue(null, NOW)).toBe(false);
+    });
+
+    it('"Arandı" alanları eşlenir; açık hatırlatma yalnız günü olup kapatılmamış not', () => {
+        const done = mapClientContactNoteDtoToVm({
+            id: 'n1',
+            clientId: 'c1',
+            clinicId: 'k1',
+            contactedAtUtc: '2026-12-09T08:00:00Z',
+            channel: 'Phone',
+            text: 'Aradım',
+            followUpOn: '2026-12-10',
+            followUpDoneAtUtc: '2026-12-10T07:00:00Z',
+            followUpDoneByName: ' Elif K. ',
+            createdAtUtc: '2026-12-09T08:00:00Z'
+        });
+
+        expect(done.followUpDoneByName).toBe('Elif K.');
+        expect(hasOpenFollowUp(done)).toBe(false);
+        expect(hasOpenFollowUp({ followUpOn: '2026-12-10', followUpDoneAtUtc: null })).toBe(true);
+        expect(hasOpenFollowUp({ followUpOn: null, followUpDoneAtUtc: null })).toBe(false);
+    });
+
+    it('tekrar ara listesi satırı eşlenir; boş telefon ve hasta null olur', () => {
+        const row = mapDueFollowUpDtoToVm({ noteId: 'n1', clientId: 'c1', clientName: 'Ayşe Yılmaz', clientPhone: ' ', petName: null, channel: 'Fax', text: 'Aradım', contactedAtUtc: '2026-12-09T08:00:00Z', followUpOn: '2026-12-10' });
+
+        expect(row).toEqual(expect.objectContaining({ noteId: 'n1', clientPhone: null, petName: null, channel: 'Other', followUpOn: '2026-12-10' }));
     });
 });

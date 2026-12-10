@@ -114,6 +114,8 @@ export interface TodayOpenItemsVm {
     pendingChargeItemCount?: number | null;
     /** Önceki günlerden kalan, hâlâ planlı randevu (son 30 gün); `Appointments.Read` yoksa `null`. */
     overdueAppointmentCount?: number | null;
+    /** Günü gelmiş, "Arandı" ile kapatılmamış görüşme notu hatırlatması; `Clients.Read` yoksa `null`. */
+    dueFollowUpCount?: number | null;
 }
 
 /** Listesi açılabilen özet sayısı (`OPEN_ITEMS_API_CONTRACT.md` §10). */
