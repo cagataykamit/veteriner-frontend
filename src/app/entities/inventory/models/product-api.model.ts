@@ -65,6 +65,26 @@ export interface CreateProductRequest {
     purchasePrice: number | null;
 }
 
+/** POST /products/with-stock gövdesi (`PRODUCT_WITH_STOCK_API_CONTRACT.md`): yalnız satılabilir stoklu türler. */
+export interface CreateProductWithStockRequest {
+    clinicId: string;
+    /** Açılış hareketinin requestId'si; aynı istek ikinci ürün açmaz. */
+    requestId: string;
+    name: string;
+    barcode: string | null;
+    unit: string;
+    unitPrice: number;
+    currency: string;
+    quantity: number;
+    kind: Extract<ProductKindApi, 'Other' | 'Medicine'>;
+}
+
+/** POST /products/with-stock yanıtı; `movement` burada kullanılmaz. */
+export interface ProductWithStockCreateResultDto {
+    created: boolean;
+    product: ProductDto;
+}
+
 /**
  * PUT /products/{id} gövdesi.
  * Kimlik yol parametresinde; gövdede `id` beklenmediği varsayımıyla (backend command ile teyit).
