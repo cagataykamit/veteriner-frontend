@@ -7,11 +7,14 @@ import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { EDOCUMENTS_ISSUE_CLAIM, SALES_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { EDOCUMENTS_ISSUE_CLAIM, PRODUCTS_CREATE_CLAIM, SALES_READ_CLAIM, STOCK_MOVEMENTS_CREATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { EDocumentIssueDialogComponent } from '@/app/entities/e-document/components/e-document-issue-dialog.component';
+import { QuickProductDialogComponent, type QuickProductCreated } from '@/app/entities/inventory/components/quick-product-dialog.component';
+import type { ProductKindApi } from '@/app/entities/inventory/models/product-api.model';
 import type { ProductStockBatchesVm } from '@/app/entities/inventory/models/stock-batch-vm.model';
 import { StockBatchService } from '@/app/entities/inventory/services/stock-batch.service';
 import { SaleReceiptComponent } from '@/app/features/sales/components/sale-receipt.component';
+import { mapQuickCreatedToSaleProductVm } from '@/app/features/sales/data/sale.mapper';
 import type { SalePaymentMethodApi } from '@/app/features/sales/models/sale-api.model';
 import type { CreateSaleResultVm, SaleProductVm } from '@/app/features/sales/models/sale-vm.model';
 import { SaleProductSearchService } from '@/app/features/sales/services/sale-product-search.service';
@@ -25,6 +28,7 @@ import {
     cartRequestError,
     cartTotal,
     effectivePaymentAmount,
+    looksLikeBarcode,
     newCartLine,
     paymentError,
     pickScannedProduct,
@@ -71,7 +75,7 @@ function numberFromInput(event: Event): number | null {
     selector: 'app-sale-new-page',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, SelectModule, SelectButtonModule, ClientSearchComponent, BarcodeScanButtonComponent, AppPageHeaderComponent, SaleReceiptComponent, MoneyPipe, CashRegisterSelectComponent, EDocumentIssueDialogComponent],
+    imports: [FormsModule, RouterLink, ButtonModule, SelectModule, SelectButtonModule, ClientSearchComponent, BarcodeScanButtonComponent, AppPageHeaderComponent, SaleReceiptComponent, MoneyPipe, CashRegisterSelectComponent, EDocumentIssueDialogComponent, QuickProductDialogComponent],
     host: { '(keydown.control.enter)': 'submit()' },
     template: `
         <app-page-header title="Hızlı satış" description="Ürünü okutun ya da arayın; Enter ile sepete ekleyin, Ctrl+Enter ile tamamlayın." />
@@ -148,7 +152,14 @@ function numberFromInput(event: Event): number | null {
                                 }
                             </ul>
                         } @else if (term().trim() && !searching() && !searchError()) {
-                            <small class="text-muted-color block mt-1">Satılabilir ürün bulunamadı. Aşı ve kontrollü ürünler satışta yer almaz; yeni ürünü Mal kabul ekranında stoğa girin.</small>
+                            <div class="mt-2 flex flex-col items-start gap-2" data-testid="sale-not-found">
+                                <small class="text-muted-color">Satılabilir ürün bulunamadı. Aşı ve kontrollü ürünler satışta yer almaz.</small>
+                                @if (canCreateProduct) {
+                                    <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="openNewProduct()" data-testid="sale-new-product"><i class="p-button-icon pi pi-plus"></i>Yeni ürün ekle</button>
+                                } @else {
+                                    <small class="text-muted-color">Yeni ürün eklemek için yöneticinize başvurun.</small>
+                                }
+                            </div>
                         }
                     </div>
 
@@ -273,6 +284,9 @@ function numberFromInput(event: Event): number | null {
                 </div>
             </div>
         }
+        @if (canCreateProduct) {
+            <app-quick-product-dialog [(visible)]="newProductOpen" [initialName]="newProductName()" [initialBarcode]="newProductBarcode()" [kinds]="sellableKinds" [stockClinicId]="activeClinicId" (productCreated)="onProductCreated($event)" />
+        }
     `
 })
 export class SaleNewPageComponent implements HasUnsavedChanges {
@@ -312,6 +326,14 @@ export class SaleNewPageComponent implements HasUnsavedChanges {
     /** Nakitte kasa (TIER-008); boşsa Ana kasa. */
     protected readonly cashRegisterId = signal<string | null>(null);
     protected readonly activeClinicId = this.auth.getClinicId()?.trim() || null;
+    /** Arama bulunamazsa kasadan ayrılmadan ürün + eldeki adet: ürün oluşturma ve stok girişi yetkisi, aktif klinik gerekir. */
+    protected readonly canCreateProduct =
+        !!this.activeClinicId && this.auth.hasOperationClaim(PRODUCTS_CREATE_CLAIM) && this.auth.hasOperationClaim(STOCK_MOVEMENTS_CREATE_CLAIM);
+    /** Yalnız doğrudan satılabilen stoklu türler (aşı, hizmet, kontrollü yok). */
+    protected readonly sellableKinds: readonly ProductKindApi[] = ['Other', 'Medicine'];
+    protected readonly newProductOpen = signal(false);
+    protected readonly newProductName = signal('');
+    protected readonly newProductBarcode = signal('');
     protected readonly submitting = signal(false);
     protected readonly submitError = signal<string | null>(null);
     protected readonly done = signal<CreateSaleResultVm | null>(null);
@@ -516,7 +538,7 @@ export class SaleNewPageComponent implements HasUnsavedChanges {
         return [p.barcode || p.sku, p.unit].filter(Boolean).join(' · ');
     }
 
-    protected addProduct(product: SaleProductVm): void {
+    protected addProduct(product: SaleProductVm, quantity = 1): void {
         const current = this.lines();
         const same = current.find((l) => l.product.id === product.id && !l.batchId);
 
@@ -527,10 +549,27 @@ export class SaleNewPageComponent implements HasUnsavedChanges {
         }
 
         this.cartNotice.set(null);
-        this.lines.set(same ? current.map((l) => (l === same ? { ...l, quantity: (l.quantity ?? 0) + 1 } : l)) : [...current, newCartLine(product, `l${++this.lineSeq}`)]);
+        this.lines.set(same ? current.map((l) => (l === same ? { ...l, quantity: (l.quantity ?? 0) + 1 } : l)) : [...current, { ...newCartLine(product, `l${++this.lineSeq}`), quantity }]);
         this.loadBatches(product.id);
         this.clearSearch();
         this.searchInput()?.nativeElement.focus();
+    }
+
+    /** Aranan metin rakamsa barkod alanına, değilse ada yazılı gelir. */
+    protected openNewProduct(): void {
+        const term = this.term().trim();
+        const isBarcode = looksLikeBarcode(term);
+
+        this.newProductBarcode.set(isBarcode ? term : '');
+        this.newProductName.set(isBarcode ? '' : term);
+        this.newProductOpen.set(true);
+    }
+
+    /** Yeni ürün stoğa girdi; sepete 1 adet (eldeki daha azsa o kadar) eklenir. */
+    protected onProductCreated(created: QuickProductCreated): void {
+        this.addProduct(mapQuickCreatedToSaleProductVm(created), Math.min(1, created.stockQuantity ?? 1));
+        // Diyalog kapanınca odak, kaybolan "Yeni ürün ekle" düğmesine dönemez; arama kutusuna verilir.
+        setTimeout(() => this.searchInput()?.nativeElement.focus());
     }
 
     protected removeLine(key: string): void {

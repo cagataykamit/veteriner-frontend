@@ -1,4 +1,5 @@
 import { HttpParams } from '@angular/common/http';
+import type { QuickProductCreated } from '@/app/entities/inventory/components/quick-product-dialog.component';
 import { formatStockQuantityDisplay } from '@/app/entities/inventory/data/product-stock.mapper';
 import type { ProductDto } from '@/app/entities/inventory/models/product-api.model';
 import { isStockTrackedKind, productControlledClassFromApi, productKindFromApi } from '@/app/entities/inventory/utils/product-classification.utils';
@@ -163,6 +164,21 @@ export function mapProductDtoToSaleProductVm(dto: ProductDto): SaleProductVm {
         currency: dto.currency?.trim() || 'TRY',
         kind: productKindFromApi(dto.kind),
         controlledClass: productControlledClassFromApi(dto.controlledClass)
+    };
+}
+
+/** Satış ekranından stoğuyla eklenen ürün (`PRODUCT_WITH_STOCK_API_CONTRACT.md`): SKU ve kontrollü sınıf bu akışta hep boştur. */
+export function mapQuickCreatedToSaleProductVm(created: QuickProductCreated): SaleProductVm {
+    return {
+        id: created.id,
+        name: created.name,
+        sku: '',
+        barcode: created.barcode ?? '',
+        unit: created.unit,
+        unitPrice: created.unitPrice,
+        currency: 'TRY',
+        kind: created.kind,
+        controlledClass: 'None'
     };
 }
 

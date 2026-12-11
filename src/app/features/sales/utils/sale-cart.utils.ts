@@ -58,6 +58,11 @@ export function pickScannedProduct(term: string, results: readonly SaleProductVm
     return exact.length === 0 && results.length === 1 ? results[0] : null;
 }
 
+/** Bulunamayan arama metni yeni ürün penceresine barkod mu ad mı olarak taşınır: yalnız rakamsa (en az 4) barkoddur. */
+export function looksLikeBarcode(term: string): boolean {
+    return /^\d{4,}$/.test(term.trim());
+}
+
 /** Satır tutarı: `round(miktar × birimFiyat, 2)`; geçersiz girdide 0 sayılır (satır hatası ayrıca gösterilir). */
 export function cartLineAmount(line: Pick<CartLine, 'quantity' | 'unitPrice'>): number {
     return computeChargeAmount(line.quantity, line.unitPrice) ?? 0;
