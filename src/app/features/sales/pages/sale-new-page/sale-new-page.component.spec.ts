@@ -1,12 +1,15 @@
 import type { Mock } from 'vitest';
 import { signal, type WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import type { TenantPlanFeatureVm } from '@/app/core/tenant/models/tenant-access-state-vm.model';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { ClientSearchService } from '@/app/entities/client/services/client-search.service';
 import { mapProductStockBatchesDtoToVm } from '@/app/entities/inventory/data/stock-batch.mapper';
+import { QuickProductDialogComponent } from '@/app/entities/inventory/components/quick-product-dialog.component';
+import { ProductService } from '@/app/entities/inventory/services/product.service';
 import { StockBatchService } from '@/app/entities/inventory/services/stock-batch.service';
 import { mapCreateSaleResponseToVm } from '@/app/features/sales/data/sale.mapper';
 import type { CreateSaleRequest } from '@/app/features/sales/models/sale-api.model';
@@ -66,6 +69,7 @@ describe('SaleNewPageComponent', () => {
     let mutationBlocked: boolean;
     let registers: CashRegisterDto[];
     let locked: WritableSignal<TenantPlanFeatureVm | null>;
+    let claims: string[];
 
     const el = () => fixture.nativeElement as HTMLElement;
     const searchInput = () => el().querySelector<HTMLInputElement>('#sale-search')!;
@@ -85,6 +89,7 @@ describe('SaleNewPageComponent', () => {
         mutationBlocked = false;
         registers = [];
         locked = signal(null);
+        claims = ['Sales.Read', 'CashRegisters.Read'];
         findByBarcode = vi.fn().mockName('findByBarcode');
         search = vi
             .fn()
@@ -118,7 +123,8 @@ describe('SaleNewPageComponent', () => {
                 { provide: SalesService, useValue: { createSale } },
                 { provide: StockBatchService, useValue: { getByProduct: () => of(batches) } },
                 { provide: ClientSearchService, useValue: { search: () => of([]), getById: () => of({ id: 'cl1', fullName: 'Ali Veli', phone: '—', petNames: [], label: 'Ali Veli' }) } },
-                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => c === 'Sales.Read' || c === 'CashRegisters.Read', getClinicId: () => 'c1' } },
+                { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c), getClinicId: () => 'c1' } },
+                { provide: ProductService, useValue: { createWithStock: vi.fn() } },
                 { provide: TenantReadOnlyContextService, useValue: { paymentsComingSoon: () => false, mutationBlocked: () => mutationBlocked, lockedPlanFeature: () => locked() } },
                 { provide: CashRegistersService, useValue: { list: () => of(registers) } }
             ]
@@ -167,6 +173,69 @@ describe('SaleNewPageComponent', () => {
         expect(cmp['lines']()).toHaveLength(0);
         expect(searchInput().value).toBe('000');
         expect(el().textContent).toContain('Satılabilir ürün bulunamadı');
+    });
+
+    describe('bulunamayan ürünü yerinde ekleme', () => {
+        const recreate = () => {
+            fixture.destroy();
+            fixture = TestBed.createComponent(SaleNewPageComponent);
+            cmp = fixture.componentInstance;
+            fixture.detectChanges();
+        };
+
+        const dialog = () => fixture.debugElement.query(By.directive(QuickProductDialogComponent))?.componentInstance as QuickProductDialogComponent | undefined;
+        const newProductButton = () => el().querySelector<HTMLButtonElement>('[data-testid="sale-new-product"]');
+
+        it('ürün ve stok girişi yetkisi yoksa düğme yok, nedeni yazılır', async () => {
+            claims = [...claims, 'Products.Create'];
+            recreate();
+            await typeAndEnter('12345');
+
+            expect(el().querySelector('[data-testid="sale-not-found"]')!.textContent).toContain('yöneticinize başvurun');
+            expect(newProductButton()).toBeNull();
+            expect(dialog()).toBeUndefined();
+        });
+
+        it('barkod gibi aramada pencere barkodu dolu, satılabilir türlerle ve aktif klinikle açılır', async () => {
+            claims = [...claims, 'Products.Create', 'StockMovements.Create'];
+            recreate();
+            await typeAndEnter('12345');
+            newProductButton()!.click();
+            fixture.detectChanges();
+
+            const d = dialog()!;
+
+            expect(d.visible()).toBe(true);
+            expect(d.initialBarcode()).toBe('12345');
+            expect(d.initialName()).toBe('');
+            expect(d.kinds()).toEqual(['Other', 'Medicine']);
+            expect(d.stockClinicId()).toBe('c1');
+        });
+
+        it('ad gibi aramada metin ada yazılı gelir', async () => {
+            claims = [...claims, 'Products.Create', 'StockMovements.Create'];
+            recreate();
+            await typeAndEnter('kedi maması');
+            newProductButton()!.click();
+            fixture.detectChanges();
+
+            expect(dialog()!.initialName()).toBe('kedi maması');
+            expect(dialog()!.initialBarcode()).toBe('');
+        });
+
+        it('oluşan ürün sepete 1 adet eklenir; eldeki daha azsa o kadar', () => {
+            claims = [...claims, 'Products.Create', 'StockMovements.Create'];
+            recreate();
+            cmp['onProductCreated']({ id: 'p9', name: 'Kedi maması', kind: 'Other', unit: 'Adet', unitPrice: 150, barcode: '12345', stockQuantity: 7 });
+            cmp['onProductCreated']({ id: 'p10', name: 'Toz', kind: 'Other', unit: 'kg', unitPrice: 10, barcode: '', stockQuantity: 0.5 });
+            fixture.detectChanges();
+
+            expect(cmp['lines']().map((l) => [l.product.id, l.quantity, l.unitPrice, l.product.barcode])).toEqual([
+                ['p9', 1, 150, '12345'],
+                ['p10', 0.5, 10, '']
+            ]);
+            expect(el().querySelector('[data-testid="sale-totals"]')!.textContent).toContain('155,00');
+        });
     });
 
     it('kamera paketi kilitliyse kilitli düğme gösterilir, elle arama açık kalır', async () => {

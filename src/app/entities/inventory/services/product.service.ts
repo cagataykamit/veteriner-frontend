@@ -17,8 +17,10 @@ import {
 } from '@/app/entities/inventory/data/product-stock.mapper';
 import type {
     CreateProductRequest,
+    CreateProductWithStockRequest,
     ProductDto,
     ProductDtoPagedResult,
+    ProductWithStockCreateResultDto,
     UpdateProductRequest
 } from '@/app/entities/inventory/models/product-api.model';
 import type {
@@ -110,6 +112,16 @@ export class ProductService {
 
         return this.api.post<unknown>(ApiEndpoints.products.create(), body).pipe(
             map((raw) => extractCreatedProductIdFromPostResponse(raw)),
+            catchError((err: HttpErrorResponse) =>
+                throwError(() => new Error(messageFromHttpError(err, 'Ürün oluşturulamadı.')))
+            )
+        );
+    }
+
+    /** Ürün kartı + eldeki adet tek işlemde (hepsi ya da hiçbiri); tekrar istekte ilk ürün döner. */
+    createWithStock(body: CreateProductWithStockRequest): Observable<ProductDto> {
+        return this.api.post<ProductWithStockCreateResultDto>(ApiEndpoints.products.createWithStock(), body).pipe(
+            map((r) => r.product),
             catchError((err: HttpErrorResponse) =>
                 throwError(() => new Error(messageFromHttpError(err, 'Ürün oluşturulamadı.')))
             )

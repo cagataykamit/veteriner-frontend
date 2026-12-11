@@ -1,5 +1,5 @@
 import type { SaleProductVm } from '@/app/features/sales/models/sale-vm.model';
-import { type CartLine, cartLineAmount, cartLineError, cartRequestError, cartTotal, effectivePaymentAmount, newCartLine, paymentError, pickScannedProduct, SALE_MAX_LINES, toCreateSaleRequest } from './sale-cart.utils';
+import { type CartLine, cartLineAmount, cartLineError, cartRequestError, cartTotal, effectivePaymentAmount, looksLikeBarcode, newCartLine, paymentError, pickScannedProduct, SALE_MAX_LINES, toCreateSaleRequest } from './sale-cart.utils';
 
 const product = (over: Partial<SaleProductVm> = {}): SaleProductVm => ({
     id: 'p1',
@@ -74,6 +74,14 @@ describe('sale-cart.utils', () => {
         expect(cartRequestError([line({ quantity: null })], 0, true, full)).toContain('Satırlardaki');
         expect(cartRequestError([line()], 45.5, false, { mode: 'partial', method: 'Cash', amount: 100 })).toContain('toplamdan az');
         expect(cartRequestError([line()], 45.5, true, full)).toBeNull();
+    });
+
+    it('looksLikeBarcode: yalnız rakamdan oluşan en az 4 haneli metin barkoddur', () => {
+        expect(looksLikeBarcode(' 12345 ')).toBe(true);
+        expect(looksLikeBarcode('8690001000017')).toBe(true);
+        expect(looksLikeBarcode('123')).toBe(false);
+        expect(looksLikeBarcode('Mama 1 kg')).toBe(false);
+        expect(looksLikeBarcode('MAMA-1')).toBe(false);
     });
 
     describe('pickScannedProduct', () => {

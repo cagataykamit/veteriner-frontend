@@ -817,6 +817,8 @@ export const ApiEndpoints = {
         list: () => `/api/v1/products`,
         byId: (id: string) => `/api/v1/products/${encodeURIComponent(id)}`,
         create: () => `/api/v1/products`,
+        /** POST — ürün kartı + eldeki adet (açılış stoğu) tek işlemde; 201 yeni, 200 aynı `requestId` tekrarı (`PRODUCT_WITH_STOCK_API_CONTRACT.md`). */
+        createWithStock: () => `/api/v1/products/with-stock`,
         update: (id: string) => `/api/v1/products/${encodeURIComponent(id)}`,
         activate: (id: string) => `/api/v1/products/${encodeURIComponent(id)}/activate`,
         deactivate: (id: string) => `/api/v1/products/${encodeURIComponent(id)}/deactivate`,
