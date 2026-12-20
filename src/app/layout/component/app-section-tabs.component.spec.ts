@@ -52,6 +52,7 @@ describe('AppSectionTabsComponent', () => {
 
         expect(tabs(fixture).map((a) => a.getAttribute('href'))).toEqual(['/panel/appointments', '/panel/appointments/calendar', '/panel/appointments/requests', '/panel/appointments/waitlist', '/panel/appointments/reminders']);
         expect(tabs(fixture).map((a) => a.getAttribute('aria-current'))).toEqual([null, 'page', null, null, null]);
+        expect(tabs(fixture).every((a) => a.getAttribute('draggable') === 'false')).toBe(true);
     });
 
     it('detay sayfasında ve tek sekme yetkiliyken çubuk çıkmaz', async () => {
