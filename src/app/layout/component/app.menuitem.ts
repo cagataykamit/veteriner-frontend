@@ -25,7 +25,6 @@ import { filter } from 'rxjs/operators';
                 [attr.rel]="item().target === '_blank' ? 'noopener' : null"
                 [attr.aria-label]="layoutService.isMenuRail() ? railTooltip() : null"
                 tabindex="0"
-                draggable="false"
                 pRipple
                 [pTooltip]="railTooltip()"
                 [tooltipDisabled]="!layoutService.isMenuRail()"
@@ -61,7 +60,6 @@ import { filter } from 'rxjs/operators';
                 (focusout)="onLinkFocusOut($event)"
                 (keydown)="onLinkKeydown($event)"
                 tabindex="0"
-                draggable="false"
                 pRipple
                 [pTooltip]="railTooltip()"
                 [tooltipDisabled]="!layoutService.isMenuRail() || flyoutOpen()"
