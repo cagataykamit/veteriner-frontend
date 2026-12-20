@@ -255,6 +255,16 @@ describe('AppMenu', () => {
             expect(panel().style.top).toBe('10px');
         });
 
+        it('menü ve panel bağlantıları sürüklenemez (tıklarken kayan fare bağlantıyı tutup çekmesin)', () => {
+            const fixture = create();
+
+            hover(fixture, 'Kayıtlar');
+            const links = [...Array.from(root(fixture).querySelectorAll('li[appMenuitem] a')), ...Array.from(panel().querySelectorAll('a'))];
+
+            expect(links.length).toBeGreaterThan(9);
+            expect(links.every((a) => a.getAttribute('draggable') === 'false')).toBe(true);
+        });
+
         it('aynı anda tek panel açıktır', () => {
             const fixture = create();
 

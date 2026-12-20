@@ -24,6 +24,7 @@ import { MenuBadgeService, menuBadgeLabel } from '@/app/layout/service/menu-badg
                 @for (tab of v.tabs; track tab.route) {
                     <a
                         [routerLink]="tab.route"
+                        draggable="false"
                         class="shrink-0 whitespace-nowrap px-4 py-2 border-b-2 font-medium no-underline touch:flex touch:items-center touch:min-h-(--touch-target)"
                         [class.border-primary]="tab === v.active"
                         [class.text-primary]="tab === v.active"

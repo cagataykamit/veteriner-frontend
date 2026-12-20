@@ -48,6 +48,7 @@ const ANCHOR_GAP_PX = 4;
                     role="menuitem"
                     class="layout-menu-flyout-item"
                     tabindex="-1"
+                    draggable="false"
                     [routerLink]="tab.route"
                     [class.active-route]="tab.active"
                     [attr.aria-current]="tab.active ? 'page' : null"
