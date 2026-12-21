@@ -78,7 +78,7 @@ export function groupNotificationsByDay(items: readonly UserNotificationVm[], no
         <button
             #trigger
             type="button"
-            class="layout-topbar-action relative"
+            class="layout-topbar-action layout-topbar-bell relative"
             [class.bg-surface-hover]="open()"
             aria-haspopup="dialog"
             [attr.aria-expanded]="open()"
@@ -88,13 +88,18 @@ export function groupNotificationsByDay(items: readonly UserNotificationVm[], no
         >
             <i class="pi pi-bell"></i>
             @if (badge(); as b) {
-                <span class="block! absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-xs! leading-5 text-center" aria-hidden="true">{{ b }}</span>
+                <span class="layout-topbar-bell-badge block! absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-xs! leading-5 text-center" aria-hidden="true">{{ b }}</span>
             }
         </button>
 
         <app-appointment-request-alert (showNotifications)="showPanel()" />
 
-        <p-popover #panel styleClass="layout-topbar-panel layout-topbar-panel--wide" ariaLabel="Bildirimler" (onShow)="onShow()">
+        <!-- Telefonda panel üst çubuğa yapışık perde olarak iner (taslak A "Perde", 2026-12-21); arkadaki sayfa kararır, dokununca kapanır. -->
+        @if (open()) {
+            <div class="layout-topbar-sheet-scrim" aria-hidden="true" data-testid="notification-scrim"></div>
+        }
+
+        <p-popover #panel styleClass="layout-topbar-panel layout-topbar-panel--sheet layout-topbar-panel--wide" ariaLabel="Bildirimler" (onShow)="onShow()">
             <div (keydown.escape)="closeAndFocusTrigger()" data-testid="notification-panel">
                 <div class="px-4 pt-3">
                     <div class="flex items-center justify-between gap-2">

@@ -248,7 +248,6 @@
  * Üst çubuk açılır panelleri (zil, klinik seçici, kullanıcı menüsü; taslak C "Gruplu / sekmeli"): PrimeNG `p-popover`,
  * oksuz, iç boşluğu panel şablonu verir. Aynı anda tek panel: her tetik tıklaması document'a ulaşır, açık popover dışarı
  * tıklama sayıp kapanır; Escape de kapatır.
- * Telefonda panel ekran genişliğinde açılır.
  */
 .layout-topbar-panel.p-popover {
     width: 16rem;
@@ -267,15 +266,72 @@
     &.layout-topbar-panel--wide {
         width: 22rem;
     }
+}
 
-    // Telefonda tetiğin altında sola yaslı dar kutu yerine iki kenara eşit uzaklıkta tam genişlik (PrimeNG satır içi `left` verir).
-    @include phone {
-        &,
-        &.layout-topbar-panel--wide {
-            left: 0.5rem !important;
-            right: 0.5rem;
-            width: auto;
-            max-width: none;
+/**
+ * Telefonda bildirim paneli "perde" (taslak A, 2026-12-21): kutu değil, üst çubuğun altına yapışık ve kenardan kenara iner; arkadaki
+ * sayfa kararır (`.layout-topbar-sheet-scrim`), zil dolu birincil renkte kalır. PrimeNG satır içi konum verir, burada ezilir.
+ */
+.layout-topbar-sheet-scrim {
+    display: none;
+}
+
+@include phone {
+    .layout-topbar-panel.layout-topbar-panel--sheet.p-popover {
+        position: fixed !important;
+        top: 4rem !important;
+        left: 0 !important;
+        right: 0;
+        width: auto;
+        max-width: none;
+        margin: 0 !important;
+        border: 0;
+        border-top: 1px solid var(--surface-border);
+        border-radius: 0 0 1.25rem 1.25rem;
+        box-shadow: 0 1.5rem 2.25rem -1.25rem rgba(15, 23, 42, 0.28);
+
+        [role='tab'],
+        [data-testid='notification-panel-read-all'] {
+            min-height: var(--touch-target);
+        }
+
+        [role='tabpanel'] {
+            max-height: calc(100dvh - 16rem);
+        }
+
+        .layout-topbar-panel-row {
+            min-height: 4.25rem;
+            font-size: 1rem;
+        }
+
+        [data-testid='notification-panel-all'] {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 3.5rem;
+            font-size: 1rem;
+        }
+    }
+
+    .layout-topbar-sheet-scrim {
+        display: block;
+        position: fixed;
+        inset: 4rem 0 0 0;
+        z-index: 996;
+        background: rgba(15, 23, 42, 0.44);
+
+        .app-dark & {
+            background: rgba(0, 0, 0, 0.62);
+        }
+    }
+
+    .layout-topbar .layout-topbar-bell[aria-expanded='true'] {
+        background-color: var(--primary-color) !important;
+        color: var(--primary-contrast-color);
+
+        .layout-topbar-bell-badge {
+            // Rozetin `block!` yardımcısı katmanlı !important olduğundan `display` ile ezilemez.
+            visibility: hidden;
         }
     }
 }
