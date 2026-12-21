@@ -248,6 +248,7 @@
  * Üst çubuk açılır panelleri (zil, klinik seçici, kullanıcı menüsü; taslak C "Gruplu / sekmeli"): PrimeNG `p-popover`,
  * oksuz, iç boşluğu panel şablonu verir. Aynı anda tek panel: her tetik tıklaması document'a ulaşır, açık popover dışarı
  * tıklama sayıp kapanır; Escape de kapatır.
+ * Telefonda panel ekran genişliğinde açılır.
  */
 .layout-topbar-panel.p-popover {
     width: 16rem;
@@ -265,6 +266,17 @@
 
     &.layout-topbar-panel--wide {
         width: 22rem;
+    }
+
+    // Telefonda tetiğin altında sola yaslı dar kutu yerine iki kenara eşit uzaklıkta tam genişlik (PrimeNG satır içi `left` verir).
+    @include phone {
+        &,
+        &.layout-topbar-panel--wide {
+            left: 0.5rem !important;
+            right: 0.5rem;
+            width: auto;
+            max-width: none;
+        }
     }
 }
 
@@ -421,7 +433,7 @@ body:has(.layout-topbar-panel) .layout-topbar-request-alert {
 }
 
 // Telefon (MOBILE-004): logo simgeye iner (şablondaki <picture>), klinik seçici yalnız simge olur (ad ipucunda ve menüde),
-// tek klinikte salt okunur ad gizlenir; düğmeler 44 px ve aralar daralır. 360 px'te üst çubuk yatay taşmaz.
+// tek klinikte salt okunur ad gizlenir, tema düğmesi kullanıcı menüsüne iner; düğmeler 44 px ve aralar daralır. 360 px'te üst çubuk yatay taşmaz.
 @include phone {
     .layout-topbar {
         padding: 0 0.5rem;
@@ -464,9 +476,19 @@ body:has(.layout-topbar-panel) .layout-topbar-request-alert {
 
         .layout-topbar-clinic-text,
         .layout-topbar-clinic .layout-topbar-clinic__caret,
-        .layout-topbar-clinic-trigger--readonly {
+        .layout-topbar-clinic-trigger--readonly,
+        .layout-config-menu {
             display: none;
         }
+    }
+}
+
+// Tema düğmesi telefonda kullanıcı menüsüne iner: "Örnek veri" rozetiyle birlikte üst çubuk 360 px'e sığmıyordu.
+.layout-topbar-theme-row {
+    display: none;
+
+    @include phone {
+        display: list-item;
     }
 }
 

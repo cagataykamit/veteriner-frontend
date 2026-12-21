@@ -138,7 +138,7 @@ describe('AppTopbar açılır paneller (aynı anda tek panel)', () => {
 
         expect(panel.querySelector('[data-testid="user-panel-name"]')!.textContent).toContain('Dr. Ayşe Yılmaz');
         expect(Array.from(panel.querySelectorAll('.layout-topbar-panel-group')).map((g) => g.textContent!.trim())).toEqual(['Hesap', 'Oturum']);
-        expect(Array.from(panel.querySelectorAll('.layout-topbar-panel-row')).map((r) => r.textContent!.trim())).toEqual(['Hesabım', 'Kısayollar', 'Çıkış yap', 'Tüm oturumları kapat']);
+        expect(Array.from(panel.querySelectorAll('.layout-topbar-panel-row')).map((r) => r.textContent!.trim())).toEqual(['Hesabım', 'Kısayollar', 'Koyu temaya geç', 'Çıkış yap', 'Tüm oturumları kapat']);
     });
 
     it('"Kısayollar" klavye kısayolları listesini açar (O8)', async () => {

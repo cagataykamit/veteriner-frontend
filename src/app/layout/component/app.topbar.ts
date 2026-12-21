@@ -100,6 +100,14 @@ import { LayoutService } from '@/app/layout/service/layout.service';
                                             }
                                         </li>
                                     }
+                                    @if ($first) {
+                                        <!-- Telefonda tema düğmesi üst çubukta yer kaplamaz, buraya iner (yalnız ≤ 575 px görünür). -->
+                                        <li class="layout-topbar-theme-row">
+                                            <button type="button" class="layout-topbar-panel-row" (click)="userMenu.hide(); toggleDarkMode()" data-testid="user-panel-theme">
+                                                <i [class]="layoutService.isDarkTheme() ? 'pi pi-sun' : 'pi pi-moon'" class="w-4 text-muted-color" aria-hidden="true"></i>{{ layoutService.themeToggleLabel() }}
+                                            </button>
+                                        </li>
+                                    }
                                 </ul>
                             }
                         </div>
