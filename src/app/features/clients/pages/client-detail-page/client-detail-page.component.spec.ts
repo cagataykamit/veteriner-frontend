@@ -76,6 +76,7 @@ describe('ClientDetailPageComponent (müşteri kartı)', () => {
     let pendingChargesSpy: Mock;
     let recordRecent: Mock;
     let cardClient: ClientDetailVm;
+    let summary: ClientPaymentSummaryVm;
 
     const el = () => fixture.nativeElement as HTMLElement;
 
@@ -93,7 +94,7 @@ describe('ClientDetailPageComponent (müşteri kartı)', () => {
                     provide: ClientsService,
                     useValue: {
                         getClientById: () => of(cardClient),
-                        getClientPaymentSummary: () => of(paymentSummary),
+                        getClientPaymentSummary: () => of(summary),
                         getPortalAccess: () => of({ clientId: 'c1', canInvite: true, inviteBlockedCode: null, links: [], invites: [] }),
                         getClientRecentSummary: () =>
                             of({
@@ -129,6 +130,7 @@ describe('ClientDetailPageComponent (müşteri kartı)', () => {
         pets = { state: 'ok', data: [pet('p1', 'Pamuk'), pet('p2', 'Karabaş')] };
         recordRecent = vi.fn().mockName('RecentlyViewedService.record');
         cardClient = client;
+        summary = paymentSummary;
         pendingChargesSpy = vi
             .fn()
             .mockName('clientPendingCharges')
@@ -197,6 +199,21 @@ describe('ClientDetailPageComponent (müşteri kartı)', () => {
         expect(el().querySelector('[data-testid="kvkk-disclosure-print-action"]')).not.toBeNull();
         expect(el().querySelector('[data-testid="client-data-export-action"]'), 'veri kopyası Clients.Read ile').not.toBeNull();
         expect(el().querySelector('[data-testid="kvkk-mark-action"]')).toBeNull();
+    });
+
+    it('son ödemeler iki satırda (tarih ve tutar, altında hayvan ve ödeme türü); klinik adı yalnız farklı klinikler varsa görünür', () => {
+        const payment = (id: string, clinicId: string, clinicName: string, petName: string | null) => ({ id, paidAtUtc: '2026-12-20T07:45:00Z', clinicId, clinicName, petId: null, petName, amount: 100, currency: 'TRY', method: 1, notes: null });
+        const details = () => Array.from(el().querySelectorAll('[data-testid="recent-payment-detail"]')).map((d) => d.textContent?.replace(/\s+/g, ' ').trim());
+
+        summary = { ...paymentSummary, totalPaymentsCount: 2, recentPayments: [payment('y1', 'k1', 'Merkez', 'Karamel'), payment('y2', 'k1', 'Merkez', null)] };
+        create();
+        expect(details()).toEqual(['Karamel · Kart', 'Kart']);
+        expect(el().querySelector('[data-testid="recent-payments"] a[href="/panel/payments/y1"]')?.textContent).toContain('100');
+
+        TestBed.resetTestingModule();
+        summary = { ...summary, recentPayments: [payment('y1', 'k1', 'Merkez', 'Karamel'), payment('y2', 'k2', 'Şube', 'Pamuk')] };
+        create();
+        expect(details()).toEqual(['Karamel · Kart · Merkez', 'Pamuk · Kart · Şube']);
     });
 
     it('rol vurgusu hasta kartıyla aynı: muayene açabilen hayvanları ve geçmişi, yalnız ücret/ödeme alan parayı öne alır', () => {

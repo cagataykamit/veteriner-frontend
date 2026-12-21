@@ -288,26 +288,29 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                                 @if (paymentRecentView().total === 0) {
                                     <app-empty-state [message]="copy.listEmptyMessage" />
                                 } @else {
-                                    <ul class="list-none m-0 p-0">
+                                    <!-- Komşu kartlar gibi iki satır: üstte tarih ve tutar, altta hayvan ve ödeme türü; her satır aynı kenardan başlar, dar kartta da kısalmaz. Klinik adı yalnız listede farklı klinikler varsa görünür. -->
+                                    <ul class="list-none m-0 p-0 text-sm" data-testid="recent-payments">
                                         @for (row of paymentRecentView().displayed; track row.id) {
                                             <!-- Tutar ödeme detayına bağlantıdır. -->
-                                            <li class="flex gap-3 items-baseline justify-between py-2 border-b border-surface-200 dark:border-surface-700 last:border-b-0 last:pb-0 min-w-0 text-sm">
-                                                <div class="min-w-0 break-words">
-                                                    <span class="text-muted-color">{{ row.paidAtUtc | trDateTime }}</span>
+                                            <li class="py-2 border-b border-surface-200 dark:border-surface-700 last:border-b-0 last:pb-0 min-w-0">
+                                                <div class="flex gap-3 items-baseline justify-between">
+                                                    <span class="text-muted-color tabular-nums">{{ row.paidAtUtc | trDateTime }}</span>
+                                                    <a
+                                                        [routerLink]="['/panel/payments', row.id]"
+                                                        class="shrink-0 font-semibold tabular-nums no-underline text-surface-900 dark:text-surface-0 hover:text-primary touch:touch-hit"
+                                                        [attr.aria-label]="'Ödeme detayı: ' + money(row.amount, row.currency)"
+                                                        >{{ money(row.amount, row.currency) }}</a
+                                                    >
+                                                </div>
+                                                <div class="mt-0.5 break-words" data-testid="recent-payment-detail">
                                                     @if (row.petName?.trim()) {
-                                                        <span> · {{ row.petName }}</span>
+                                                        <span class="font-semibold text-surface-900 dark:text-surface-0">{{ row.petName }}</span><span class="text-muted-color"> · </span>
                                                     }
-                                                    <span> · {{ payMethodLabel(row.method) }}</span>
-                                                    @if (row.clinicName?.trim()) {
+                                                    <span>{{ payMethodLabel(row.method) }}</span>
+                                                    @if (paymentShowClinic() && row.clinicName?.trim()) {
                                                         <span class="text-muted-color"> · {{ row.clinicName }}</span>
                                                     }
                                                 </div>
-                                                <a
-                                                    [routerLink]="['/panel/payments', row.id]"
-                                                    class="shrink-0 font-semibold tabular-nums no-underline text-surface-900 dark:text-surface-0 hover:text-primary touch:touch-hit"
-                                                    [attr.aria-label]="'Ödeme detayı: ' + money(row.amount, row.currency)"
-                                                    >{{ money(row.amount, row.currency) }}</a
-                                                >
                                             </li>
                                         }
                                     </ul>
@@ -420,6 +423,8 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     readonly apptListView = computed(() => sliceDetailRelatedList(this.apptItems()));
     readonly examListView = computed(() => sliceDetailRelatedList(this.examItems()));
     readonly paymentRecentView = computed(() => sliceDetailRelatedList(this.paymentSummary()?.recentPayments));
+    /** Tek klinikte her satırda aynı adı tekrarlamamak için (portal gelen kutusuyla aynı kural). */
+    readonly paymentShowClinic = computed(() => new Set(this.paymentRecentView().displayed.map((r) => r.clinicId)).size > 1);
 
     readonly money = (amount: number | null, currency: string | null | undefined) => formatMoney(amount, currency?.trim() ? currency.trim() : 'TRY');
     readonly statusLabel = appointmentStatusLabel;
