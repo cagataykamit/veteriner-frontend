@@ -27,7 +27,6 @@ const SITE: Record<ClinicSiteFeatureState, NavigationCardStatus> = {
 const E_DOCUMENT: Record<EDocumentConnectionState, NavigationCardStatus> = {
     NotConnected: OFF('Bağlı değil'),
     Connected: ON('Bağlı'),
-    AccountSelectionRequired: WARN('Hesap seçilmedi'),
     ReauthorizationRequired: WARN('Yeniden bağlanmalı')
 };
 

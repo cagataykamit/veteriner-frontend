@@ -6,9 +6,6 @@ import { EDocumentsService } from '@/app/entities/e-document/services/e-document
 import { eDocumentReturnLabel } from '@/app/entities/e-document/utils/e-document-labels';
 import { E_DOCUMENT_RETURN_PARAM, eDocumentResumeUrl, isEDocumentReturnUrl, readEDocumentResume } from '@/app/entities/e-document/utils/e-document-resume';
 
-/** Sağlayıcı onayından dönüş adresinin işareti (backend `EDocumentOAuthCallbackController`). */
-const E_DOCUMENT_OAUTH_RETURN_PARAM = 'eDocumentConnection';
-
 /**
  * Ayar sayfasının üst şeridi: "Belge kes" penceresinden eksik ayar için gelindiyse belgenin açıldığı sayfaya dönüş yolu. Eksik
  * kalmayınca (önizleme yeniden sorulur) dönüş birincil olur ve pencere aynı seçimle yeniden açılır. Sayfa ayar kaydedilince
@@ -60,11 +57,9 @@ export class EDocumentReturnBannerComponent implements OnInit {
     private source: EDocumentSource | null = null;
 
     ngOnInit(): void {
-        const query = this.route.snapshot.queryParamMap;
-        const param = query.get(E_DOCUMENT_RETURN_PARAM);
+        const param = this.route.snapshot.queryParamMap.get(E_DOCUMENT_RETURN_PARAM);
         const resume = readEDocumentResume();
-        // Entegratör onayından dönüşte (sağlayıcı sayfası) sorgu parametresi kaybolur; dönüş adresi saklanandan gelir.
-        const returnTo = isEDocumentReturnUrl(param) ? param : query.has(E_DOCUMENT_OAUTH_RETURN_PARAM) ? (resume?.returnTo ?? null) : null;
+        const returnTo = isEDocumentReturnUrl(param) ? param : null;
 
         this.source = resume && resume.returnTo === returnTo ? resume.source : null;
         this.returnTo.set(returnTo);

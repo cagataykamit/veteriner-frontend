@@ -150,18 +150,8 @@ export class EDocumentsService {
         return this.api.get<EDocumentConnectionDto>(ApiEndpoints.clinics.eDocumentConnection(clinicId));
     }
 
-    authorize(clinicId: string, provider: string): Observable<string> {
-        return this.api
-            .post<{ authorizationUrl: string }>(ApiEndpoints.clinics.eDocumentConnectionAuthorize(clinicId), { provider })
-            .pipe(map((r) => r.authorizationUrl));
-    }
-
     connectWithCredentials(clinicId: string, provider: string, apiKey: string): Observable<EDocumentConnectionDto> {
         return this.api.post<EDocumentConnectionDto>(ApiEndpoints.clinics.eDocumentConnectionCredentials(clinicId), { provider, apiKey });
-    }
-
-    selectAccount(clinicId: string, accountId: string): Observable<EDocumentConnectionDto> {
-        return this.api.put<EDocumentConnectionDto>(ApiEndpoints.clinics.eDocumentConnectionAccount(clinicId), { accountId });
     }
 
     verify(clinicId: string): Observable<EDocumentConnectionDto> {

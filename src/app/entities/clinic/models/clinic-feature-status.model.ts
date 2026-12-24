@@ -1,7 +1,7 @@
 /** `GET /clinics/{id}/feature-status` (backend `CLINIC_FEATURE_STATUS_API_CONTRACT.md`). Yalnız okunur; değerler ayar uçlarıyla aynı. */
 export type ClinicSiteFeatureState = 'None' | 'Draft' | 'TemporarilyClosed' | 'ClosedBySubscription' | 'Published';
 
-export type EDocumentConnectionState = 'NotConnected' | 'Connected' | 'AccountSelectionRequired' | 'ReauthorizationRequired';
+export type EDocumentConnectionState = 'NotConnected' | 'Connected' | 'ReauthorizationRequired';
 
 export type WhatsAppConnectionState = 'NotConnected' | 'Connected' | 'ReauthorizationRequired';
 

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import type { Observable } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
@@ -17,19 +16,9 @@ import { TrDateTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { panelHttpFailureMessage } from '@/app/shared/utils/api-error.utils';
 import { ReadOnlyReasonDirective } from '@/app/shared/ui/read-only-reason/read-only-reason.directive';
 
-/** OAuth dönüşündeki `reason` kodlarının kullanıcı metni (backend E_DOCUMENTS_API_CONTRACT §3.3). */
-const RETURN_REASONS: Record<string, string> = {
-    denied: 'Yetkilendirme entegratör ekranında onaylanmadı.',
-    expired: 'Bağlantı isteğinin süresi doldu; tekrar deneyin.',
-    'exchange-failed': 'Entegratör yetkilendirmeyi tamamlamadı; tekrar deneyin.',
-    'accounts-failed': 'Entegratör hesapları okunamadı; tekrar deneyin.',
-    'no-account': 'Bu kullanıcının erişebildiği bir firma yok.',
-    'not-configured': 'e-belge sağlayıcısı sunucuda yapılandırılmamış.'
-};
-
 /**
  * e-belge entegratörü kartı (ADR-036 AK-1 a): sağlayıcı seçimi ve seçilen sağlayıcının bağlantısı. Sağlayıcı listesi backend'den
- * gelir; bağlanma yöntemi sağlayıcıya göredir (`OAuth`: entegratörün kendi ekranında onay, şifre Vetinity'ye girilmez). Kimlik
+ * gelir; klinik entegratörde ürettiği API anahtarını girer, hesap şifresi Vetinity'ye girilmez. Kimlik
  * bilgisi sunucuda şifreli kalır, panele hiç gelmez.
  */
 @Component({
@@ -46,7 +35,7 @@ const RETURN_REASONS: Record<string, string> = {
                 }
             </div>
             <p class="text-sm text-muted-color mt-0 mb-4">
-                Belgeler kliniğin kendi entegratör hesabıyla kesilir; kontör ücreti entegratörle yaptığınız sözleşmededir. Hesap şifreniz Vetinity'ye girilmez: bağlantı ya entegratörün kendi ekranında onaylanır ya da entegratörde ürettiğiniz API anahtarıyla kurulur.
+                Belgeler kliniğin kendi entegratör hesabıyla kesilir; kontör ücreti entegratörle yaptığınız sözleşmededir. Hesap şifreniz Vetinity'ye girilmez; bağlantı, entegratörde ürettiğiniz API anahtarıyla kurulur.
             </p>
 
             @if (loading()) {
@@ -84,33 +73,19 @@ const RETURN_REASONS: Record<string, string> = {
                     </dl>
                 }
 
-                @if (c.status === 'AccountSelectionRequired') {
-                    <div class="mt-4 flex flex-wrap items-end gap-2">
-                        <div class="grow min-w-[14rem]">
-                            <label for="edocAccount" class="block text-sm font-medium text-muted-color mb-2">Bağlanacak firma</label>
-                            <p-select inputId="edocAccount" class="w-full" [options]="c.accountChoices ?? []" optionLabel="accountName" optionValue="accountId" [(ngModel)]="selectedAccount" [ngModelOptions]="{ standalone: true }" placeholder="Firma seçin" />
-                        </div>
-                        <button pButton type="button" [disabled]="!selectedAccount || busy() || ro.mutationBlocked()" appReadOnlyReason (click)="selectAccount()">Firmayı bağla</button>
-                    </div>
-                } @else if (c.status === 'ReauthorizationRequired') {
+                @if (c.status === 'ReauthorizationRequired') {
                     <p class="text-sm m-0">Entegratör yetkisi sona erdi ({{ c.lastVerificationMessage }}). Belge kesmek için hesabı yeniden bağlayın.</p>
                 }
 
-                <!-- Anahtarla bağlanan sağlayıcıda bağlı değilken bu satır boştur; boş satırın payı seçim ile formu ayırıyordu. -->
-                @if (c.status !== 'NotConnected' || chosenProvider()?.connectionMethod === 'OAuth') {
+                <!-- Bağlı değilken bu satır boştur; boş satırın payı seçim ile formu ayırıyordu. -->
+                @if (c.status !== 'NotConnected') {
                 <div class="mt-4 flex flex-wrap justify-end gap-2">
                     @if (c.status === 'Connected') {
                         <button pButton type="button" severity="secondary" [outlined]="true" [disabled]="busy()" (click)="verify()" data-testid="edoc-verify"><i class="p-button-icon pi pi-check-circle"></i>Bağlantıyı sına</button>
                     }
-                    @if (c.status !== 'NotConnected') {
-                        <button pButton type="button" severity="danger" [text]="true" [disabled]="busy() || ro.mutationBlocked()" (click)="disconnect()">Bağlantıyı kopar</button>
-                    }
+                    <button pButton type="button" severity="danger" [text]="true" [disabled]="busy() || ro.mutationBlocked()" (click)="disconnect()">Bağlantıyı kopar</button>
                     @if (chosenProvider(); as p) {
-                        @if (p.connectionMethod === 'OAuth') {
-                            <button pButton type="button" [severity]="c.status === 'Connected' ? 'secondary' : 'primary'" [disabled]="busy() || ro.mutationBlocked() || !p.configured" appReadOnlyReason (click)="connect(p.provider)" data-testid="edoc-connect">
-                                <i class="p-button-icon pi pi-link"></i>{{ c.status === 'Connected' ? 'Yeniden bağla' : p.providerName + ' hesabını bağla' }}
-                            </button>
-                        } @else if (c.status === 'Connected' && !keyFormOpen()) {
+                        @if (c.status === 'Connected' && !keyFormOpen()) {
                             <button pButton type="button" severity="secondary" [disabled]="busy() || ro.mutationBlocked() || !p.configured" (click)="keyFormOpen.set(true)" data-testid="edoc-change-key">
                                 <i class="p-button-icon pi pi-key"></i>Anahtarı değiştir
                             </button>
@@ -120,7 +95,7 @@ const RETURN_REASONS: Record<string, string> = {
                 }
 
                 @if (chosenProvider(); as p) {
-                    @if (p.connectionMethod === 'Credentials' && (c.status !== 'Connected' || keyFormOpen())) {
+                    @if (c.status !== 'Connected' || keyFormOpen()) {
                         <!-- Açıklama satırın altında: düğme yalnız alanla hizalanır, açıklamanın hizasına kaymaz. -->
                         <form class="mt-4" (ngSubmit)="connectWithKey(p.provider)" data-testid="edoc-key-form">
                             <label for="edocApiKey" class="block text-sm font-medium text-muted-color mb-2">{{ p.providerName }} API anahtarı</label>
@@ -148,8 +123,6 @@ export class EDocumentConnectionCardComponent implements OnInit {
 
     private readonly service = inject(EDocumentsService);
     private readonly messages = inject(MessageService);
-    private readonly route = inject(ActivatedRoute);
-    private readonly router = inject(Router);
     private readonly destroyRef = inject(DestroyRef);
     readonly ro = inject(TenantReadOnlyContextService);
 
@@ -159,7 +132,6 @@ export class EDocumentConnectionCardComponent implements OnInit {
     readonly busy = signal(false);
     readonly connection = signal<EDocumentConnectionDto | null>(null);
     readonly keyFormOpen = signal(false);
-    selectedAccount: string | null = null;
     selectedProvider: string | null = null;
     apiKey = '';
 
@@ -171,8 +143,6 @@ export class EDocumentConnectionCardComponent implements OnInit {
         switch (this.connection()?.status) {
             case 'Connected':
                 return this.connection()?.lastVerificationOk === false ? 'Sorunlu' : 'Bağlı';
-            case 'AccountSelectionRequired':
-                return 'Firma seçilmeli';
             case 'ReauthorizationRequired':
                 return 'Yeniden bağlanmalı';
             default:
@@ -190,7 +160,6 @@ export class EDocumentConnectionCardComponent implements OnInit {
     });
 
     ngOnInit(): void {
-        this.announceReturn();
         this.load();
     }
 
@@ -202,7 +171,7 @@ export class EDocumentConnectionCardComponent implements OnInit {
             return null;
         }
 
-        const code = c.status === 'Connected' || c.status === 'AccountSelectionRequired' ? c.provider : this.selectedProvider;
+        const code = c.status === 'Connected' ? c.provider : this.selectedProvider;
 
         return c.availableProviders.find((p) => p.provider === code) ?? null;
     }
@@ -220,16 +189,6 @@ export class EDocumentConnectionCardComponent implements OnInit {
                     this.loading.set(false);
                 }
             });
-    }
-
-    /** Tarayıcı entegratörün yetki ekranına gider; onaydan sonra API bu sayfaya sonuç koduyla döndürür. */
-    connect(provider: string): void {
-        this.run(this.service.authorize(this.clinicId(), provider), (url) => this.openAuthorization(url), 'Bağlantı başlatılamadı.');
-    }
-
-    /** Tarayıcıyı entegratörün yetki ekranına götürür (testte gözlenebilir olsun diye ayrı). */
-    openAuthorization(url: string): void {
-        window.location.assign(url);
     }
 
     /** API anahtarıyla bağlanma: anahtar sunucuda sınanır; başarıda alan temizlenir (anahtar panelde tutulmaz). */
@@ -254,12 +213,6 @@ export class EDocumentConnectionCardComponent implements OnInit {
     closeKeyForm(): void {
         this.apiKey = '';
         this.keyFormOpen.set(false);
-    }
-
-    selectAccount(): void {
-        if (this.selectedAccount) {
-            this.run(this.service.selectAccount(this.clinicId(), this.selectedAccount), (c) => this.setConnection(c), 'Firma bağlanamadı.');
-        }
     }
 
     verify(): void {
@@ -297,27 +250,5 @@ export class EDocumentConnectionCardComponent implements OnInit {
                 this.actionError.set(panelHttpFailureMessage(e, fallback));
             }
         });
-    }
-
-    /** OAuth dönüşü `?eDocumentConnection=…&reason=…` bir kez bildirilir ve adresten temizlenir. */
-    private announceReturn(): void {
-        const query = this.route.snapshot.queryParamMap;
-        const outcome = query.get('eDocumentConnection');
-
-        if (!outcome) {
-            return;
-        }
-
-        if (outcome === 'connected') {
-            this.messages.add({ severity: 'success', summary: 'Entegratör bağlandı', life: 4000 });
-        } else if (outcome === 'select-account') {
-            this.messages.add({ severity: 'info', summary: 'Firma seçin', detail: 'Hesabınızda birden çok firma var; bağlanacak firmayı seçin.', life: 6000 });
-        } else {
-            const reason = query.get('reason') ?? '';
-
-            this.messages.add({ severity: 'error', summary: 'Entegratör bağlanamadı', detail: RETURN_REASONS[reason] ?? 'Tekrar deneyin.', life: 8000 });
-        }
-
-        void this.router.navigate([], { relativeTo: this.route, queryParams: { eDocumentConnection: null, reason: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
 }

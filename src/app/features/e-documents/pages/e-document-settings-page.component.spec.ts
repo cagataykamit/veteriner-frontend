@@ -56,7 +56,7 @@ describe('EDocumentSettingsPageComponent', () => {
         expect(text).toContain('alıcı e-Fatura mükellefiyse e-Fatura');
     });
 
-    it('OAuth dönüşündeki klinik kullanılır', () => {
+    it('adresteki klinik kullanılır', () => {
         render({ clinicId: 'k1' });
 
         expect(service.getSettings).toHaveBeenCalledWith('k1');

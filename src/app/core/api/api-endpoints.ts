@@ -61,12 +61,8 @@ export const ApiEndpoints = {
         taxpayerSettings: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/taxpayer-settings`,
         /** e-belge entegratör bağlantısı; GET `Clinics.Read`, DELETE ve alt uçlar `Clinics.Update` (`E_DOCUMENTS_API_CONTRACT.md` §3). */
         eDocumentConnection: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/e-document-connection`,
-        /** POST `{ provider }` → `{ authorizationUrl }` (OAuth + PKCE). */
-        eDocumentConnectionAuthorize: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/e-document-connection/authorize`,
         /** POST `{ provider, apiKey }` → bağlantı; API anahtarıyla bağlanan entegratör (anahtar yanıtta dönmez). */
         eDocumentConnectionCredentials: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/e-document-connection/credentials`,
-        /** PUT `{ accountId }`; yalnız hesap seçimi beklenirken. */
-        eDocumentConnectionAccount: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/e-document-connection/account`,
         /** POST; bağlantıyı sınar. */
         eDocumentConnectionVerify: (id: string) => `/api/v1/clinics/${encodeURIComponent(id)}/e-document-connection/verify`,
         /** GET `Clinics.Read`, PUT `Clinics.Update`: otomatik e-belge, gün sonu saati, ödeme ekranı varsayılanı, belge türü özeti. */

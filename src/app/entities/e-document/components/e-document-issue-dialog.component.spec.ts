@@ -15,7 +15,7 @@ const preview: EDocumentPreviewDto = {
     clientName: 'Ayşe Yılmaz',
     buyer: { kind: 'Individual', name: 'Ayşe Yılmaz', identityMasked: '100******46', isUnknownBuyer: false, taxOffice: null },
     missingBuyerFields: [],
-    connection: { status: 'Connected', environment: 'Test', providerName: 'Paraşüt' },
+    connection: { status: 'Connected', environment: 'Test', providerName: 'Nilvera' },
     groups: [
         { documentType: 'ESmm', chargeIds: ['c1'], totalAmount: 1200, lineCount: 1 },
         { documentType: 'EArchive', chargeIds: ['c2'], totalAmount: 300, lineCount: 1 }
@@ -102,7 +102,7 @@ describe('EDocumentIssueDialogComponent', () => {
         expect(cmp.setupItems().map((i) => [i.code, i.missingIndex, i.doneValue])).toEqual([
             ['TaxpayerTypeMissing', 0, ''],
             ['TaxpayerIdentityMissing', null, 'TCKN 100******46'],
-            ['NotConnected', null, 'Bağlı · Paraşüt · test ortamı']
+            ['NotConnected', null, 'Bağlı · Nilvera · test ortamı']
         ]);
         expect(cmp.setupReadyCount()).toBe(2);
         expect(text).toContain('Belge kesmeden önce bir ayar gerekli');
