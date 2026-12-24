@@ -29,7 +29,7 @@ const DOCUMENT_LABEL: Record<'ESmm' | 'Invoice', string> = {
 /**
  * Ayarlar › e-Belge (ADR-036; kullanıcı kararları 2026-11-11): entegratör seçimi ve bağlantısı, mükellef türünden çıkan belge
  * türleri ve otomatik e-belge (kapalı / ödeme alınınca / gün sonunda) ile ödeme ekranı varsayılanı. Sağlayıcıdan bağımsızdır; tek
- * sağlayıcıya özgü yer bağlantı kartının bağlanma yöntemidir. Klinik: `?clinicId=` (OAuth dönüşü) yoksa aktif klinik.
+ * sağlayıcıya özgü yer bağlantı kartının bağlanma yöntemidir. Klinik: `?clinicId=` yoksa aktif klinik.
  */
 @Component({
     selector: 'app-e-document-settings-page',

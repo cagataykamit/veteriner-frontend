@@ -49,9 +49,9 @@ describe('EDocumentReturnBannerComponent', () => {
         expect(button()).toBe('Ücretlere dön ve belgeyi kes');
     });
 
-    it('dönüş işaretiyle çağıran sayfaya gider; entegratör onayından dönüşte adres saklanandan gelir', () => {
+    it('dönüş işaretiyle çağıran sayfaya gider', () => {
         storeEDocumentResume({ chargeIds: ['c1'] }, '/panel/charges?clientId=x');
-        const fixture = render({ eDocumentConnection: 'connected', clinicId: 'k1' });
+        const fixture = render({ returnTo: '/panel/charges?clientId=x' });
         const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
         expect(fixture.componentInstance.returnTo()).toBe('/panel/charges?clientId=x');

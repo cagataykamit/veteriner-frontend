@@ -9,7 +9,7 @@ export type EDocumentType = 'ESmm' | 'EArchive' | 'EInvoice';
 
 export type EDocumentStatus = 'Draft' | 'Sending' | 'Issued' | 'Failed' | 'Discarded' | 'CancelRequested' | 'Cancelled' | 'CancelRejected' | 'RejectedByBuyer';
 
-export type EDocumentConnectionStatus = 'NotConnected' | 'Connected' | 'AccountSelectionRequired' | 'ReauthorizationRequired';
+export type EDocumentConnectionStatus = 'NotConnected' | 'Connected' | 'ReauthorizationRequired';
 
 export type EDocumentEnvironment = 'Test' | 'Live';
 
@@ -170,16 +170,15 @@ export interface EDocumentConnectionDto {
     lastVerifiedAtUtc: string | null;
     lastVerificationOk: boolean | null;
     lastVerificationMessage: string | null;
-    accountChoices: { accountId: string; accountName: string; taxNumber: string | null }[] | null;
     availableProviders: EDocumentProviderOption[];
 }
 
-/** `OAuth`: sağlayıcının kendi ekranında onay; `Credentials`: anahtar/kullanıcı alanları (ileride). */
+/** `Credentials`: klinik entegratörde ürettiği API anahtarını girer. */
 export interface EDocumentProviderOption {
     provider: string;
     providerName: string;
     configured: boolean;
-    connectionMethod: 'OAuth' | 'Credentials';
+    connectionMethod: 'Credentials';
 }
 
 export type EDocumentOrigin = 'Manual' | 'Payment' | 'Automatic';
