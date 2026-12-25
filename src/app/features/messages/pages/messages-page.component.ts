@@ -14,6 +14,7 @@ import type { ConversationDetail, ConversationEntry, ConversationFilter, Convers
 import { type MessagingError, MessagingService } from '@/app/entities/messaging/services/messaging.service';
 import { MessagingSummaryState } from '@/app/entities/messaging/services/messaging-summary.state';
 import { awaitingHeadline, awaitingLabel, mergeEntries } from '@/app/entities/messaging/utils/messaging.utils';
+import { NotificationService } from '@/app/entities/notification/notification.service';
 import { petAgeLabel } from '@/app/entities/patient/utils/pet-card.utils';
 import { ConversationActionPopoverComponent } from '@/app/features/messages/components/conversation-action-popover.component';
 import { ConversationInfoComponent } from '@/app/features/messages/components/conversation-info.component';
@@ -61,6 +62,7 @@ const STALE_CODES: ReadonlySet<string> = new Set(['Messaging.NewMessageArrived',
 export class MessagesPageComponent implements OnInit {
     private readonly service = inject(MessagingService);
     private readonly summaryState = inject(MessagingSummaryState);
+    private readonly notifications = inject(NotificationService);
     private readonly auth = inject(AuthService);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
@@ -117,7 +119,7 @@ export class MessagesPageComponent implements OnInit {
     /** Hiç konuşma yok: liste yerine açıklama ve anahtarlar. */
     readonly isEmpty = computed(() => !this.listLoading() && !this.listError() && !this.selectedId() && this.items().length === 0 && this.status() === 'Open' && this.filter() === 'All' && !this.search().trim() && this.closedCount() === 0);
     private readonly closedCount = signal<number | null>(null);
-    readonly signature = computed(() => (this.myName() ? `${this.myName()} olarak yanıtlıyorsunuz` : ''));
+    readonly signature = computed(() => (this.myName() ? `${this.myName()} olarak yazıyorsunuz` : ''));
     readonly petLine = computed(() => {
         const d = this.detail();
 
@@ -376,9 +378,11 @@ export class MessagesPageComponent implements OnInit {
         });
     }
 
+    /** Yanıtlanan ya da kapanan konuşmanın zil bildirimi sunucuda okunmuş olur; zil sayısı da beklemeden düşer. */
     private afterChange(): void {
         this.loadList('silent');
         this.summaryState.refresh();
+        this.notifications.refreshUnreadCount().subscribe({ error: () => undefined });
     }
 
     private refresh(): void {

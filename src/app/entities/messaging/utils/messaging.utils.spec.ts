@@ -26,6 +26,8 @@ describe('messaging.utils', () => {
         expect(waitingLabel(ago(2 * 24 * 60), NOW)).toBe('2 gün');
         expect(awaitingLabel(ago(0), NOW)).toBe('Yeni');
         expect(awaitingLabel(ago(38), NOW)).toBe('38 dk bekliyor');
+        // Sunucu UTC anını "Z" eki olmadan da gönderir.
+        expect(waitingLabel(ago(38).replace('Z', ''), NOW)).toBe('38 dk');
         expect(isLongWait(ago(29), NOW)).toBe(false);
         expect(isLongWait(ago(30), NOW)).toBe(true);
     });
@@ -68,5 +70,8 @@ describe('messaging.utils', () => {
         expect(conversationPreview({ lastMessageText: 'Bekleriz', lastMessageFromOwner: false, lastMessageAttachmentCount: 0 })).toBe('Yanıt: Bekleriz');
         expect(conversationPreview({ lastMessageText: null, lastMessageFromOwner: true, lastMessageAttachmentCount: 2 })).toBe('2 dosya');
         expect(conversationEventView(entry(4, { kind: 'Assigned', authorName: 'Elif Kaya', targetName: 'Ece Tuna' })).text).toContain('Elif Kaya devretti: Ece Tuna');
+        expect(conversationEventView(entry(4, { kind: 'Assigned', authorName: 'Elif Kaya' })).text).toContain('Elif Kaya üstlendi');
+        expect(conversationEventView(entry(4, { kind: 'Reopened', authorName: 'Elif Kaya' })).text).toContain('Elif Kaya konuşmayı yeniden açtı');
+        expect(conversationEventView(entry(4, { kind: 'Reopened', authorName: null })).text).toContain('Hasta sahibi yazdı, konuşma yeniden açıldı');
     });
 });

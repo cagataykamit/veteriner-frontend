@@ -1,6 +1,6 @@
 import type { ConversationEntry, ConversationListItem } from '@/app/entities/messaging/models/messaging.model';
 import type { ProblemMessages } from '@/app/shared/utils/api-error.utils';
-import { addGregorianDaysToYmd, formatUtcIsoAsLocalDateDisplay, formatUtcIsoAsLocalTimeDisplay, toIstanbulDateInputValue } from '@/app/shared/utils/date.utils';
+import { addGregorianDaysToYmd, formatUtcIsoAsLocalDateDisplay, formatUtcIsoAsLocalTimeDisplay, parseUtcApiInstantIsoString, toIstanbulDateInputValue } from '@/app/shared/utils/date.utils';
 
 /** Sunucudaki `ConversationEntry.MaxTextLength` ve mesaj başına ek sınırı. */
 export const MESSAGE_TEXT_MAX = 4000;
@@ -13,9 +13,9 @@ const DAY_HEADER = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'num
 const DAY_HEADER_YEAR = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
 
 export function waitingMinutes(sinceUtc: string | null | undefined, now: Date): number {
-    const since = sinceUtc ? Date.parse(sinceUtc) : NaN;
+    const since = parseUtcApiInstantIsoString(sinceUtc);
 
-    return Number.isNaN(since) ? 0 : Math.max(0, Math.floor((now.getTime() - since) / 60_000));
+    return since ? Math.max(0, Math.floor((now.getTime() - since.getTime()) / 60_000)) : 0;
 }
 
 /** Bekleme süresi: "az önce", "38 dk", "3 sa", "2 gün". */
@@ -131,11 +131,13 @@ export function conversationEventView(entry: ConversationEntry): ConversationEve
 
     switch (entry.kind) {
         case 'Assigned':
-            return { icon: 'pi pi-user', text: `${actor} devretti: ${entry.targetName ?? '—'} · ${time}` };
+            // Alıcı boşsa yazan konuşmayı kendisi üstlenmiştir (sözleşme §3).
+            return { icon: 'pi pi-user', text: `${actor} ${entry.targetName ? `devretti: ${entry.targetName}` : 'üstlendi'} · ${time}` };
         case 'Closed':
             return { icon: 'pi pi-check', text: `${actor} konuşmayı kapattı · ${time}` };
         case 'Reopened':
-            return { icon: 'pi pi-undo', text: `${actor} konuşmayı yeniden açtı · ${time}` };
+            // Yazan boşsa hasta sahibi kapanmış konuşmaya yazmıştır.
+            return { icon: 'pi pi-undo', text: entry.authorName ? `${entry.authorName} konuşmayı yeniden açtı · ${time}` : `Hasta sahibi yazdı, konuşma yeniden açıldı · ${time}` };
         case 'PetLinked':
             return { icon: 'pi pi-link', text: `${actor} hastayı bağladı: ${entry.targetName ?? '—'} · ${time}` };
         case 'FollowUpCreated':

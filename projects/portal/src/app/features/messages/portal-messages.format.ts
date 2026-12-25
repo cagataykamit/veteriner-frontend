@@ -1,5 +1,5 @@
 import type { PortalErrorOverrides } from '@portal/app/core/errors/portal-errors';
-import { formatPortalDate, formatPortalDay, formatPortalTime, formatPortalWeekday } from '@portal/app/shared/format/portal-date';
+import { formatPortalDate, formatPortalDay, formatPortalTime, formatPortalWeekday, parsePortalUtc } from '@portal/app/shared/format/portal-date';
 import type { PortalConversation, PortalConversationEntry, PortalMessagingStatus } from './portal-messages.api';
 
 /** Sunucu sınırları (`MESSAGING_API_CONTRACT.md`): metin, mesaj başına dosya ve dosya boyu. */
@@ -82,7 +82,7 @@ export function closedClinicNotice(opensAtUtc: string | null, askedAtUtc: string
     }
 
     const time = formatPortalTime(opensAtUtc);
-    const askedAt = new Date(askedAtUtc);
+    const askedAt = parsePortalUtc(askedAtUtc) ?? new Date();
     const near = [askedAt, new Date(askedAt.getTime() + 24 * 60 * 60 * 1000)].some((d) => dayOf(d) === formatPortalDay(opensAtUtc));
     const when = near ? (Number(time.slice(0, 2)) < 12 ? 'sabah' : 'saat') : formatPortalWeekday(opensAtUtc).toLocaleLowerCase('tr-TR');
 

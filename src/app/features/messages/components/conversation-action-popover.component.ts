@@ -159,6 +159,12 @@ export class ConversationActionPopoverComponent {
         return list.filter((a) => a.userId !== current && (mode === 'assignee' || a.isVeterinarian)).map((a) => ({ id: a.userId, name: a.name, detail: a.title ?? '' }));
     }
 
+    /** Liste gelince panel uzar; altta yer kalmadıysa düğmenin üstüne alınır. */
+    private showOptions(options: PickOption[]): void {
+        this.options.set(options);
+        setTimeout(() => this.panel().align());
+    }
+
     private load<T>(source: Observable<T>, map: (value: T) => PickOption[]): void {
         this.loading.set(true);
         source
@@ -166,6 +172,6 @@ export class ConversationActionPopoverComponent {
                 finalize(() => this.loading.set(false)),
                 takeUntilDestroyed(this.destroyRef)
             )
-            .subscribe({ next: (value) => this.options.set(map(value)), error: (e: Error) => this.error.set(e.message) });
+            .subscribe({ next: (value) => this.showOptions(map(value)), error: (e: Error) => this.error.set(e.message) });
     }
 }

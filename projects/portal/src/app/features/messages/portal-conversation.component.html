@@ -7,7 +7,7 @@
     </div>
 </header>
 
-<div #scroller class="thread" tabindex="0" role="log" aria-label="Yazışma">
+<div #scroller (scroll)="onScroll()" class="thread" tabindex="0" role="log" aria-label="Yazışma">
     @if (detail(); as d) {
         @if (hasEarlier()) {
             <button type="button" class="portal-link-button earlier" [disabled]="loadingEarlier()" (click)="loadEarlier()">{{ loadingEarlier() ? 'Yükleniyor…' : 'Önceki mesajlar' }}</button>
@@ -45,7 +45,7 @@
                                         <p class="portal-prewrap">{{ entry.text }}</p>
                                     }
                                     @for (file of entry.files; track file.id) {
-                                        <portal-message-file [linkId]="session.activeLink()!.linkId" [conversationId]="d.conversation.id" [file]="file" />
+                                        <portal-message-file [linkId]="session.activeLink()!.linkId" [conversationId]="d.conversation.id" [file]="file" (shown)="keepAtEnd()" />
                                     }
                                 </div>
                                 <time [attr.datetime]="entry.createdAtUtc">{{ time(entry.createdAtUtc) }}</time>

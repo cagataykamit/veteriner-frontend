@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { portalErrorMessage } from '@portal/app/core/errors/portal-errors';
 import { formatPortalFileSize } from '@portal/app/features/results/portal-result-files.component';
 import { savePortalFile } from '@portal/app/shared/data/portal-file';
@@ -12,7 +12,7 @@ import { PORTAL_MESSAGE_ERRORS } from './portal-messages.format';
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
         @if (url(); as src) {
-            <a [href]="src" target="_blank" rel="noopener" [attr.aria-label]="file().fileName + ' tam boy aç'"><img [src]="src" [alt]="file().fileName" /></a>
+            <a [href]="src" target="_blank" rel="noopener" [attr.aria-label]="file().fileName + ' tam boy aç'"><img [src]="src" [alt]="file().fileName" (load)="shown.emit()" /></a>
         } @else {
             <button type="button" [disabled]="busy()" (click)="open()" data-testid="message-file">
                 <i class="fa-solid" [class]="isImage() ? 'fa-image' : 'fa-file-pdf'" aria-hidden="true"></i>
@@ -69,6 +69,8 @@ export class PortalMessageFileComponent {
     readonly linkId = input.required<string>();
     readonly conversationId = input.required<string>();
     readonly file = input.required<PortalMessageFile>();
+    /** Fotoğraf çizildi: baloncuk uzadı. */
+    readonly shown = output<void>();
 
     private readonly api = inject(PortalMessagesApi);
 

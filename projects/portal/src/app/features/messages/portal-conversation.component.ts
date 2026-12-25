@@ -57,6 +57,8 @@ export class PortalConversationComponent {
 
     private request: Subscription | null = null;
     private readSequence = 0;
+    /** Kullanıcı yazışmanın sonunda: yeni mesajda ve fotoğraf çizilince sonda kalınır. */
+    private atEnd = true;
 
     constructor() {
         effect(() => {
@@ -66,6 +68,7 @@ export class PortalConversationComponent {
                 this.detail.set(null);
                 this.entries.set([]);
                 this.readSequence = 0;
+                this.atEnd = true;
                 this.load();
             });
         });
@@ -162,6 +165,20 @@ export class PortalConversationComponent {
             });
     }
 
+    onScroll(): void {
+        const box = this.scroller().nativeElement;
+
+        this.atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    }
+
+    keepAtEnd(): void {
+        if (this.atEnd) {
+            const box = this.scroller().nativeElement;
+
+            box.scrollTop = box.scrollHeight;
+        }
+    }
+
     /** "Pazartesi, 28 Aralık 2026 · 16:30" */
     when(utc: string | null): string {
         return utc ? `${formatPortalWeekday(utc)}, ${formatPortalDate(utc)} · ${formatPortalTime(utc)}` : '';
@@ -172,9 +189,6 @@ export class PortalConversationComponent {
     }
 
     private apply(linkId: string, detail: PortalConversationDetail, own = false): void {
-        const box = this.scroller().nativeElement;
-        const previousLast = this.entries().at(-1)?.sequence ?? null;
-        const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
         const merged = mergeEntries(this.entries(), detail.entries);
 
         this.detail.set(detail);
@@ -184,10 +198,8 @@ export class PortalConversationComponent {
             this.hasEarlier.set(detail.hasEarlier);
         }
 
-        // Kullanıcı yukarıda eski mesaj okumuyorsa yeni mesajda sona inilir.
-        if ((merged.at(-1)?.sequence ?? null) !== previousLast && (own || previousLast === null || atBottom)) {
-            setTimeout(() => (box.scrollTop = box.scrollHeight));
-        }
+        this.atEnd ||= own;
+        setTimeout(() => this.keepAtEnd());
 
         if (detail.lastSequence > this.readSequence) {
             this.readSequence = detail.lastSequence;

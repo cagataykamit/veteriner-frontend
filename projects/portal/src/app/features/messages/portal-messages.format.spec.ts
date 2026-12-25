@@ -23,6 +23,8 @@ describe('portal-messages.format', () => {
         expect(closedClinicNotice('2026-12-25T05:00:00Z', asked)).toBe('Klinik kapalı, sabah 08:00’den sonra yanıtlanır.');
         expect(closedClinicNotice('2026-12-25T10:00:00Z', asked)).toBe('Klinik kapalı, saat 13:00’ten sonra yanıtlanır.');
         expect(closedClinicNotice('2026-12-28T06:00:00Z', asked)).toBe('Klinik kapalı, pazartesi 09:00’dan sonra yanıtlanır.');
+        // "Z" eki olmayan an da UTC'dir: 21:30 UTC İstanbul'da ertesi gündür, açılış o gün "sabah"tır.
+        expect(closedClinicNotice('2026-12-26T06:00:00', '2026-12-24T21:30:00')).toBe('Klinik kapalı, sabah 09:00’dan sonra yanıtlanır.');
         expect(closedClinicNotice(null, asked)).toBe('Klinik kapalı, açılınca yanıtlanır.');
     });
 

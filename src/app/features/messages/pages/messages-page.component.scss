@@ -154,10 +154,6 @@
     margin-bottom: 0.5714rem;
 }
 
-.wide-only {
-    margin-left: 0.25em;
-}
-
 .closed {
     display: flex;
     align-items: center;
@@ -303,5 +299,17 @@
 @media (max-width: 479px) {
     .wide-only {
         display: none;
+    }
+
+    /* Dört eylem tek satıra sığsın; dokunma yüksekliği değişmez. */
+    .actions {
+        flex-wrap: nowrap;
+        gap: 0.2857rem;
+
+        button {
+            gap: 0.2857rem;
+            padding-inline: 0.5rem;
+            white-space: nowrap;
+        }
     }
 }

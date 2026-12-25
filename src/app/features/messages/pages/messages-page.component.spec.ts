@@ -3,12 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
+import { CLINICS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
 import { ClientSearchService } from '@/app/entities/client/services/client-search.service';
 import type { ConversationDetail, ConversationEntry, ConversationListItem, MessagingSummary } from '@/app/entities/messaging/models/messaging.model';
 import { MessagingError, MessagingService } from '@/app/entities/messaging/services/messaging.service';
 import { MessagingSummaryState } from '@/app/entities/messaging/services/messaging-summary.state';
+import { NotificationService } from '@/app/entities/notification/notification.service';
 import { PetCardDataService } from '@/app/entities/patient/services/pet-card-data.service';
 import { PetsService } from '@/app/entities/pet/services/pets.service';
 import { MessagesPageComponent } from './messages-page.component';
@@ -71,10 +73,12 @@ describe('MessagesPageComponent', () => {
     let fixture: ComponentFixture<MessagesPageComponent>;
     let service: Record<'conversations' | 'conversation' | 'reply' | 'close' | 'reopen' | 'settings' | 'assignees', ReturnType<typeof vi.fn>>;
     const refresh = vi.fn();
+    const refreshUnreadCount = vi.fn(() => of(0));
     const params = new BehaviorSubject(convertToParamMap({}));
 
-    const create = async (items: ConversationListItem[], options: { query?: Record<string, string>; enabled?: boolean; readOnly?: boolean; closedTotal?: number } = {}) => {
+    const create = async (items: ConversationListItem[], options: { query?: Record<string, string>; enabled?: boolean; readOnly?: boolean; closedTotal?: number; canChangeSettings?: boolean } = {}) => {
         refresh.mockClear();
+        refreshUnreadCount.mockClear();
         params.next(convertToParamMap(options.query ?? {}));
         service = {
             conversations: vi.fn((q: { status: string }) => of(q.status === 'Closed' ? { items: [], total: options.closedTotal ?? 0 } : { items, total: items.length })),
@@ -92,7 +96,8 @@ describe('MessagesPageComponent', () => {
                 { provide: ActivatedRoute, useValue: { queryParamMap: params } },
                 { provide: MessagingService, useValue: service },
                 { provide: MessagingSummaryState, useValue: { summary: signal({ ...SUMMARY, isEnabled: options.enabled ?? true }), refresh } },
-                { provide: AuthService, useValue: { getClinicId: () => 'k1', getUserId: () => 'u1', hasOperationClaim: () => true } },
+                { provide: NotificationService, useValue: { refreshUnreadCount } },
+                { provide: AuthService, useValue: { getClinicId: () => 'k1', getUserId: () => 'u1', hasOperationClaim: (claim: string) => claim !== CLINICS_UPDATE_CLAIM || (options.canChangeSettings ?? true) } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: signal(options.readOnly ?? false) } },
                 { provide: PetsService, useValue: { getPetSummary: () => throwError(() => new Error('x')), getPets: () => of({ items: [] }) } },
                 { provide: ClientSearchService, useValue: { search: () => of([]) } },
@@ -131,13 +136,21 @@ describe('MessagesPageComponent', () => {
         expect(find('messages-show-closed')).not.toBeNull();
     });
 
+    it('klinik ayarı yetkisi olmayana anahtar çıkmaz, ayar da istenmez', async () => {
+        await create([], { canChangeSettings: false });
+
+        expect(find('messages-empty')?.textContent).toContain('Henüz yazışma yok');
+        expect(find('messaging-enabled')).toBeNull();
+        expect(service.settings).not.toHaveBeenCalled();
+    });
+
     it('gönderilen yanıt yazışmaya eklenir, kutu boşalır, liste ve sayılar yenilenir', async () => {
         await create([item('a')], { query: { conversation: 'a' } });
 
         const page = fixture.componentInstance;
         const draft = { requestId: 'r1', text: 'Bekleriz', files: [] };
 
-        expect((fixture.nativeElement as HTMLElement).textContent).toContain('Elif Kaya olarak yanıtlıyorsunuz');
+        expect((fixture.nativeElement as HTMLElement).textContent).toContain('Elif Kaya olarak yazıyorsunuz');
 
         service.reply.mockReturnValue(of(detail(item('a', { turn: 'Owner', awaitingSinceUtc: null }), [entry(1), entry(2, { kind: 'ClinicMessage', text: 'Bekleriz', authorName: 'Elif Kaya' })])));
         page.send(draft);
@@ -149,6 +162,7 @@ describe('MessagesPageComponent', () => {
         expect(find('conversation-state')?.textContent).toContain('Hasta sahibi bekleniyor');
         expect(service.conversations).toHaveBeenCalledTimes(2);
         expect(refresh).toHaveBeenCalledTimes(2);
+        expect(refreshUnreadCount).toHaveBeenCalledTimes(1);
     });
 
     it('gönderim başarısızsa yazı ve istek anahtarı kalır; taslak başka konuşmaya karışmaz', async () => {

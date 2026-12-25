@@ -32,9 +32,11 @@ import { TrDateTimePipe, TrTimePipe } from '@/app/shared/pipes/tr-date.pipe';
                             <div class="message-body">
                                 <div class="message-head">
                                     @if (entry.kind === 'ClinicMessage') {
-                                        <b class="text-primary">{{ entry.authorName || 'Klinik' }}</b> <span class="text-muted-color">{{ entry.authorTitle }}</span>
+                                        <b class="text-primary">{{ entry.authorName || 'Klinik' }}</b
+                                        >&ngsp;<span class="text-muted-color">{{ entry.authorTitle }}</span>
                                     } @else {
-                                        <b>{{ clientName() }}</b> <span class="text-muted-color">hasta sahibi</span>
+                                        <b>{{ clientName() }}</b
+                                        >&ngsp;<span class="text-muted-color">hasta sahibi</span>
                                     }
                                     <span class="message-inline-time text-muted-color tabular-nums" aria-hidden="true">{{ entry.createdAtUtc | trTime }}</span>
                                 </div>
@@ -158,6 +160,7 @@ import { TrDateTimePipe, TrTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 
             .message-inline-time {
                 display: inline;
+                margin-left: 0.5em;
             }
 
             .message-body {

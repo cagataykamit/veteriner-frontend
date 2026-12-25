@@ -123,7 +123,7 @@ let nextKey = 1;
 export class MessageComposerComponent {
     readonly draft = model.required<MessageDraft>();
     readonly placeholder = input.required<string>();
-    /** "Elif Kaya olarak yanıtlıyorsunuz". */
+    /** "Elif Kaya olarak yazıyorsunuz". */
     readonly signature = input('');
     readonly busy = input(false);
     readonly error = input<string | null>(null);

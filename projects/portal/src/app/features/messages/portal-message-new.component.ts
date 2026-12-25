@@ -51,7 +51,7 @@ import { PortalMessagingState } from './portal-messaging.state';
                     <div>
                         <portal-message-attachments [draft]="draft" />
                         <input #picker type="file" hidden multiple [accept]="accept" (change)="draft.addFiles(picker)" data-testid="message-file-input" />
-                        <button type="button" class="portal-link-button" (click)="picker.click()"><i class="fa-solid fa-camera" aria-hidden="true"></i>&nbsp;Fotoğraf ya da dosya ekle</button>
+                        <button type="button" class="portal-link-button attach" (click)="picker.click()"><i class="fa-solid fa-camera" aria-hidden="true"></i>Fotoğraf ya da dosya ekle</button>
                     </div>
                     @if (error(); as message) {
                         <p class="portal-field-error" role="alert">{{ message }}</p>
@@ -71,6 +71,12 @@ import { PortalMessagingState } from './portal-messaging.state';
         textarea {
             width: 100%;
             font-size: 1rem;
+        }
+
+        .attach {
+            gap: 0.5rem;
+            padding-inline: 0;
+            text-decoration: none;
         }
 
         .chips {
