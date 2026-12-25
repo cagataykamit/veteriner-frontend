@@ -47,6 +47,9 @@ export const CLIENTS_ANONYMIZE_CLAIM = 'Clients.Anonymize' as const;
 
 /** Müşteri kartına görüşme notu yazma; kendi notunu düzenleme ve silme (P4-14, `CLIENT_CONTACT_NOTES_API_CONTRACT.md` §2). Başkasının notu için kural sunucuda (`canEdit`). */
 export const CLIENT_CONTACT_NOTES_CREATE_CLAIM = 'ClientContactNotes.Create' as const;
+/** Hasta sahibi mesajlarını okuma ve yanıtlama (`MESSAGING_API_CONTRACT.md`). */
+export const MESSAGES_READ_CLAIM = 'Messages.Read' as const;
+export const MESSAGES_REPLY_CLAIM = 'Messages.Reply' as const;
 
 /** Hasta sahibi portalı: davet iptali, erişimi kapatma, toplu davet, portal gelen kutusu; yönetici düzeyi (ADR-031, `PORTAL_API_CONTRACT.md` §4) */
 export const OWNER_PORTAL_MANAGE_CLAIM = 'OwnerPortal.Manage' as const;
