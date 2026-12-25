@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Injector, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -114,6 +114,7 @@ export class ConversationActionPopoverComponent {
     private readonly messaging = inject(MessagingService);
     private readonly pets = inject(PetsService);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly injector = inject(Injector);
     private readonly panel = viewChild.required<Popover>('panel');
 
     protected readonly followUpOptions = FOLLOW_UP_OPTIONS;
@@ -162,7 +163,7 @@ export class ConversationActionPopoverComponent {
     /** Liste gelince panel uzar; altta yer kalmadıysa düğmenin üstüne alınır. */
     private showOptions(options: PickOption[]): void {
         this.options.set(options);
-        setTimeout(() => this.panel().align());
+        afterNextRender(() => this.panel().align(), { injector: this.injector });
     }
 
     private load<T>(source: Observable<T>, map: (value: T) => PickOption[]): void {
