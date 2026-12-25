@@ -66,6 +66,8 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Kliniğinize yazdığınız mesaja fotoğraf çekip eklemeniz için kullanılır.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Uygulama kilidini açtıysanız Vetinity'yi Face ID ile açmanız için kullanılır.</string>
 </dict>

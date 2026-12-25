@@ -7,12 +7,23 @@ import { PORTAL_CLINIC_CLOSED_MESSAGE, PORTAL_SERVICE_UNAVAILABLE_MESSAGE } from
 import { createSessionStub, LINK_MERKEZ, LINK_SAHIL } from '@portal/app/testing/portal-fixtures';
 import type { PortalLink } from '@portal/app/core/auth/portal-auth.models';
 import { PORTAL_BACK_LINK } from '@portal/app/core/navigation/portal-back-link';
+import { of } from 'rxjs';
+import { PortalMessagesApi, PortalMessagingStatus } from '@portal/app/features/messages/portal-messages.api';
+import { messagingStatus } from '@portal/app/features/messages/portal-messages.fixtures';
 import { PortalShell } from './portal-shell.component';
 
 @Component({ selector: 'portal-test-page', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<p data-testid="page">sayfa</p>' })
 class TestPage {}
 
 describe('PortalShell (klinik portalı kapalı)', () => {
+    let messaging: PortalMessagingStatus;
+    const statusOf = vi.fn(() => of(messaging));
+
+    beforeEach(() => {
+        messaging = messagingStatus({ canWrite: false, hasConversations: false });
+        statusOf.mockClear();
+    });
+
     async function open(links: readonly PortalLink[], path: string): Promise<HTMLElement> {
         TestBed.configureTestingModule({
             providers: [
@@ -29,7 +40,8 @@ describe('PortalShell (klinik portalı kapalı)', () => {
                         ]
                     }
                 ]),
-                { provide: PortalSessionService, useValue: createSessionStub(links) }
+                { provide: PortalSessionService, useValue: createSessionStub(links) },
+                { provide: PortalMessagesApi, useValue: { status: statusOf } }
             ]
         });
         const harness = await RouterTestingHarness.create();
@@ -51,6 +63,25 @@ describe('PortalShell (klinik portalı kapalı)', () => {
         const tab = await open([LINK_MERKEZ], '/pets');
 
         expect(tab.querySelector('[data-testid=header-back]')).toBeNull();
+    });
+
+    it('Mesajlar simgesi klinik mesajlaşmayı açtıysa ya da eski yazışma varsa görünür; yeni yanıt sayısı etikettedir (ADR-060)', async () => {
+        const icon = (el: HTMLElement) => el.querySelector('[data-testid=header-messages]');
+
+        expect(icon(await open([LINK_MERKEZ], '/pets'))).toBeNull();
+
+        TestBed.resetTestingModule();
+        messaging = messagingStatus({ canWrite: false, hasConversations: true });
+        expect(icon(await open([LINK_MERKEZ], '/pets'))?.getAttribute('aria-label')).toBe('Mesajlar');
+
+        TestBed.resetTestingModule();
+        messaging = messagingStatus({ unreadConversationCount: 2 });
+        expect(icon(await open([LINK_MERKEZ, LINK_SAHIL], '/pets'))?.getAttribute('aria-label')).toBe('Mesajlar, 2 yeni yanıt');
+    });
+
+    it('portalı kapalı klinikte mesaj durumu sorulmaz', async () => {
+        await open([closed], '/account');
+        expect(statusOf).not.toHaveBeenCalled();
     });
 
     it('açık klinikte sayfa içeriği görünür', async () => {

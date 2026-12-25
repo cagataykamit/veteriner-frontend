@@ -1,0 +1,50 @@
+/* Mesajlar simgesi ve (çok klinikte) "Değiştir" yan yana; yan sütunlar ikisini de taşıyacak kadar açılır, marka ortada kalır. */
+.portal-header-actions {
+    display: flex;
+    align-items: center;
+}
+
+.portal-brand:has(> .portal-header-actions) {
+    --portal-brand-side: var(--portal-touch);
+}
+
+.portal-brand:has(> .portal-header-actions > .portal-header-action) {
+    --portal-brand-side: 9rem;
+}
+
+.portal-header-messages {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--portal-touch);
+    height: var(--portal-touch);
+    border-radius: 0.75rem;
+    color: var(--portal-link, var(--p-primary-700, #047857));
+    font-size: 1.1875rem;
+    text-decoration: none;
+}
+
+.portal-header-messages.is-active {
+    background: var(--vetinity-bg-soft);
+}
+
+.portal-header-count {
+    position: absolute;
+    top: 0.125rem;
+    right: 0;
+    min-width: 1.125rem;
+    padding: 0 0.25rem;
+    border-radius: 999px;
+    background: #d92d20;
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.125rem;
+    text-align: center;
+}
+
+@media (max-width: 30rem) {
+    .portal-brand:has(> .portal-header-actions > .portal-header-messages + .portal-header-action) {
+        --portal-brand-side: calc(2 * var(--portal-touch));
+    }
+}

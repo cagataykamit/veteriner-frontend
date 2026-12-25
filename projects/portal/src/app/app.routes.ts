@@ -138,6 +138,24 @@ export const portalRoutes: Routes = [
                 loadComponent: () => import('./features/clinic/portal-clinic.component').then((m) => m.PortalClinicComponent)
             },
             {
+                // Klinikle mesajlaşma (ADR-060); yanıt e-postası doğrudan yazışmaya bağlanır
+                path: 'messages',
+                title: title('Mesajlar'),
+                loadComponent: () => import('./features/messages/portal-messages.component').then((m) => m.PortalMessagesComponent)
+            },
+            {
+                path: 'messages/new',
+                data: { [PORTAL_BACK_LINK]: '/messages' },
+                title: title('Yeni mesaj'),
+                loadComponent: () => import('./features/messages/portal-message-new.component').then((m) => m.PortalMessageNewComponent)
+            },
+            {
+                path: 'messages/:conversationId',
+                data: { [PORTAL_BACK_LINK]: '/messages' },
+                title: title('Yazışma'),
+                loadComponent: () => import('./features/messages/portal-conversation.component').then((m) => m.PortalConversationComponent)
+            },
+            {
                 path: 'account',
                 title: title('Hesabım'),
                 loadComponent: () => import('./features/account/portal-account.component').then((m) => m.PortalAccountComponent)

@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, ViewEncapsulation } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked, ViewEncapsulation } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter, map, timer } from 'rxjs';
 import { isClinicPortalClosed, isPortalServiceUnavailable } from '@portal/app/core/auth/portal-auth.models';
 import { PortalSessionService } from '@portal/app/core/auth/portal-session.service';
 import { PORTAL_CLINIC_CLOSED_MESSAGE, PORTAL_SERVICE_UNAVAILABLE_MESSAGE } from '@portal/app/core/errors/portal-errors';
 import { portalBackLink } from '@portal/app/core/navigation/portal-back-link';
+import { PortalMessagingState } from '@portal/app/features/messages/portal-messaging.state';
 import { PortalEmptyState } from '@portal/app/shared/ui/portal-states.component';
 import { PortalBrandHeader, PortalFooter } from './portal-brand.component';
 
@@ -28,6 +29,9 @@ const NAV_ITEMS: readonly PortalNavItem[] = [
     { label: 'Hesabım', icon: 'fa-user', path: '/account', exact: false }
 ];
 
+/** Okunmamış mesaj sayısı bu aralıkla yenilenir; gerçek zamanlı bağlantı yoktur. */
+const MESSAGES_REFRESH_INTERVAL_MS = 60_000;
+
 /** Klinik portalı kapattığında (§12) yalnız hesap düzeyi sayfalar açılır; bağ kapsamlı sayfaların yerine durum notu çıkar. */
 const ACCOUNT_LEVEL_PATHS: readonly string[] = ['/account', '/account/delete'];
 
@@ -41,16 +45,35 @@ const OWNER_RIGHTS_PATHS: readonly string[] = [...ACCOUNT_LEVEL_PATHS, '/account
     changeDetection: ChangeDetectionStrategy.OnPush,
     // İçerik sayfalarının ortak stilleri kabukla bir kez yüklenir (bkz. dosya başı).
     encapsulation: ViewEncapsulation.None,
-    styleUrls: ['./portal-content.scss', './portal-list.scss'],
+    styleUrls: ['./portal-content.scss', './portal-list.scss', './portal-header-messages.scss'],
     template: `
         <a class="portal-skip-link" href="#portal-main">İçeriğe geç</a>
         <div class="portal-shell-header">
             <portal-brand-header [clinicName]="session.activeLink()?.clinicName ?? null" [backLink]="backLink()">
-                @if (session.links().length > 1) {
-                    <a class="portal-header-action" routerLink="/clinics" aria-label="Klinik değiştir">
-                        <i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i>
-                        <span class="portal-header-label">Değiştir</span>
-                    </a>
+                @if (session.links().length > 1 || messaging.isVisible()) {
+                    <span class="portal-header-actions">
+                        @if (messaging.isVisible()) {
+                            <a
+                                class="portal-header-messages"
+                                routerLink="/messages"
+                                routerLinkActive="is-active"
+                                ariaCurrentWhenActive="page"
+                                [attr.aria-label]="messaging.unreadCount() ? 'Mesajlar, ' + messaging.unreadCount() + ' yeni yanıt' : 'Mesajlar'"
+                                data-testid="header-messages"
+                            >
+                                <i class="fa-solid fa-comments" aria-hidden="true"></i>
+                                @if (messaging.unreadCount()) {
+                                    <span class="portal-header-count" aria-hidden="true">{{ messaging.unreadCount() > 9 ? '9+' : messaging.unreadCount() }}</span>
+                                }
+                            </a>
+                        }
+                        @if (session.links().length > 1) {
+                            <a class="portal-header-action" routerLink="/clinics" aria-label="Klinik değiştir">
+                                <i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i>
+                                <span class="portal-header-label">Değiştir</span>
+                            </a>
+                        }
+                    </span>
                 }
             </portal-brand-header>
         </div>
@@ -95,6 +118,7 @@ const OWNER_RIGHTS_PATHS: readonly string[] = [...ACCOUNT_LEVEL_PATHS, '/account
 })
 export class PortalShell {
     protected readonly session = inject(PortalSessionService);
+    protected readonly messaging = inject(PortalMessagingState);
     private readonly router = inject(Router);
     protected readonly navItems = NAV_ITEMS;
     protected readonly closedMessage = PORTAL_CLINIC_CLOSED_MESSAGE;
@@ -114,4 +138,25 @@ export class PortalShell {
     protected readonly showServiceUnavailableNotice = computed(
         () => isPortalServiceUnavailable(this.session.activeLink()) && !OWNER_RIGHTS_PATHS.includes(this.path().split(/[?#]/)[0])
     );
+
+    /** Bağ kapsamlı uçları açık klinik; portalı kapalı ya da pakette yoksa mesaj durumu sorulmaz. */
+    private readonly messagingLinkId = computed(() => {
+        const link = this.session.activeLink();
+
+        return link && !isClinicPortalClosed(link) && !isPortalServiceUnavailable(link) ? link.linkId : null;
+    });
+
+    constructor() {
+        effect(() => {
+            const linkId = this.messagingLinkId();
+
+            untracked(() => this.messaging.refresh(linkId));
+        });
+        timer(MESSAGES_REFRESH_INTERVAL_MS, MESSAGES_REFRESH_INTERVAL_MS)
+            .pipe(
+                filter(() => !document.hidden),
+                takeUntilDestroyed()
+            )
+            .subscribe(() => this.messaging.refresh(this.messagingLinkId()));
+    }
 }
