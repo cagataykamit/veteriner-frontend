@@ -34,6 +34,7 @@ import {
     VISITS_CREATE_CLAIM,
     VISITS_UPDATE_CLAIM
 } from '@/app/core/auth/operation-claims.constants';
+import { MessagingSummaryState } from '@/app/entities/messaging/services/messaging-summary.state';
 import { MenuBadgeFeed } from '@/app/core/routing/menu-badge-feed';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { AppointmentRequestDetailDialogComponent } from '@/app/entities/online-booking/components/appointment-request-detail-dialog.component';
@@ -215,6 +216,8 @@ export class TodayPageComponent implements OnInit {
     readonly pendingRequests = inject(PendingAppointmentRequestsState);
     /** Kullanıcı çip görünümünü seçtiyse talepler Açık işler satırında çip (varsayılan: sayfa başında kutucuklar). */
     readonly showPendingChip = computed(() => this.pendingRequests.hasPending() && this.pendingRequests.view() === 'chip');
+    /** Yanıt bekleyen mesaj çipi: menü sayacıyla aynı özet, onunla birlikte yenilenir; mesajlaşma kapalıysa 0. */
+    readonly awaitingMessageCount = inject(MessagingSummaryState).awaitingCount;
     /** İlk yükleme / elle yenileme hatası: listeyi değiştirir. */
     readonly loadError = signal<string | null>(null);
     /** Otomatik yenileme hatası: eski liste kalır, yalnızca uyarı gösterilir. */

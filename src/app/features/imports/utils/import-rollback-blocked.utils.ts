@@ -143,7 +143,8 @@ const REASON_TEXTS: Readonly<Partial<Record<ImportRollbackEntity, Readonly<Recor
         HasOtherVaccinations: 'Bu hastaya aktarma dışında (elle ya da başka aktarmayla) aşı eklenmiş.',
         HasOtherClinicalRecords: 'Bu hastanın başka aktarmadan gelen klinik geçmişi var. Önce o aktarma geri alınmalı.',
         HasCharges: 'Bu hastaya ücret yazılmış.',
-        HasPayments: 'Bu hasta için tahsilat alınmış.'
+        HasPayments: 'Bu hasta için tahsilat alınmış.',
+        HasConversations: 'Bu hasta için portaldan yazışılmış.'
     },
     Client: {
         HasKeptPets: 'Bu müşteri, kalan hastası yüzünden duruyor.',
@@ -153,6 +154,7 @@ const REASON_TEXTS: Readonly<Partial<Record<ImportRollbackEntity, Readonly<Recor
         HasPayments: 'Bu müşteriden tahsilat alınmış.',
         HasSales: 'Bu müşteriye satış yapılmış.',
         HasContactNotes: 'Bu müşteriye görüşme notu yazılmış.',
+        HasConversations: 'Bu müşteriyle portaldan yazışılmış.',
         HasOtherAccountEntries: 'Bu müşterinin başka aktarmadan gelen hesap hareketi var. Önce o aktarma geri alınmalı.',
         OpeningBalanceChanged: 'Devir bakiyesine tahsilat bağlanmış ya da ücret iptal edilmiş.'
     },

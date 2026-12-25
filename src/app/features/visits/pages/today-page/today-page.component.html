@@ -93,10 +93,11 @@
         </span>
     }
     <!-- Talep çipi listenin yüklenmesinden ve açık iş özetinden bağımsız: bekleyen talep varsa satır yine çizilir. -->
-    @if (showPendingChip() || today()?.openItems) {
+    @if (showPendingChip() || awaitingMessageCount() > 0 || today()?.openItems) {
         <app-today-open-items
             class="ml-auto max-sm:ml-0 max-sm:w-full"
             [summary]="today()?.openItems ?? null"
+            [awaitingMessageCount]="awaitingMessageCount()"
             [hasLeadingItem]="showPendingChip()"
             [canAddCharge]="canCreateCharge && !ro.mutationBlocked()"
             [canCompleteVisit]="canUpdateVisit && !ro.mutationBlocked()"

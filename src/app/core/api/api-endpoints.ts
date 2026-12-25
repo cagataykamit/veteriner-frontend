@@ -624,6 +624,17 @@ export const ApiEndpoints = {
         delete: (clientId: string, noteId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes/${encodeURIComponent(noteId)}`,
         followUpDone: (clientId: string, noteId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/contact-notes/${encodeURIComponent(noteId)}/follow-up-done`
     },
+    /** Klinik–hasta sahibi mesajlaşması (`docs/MESSAGING_API_CONTRACT.md`). */
+    messaging: {
+        summary: () => `/api/v1/messaging/summary`,
+        assignees: () => `/api/v1/messaging/assignees`,
+        conversations: () => `/api/v1/messaging/conversations`,
+        conversation: (id: string) => `/api/v1/messaging/conversations/${encodeURIComponent(id)}`,
+        action: (id: string, action: string) => `/api/v1/messaging/conversations/${encodeURIComponent(id)}/${action}`,
+        file: (id: string, fileId: string, action: 'content' | 'access-url' | 'save-to-card') => `/api/v1/messaging/conversations/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}/${action}`,
+        clientConversations: (clientId: string) => `/api/v1/clients/${encodeURIComponent(clientId)}/conversations`,
+        settings: (clinicId: string) => `/api/v1/clinics/${encodeURIComponent(clinicId)}/messaging-settings`
+    },
     /** Hasta/müşteri kartı belgeleri (`docs/CARD_DOCUMENTS_API_CONTRACT.md`). `cardPath` = `pets/{id}` ya da `clients/{id}`. */
     cardDocuments: {
         list: (cardPath: string) => `/api/v1/${cardPath}/documents`,

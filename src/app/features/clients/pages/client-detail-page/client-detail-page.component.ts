@@ -37,10 +37,11 @@ import { PANEL_COPY } from '@/app/shared/copy/panel-tr';
 import { formatMoney } from '@/app/shared/utils/money.utils';
 import { addTracedToast, addTracedToastOnOpen } from '@/app/shared/utils/toast-trace.utils';
 import { flashHighlight, revealSection } from '@/app/shared/utils/reveal-section.utils';
+import { MessagingSummaryState } from '@/app/entities/messaging/services/messaging-summary.state';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { CHARGES_CREATE_CLAIM, CHARGES_READ_CLAIM, CLIENT_CONTACT_NOTES_CREATE_CLAIM, CLIENTS_ANONYMIZE_CLAIM, CLIENTS_DELETE_CLAIM, CLIENTS_UPDATE_CLAIM, OWNER_PORTAL_INVITE_ACCESS_CLAIMS, OWNER_PORTAL_MANAGE_CLAIM, PAYMENTS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { CHARGES_CREATE_CLAIM, CHARGES_READ_CLAIM, CLIENT_CONTACT_NOTES_CREATE_CLAIM, CLIENTS_ANONYMIZE_CLAIM, CLIENTS_DELETE_CLAIM, CLIENTS_UPDATE_CLAIM, MESSAGES_READ_CLAIM, MESSAGES_REPLY_CLAIM, OWNER_PORTAL_INVITE_ACCESS_CLAIMS, OWNER_PORTAL_MANAGE_CLAIM, PAYMENTS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { DeletedRecordBannerComponent } from '@/app/entities/record-deletion/components/deleted-record-banner.component';
 import { RecordDeleteDialogComponent } from '@/app/entities/record-deletion/components/record-delete-dialog.component';
 import { ClientAnonymizeDialogComponent } from '@/app/entities/record-deletion/components/client-anonymize-dialog.component';
@@ -322,7 +323,7 @@ import { ClientImportedAccountEntriesPanelComponent } from '@/app/entities/impor
                 </div>
 
                 <!-- Görüşme defteri (P4-14, CLIENT_CONTACT_NOTES_API_CONTRACT.md): sekreterin tarihli arama/görüşme kayıtları; tam genişlik. -->
-                <app-client-contact-notes-section [clientId]="c.id" [pets]="contactNotePets()" [canWrite]="canWriteContactNotes && !ro.mutationBlocked() && !deleted()" />
+                <app-client-contact-notes-section [clientId]="c.id" [pets]="contactNotePets()" [canWrite]="canWriteContactNotes && !ro.mutationBlocked() && !deleted()" [showConversations]="canReadMessages" [canMessage]="canMessage() && !deleted()" />
 
                 <!-- Müşteri kredisi (FIN-005): tam genişlik; kredi yoksa panel kendini gizler. -->
                 <app-client-credits-panel class="empty:hidden" [clientId]="c.id" />
@@ -375,6 +376,7 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     private readonly clientsService = inject(ClientsService);
     private readonly cardData = inject(PetCardDataService);
     private readonly auth = inject(AuthService);
+    private readonly messaging = inject(MessagingSummaryState);
     private readonly recentlyViewed = inject(RecentlyViewedService);
     private readonly messages = inject(MessageService);
     private readonly recentDeletion = inject(RecentDeletionService);
@@ -431,6 +433,9 @@ export class ClientDetailPageComponent implements OnInit, OnDestroy {
     readonly payMethodLabel = paymentMethodLabel;
     readonly canUpdateClient = this.auth.hasOperationClaim(CLIENTS_UPDATE_CLAIM);
     readonly canWriteContactNotes = this.auth.hasOperationClaim(CLIENT_CONTACT_NOTES_CREATE_CLAIM);
+    readonly canReadMessages = this.auth.hasOperationClaim(MESSAGES_READ_CLAIM);
+    /** Portaldan yazma: izin, açık mesajlaşma ve yazılabilir işletme. */
+    readonly canMessage = computed(() => this.canReadMessages && this.auth.hasOperationClaim(MESSAGES_REPLY_CLAIM) && this.messaging.isEnabled() && !this.ro.mutationBlocked());
     readonly canReadCharges = this.auth.hasOperationClaim(CHARGES_READ_CLAIM);
     /** Hesap ekstresi (muhasebe M4): ücret ve tahsilat görme izinleri birlikte. */
     readonly canReadStatement = this.canReadCharges && this.auth.hasOperationClaim(PAYMENTS_READ_CLAIM);

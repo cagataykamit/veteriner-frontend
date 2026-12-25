@@ -12,6 +12,7 @@ import { CLINICS_UPDATE_CLAIM, OWNER_PORTAL_MANAGE_CLAIM } from '@/app/core/auth
 import { CLINIC_DETAIL_ROUTE, SETTINGS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
+import { MessagingSettingsSwitchesComponent } from '@/app/entities/messaging/components/messaging-settings-switches.component';
 import type { ClinicPortalSettingsVm, OwnerNotificationCategory, OwnerNotificationChannel, OwnerNotificationRuleVm } from '@/app/entities/owner-portal/models/owner-portal.model';
 import { ClinicPortalSettingsService } from '@/app/entities/owner-portal/services/owner-portal.service';
 import {
@@ -55,6 +56,7 @@ import { ClinicPortalBulkInviteComponent } from '@/app/features/clinic-portal/co
         AppErrorStateComponent,
         AppPlanUpgradeNoticeComponent,
         AppStatusTagComponent,
+        MessagingSettingsSwitchesComponent,
         ClinicPortalBulkInviteComponent
     ],
     providers: [ConfirmationService],
@@ -167,6 +169,15 @@ import { ClinicPortalBulkInviteComponent } from '@/app/features/clinic-portal/co
                     </div>
                 }
             </section>
+
+            <!-- Mesajlaşma (ADR-060): kapalı gelir, klinik açar; paket portalı içermiyorsa yazacak hasta sahibi de yoktur. -->
+            @if (clinicId() && !(planLocked() && !hasPortalUse())) {
+                <section class="card mb-0" aria-labelledby="portalMessagingTitle" data-testid="portal-messaging">
+                    <h5 id="portalMessagingTitle" class="mt-0 mb-1">Mesajlaşma</h5>
+                    <p class="mt-0 mb-3 text-sm text-muted-color">Hasta sahipleri portaldan yazar, ekibiniz Mesajlar sayfasından yanıtlar. Hasta sahibi yanıtı yazanın adını ve görevini görür.</p>
+                    <app-messaging-settings-switches class="block max-w-3xl" [clinicId]="clinicId()" [canWrite]="canWrite()" />
+                </section>
+            }
 
             <section class="card mb-0" aria-labelledby="portalChannelsTitle">
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2">

@@ -1,0 +1,95 @@
+<header class="head">
+    <a class="back" routerLink="/messages" aria-label="Mesajlara dön" data-testid="conversation-back"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>
+    <span class="portal-tile-icon" aria-hidden="true"><i class="fa-solid" [class]="detail()?.conversation?.petId ? 'fa-paw' : 'fa-comment'"></i></span>
+    <div class="head-text">
+        <h1>{{ title() }}</h1>
+        <span>{{ session.activeLink()?.clinicName }}</span>
+    </div>
+</header>
+
+<div #scroller (scroll)="onScroll()" class="thread" tabindex="0" role="log" aria-label="Yazışma">
+    @if (detail(); as d) {
+        @if (hasEarlier()) {
+            <button type="button" class="portal-link-button earlier" [disabled]="loadingEarlier()" (click)="loadEarlier()">{{ loadingEarlier() ? 'Yükleniyor…' : 'Önceki mesajlar' }}</button>
+        }
+        @for (day of days(); track day.key) {
+            <h2 class="day">{{ day.label }}</h2>
+            <ol>
+                @for (entry of day.entries; track entry.id) {
+                    @switch (entry.kind) {
+                        @case ('AppointmentCreated') {
+                            <li class="event" data-testid="message-appointment">
+                                <a class="appointment" routerLink="/appointments">
+                                    <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+                                    <span><b>Randevunuz oluşturuldu</b>{{ when(entry.eventAtUtc) }}</span>
+                                </a>
+                            </li>
+                        }
+                        @case ('AfterHoursNotice') {
+                            <li class="event notice" data-testid="message-after-hours">
+                                <i class="fa-solid fa-moon" aria-hidden="true"></i><span>{{ afterHours(entry) }} Acilse arayın.</span>
+                            </li>
+                        }
+                        @default {
+                            <li class="message" [class.message--own]="entry.kind === 'OwnerMessage'" data-testid="message">
+                                @if (entry.kind === 'ClinicMessage') {
+                                    <span class="author"
+                                        ><b>{{ entry.authorName || 'Klinik' }}</b
+                                        >{{ entry.authorTitle ? ' · ' + entry.authorTitle : '' }}</span
+                                    >
+                                } @else {
+                                    <span class="sr-only">Siz:</span>
+                                }
+                                <div class="bubble">
+                                    @if (entry.text) {
+                                        <p class="portal-prewrap">{{ entry.text }}</p>
+                                    }
+                                    @for (file of entry.files; track file.id) {
+                                        <portal-message-file [linkId]="session.activeLink()!.linkId" [conversationId]="d.conversation.id" [file]="file" (shown)="keepAtEnd()" />
+                                    }
+                                </div>
+                                <time [attr.datetime]="entry.createdAtUtc">{{ time(entry.createdAtUtc) }}</time>
+                            </li>
+                        }
+                    }
+                }
+            </ol>
+        }
+        @if (d.conversation.status === 'Closed') {
+            <p class="event notice" data-testid="conversation-closed">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Klinik bu konuşmayı kapattı.{{ messaging.canWrite() ? ' Yazarsanız yeniden açılır.' : '' }}</span>
+            </p>
+        }
+    } @else if (loadError(); as message) {
+        <portal-error-state [message]="message" (retry)="load()" />
+    } @else {
+        <portal-skeleton [rows]="3" message="Yazışma yükleniyor…" />
+    }
+</div>
+
+@if (detail()) {
+    <footer class="foot">
+        @if (messaging.canWrite()) {
+            <portal-emergency-band />
+            <form (submit)="$event.preventDefault(); send()" novalidate>
+                <portal-message-attachments [draft]="draft" />
+                @if (sendError(); as message) {
+                    <p class="portal-field-error" role="alert">{{ message }}</p>
+                }
+                <div class="composer">
+                    <input #picker type="file" hidden multiple [accept]="accept" (change)="draft.addFiles(picker)" data-testid="message-file-input" />
+                    <button type="button" class="icon-button" aria-label="Fotoğraf ya da dosya ekle" (click)="picker.click()"><i class="fa-solid fa-paperclip" aria-hidden="true"></i></button>
+                    <textarea rows="1" placeholder="Mesajınızı yazın" aria-label="Mesajınız" [attr.maxlength]="textMax" [value]="draft.text()" (input)="draft.setText($any($event.target).value)" data-testid="message-input"></textarea>
+                    <button type="submit" class="icon-button icon-button--send" aria-label="Gönder" [disabled]="sending() || draft.isEmpty()" data-testid="message-send">
+                        <i class="fa-solid" [class]="sending() ? 'fa-circle-notch fa-spin' : 'fa-paper-plane'" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </form>
+            @if (expectation(); as text) {
+                <p class="expectation"><i [class.is-open]="messaging.status()?.isClinicOpen" aria-hidden="true"></i>{{ text }}</p>
+            }
+        } @else if (messaging.status()) {
+            <p class="portal-muted portal-center" data-testid="conversation-disabled">Kliniğiniz şu an portaldan mesaj almıyor; yazışmanız burada durur.</p>
+        }
+    </footer>
+}

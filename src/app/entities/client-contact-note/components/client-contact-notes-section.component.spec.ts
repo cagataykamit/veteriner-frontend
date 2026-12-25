@@ -2,6 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import type { ClientContactNoteVm } from '@/app/entities/client-contact-note/models/client-contact-note.model';
 import { ClientContactNotesService } from '@/app/entities/client-contact-note/services/client-contact-notes.service';
+import type { ClientConversation, ConversationListItem } from '@/app/entities/messaging/models/messaging.model';
+import { MessagingService } from '@/app/entities/messaging/services/messaging.service';
+import { provideRouter } from '@angular/router';
 import { ClientContactNotesSectionComponent } from './client-contact-notes-section.component';
 
 const vm = (id: string, contactedAtUtc: string, extra: Partial<ClientContactNoteVm> = {}): ClientContactNoteVm => ({
@@ -24,11 +27,18 @@ describe('ClientContactNotesSectionComponent', () => {
     let fixture: ComponentFixture<ClientContactNotesSectionComponent>;
     let service: { list: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn>; completeFollowUp: ReturnType<typeof vi.fn> };
 
+    const clientConversations = vi.fn();
+    const conversation = (id: string, lastMessageAtUtc: string, extra: Partial<ConversationListItem> = {}): ClientConversation => ({
+        conversation: { id, status: 'Open', turn: 'Clinic', clientId: 'c1', clientName: 'Deneme Müşteri', petId: 'p1', petName: 'Pamuk', awaitingSinceUtc: null, lastMessageAtUtc, messageCount: 5, ...extra } as ConversationListItem,
+        replierNames: ['Elif Kaya', 'Ece Tuna'],
+        recentMessages: []
+    });
+
     const create = (notes: ClientContactNoteVm[], canWrite: boolean) => {
         service = { list: vi.fn(() => of(notes)), create: vi.fn(), update: vi.fn(), delete: vi.fn(() => of(undefined)), completeFollowUp: vi.fn() };
         TestBed.configureTestingModule({
             imports: [ClientContactNotesSectionComponent],
-            providers: [{ provide: ClientContactNotesService, useValue: service }]
+            providers: [provideRouter([]), { provide: ClientContactNotesService, useValue: service }, { provide: MessagingService, useValue: { clientConversations } }]
         });
         fixture = TestBed.createComponent(ClientContactNotesSectionComponent);
         fixture.componentRef.setInput('clientId', 'c1');
@@ -55,6 +65,25 @@ describe('ClientContactNotesSectionComponent', () => {
         expect(root.textContent).toContain('WhatsApp');
         expect(root.querySelector('[data-testid="contact-note-follow-up"]')?.textContent).toContain('Tekrar ara');
         expect(root.querySelector('[data-testid="contact-note-composer"]')).not.toBeNull();
+    });
+
+    it('portal yazışması notlarla aynı sırada durur, filtreyle ayrılır; izin yoksa istenmez', () => {
+        clientConversations.mockReset().mockReturnValue(of({ items: [conversation('k1', '2026-12-10T10:00:00Z'), conversation('k2', '2026-11-01T10:00:00Z', { status: 'Closed' })], total: 2 }));
+        create([vm('a', '2026-12-10T08:00:00Z')], true);
+        expect(clientConversations).not.toHaveBeenCalled();
+
+        fixture.componentRef.setInput('showConversations', true);
+        fixture.componentRef.setInput('canMessage', true);
+        const root = rerender();
+
+        expect(fixture.componentInstance.rows().map((r) => r.id)).toEqual(['k1', 'a', 'k2']);
+        expect(root.querySelectorAll('[data-testid="contact-conversation-row"]').length).toBe(2);
+        expect(root.textContent).toContain('Yanıtlayanlar: Elif Kaya, Ece Tuna');
+        expect(root.querySelector('[data-testid="contact-conversation-open"]')?.getAttribute('href')).toContain('conversation=k1');
+        expect(root.querySelector('[data-testid="contact-notes-message"]')?.getAttribute('href')).toContain('clientId=c1');
+
+        fixture.componentInstance.filter.set('Portal');
+        expect(rerender().querySelectorAll('[data-testid="contact-note-row"]').length).toBe(0);
     });
 
     it('tekrar aranacaklar filtresi yalnız günü olan notları bırakır', () => {

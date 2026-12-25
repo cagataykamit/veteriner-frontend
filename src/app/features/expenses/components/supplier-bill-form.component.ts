@@ -71,6 +71,7 @@ export class SupplierBillFormComponent {
     readonly cancelled = output<void>();
 
     private readonly service = inject(SuppliersService);
+    private requestId = crypto.randomUUID();
 
     protected readonly maxAmount = EXPENSE_MAX_AMOUNT;
     protected readonly documentNumberMax = SUPPLIER_BILL_DOCUMENT_NUMBER_MAX;
@@ -111,7 +112,8 @@ export class SupplierBillFormComponent {
                     dueDate: this.dueDate(),
                     amount: this.amount()!,
                     documentNumber: this.documentNumber().trim() || null,
-                    description: this.description().trim() || null
+                    description: this.description().trim() || null,
+                    requestId: this.requestId
                 })
             );
 

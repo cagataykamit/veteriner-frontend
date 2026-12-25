@@ -34,6 +34,7 @@ import {
     IMAGING_READ_CLAIM,
     IMPORTS_READ_CLAIM,
     LAB_RESULTS_READ_CLAIM,
+    MESSAGES_READ_CLAIM,
     OWNER_PORTAL_MANAGE_CLAIM,
     PAYMENTS_CREATE_CLAIM,
     PAYMENTS_READ_CLAIM,
@@ -86,7 +87,7 @@ export interface PlanGatedEntry {
 }
 
 /** Menüde öğenin yanında bekleyen iş sayısı gösterilen sayaçlar; değerlerini `MenuBadgeService` sağlar. */
-export type MenuBadgeKey = 'waitingVisits' | 'requestedLabResults' | 'pendingAppointmentRequests' | 'openPortalDataRequests' | 'eDocumentReminders';
+export type MenuBadgeKey = 'waitingVisits' | 'requestedLabResults' | 'pendingAppointmentRequests' | 'openPortalDataRequests' | 'eDocumentReminders' | 'awaitingMessages';
 
 /** Birleşik menü öğesinin sekmesi: mevcut liste sayfasının rotası; yetkisi olmayan sekme görünmez. */
 export interface MenuTab extends NavigationEntry, PlanGatedEntry {
@@ -103,6 +104,8 @@ export interface MenuEntry extends NavigationEntry {
     /** Birleşik öğe: sekmeler mevcut liste rotalarıdır; öğe yetkili ilk sekmeye açılır, tek sekme kalırsa sekme çubuğu çıkmaz. */
     readonly tabs?: readonly MenuTab[];
     readonly icon: string;
+    /** Klinik mesajlaşmayı açmadıysa öğe menüde görünmez; adresi yine açılır (eski yazışma okunur). */
+    readonly requiresMessaging?: boolean;
     /** Sayfa başlığı üstündeki etiket; yoksa grubun adı/kategorisi kullanılır (ör. Muhasebe altındaki Raporlar). */
     readonly category?: string;
 }
@@ -132,6 +135,8 @@ export interface CardSection {
 }
 
 export const TODAY_ROUTE = '/panel/today';
+/** Hasta sahibi mesajları; konuşma `?conversation=` ile açılır. */
+export const MESSAGES_ROUTE = '/panel/messages';
 export const SETTINGS_ROUTE = '/panel/settings';
 /** Klinik kaydı sayfası (telefon, adres, çalışma saati); klinik kimliği sona eklenir. */
 export const CLINIC_DETAIL_ROUTE = '/panel/settings/clinics';
@@ -421,6 +426,8 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
         category: 'Panel',
         entries: [
             { label: 'Bugün', icon: 'fa-solid fa-fw fa-calendar-day', route: TODAY_ROUTE, claims: [VISITS_READ_CLAIM], badge: 'waitingVisits' },
+            // Kendi günlük iş akışı olan sayfa (ADR-060): ortak yanıt sırası.
+            { label: 'Mesajlar', icon: 'fa-solid fa-fw fa-comments', route: MESSAGES_ROUTE, claims: [MESSAGES_READ_CLAIM], badge: 'awaitingMessages', badgeText: 'yanıt bekleyen konuşma', requiresMessaging: true },
             tabbedEntry(
                 'Randevular',
                 'fa-solid fa-fw fa-calendar-check',

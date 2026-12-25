@@ -50,7 +50,7 @@ describe('panel-navigation', () => {
         const groups = visibleGroups(MENU_GROUPS, (c) => allClaims.has(c));
 
         expect(groups.map((g) => [g.heading, labels([g])])).toEqual([
-            ['Günlük iş', ['Bugün', 'Randevular']],
+            ['Günlük iş', ['Bugün', 'Mesajlar', 'Randevular']],
             ['Müşteri ve hasta', ['Müşteri ve Hasta']],
             ['Klinik', ['Kayıtlar']],
             ['Muhasebe ve stok', ['Muhasebe', 'Stok']],
@@ -77,11 +77,12 @@ describe('panel-navigation', () => {
         expect(new Set(icons).size).toBe(icons.length);
     });
 
-    it('sayaç Bugün, Randevular, Müşteri ve Hasta ve Kayıtlar öğelerinde; Talepler, Portal gelen kutusu ve Lab sekmelerinde tanımlıdır', () => {
+    it('sayaç Bugün, Mesajlar, Randevular, Müşteri ve Hasta ve Kayıtlar öğelerinde; Talepler, Portal gelen kutusu ve Lab sekmelerinde tanımlıdır', () => {
         const badged = MENU_GROUPS.flatMap((g) => g.entries).filter((e) => e.badge);
 
         expect(badged.map((e) => [e.label, e.badge])).toEqual([
             ['Bugün', 'waitingVisits'],
+            ['Mesajlar', 'awaitingMessages'],
             ['Randevular', 'pendingAppointmentRequests'],
             ['Müşteri ve Hasta', 'openPortalDataRequests'],
             ['Kayıtlar', 'requestedLabResults'],

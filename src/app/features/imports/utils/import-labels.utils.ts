@@ -426,6 +426,7 @@ const ROLLBACK_REASON_LABELS: Readonly<Record<string, string>> = {
     HasPayments: 'Bağlı ödeme var',
     HasSales: 'Bağlı satış var',
     HasContactNotes: 'Bağlı görüşme notu var',
+    HasConversations: 'Bağlı portal yazışması var',
     HasCareInstructions: 'Bağlı bakım talimatı var',
     HasChargeSuggestions: 'Bağlı ücret önerisi var',
     HasExaminationTemplates: 'Muayene şablonunda kullanılıyor',

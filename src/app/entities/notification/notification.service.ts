@@ -4,7 +4,7 @@ import type { Router } from '@angular/router';
 import { map, Observable, tap } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api.client';
 import { ApiEndpoints } from '@/app/core/api/api-endpoints';
-import { AI_SETTINGS_ROUTE, APPOINTMENT_REQUESTS_ROUTE, DATA_EXPORT_ROUTE, PORTAL_INBOX_ROUTE } from '@/app/core/routing/panel-navigation';
+import { AI_SETTINGS_ROUTE, APPOINTMENT_REQUESTS_ROUTE, DATA_EXPORT_ROUTE, MESSAGES_ROUTE, PORTAL_INBOX_ROUTE } from '@/app/core/routing/panel-navigation';
 import { type PagedResultDto, type PagedVm, toPagedVm } from '@/app/entities/online-booking/models/online-booking.model';
 import { toOnlineBookingError } from '@/app/entities/online-booking/utils/online-booking-error.utils';
 
@@ -34,7 +34,11 @@ export enum UserNotificationType {
     /** Kliniğin bu ayki AI kredisinin %80'i kullanıldı; ayda bir kez, klinik yöneticilerine (`AI_HISTORY_SUMMARY_API_CONTRACT.md` §4a). */
     AiQuotaNearlyUsed = 12,
     /** Kliniğin AI kredisi bitti; yalnız AI özellikleri ay yenilenene kadar durur. */
-    AiQuotaExhausted = 13
+    AiQuotaExhausted = 13,
+    /** Hasta sahibi portaldan yazdı (`MESSAGING_API_CONTRACT.md`); metin taşımaz. */
+    OwnerMessageReceived = 14,
+    /** Konuşma size devredildi ("Hekime sor"). */
+    ConversationAssigned = 15
 }
 
 export const USER_NOTIFICATION_TYPE_LABELS: Record<UserNotificationType, string> = {
@@ -51,7 +55,9 @@ export const USER_NOTIFICATION_TYPE_LABELS: Record<UserNotificationType, string>
     [UserNotificationType.EDocumentPaymentVoided]: 'Ödemesi iptal edilen e-belge',
     [UserNotificationType.EDocumentRejectedByBuyer]: 'Alıcı e-Faturayı reddetti',
     [UserNotificationType.AiQuotaNearlyUsed]: 'Yapay zekâ kredisi azaldı',
-    [UserNotificationType.AiQuotaExhausted]: 'Yapay zekâ kredisi bitti'
+    [UserNotificationType.AiQuotaExhausted]: 'Yapay zekâ kredisi bitti',
+    [UserNotificationType.OwnerMessageReceived]: 'Hasta sahibinden mesaj',
+    [UserNotificationType.ConversationAssigned]: 'Size devredilen konuşma'
 };
 
 export interface UserNotificationVm {
@@ -89,6 +95,8 @@ export function notificationTargetUrl(
             return { commands: ['/panel/e-documents'] };
         case 'EDocumentSettings':
             return { commands: ['/panel/settings/e-documents'] };
+        case 'Conversation':
+            return { commands: [MESSAGES_ROUTE], queryParams: { conversation: n.targetId } };
         case 'AiUsage':
             return { commands: [AI_SETTINGS_ROUTE] };
         default:

@@ -5,13 +5,14 @@ import {
     HOSPITALIZATIONS_CREATE_CLAIM,
     IMAGING_CREATE_CLAIM,
     LAB_RESULTS_CREATE_CLAIM,
+    MESSAGES_REPLY_CLAIM,
     PAYMENTS_CREATE_CLAIM,
     PETS_CREATE_CLAIM,
     VACCINATIONS_CREATE_CLAIM,
     VISITS_CREATE_CLAIM,
     VISITS_READ_CLAIM
 } from '@/app/core/auth/operation-claims.constants';
-import { ACCOUNTING_LABEL, TODAY_ROUTE } from '@/app/core/routing/panel-navigation';
+import { ACCOUNTING_LABEL, MESSAGES_ROUTE, TODAY_ROUTE } from '@/app/core/routing/panel-navigation';
 import type { PetCardEmphasis } from '@/app/entities/patient/utils/pet-card.utils';
 
 export type PatientActionKey =
@@ -26,7 +27,8 @@ export type PatientActionKey =
     | 'hospitalization'
     | 'charge'
     | 'payment'
-    | 'newPet';
+    | 'newPet'
+    | 'message';
 
 export interface PatientAction {
     key: PatientActionKey;
@@ -45,6 +47,8 @@ export interface PatientActionContext {
     petDeceased?: boolean;
     /** Hastanın açık gelişi (klinikte: bekliyor ya da muayenede); Geldi yerine Bugün'de aç, Muayene başlat yerine Muayeneye al (M-02). */
     openVisit?: PatientOpenVisit | null;
+    /** Klinik mesajlaşmayı açtı; kapalıyken "Mesaj yaz" yoktur. */
+    messagingEnabled?: boolean;
 }
 
 export interface PatientOpenVisit {
@@ -70,11 +74,12 @@ const ACTIONS: readonly PatientActionDefinition[] = [
     { key: 'hospitalization', label: 'Yatış', icon: 'pi pi-building', route: '/panel/hospitalizations/new', claim: HOSPITALIZATIONS_CREATE_CLAIM, carriesPet: true },
     { key: 'newPet', label: 'Yeni hasta', icon: 'pi pi-plus', route: '/panel/pets/new', claim: PETS_CREATE_CLAIM, carriesPet: false },
     { key: 'charge', label: 'Ücret ekle', icon: 'pi pi-receipt', route: '/panel/charges/new', claim: CHARGES_CREATE_CLAIM, carriesPet: true },
-    { key: 'payment', label: 'Ödeme al', icon: 'pi pi-wallet', route: '/panel/payments/new', claim: PAYMENTS_CREATE_CLAIM, carriesPet: false }
+    { key: 'payment', label: 'Ödeme al', icon: 'pi pi-wallet', route: '/panel/payments/new', claim: PAYMENTS_CREATE_CLAIM, carriesPet: false },
+    { key: 'message', label: 'Mesaj yaz', icon: 'pi pi-comments', route: MESSAGES_ROUTE, claim: MESSAGES_REPLY_CLAIM, carriesPet: true }
 ];
 
 /** Müşteri kartında (ADR-020 karar 6) geliş, randevu, hayvan ekleme, ücret ve ödeme; klinik eylemler hayvana özgüdür. */
-const CLIENT_PAGE_KEYS: ReadonlySet<PatientActionKey> = new Set(['arrive', 'appointment', 'newPet', 'charge', 'payment']);
+const CLIENT_PAGE_KEYS: ReadonlySet<PatientActionKey> = new Set(['arrive', 'appointment', 'newPet', 'charge', 'payment', 'message']);
 
 /** Yeni bakım kaydı açan eylemler (`Pet.EnsureCanStartCare`): vefat eden hayvanda gösterilmez. Aşı, lab, yatış, ücret ve ödeme açık kalır (K5). */
 const CARE_START_KEYS: ReadonlySet<PatientActionKey> = new Set(['arrive', 'examination', 'appointment']);
@@ -88,7 +93,7 @@ const OPEN_VISIT_REPLACEMENTS: Partial<Record<PatientActionKey, PatientActionDef
 /** Yetkisi olmayan eylem listede yer almaz (UX ilkesi 11); her eylem müşteri ve (varsa) hayvan bağlamını sorgu parametresiyle taşır. */
 export function buildPatientActions(ctx: PatientActionContext, hasClaim: (claim: string) => boolean): PatientAction[] {
     const visible = (a: PatientActionDefinition) =>
-        hasClaim(a.claim) && (ctx.petId ? a.key !== 'newPet' : CLIENT_PAGE_KEYS.has(a.key)) && !(ctx.petDeceased && CARE_START_KEYS.has(a.key));
+        hasClaim(a.claim) && (a.key !== 'message' || !!ctx.messagingEnabled) && (ctx.petId ? a.key !== 'newPet' : CLIENT_PAGE_KEYS.has(a.key)) && !(ctx.petDeceased && CARE_START_KEYS.has(a.key));
     const openVisit = ctx.petId ? (ctx.openVisit ?? null) : null;
 
     return ACTIONS.filter(visible)
@@ -99,7 +104,14 @@ export function buildPatientActions(ctx: PatientActionContext, hasClaim: (claim:
             label,
             icon,
             route,
-            queryParams: key === 'openToday' ? {} : ctx.petId && carriesPet ? { clientId: ctx.clientId, petId: ctx.petId, ...(key === 'takeIn' ? { visitId: openVisit!.visitId } : {}) } : { clientId: ctx.clientId }
+            queryParams:
+                key === 'openToday'
+                    ? {}
+                    : key === 'message'
+                      ? { new: '1', clientId: ctx.clientId, ...(ctx.petId ? { petId: ctx.petId } : {}) }
+                      : ctx.petId && carriesPet
+                        ? { clientId: ctx.clientId, petId: ctx.petId, ...(key === 'takeIn' ? { visitId: openVisit!.visitId } : {}) }
+                        : { clientId: ctx.clientId }
         }));
 }
 
@@ -114,7 +126,7 @@ export interface PatientActionGroup {
 }
 
 const GROUPS: readonly { key: PatientActionGroupKey; label: string; keys: readonly PatientActionKey[] }[] = [
-    { key: 'visit', label: 'Geliş ve randevu', keys: ['arrive', 'openToday', 'appointment'] },
+    { key: 'visit', label: 'Geliş ve randevu', keys: ['arrive', 'openToday', 'appointment', 'message'] },
     { key: 'clinic', label: 'Klinik', keys: ['examination', 'takeIn', 'vaccination', 'labResult', 'imaging', 'hospitalization'] },
     { key: 'money', label: ACCOUNTING_LABEL, keys: ['charge', 'payment'] }
 ];

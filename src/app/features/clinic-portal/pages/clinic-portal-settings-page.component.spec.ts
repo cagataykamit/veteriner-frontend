@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
+import { MessagingService } from '@/app/entities/messaging/services/messaging.service';
 import type { ClinicPortalSettingsVm } from '@/app/entities/owner-portal/models/owner-portal.model';
 import { ClinicPortalInvitesService, ClinicPortalSettingsService } from '@/app/entities/owner-portal/services/owner-portal.service';
 import { ClinicPortalSettingsPageComponent } from './clinic-portal-settings-page.component';
@@ -37,6 +38,7 @@ describe('ClinicPortalSettingsPageComponent', () => {
                     provide: ClinicPortalInvitesService,
                     useValue: { bulkPreview: () => of({ clinicId: 'k1', eligibleCount: 3, skipped: { emailMissing: 0, kvkkDeclined: 0, previouslyInvited: 13 }, maxPerRequest: 200 }) }
                 },
+                { provide: MessagingService, useValue: { settings: () => of({ clinicId: 'k1', isEnabled: false, afterHoursNoticeEnabled: true, isPortalOpen: true, updatedAtUtc: null }) } },
                 { provide: ClinicsService, useValue: { listClinics: () => of([{ id: 'k1', name: 'Pati', isActive: true }]), getClinicById: () => of({ id: 'k1', phone: clinicPhone }) } },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c), getClinicId: () => 'k1', getClinicName: () => 'Pati' } },
                 {

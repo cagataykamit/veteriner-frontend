@@ -9,6 +9,7 @@ export default [
     // Özet kaldırıldı (ADR-052); eski adres ve yer imleri Raporlar'a açılır (ADR-017: rota silinmez, yönlenir).
     { path: 'dashboard', redirectTo: 'reports' },
     { path: 'today', loadChildren: () => import('../visits/routes/visits.routes') },
+    { path: 'messages', loadChildren: () => import('../messages/routes/messages.routes') },
     { path: 'patients', loadChildren: () => import('../patients/routes/patients.routes') },
     { path: 'clients', loadChildren: () => import('../clients/routes/clients.routes') },
     { path: 'pets', loadChildren: () => import('../pets/routes/pets.routes') },

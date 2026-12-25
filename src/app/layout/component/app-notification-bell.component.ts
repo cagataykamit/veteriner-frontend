@@ -33,7 +33,9 @@ const TYPE_ICONS: Record<UserNotificationType, { icon: string; tone: string }> =
     [UserNotificationType.EDocumentRejectedByBuyer]: { icon: 'pi pi-times-circle', tone: 'text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-950/40' },
     // Kredi uyarıları amber: yalnız AI durur, klinik işi etkilenmez (kırmızı yok).
     [UserNotificationType.AiQuotaNearlyUsed]: { icon: 'pi pi-sparkles', tone: 'text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-950/40' },
-    [UserNotificationType.AiQuotaExhausted]: { icon: 'pi pi-sparkles', tone: 'text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-950/40' }
+    [UserNotificationType.AiQuotaExhausted]: { icon: 'pi pi-sparkles', tone: 'text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-950/40' },
+    [UserNotificationType.OwnerMessageReceived]: { icon: 'pi pi-comments', tone: 'text-sky-700 bg-sky-50 dark:text-sky-300 dark:bg-sky-950/40' },
+    [UserNotificationType.ConversationAssigned]: { icon: 'pi pi-comments', tone: 'text-primary bg-primary-50 dark:bg-primary-950/40' }
 };
 const FALLBACK_ICON = { icon: 'pi pi-bell', tone: 'text-muted-color bg-surface-100 dark:bg-surface-800' };
 

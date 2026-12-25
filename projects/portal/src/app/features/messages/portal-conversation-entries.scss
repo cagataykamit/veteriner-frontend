@@ -1,0 +1,95 @@
+/* Yazışma kayıtları: baloncuklar, randevu kartı ve bilgi satırları (stil bütçesi dosya başına olduğu için ayrı). */
+.message {
+    display: grid;
+    justify-items: start;
+    align-self: flex-start;
+    max-width: 84%;
+
+    time {
+        margin: 0.125rem 0.25rem 0;
+        color: var(--portal-text-muted);
+        font-size: 0.75rem;
+    }
+}
+
+.author {
+    margin: 0 0.25rem 0.1875rem;
+    color: var(--portal-text-muted);
+    font-size: 0.8125rem;
+
+    b {
+        color: var(--portal-text);
+        font-weight: 600;
+    }
+}
+
+.bubble {
+    max-width: 100%;
+    padding: 0.5625rem 0.8125rem;
+    border: 1px solid var(--portal-border);
+    border-radius: 1rem 1rem 1rem 0.25rem;
+    background: var(--portal-surface);
+
+    p {
+        margin: 0;
+    }
+}
+
+.message--own {
+    justify-items: end;
+    align-self: flex-end;
+
+    .bubble {
+        border-color: transparent;
+        border-radius: 1rem 1rem 0.25rem;
+        background: #d5efec;
+        color: #0b3b38;
+    }
+}
+
+:host-context(.portal-dark) .message--own .bubble {
+    background: #0f4a46;
+    color: #e6fffc;
+}
+
+.event {
+    align-self: center;
+    margin: 0.25rem 0;
+}
+
+.notice {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    max-width: 22rem;
+    margin-inline: auto;
+    color: var(--portal-text-muted);
+    font-size: 0.8125rem;
+
+    i {
+        margin-top: 0.1875rem;
+    }
+}
+
+.appointment {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--portal-touch);
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--vetinity-teal);
+    border-radius: 0.75rem;
+    background: var(--portal-surface);
+    color: inherit;
+    font-size: 0.9375rem;
+    text-decoration: none;
+
+    i {
+        color: var(--vetinity-teal);
+    }
+
+    b {
+        display: block;
+        font-weight: 600;
+    }
+}

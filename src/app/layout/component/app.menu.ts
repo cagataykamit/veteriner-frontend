@@ -10,6 +10,7 @@ import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import type { PlanFeatureCode } from '@/app/core/tenant/models/tenant-access-state-vm.model';
 import { supportWhatsAppUrl } from '@/app/core/support/vetinity-support.constants';
+import { MessagingSummaryState } from '@/app/entities/messaging/services/messaging-summary.state';
 import { LayoutService } from '@/app/layout/service/layout.service';
 import { MenuBadgeService, menuBadgeLabel } from '@/app/layout/service/menu-badge.service';
 import { MenuFlyoutService } from '@/app/layout/service/menu-flyout.service';
@@ -84,6 +85,7 @@ export class AppMenu {
     private readonly badges = inject(MenuBadgeService);
     private readonly flyout = inject(MenuFlyoutService);
     private readonly ro = inject(TenantReadOnlyContextService);
+    private readonly messaging = inject(MessagingSummaryState);
 
     /** Simge şeridinde tüm öğeler görünür; grup başlıkları ince ayırıcıya dönüşür. */
     protected readonly rail = inject(LayoutService).isMenuRail;
@@ -105,15 +107,17 @@ export class AppMenu {
             heading: group.heading,
             pinned: group.pinned ?? false,
             open: !group.label || (preferences[group.label] ?? group.defaultOpen ?? false),
-            items: group.entries.map((entry) => ({
-                label: entry.label,
-                icon: entry.icon,
-                routerLink: [menuLinkRoute(entry, hasClaim, isPlanLocked)],
-                badge: this.badgeLabel(entry.badge) || undefined,
-                badgeText: entry.badgeText,
-                active: entry === current,
-                flyoutTabs: this.flyoutTabs(entry, url, hasClaim)
-            }))
+            items: group.entries
+                .filter((entry) => !entry.requiresMessaging || this.messaging.isEnabled())
+                .map((entry) => ({
+                    label: entry.label,
+                    icon: entry.icon,
+                    routerLink: [menuLinkRoute(entry, hasClaim, isPlanLocked)],
+                    badge: this.badgeLabel(entry.badge) || undefined,
+                    badgeText: entry.badgeText,
+                    active: entry === current,
+                    flyoutTabs: this.flyoutTabs(entry, url, hasClaim)
+                }))
         }));
     });
 

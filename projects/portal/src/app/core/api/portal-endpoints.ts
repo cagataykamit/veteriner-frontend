@@ -59,6 +59,13 @@ export const PORTAL_ENDPOINTS = {
     publicBookingLogo: (code: string) => `${booking(code)}/logo`,
     linkBooking: (linkId: string) => `${link(linkId)}/booking`,
     linkBookingAvailability: (linkId: string) => `${link(linkId)}/booking/availability`,
+    // Klinikle mesajlaşma (MESSAGING_API_CONTRACT.md §4; ADR-060)
+    messaging: (linkId: string) => `${link(linkId)}/messaging`,
+    messages: (linkId: string) => `${link(linkId)}/messages`,
+    conversations: (linkId: string) => `${link(linkId)}/conversations`,
+    conversation: (linkId: string, id: string) => `${link(linkId)}/conversations/${encodeURIComponent(id)}`,
+    conversationRead: (linkId: string, id: string) => `${link(linkId)}/conversations/${encodeURIComponent(id)}/read`,
+    conversationFile: (linkId: string, id: string, fileId: string) => `${link(linkId)}/conversations/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}/content`,
     appointmentRequests: (linkId: string) => `${link(linkId)}/appointment-requests`,
     cancelAppointmentRequest: (linkId: string, requestId: string) => `${link(linkId)}/appointment-requests/${encodeURIComponent(requestId)}/cancel`,
     // Hatırlatmada onayla / iptal et (APPOINTMENT_OWNER_LINK_API_CONTRACT.md §3): kimliksiz, token gövdede (yolda görünmez)

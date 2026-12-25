@@ -14,6 +14,8 @@ import { CardDocumentsService } from '@/app/entities/card-document/services/card
 import { ClientContactNotesService } from '@/app/entities/client-contact-note/services/client-contact-notes.service';
 import { ClientCreditsService } from '@/app/entities/client-credit/services/client-credits.service';
 import { ImportedHistoryService } from '@/app/entities/imported-history/services/imported-history.service';
+import { MessagingService } from '@/app/entities/messaging/services/messaging.service';
+import { MessagingSummaryState } from '@/app/entities/messaging/services/messaging-summary.state';
 import type { PetListItemVm } from '@/app/entities/pet/models/pet-vm.model';
 import { PetCardDataService } from '@/app/entities/patient/services/pet-card-data.service';
 import { PetsService } from '@/app/entities/pet/services/pets.service';
@@ -115,6 +117,8 @@ describe('ClientDetailPageComponent (müşteri kartı)', () => {
                 { provide: ClientCreditsService, useValue: { getCredits: () => of([]) } },
                 { provide: CardDocumentsService, useValue: { list: () => of([]) } },
                 { provide: ClientContactNotesService, useValue: { list: () => of([]) } },
+                { provide: MessagingService, useValue: { clientConversations: () => of({ items: [], total: 0 }) } },
+                { provide: MessagingSummaryState, useValue: { isEnabled: () => false } },
                 { provide: ImportedHistoryService, useValue: { getClientAccountEntries: () => of({ items: [], page: 1, pageSize: 20, totalItems: 0, totalPages: 0, totals: { debit: 0, credit: 0 } }) } },
                 { provide: VisitsService, useValue: { getVeterinarians: () => ({ subscribe: () => undefined }) } },
                 { provide: PetsService, useValue: {} },
