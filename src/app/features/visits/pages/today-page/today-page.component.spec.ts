@@ -1,4 +1,5 @@
 import type { Mock, MockedObject } from 'vitest';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -8,6 +9,7 @@ import { MenuBadgeFeed } from '@/app/core/routing/menu-badge-feed';
 import { AppointmentsService } from '@/app/entities/appointment/services/appointments.service';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
 import { pendingRequest } from '@/app/entities/online-booking/models/appointment-request.testing';
+import { MessagingSummaryState } from '@/app/entities/messaging/services/messaging-summary.state';
 import { AppointmentRequestStatus } from '@/app/entities/online-booking/models/online-booking.model';
 import { AppointmentRequestsService, OnlineBookingService } from '@/app/entities/online-booking/services/online-booking.service';
 import { PetsService } from '@/app/entities/pet/services/pets.service';
@@ -24,6 +26,9 @@ const eDocumentsStub = {
     visitCloseSuggestion: () => of(null),
     getConnection: () => of({ clinicId: '', status: 'NotConnected', availableProviders: [] })
 };
+
+/** Yanıt bekleyen portal konuşması (ADR-060); varsayılan 0: çip görünmez. */
+const awaitingMessages = signal(0);
 
 /** Göreli süreler ("12 dk", yatış süresi) gerçek saate değil sabit saate göre hesaplanır; describe seviyesindeki fixture'lar koşudan dakikalar önce üretilse de kaymaz. */
 const NOW = new Date('2026-10-10T10:00:00Z');
@@ -98,6 +103,7 @@ describe('TodayPageComponent', () => {
     beforeEach(() => {
         requestList = vi.fn().mockReturnValue(of({ items: [], totalCount: 0, page: 1, pageSize: 5 }));
         tenantReadOnly = false;
+        awaitingMessages.set(0);
     });
 
     const create = async (claims: string[], today: TodayVm, vetUserId: string | null = null): Promise<ComponentFixture<TodayPageComponent>> => {
@@ -118,6 +124,7 @@ describe('TodayPageComponent', () => {
             imports: [TodayPageComponent],
             providers: [
                 { provide: EDocumentsService, useValue: eDocumentsStub },
+                { provide: MessagingSummaryState, useValue: { awaitingCount: awaitingMessages } },
                 provideRouter([]),
                 { provide: VisitsService, useValue: visits },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c), getClinicId: () => 'c1', getUserId: () => 'u1', getAccessToken: () => null } },
@@ -296,6 +303,16 @@ describe('TodayPageComponent', () => {
             expect(el(f).querySelector('[data-testid="pending-requests-chip"]')).toBeNull();
             expect(el(f).querySelector('[data-testid="open-items-strip"]')).toBeNull();
             expect(TestBed.inject(MenuBadgeFeed).value('pendingAppointmentRequests')).toBe(7);
+        });
+
+        it('yanıt bekleyen mesaj varsa Açık işler satırında Mesajlar sayfasına giden çip çıkar (ADR-060)', async () => {
+            awaitingMessages.set(3);
+            const f = await create([], empty);
+            const chip = el(f).querySelector('[data-testid="open-items-link-messages"]');
+
+            expect(chip?.textContent).toContain('Mesaj bekliyor');
+            expect(chip?.textContent).toContain('3');
+            expect(chip?.getAttribute('href')).toContain('/panel/messages');
         });
 
         it('kayıtlı tercih çipse Açık işler satırının ilk çipi; açık iş özeti yokken de satır çizilir', async () => {
@@ -840,6 +857,7 @@ describe('TodayPageComponent', () => {
             imports: [TodayPageComponent],
             providers: [
                 { provide: EDocumentsService, useValue: eDocumentsStub },
+                { provide: MessagingSummaryState, useValue: { awaitingCount: awaitingMessages } },
                 provideRouter([]),
                 { provide: VisitsService, useValue: visits },
                 { provide: AuthService, useValue: { hasOperationClaim: () => true, getClinicId: () => 'c1', getUserId: () => 'u1', getAccessToken: () => null } },
@@ -1734,6 +1752,7 @@ describe('TodayPageComponent — Benim hastalarım', () => {
             imports: [TodayPageComponent],
             providers: [
                 { provide: EDocumentsService, useValue: eDocumentsStub },
+                { provide: MessagingSummaryState, useValue: { awaitingCount: awaitingMessages } },
                 provideRouter([]),
                 { provide: VisitsService, useValue: visits },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.includes(c), getClinicId: () => 'c1', getUserId: () => 'u1', getAccessToken: () => null } },
@@ -1817,6 +1836,7 @@ describe('TodayPageComponent — Benim hastalarım boş liste', () => {
             imports: [TodayPageComponent],
             providers: [
                 { provide: EDocumentsService, useValue: eDocumentsStub },
+                { provide: MessagingSummaryState, useValue: { awaitingCount: awaitingMessages } },
                 provideRouter([]),
                 { provide: VisitsService, useValue: visits },
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => c !== 'Visits.None', getClinicId: () => 'c1', getUserId: () => 'u1', getAccessToken: () => null } },

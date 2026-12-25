@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { type Menu, MenuModule } from 'primeng/menu';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { VISITS_UPDATE_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { MessagingSummaryState } from '@/app/entities/messaging/services/messaging-summary.state';
 import { VisitArrivalDialogComponent } from '@/app/entities/visit/components/visit-arrival-dialog.component';
 import type { PetSuggestion } from '@/app/entities/visit/models/visit-vm.model';
 import { VisitsService } from '@/app/entities/visit/services/visits.service';
@@ -111,6 +112,7 @@ export class PatientActionBarComponent {
     private readonly auth = inject(AuthService);
     private readonly router = inject(Router);
     private readonly visits = inject(VisitsService);
+    private readonly messaging = inject(MessagingSummaryState);
     readonly ro = inject(TenantReadOnlyContextService);
 
     readonly clientId = input.required<string>();
@@ -138,7 +140,7 @@ export class PatientActionBarComponent {
     readonly menuItems = signal<MenuItem[]>([]);
 
     readonly actions = computed(() =>
-        buildPatientActions({ clientId: this.clientId(), petId: this.petId(), petDeceased: this.petDeceased(), openVisit: this.openVisit() }, (claim) => this.auth.hasOperationClaim(claim))
+        buildPatientActions({ clientId: this.clientId(), petId: this.petId(), petDeceased: this.petDeceased(), openVisit: this.openVisit(), messagingEnabled: this.messaging.isEnabled() }, (claim) => this.auth.hasOperationClaim(claim))
     );
     readonly groups = computed(() => groupPatientActions(this.actions(), this.emphasis));
     readonly primary = computed<PatientAction | null>(() => {

@@ -3,6 +3,14 @@ import { buildPatientActions, groupPatientActions, primaryPatientActionKey } fro
 const ALL = new Set(['Visits.Create', 'Examinations.Create', 'Appointments.Create', 'Vaccinations.Create', 'LabResults.Create', 'Hospitalizations.Create', 'Charges.Create', 'Payments.Create', 'Pets.Create']);
 
 describe('buildPatientActions', () => {
+    it('"Mesaj yaz" yalnız mesajlaşma açıkken gelir; müşteriyi ve hastayı yeni mesaj penceresine taşır', () => {
+        const message = (messagingEnabled: boolean, petId: string | null) => buildPatientActions({ clientId: 'cl1', petId, messagingEnabled }, () => true).find((a) => a.key === 'message');
+
+        expect(message(false, 'p1')).toBeUndefined();
+        expect(message(true, 'p1')?.queryParams).toEqual({ new: '1', clientId: 'cl1', petId: 'p1' });
+        expect(message(true, null)?.queryParams).toEqual({ new: '1', clientId: 'cl1' });
+    });
+
     it('hayvan sayfasında tüm yetkilerle eylemler sırayla gelir; Yeni hayvan yoktur', () => {
         const actions = buildPatientActions({ clientId: 'cl1', petId: 'p1' }, (c) => ALL.has(c));
 

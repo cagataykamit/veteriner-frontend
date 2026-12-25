@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import type { OpenItemVisitKind, OpenItemVisitVm, TodayOpenItemsVm } from '@/app/entities/visit/models/visit-vm.model';
 import { TodayFollowUpsChipComponent } from '@/app/features/visits/components/today-follow-ups-chip.component';
 import { TodayOpenVisitsChipComponent } from '@/app/features/visits/components/today-open-visits-chip.component';
-import { REPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
+import { MESSAGES_ROUTE, REPORTS_ROUTE } from '@/app/core/routing/panel-navigation';
 import { formatMoney } from '@/app/shared/utils/money.utils';
 
 /**
@@ -18,6 +18,8 @@ type OpenItemEntry = {
     title: string;
     /** Bugünün işini en çok etkileyen (ücret yok, lab bekliyor): kırmızı dolgulu çip, en başta. */
     hot: boolean;
+    /** Hasta sahibi bekliyor: mavi çerçeve; kırmızı bugünün hasta işine ayrıldı. */
+    waiting?: boolean;
 } & (
     | { link: string; queryParams?: Record<string, string>; visits?: never; followUps?: never }
     | { visits: OpenItemVisitKind; link?: never; queryParams?: never; followUps?: never }
@@ -27,6 +29,7 @@ type OpenItemEntry = {
 /** Çip görünümü tek yerde (B-02 seçenek B'nin ton kuralı): kırmızı yalnız sıcak işte, diğerleri sakin çerçeve; telefonda 44 px. */
 const CHIP_BASE = 'inline-flex items-center gap-[0.4286rem] rounded-border border px-[0.7143rem] min-h-[2rem] text-sm whitespace-nowrap no-underline cursor-pointer touch:min-h-(--touch-target)';
 const CHIP_HOT = `${CHIP_BASE} bg-red-50 border-red-300 text-red-700 dark:bg-red-400/10 dark:border-red-800 dark:text-red-300`;
+const CHIP_WAITING = `${CHIP_BASE} bg-sky-50 border-sky-300 text-sky-800 dark:bg-sky-400/10 dark:border-sky-800 dark:text-sky-300`;
 const CHIP_CALM = `${CHIP_BASE} bg-surface-0 border-surface-300 text-color dark:bg-surface-900 dark:border-surface-600 [&>i]:text-muted-color`;
 
 /**
@@ -128,6 +131,8 @@ const CHIP_CALM = `${CHIP_BASE} bg-surface-0 border-surface-300 text-color dark:
 })
 export class TodayOpenItemsComponent {
     readonly summary = input<TodayOpenItemsVm | null>(null);
+    /** Yanıt bekleyen hasta sahibi konuşması (mesajlaşma özeti, menü sayısıyla aynı kaynak); kapalıysa 0. */
+    readonly awaitingMessageCount = input(0);
     /** Satır başına çip yansıtılıyor: "Açık iş yok" yazılmaz. */
     readonly hasLeadingItem = input(false);
     /** Ücret yok listesinde "Ücret ekle" (ücret oluşturma yetkisi, salt okunur değil). */
@@ -151,6 +156,19 @@ export class TodayOpenItemsComponent {
     readonly entries = computed<OpenItemEntry[]>(() => {
         const s = this.summary();
         const out: OpenItemEntry[] = [];
+
+        if (this.awaitingMessageCount() > 0) {
+            out.push({
+                key: 'messages',
+                icon: 'pi pi-comments',
+                label: 'Mesaj bekliyor',
+                value: `${this.awaitingMessageCount()}`,
+                title: 'Hasta sahibinin yanıt beklediği konuşmalar (Mesajlar sayfası)',
+                link: MESSAGES_ROUTE,
+                hot: false,
+                waiting: true
+            });
+        }
 
         if (!s) {
             return out;
@@ -258,6 +276,6 @@ ull, toplam 0 ise bağlantı yok.
     readonly top = computed(() => this.entries().find((e) => e.hot) ?? this.entries()[0] ?? null);
 
     chipClass(e: OpenItemEntry): string {
-        return `${e.hot ? CHIP_HOT : CHIP_CALM} max-sm:w-full`;
+        return `${e.hot ? CHIP_HOT : e.waiting ? CHIP_WAITING : CHIP_CALM} max-sm:w-full`;
     }
 }

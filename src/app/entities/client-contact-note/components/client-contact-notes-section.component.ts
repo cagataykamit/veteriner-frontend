@@ -6,7 +6,9 @@ import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
-import { finalize } from 'rxjs';
+import { RouterLink } from '@angular/router';
+import { finalize, type Subscription } from 'rxjs';
+import { MESSAGES_ROUTE } from '@/app/core/routing/panel-navigation';
 import type { ClientContactChannel, ClientContactNoteInput, ClientContactNoteVm } from '@/app/entities/client-contact-note/models/client-contact-note.model';
 import { ClientContactNotesService } from '@/app/entities/client-contact-note/services/client-contact-notes.service';
 import {
@@ -21,6 +23,9 @@ import {
     hasOpenFollowUp,
     isFollowUpDue
 } from '@/app/entities/client-contact-note/utils/client-contact-note.utils';
+import { ClientConversationRowComponent } from '@/app/entities/messaging/components/client-conversation-row.component';
+import type { ClientConversation } from '@/app/entities/messaging/models/messaging.model';
+import { MessagingService } from '@/app/entities/messaging/services/messaging.service';
 import { DateInputComponent } from '@/app/shared/forms/date-input/date-input.component';
 import { TrTimePipe } from '@/app/shared/pipes/tr-date.pipe';
 import { fromIstanbulDateTimeLocalInputToUtcIso, toIstanbulDateInputValue, toIstanbulDateTimeLocalInputValue } from '@/app/shared/utils/date.utils';
@@ -31,7 +36,18 @@ export interface ClientContactNotePetOption {
     name: string;
 }
 
-type NoteFilter = 'All' | 'FollowUp';
+type NoteFilter = 'All' | 'Portal' | 'FollowUp';
+
+/** Defterin bir satırı: elle yazılmış not ya da portal yazışması (son mesajın gününde durur). */
+interface LedgerRow {
+    readonly id: string;
+    readonly contactedAtUtc: string;
+    readonly note: ClientContactNoteVm | null;
+    readonly conversation: ClientConversation | null;
+}
+
+/** Deftere tek seferde gelen yazışma; kalanı "Daha eski yazışmalar" ile eklenir. */
+const CONVERSATION_PAGE_SIZE = 20;
 
 /** "Tekrar ara" seçimi: hızlı gün farkı, elle tarih ya da yok. */
 type FollowUpChoice = { kind: 'none' } | { kind: 'days'; days: number } | { kind: 'date' };
@@ -62,18 +78,18 @@ let nextKey = 1;
 /**
  * Müşteri kartının görüşme defteri (`docs/CLIENT_CONTACT_NOTES_API_CONTRACT.md`, P4-14): solda görüşme gününe bölünmüş satırlar (saat · kanal ·
  * not · hasta · yazan · "tekrar ara"), sağda her zaman açık "Yeni görüşme" formu (dar alanda listenin üstünde). Düzenleme aynı formla satırın
- * içinde açılır. Kim düzenler kuralı sunucudadır (`canEdit`); burada yalnız düğme gösterimi.
+ * içinde açılır. Portal yazışmaları (ADR-060) aynı deftere kendiliğinden düşer; oradan Mesajlar'da açılır. Kim düzenler kuralı sunucudadır (`canEdit`); burada yalnız düğme gösterimi.
  */
 @Component({
     selector: 'app-client-contact-notes-section',
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, NgTemplateOutlet, ButtonModule, SelectModule, SelectButtonModule, TextareaModule, DateInputComponent, TrTimePipe],
+    imports: [FormsModule, NgTemplateOutlet, RouterLink, ClientConversationRowComponent, ButtonModule, SelectModule, SelectButtonModule, TextareaModule, DateInputComponent, TrTimePipe],
     template: `
         <section class="card mb-0 @container" [attr.aria-labelledby]="uid + '-title'" data-testid="client-contact-notes">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
                 <h5 class="m-0" [id]="uid + '-title'">Görüşme defteri</h5>
-                @if (notes().length > 0) {
+                @if (rows().length > 0) {
                     <p-selectbutton
                         [options]="filterOptions()"
                         [ngModel]="filter()"
@@ -97,6 +113,13 @@ let nextKey = 1;
                         } @else {
                             <p class="text-sm text-muted-color m-0">Listedeki notu düzenliyorsunuz.</p>
                         }
+                        @if (canMessage()) {
+                            <div class="contact-or">ya da</div>
+                            <a pButton size="small" severity="secondary" [outlined]="true" class="w-full justify-center no-underline" [routerLink]="messagesRoute" [queryParams]="{ new: 1, clientId: clientId() }" data-testid="contact-notes-message">
+                                <i class="p-button-icon pi pi-comments" aria-hidden="true"></i>Portaldan mesaj yaz
+                            </a>
+                            <p class="m-0 mt-2 text-xs text-muted-color">Telefon ve yüz yüze notu elle yazılır. Portal yazışması deftere kendiliğinden düşer.</p>
+                        }
                     </aside>
                 }
 
@@ -106,9 +129,9 @@ let nextKey = 1;
                             {{ loadError() }}
                             <button pButton type="button" size="small" [text]="true" (click)="load()">Tekrar dene</button>
                         </p>
-                    } @else if (loading() && notes().length === 0) {
+                    } @else if (loading() && rows().length === 0) {
                         <p class="text-sm text-muted-color m-0">Görüşmeler yükleniyor…</p>
-                    } @else if (notes().length === 0) {
+                    } @else if (rows().length === 0) {
                         <p class="text-sm text-muted-color m-0" data-testid="contact-notes-empty">
                             Bu müşteriyle yapılan görüşme kaydı yok.
                             @if (canWrite()) {
@@ -119,81 +142,92 @@ let nextKey = 1;
                         @for (group of groups(); track group.key) {
                             <div class="text-xs font-semibold tracking-wider uppercase text-muted-color pt-3 first:pt-0 pb-1.5 border-b border-surface">{{ group.label }}</div>
                             <ul class="list-none m-0 p-0">
-                                @for (note of group.notes; track note.id) {
-                                    <li class="contact-row" data-testid="contact-note-row">
-                                        <span class="contact-row__time tabular-nums font-semibold">{{ note.contactedAtUtc | trTime }}</span>
-                                        <span class="contact-row__channel inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap" [class]="channelTone(note.channel)">
-                                            <i [class]="channelIcon(note.channel)" class="!text-xs" aria-hidden="true"></i>{{ channelLabel(note.channel) }}
-                                        </span>
-                                        <div class="contact-row__main min-w-0">
-                                            @if (editingId() === note.id) {
-                                                <ng-container [ngTemplateOutlet]="composer" />
-                                            } @else {
-                                                <p class="m-0 whitespace-pre-line wrap-anywhere leading-snug" data-testid="contact-note-text">{{ note.text }}</p>
-                                                <div class="text-xs text-muted-color mt-0.5">
-                                                    {{ note.createdByName || '—' }}
-                                                    @if (note.edited) {
-                                                        · <span class="italic">düzenlendi</span>
-                                                    }
-                                                </div>
-                                            }
-                                            @if (confirmDeleteId() === note.id) {
-                                                <div class="flex items-center gap-1 text-sm mt-1">
-                                                    <span>Bu not silinsin mi?</span>
-                                                    <button pButton type="button" size="small" severity="danger" [text]="true" [disabled]="deletingId() === note.id" data-testid="contact-note-delete-confirm" (click)="remove(note)">Sil</button>
-                                                    <button pButton type="button" size="small" severity="secondary" [text]="true" (click)="confirmDeleteId.set(null)">Vazgeç</button>
-                                                </div>
-                                            }
-                                        </div>
-                                        <div class="contact-row__side">
-                                            @if (note.petName) {
-                                                <span class="contact-pet">{{ note.petName }}</span>
-                                            }
-                                            @if (note.followUpOn; as followUp) {
-                                                @if (note.followUpDoneAtUtc; as doneAt) {
-                                                    <span class="contact-callback !border-solid text-green-700 dark:text-green-300" [attr.title]="doneTitle(note)" data-testid="contact-note-follow-up-done">
-                                                        <i class="pi pi-check !text-xs" aria-hidden="true"></i>Arandı · {{ doneText(doneAt) }}
-                                                    </span>
+                                @for (row of group.notes; track row.id) {
+                                    @if (row.conversation; as conversation) {
+                                        <li class="border-b border-surface"><app-client-conversation-row [row]="conversation" [canReply]="canMessage()" /></li>
+                                    }
+                                    @if (row.note; as note) {
+                                        <li class="contact-row" data-testid="contact-note-row">
+                                            <span class="contact-row__time tabular-nums font-semibold">{{ note.contactedAtUtc | trTime }}</span>
+                                            <span class="contact-row__channel inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap" [class]="channelTone(note.channel)">
+                                                <i [class]="channelIcon(note.channel)" class="!text-xs" aria-hidden="true"></i>{{ channelLabel(note.channel) }}
+                                            </span>
+                                            <div class="contact-row__main min-w-0">
+                                                @if (editingId() === note.id) {
+                                                    <ng-container [ngTemplateOutlet]="composer" />
                                                 } @else {
-                                                    <span class="contact-callback" [class.contact-callback--due]="isDue(followUp)" data-testid="contact-note-follow-up">
-                                                        <i class="pi pi-clock !text-xs" aria-hidden="true"></i>Tekrar ara: {{ followUpText(followUp) }}
-                                                    </span>
-                                                    @if (canWrite() && editingId() !== note.id) {
-                                                        <button
-                                                            pButton
-                                                            type="button"
-                                                            size="small"
-                                                            [text]="true"
-                                                            class="!py-0 !px-1.5 !text-xs"
-                                                            [disabled]="markingId() === note.id"
-                                                            title="Geri arandı; hatırlatma Bugün'den düşer"
-                                                            data-testid="contact-note-mark-called"
-                                                            (click)="markCalled(note)"
-                                                        >
-                                                            <i class="pi pi-check !text-xs" aria-hidden="true"></i>Arandı
-                                                        </button>
+                                                    <p class="m-0 whitespace-pre-line wrap-anywhere leading-snug" data-testid="contact-note-text">{{ note.text }}</p>
+                                                    <div class="text-xs text-muted-color mt-0.5">
+                                                        {{ note.createdByName || '—' }}
+                                                        @if (note.edited) {
+                                                            · <span class="italic">düzenlendi</span>
+                                                        }
+                                                    </div>
+                                                }
+                                                @if (confirmDeleteId() === note.id) {
+                                                    <div class="flex items-center gap-1 text-sm mt-1">
+                                                        <span>Bu not silinsin mi?</span>
+                                                        <button pButton type="button" size="small" severity="danger" [text]="true" [disabled]="deletingId() === note.id" data-testid="contact-note-delete-confirm" (click)="remove(note)">Sil</button>
+                                                        <button pButton type="button" size="small" severity="secondary" [text]="true" (click)="confirmDeleteId.set(null)">Vazgeç</button>
+                                                    </div>
+                                                }
+                                            </div>
+                                            <div class="contact-row__side">
+                                                @if (note.petName) {
+                                                    <span class="contact-pet">{{ note.petName }}</span>
+                                                }
+                                                @if (note.followUpOn; as followUp) {
+                                                    @if (note.followUpDoneAtUtc; as doneAt) {
+                                                        <span class="contact-callback !border-solid text-green-700 dark:text-green-300" [attr.title]="doneTitle(note)" data-testid="contact-note-follow-up-done">
+                                                            <i class="pi pi-check !text-xs" aria-hidden="true"></i>Arandı · {{ doneText(doneAt) }}
+                                                        </span>
+                                                    } @else {
+                                                        <span class="contact-callback" [class.contact-callback--due]="isDue(followUp)" data-testid="contact-note-follow-up">
+                                                            <i class="pi pi-clock !text-xs" aria-hidden="true"></i>Tekrar ara: {{ followUpText(followUp) }}
+                                                        </span>
+                                                        @if (canWrite() && editingId() !== note.id) {
+                                                            <button
+                                                                pButton
+                                                                type="button"
+                                                                size="small"
+                                                                [text]="true"
+                                                                class="!py-0 !px-1.5 !text-xs"
+                                                                [disabled]="markingId() === note.id"
+                                                                title="Geri arandı; hatırlatma Bugün'den düşer"
+                                                                data-testid="contact-note-mark-called"
+                                                                (click)="markCalled(note)"
+                                                            >
+                                                                <i class="pi pi-check !text-xs" aria-hidden="true"></i>Arandı
+                                                            </button>
+                                                        }
                                                     }
                                                 }
-                                            }
-                                            @if (canWrite() && note.canEdit && editingId() !== note.id && confirmDeleteId() !== note.id) {
-                                                <span class="flex gap-0.5">
-                                                    <button pButton type="button" iconOnly size="small" [text]="true" severity="secondary" aria-label="Notu düzenle" data-testid="contact-note-edit" (click)="startEdit(note)">
-                                                        <i class="p-button-icon pi pi-pencil"></i>
-                                                    </button>
-                                                    <button pButton type="button" iconOnly size="small" [text]="true" severity="secondary" aria-label="Notu sil" data-testid="contact-note-delete" (click)="confirmDeleteId.set(note.id)">
-                                                        <i class="p-button-icon pi pi-trash"></i>
-                                                    </button>
-                                                </span>
-                                            }
-                                        </div>
-                                    </li>
+                                                @if (canWrite() && note.canEdit && editingId() !== note.id && confirmDeleteId() !== note.id) {
+                                                    <span class="flex gap-0.5">
+                                                        <button pButton type="button" iconOnly size="small" [text]="true" severity="secondary" aria-label="Notu düzenle" data-testid="contact-note-edit" (click)="startEdit(note)">
+                                                            <i class="p-button-icon pi pi-pencil"></i>
+                                                        </button>
+                                                        <button pButton type="button" iconOnly size="small" [text]="true" severity="secondary" aria-label="Notu sil" data-testid="contact-note-delete" (click)="confirmDeleteId.set(note.id)">
+                                                            <i class="p-button-icon pi pi-trash"></i>
+                                                        </button>
+                                                    </span>
+                                                }
+                                            </div>
+                                        </li>
+                                    }
                                 }
                             </ul>
                         } @empty {
-                            <p class="text-sm text-muted-color m-0">Tekrar aranacak görüşme yok.</p>
+                            <p class="text-sm text-muted-color m-0">{{ filter() === 'Portal' ? 'Portal yazışması yok.' : 'Tekrar aranacak görüşme yok.' }}</p>
+                        }
+                        @if (hasMoreConversations() && filter() !== 'FollowUp') {
+                            <button pButton type="button" size="small" [text]="true" class="mt-2" [disabled]="loadingConversations()" (click)="loadConversations()">Daha eski yazışmalar</button>
                         }
                     }
 
+                    @if (conversationsError(); as message) {
+                        <p class="text-danger text-sm mt-2 mb-0" role="alert">{{ message }}</p>
+                    }
                     @if (actionError()) {
                         <p class="text-danger text-sm mt-2 mb-0" role="alert">{{ actionError() }}</p>
                     }
@@ -282,6 +316,22 @@ let nextKey = 1;
                 position: sticky;
                 top: 8rem;
             }
+        }
+
+        .contact-or {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            margin: 0.75rem 0;
+            color: var(--p-text-muted-color);
+            font-size: 0.75rem;
+        }
+
+        .contact-or::before,
+        .contact-or::after {
+            content: '';
+            flex: 1;
+            border-top: 1px solid var(--p-content-border-color);
         }
 
         .contact-row {
@@ -392,11 +442,17 @@ export class ClientContactNotesSectionComponent {
     readonly pets = input<readonly ClientContactNotePetOption[]>([]);
     /** Yazma (`ClientContactNotes.Create`, müşteri silinmemiş, salt okunur kip kapalı). Başkasının notu ayrıca satırın `canEdit`'ine bağlı. */
     readonly canWrite = input(false);
+    /** Portal yazışmaları da listelenir (`Messages.Read`). */
+    readonly showConversations = input(false);
+    /** "Portaldan mesaj yaz" ve "Yanıtla" (`Messages.Reply`, mesajlaşma açık, salt okunur kip kapalı). */
+    readonly canMessage = input(false);
 
     private readonly service = inject(ClientContactNotesService);
+    private readonly messaging = inject(MessagingService);
     private readonly destroyRef = inject(DestroyRef);
 
     protected readonly uid = `contact-notes-${nextKey++}`;
+    protected readonly messagesRoute = MESSAGES_ROUTE;
     protected readonly channels = CLIENT_CONTACT_CHANNELS;
     protected readonly quickOptions = FOLLOW_UP_QUICK_OPTIONS;
     protected readonly textMax = CLIENT_CONTACT_NOTE_TEXT_MAX;
@@ -407,6 +463,10 @@ export class ClientContactNotesSectionComponent {
     protected readonly doneText = (doneAtUtc: string) => followUpLabel(toIstanbulDateInputValue(doneAtUtc));
 
     readonly notes = signal<ClientContactNoteVm[]>([]);
+    readonly conversations = signal<ClientConversation[]>([]);
+    private readonly conversationTotal = signal(0);
+    readonly loadingConversations = signal(false);
+    readonly conversationsError = signal<string | null>(null);
     readonly loading = signal(false);
     readonly loadError = signal<string | null>(null);
     /** Silme hatası (listenin altında). */
@@ -422,12 +482,27 @@ export class ClientContactNotesSectionComponent {
     /** "Arandı" isteği süren not. */
     readonly markingId = signal<string | null>(null);
 
+    private conversationsRequest: Subscription | null = null;
+
     readonly petOptions = computed(() => this.pets().map((p) => ({ value: p.id, label: p.name })));
+    readonly hasMoreConversations = computed(() => this.conversationTotal() > this.conversations().length);
+    /** Notlar ve yazışmalar tek sırada, yeniden eskiye. */
+    readonly rows = computed<LedgerRow[]>(() =>
+        sortNewestFirst([
+            ...this.notes().map((note) => ({ id: note.id, contactedAtUtc: note.contactedAtUtc, note, conversation: null })),
+            ...this.conversations().map((c) => ({ id: c.conversation.id, contactedAtUtc: c.conversation.lastMessageAtUtc, note: null, conversation: c }))
+        ])
+    );
     readonly filterOptions = computed(() => [
-        { label: `Tümü (${this.notes().length})`, value: 'All' as NoteFilter },
+        { label: `Tümü (${this.notes().length + this.conversationTotal()})`, value: 'All' as NoteFilter },
+        ...(this.conversationTotal() > 0 ? [{ label: `Portal yazışmaları (${this.conversationTotal()})`, value: 'Portal' as NoteFilter }] : []),
         { label: `Tekrar aranacaklar (${this.notes().filter(hasOpenFollowUp).length})`, value: 'FollowUp' as NoteFilter }
     ]);
-    readonly visible = computed(() => (this.filter() === 'FollowUp' ? this.notes().filter(hasOpenFollowUp) : this.notes()));
+    readonly visible = computed(() => {
+        const filter = this.filter();
+
+        return filter === 'All' ? this.rows() : this.rows().filter((r) => (filter === 'Portal' ? !!r.conversation : !!r.note && hasOpenFollowUp(r.note)));
+    });
     readonly groups = computed(() => groupClientContactNotesByDay(this.visible()));
     readonly isDirty = computed(() => {
         const f = this.form();
@@ -450,6 +525,21 @@ export class ClientContactNotesSectionComponent {
                 this.load(id);
             });
         });
+        effect((onCleanup) => {
+            const id = this.clientId();
+            const show = this.showConversations();
+
+            untracked(() => {
+                this.conversations.set([]);
+                this.conversationTotal.set(0);
+                this.filter.update((f) => (f === 'Portal' ? 'All' : f));
+
+                if (show) {
+                    this.loadConversations(id);
+                }
+            });
+            onCleanup(() => this.conversationsRequest?.unsubscribe());
+        });
     }
 
     load(clientId = this.clientId()): void {
@@ -464,6 +554,28 @@ export class ClientContactNotesSectionComponent {
             .subscribe({
                 next: (rows) => this.notes.set(rows),
                 error: (err: Error) => this.loadError.set(err.message)
+            });
+    }
+
+    /** Sıradaki yazışma sayfası; notlardan bağımsızdır, hatası notları gizlemez. */
+    loadConversations(clientId = this.clientId()): void {
+        this.loadingConversations.set(true);
+        this.conversationsError.set(null);
+        this.conversationsRequest?.unsubscribe();
+        this.conversationsRequest = this.messaging
+            .clientConversations(clientId, Math.floor(this.conversations().length / CONVERSATION_PAGE_SIZE) + 1, CONVERSATION_PAGE_SIZE)
+            .pipe(
+                finalize(() => this.loadingConversations.set(false)),
+                takeUntilDestroyed(this.destroyRef)
+            )
+            .subscribe({
+                next: (page) => {
+                    const loaded = new Set(this.conversations().map((c) => c.conversation.id));
+
+                    this.conversations.update((rows) => [...rows, ...page.items.filter((c) => !loaded.has(c.conversation.id))]);
+                    this.conversationTotal.set(page.total);
+                },
+                error: (err: Error) => this.conversationsError.set(err.message)
             });
     }
 
@@ -591,6 +703,6 @@ export class ClientContactNotesSectionComponent {
 }
 
 /** Sunucu sırası: görüşme zamanına göre yeniden eskiye (yeni ya da düzenlenen not yerine oturur). */
-function sortNewestFirst(rows: ClientContactNoteVm[]): ClientContactNoteVm[] {
+function sortNewestFirst<T extends { contactedAtUtc: string }>(rows: readonly T[]): T[] {
     return [...rows].sort((a, b) => Date.parse(b.contactedAtUtc) - Date.parse(a.contactedAtUtc));
 }

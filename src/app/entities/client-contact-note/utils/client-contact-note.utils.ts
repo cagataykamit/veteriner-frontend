@@ -119,19 +119,19 @@ export function followUpLabel(followUpOn: string, now: Date = new Date()): strin
     return DAY_MONTH.format(ymdToUtcDate(followUpOn));
 }
 
-export interface ClientContactNoteDayGroup {
+export interface ClientContactNoteDayGroup<T extends Pick<ClientContactNoteVm, 'contactedAtUtc'> = ClientContactNoteVm> {
     /** `yyyy-MM-dd` (İstanbul). */
     key: string;
     /** "Bugün", "Dün" ya da "3 Aralık Perşembe" (başka yıl ise yıl da). */
     label: string;
-    notes: ClientContactNoteVm[];
+    notes: T[];
 }
 
 /** Sunucu sırası (yeniden eskiye) korunarak görüşme gününe (İstanbul) bölünür. */
-export function groupClientContactNotesByDay(notes: readonly ClientContactNoteVm[], now: Date = new Date()): ClientContactNoteDayGroup[] {
+export function groupClientContactNotesByDay<T extends Pick<ClientContactNoteVm, 'contactedAtUtc'>>(notes: readonly T[], now: Date = new Date()): ClientContactNoteDayGroup<T>[] {
     const today = istanbulTodayYmd(now);
     const yesterday = addGregorianDaysToYmd(today, -1);
-    const groups: ClientContactNoteDayGroup[] = [];
+    const groups: ClientContactNoteDayGroup<T>[] = [];
 
     for (const note of notes) {
         const key = toIstanbulDateInputValue(note.contactedAtUtc);

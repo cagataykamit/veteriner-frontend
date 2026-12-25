@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
+import { MessagingSummaryState } from '@/app/entities/messaging/services/messaging-summary.state';
 import { VisitsService } from '@/app/entities/visit/services/visits.service';
 import { ClientsService } from '@/app/entities/client/services/clients.service';
 import { PetsService } from '@/app/entities/pet/services/pets.service';
@@ -19,6 +20,7 @@ describe('PatientActionBarComponent', () => {
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c), getClinicId: () => 'c1', getUserId: () => 'u1' } },
                 { provide: TenantReadOnlyContextService, useValue: { mutationBlocked: () => mutationBlocked } },
                 { provide: VisitsService, useValue: { getVeterinarians: () => ({ subscribe: () => undefined }) } },
+                { provide: MessagingSummaryState, useValue: { isEnabled: () => false } },
                 { provide: ClientsService, useValue: {} },
                 { provide: PetsService, useValue: {} }
             ]
