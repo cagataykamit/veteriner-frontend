@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { TenantReadOnlyContextService } from '@/app/core/tenant/tenant-read-only-context.service';
 import { PLATFORM_ADMIN_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { MessagingSummaryState } from '@/app/entities/messaging/services/messaging-summary.state';
 import { LayoutService } from '@/app/layout/service/layout.service';
 import { MenuBadgeService } from '@/app/layout/service/menu-badge.service';
 import { MENU_FLYOUT_CLOSE_DELAY_MS } from '@/app/layout/service/menu-flyout.service';
@@ -12,6 +13,7 @@ import { AppMenu } from './app.menu';
 describe('AppMenu', () => {
     const rail = signal(false);
     const clinicLabel = signal<string | null>(null);
+    const messagingEnabled = signal(false);
     let counts: Record<string, number | null>;
     let lockedFeatures: string[];
 
@@ -24,6 +26,7 @@ describe('AppMenu', () => {
                 { provide: AuthService, useValue: { hasOperationClaim: hasClaim, activeClinicLabel: clinicLabel } },
                 { provide: LayoutService, useValue: { isMenuRail: rail, layoutState: signal({ activePath: null }) } },
                 { provide: MenuBadgeService, useValue: { count: (key: string) => counts[key] ?? null, connect: () => undefined } },
+                { provide: MessagingSummaryState, useValue: { isEnabled: messagingEnabled } },
                 { provide: TenantReadOnlyContextService, useValue: { planLockHint: (f?: string) => (f && lockedFeatures.includes(f) ? 'Üst pakette' : null) } }
             ]
         });
@@ -43,6 +46,7 @@ describe('AppMenu', () => {
         localStorage.clear();
         rail.set(false);
         clinicLabel.set(null);
+        messagingEnabled.set(false);
         counts = {};
         lockedFeatures = [];
     });
@@ -54,6 +58,15 @@ describe('AppMenu', () => {
         Array.from(root(fixture).querySelectorAll('.layout-menu-heading, .layout-menu-divider, li[appMenuitem]')).map((el) =>
             el.classList.contains('layout-menu-heading') ? `# ${el.textContent?.trim()}` : el.classList.contains('layout-menu-divider') ? '—' : el.querySelector('.layout-menuitem-text')?.textContent?.trim()
         );
+
+    it('"Mesajlar" satırı yalnız klinik mesajlaşmayı açtıysa görünür (ADR-060)', () => {
+        const fixture = create();
+
+        expect(labels(fixture)).not.toContain('Mesajlar');
+        messagingEnabled.set(true);
+        fixture.detectChanges();
+        expect(labels(fixture).slice(0, 2)).toEqual(['Bugün', 'Mesajlar']);
+    });
 
     it('menü ADR-023 bölüm başlıklarıyla gruplanır; başlıklar açılıp kapanmaz, Yönetim bölümü alta sabittir', () => {
         const fixture = create();

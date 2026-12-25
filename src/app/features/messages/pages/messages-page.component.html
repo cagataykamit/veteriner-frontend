@@ -1,0 +1,177 @@
+<div class="page-head">
+    <app-page-header title="Mesajlar" [titleNote]="headline() || undefined">
+        @if (canReply() && summary()?.isEnabled) {
+            <button actions pButton type="button" (click)="newMessageOpen.set(true)" data-testid="messages-new"><i class="p-button-icon pi pi-plus" aria-hidden="true"></i>Yeni mesaj</button>
+        }
+    </app-page-header>
+</div>
+
+@if (summary()?.isEnabled === false && !isEmpty()) {
+    <p class="page-note text-warn text-sm mt-0 mb-3" role="status" data-testid="messages-disabled-note">Mesajlaşma bu klinikte kapalı: hasta sahipleri yazamaz, eski yazışmalar okunur.</p>
+} @else if (ro.mutationBlocked()) {
+    <p class="page-note text-warn text-sm mt-0 mb-3" role="status">İşletme salt okunur modda; mesaj yazılamaz.</p>
+}
+
+@if (isEmpty()) {
+    <div class="card mb-0 empty" data-testid="messages-empty">
+        <div class="empty-body">
+            <i class="pi pi-comments text-4xl text-muted-color" aria-hidden="true"></i>
+            <h5 class="m-0">{{ summary()?.isEnabled === false ? 'Mesajlaşma kapalı' : 'Henüz yazışma yok' }}</h5>
+            <p class="m-0 text-muted-color">
+                {{ summary()?.isEnabled === false ? 'Açarsanız hasta sahipleri portaldan size yazabilir; mesajları ekibinizle buradan yanıtlarsınız.' : 'Hasta sahipleri portaldan yazdığında burada görünür. Siz de müşteri kartından yazabilirsiniz.' }}
+            </p>
+            @if (clinicId) {
+                <app-messaging-settings-switches class="block w-full" [clinicId]="clinicId" [canWrite]="canChangeSettings()" />
+            }
+        </div>
+    </div>
+} @else {
+    <div class="desk">
+        <app-conversation-list
+            class="desk-list"
+            [items]="items()"
+            [total]="total()"
+            [summary]="summary()"
+            [selectedId]="selectedId()"
+            [loading]="listLoading()"
+            [now]="now()"
+            [(status)]="status"
+            [(filter)]="filter"
+            [(search)]="search"
+            (searchRequested)="loadList('replace')"
+            (selected)="select($event)"
+            (loadMore)="loadList('more')"
+        />
+
+        @if (listError(); as message) {
+            <div class="desk-overview"><app-error-state [detail]="message" (retry)="loadList('replace')" /></div>
+        } @else if (!selectedId()) {
+            <div class="desk-overview" data-testid="messages-overview">
+                <div class="overview">
+                    @if (summary(); as s) {
+                        <div>
+                            <b>{{ s.awaitingClinicCount }}</b
+                            ><span>konuşma sizden yanıt bekliyor</span>
+                        </div>
+                        <div>
+                            <b>{{ s.awaitingOwnerCount }}</b
+                            ><span>konuşmada hasta sahibi bekleniyor</span>
+                        </div>
+                        <div>
+                            <b>{{ s.closedTodayCount }}</b
+                            ><span>konuşma bugün kapandı</span>
+                        </div>
+                        @if (s.awaitingClinicCount > 0) {
+                            <button pButton type="button" severity="secondary" [outlined]="true" class="justify-self-start" (click)="openLongestWaiting()">En uzun bekleyeni aç</button>
+                        }
+                    }
+                </div>
+            </div>
+        } @else if (detail(); as d) {
+            @let c = d.conversation;
+            <section class="desk-conversation" [attr.aria-label]="(c.petName || 'Genel konu') + ' yazışması'" data-testid="conversation">
+                <header class="head">
+                    <button type="button" class="head-back" aria-label="Mesaj listesine dön" (click)="select(null)" data-testid="conversation-back"><i class="pi pi-arrow-left" aria-hidden="true"></i></button>
+                    <span class="head-mark" aria-hidden="true"><i [class]="c.petId ? 'fa-solid fa-paw' : 'pi pi-comment'"></i></span>
+                    <div class="min-w-0 flex-1">
+                        <div class="truncate">
+                            <b [class.text-primary]="c.petId">{{ c.petName || 'Genel konu' }}</b> <span class="text-sm text-muted-color">{{ petLine() }}</span>
+                        </div>
+                        <div class="truncate text-sm">{{ clientLine() }}</div>
+                    </div>
+                    <span class="head-state" [class]="isAwaiting() ? 'text-warn' : 'text-muted-color'" data-testid="conversation-state">
+                        @if (isAwaiting()) {
+                            <i class="pi pi-clock !text-xs mr-1" aria-hidden="true"></i>
+                        }
+                        {{ stateText() }}
+                    </span>
+                    @if (!c.petId && canReply() && d.canWrite) {
+                        <button pButton type="button" size="small" severity="secondary" [outlined]="true" class="head-link" (click)="openPopover('pet', $event)" data-testid="conversation-link-pet">
+                            <i class="p-button-icon pi pi-link" aria-hidden="true"></i>Hasta bağla
+                        </button>
+                    }
+                </header>
+                <button type="button" class="info-toggle" [attr.aria-expanded]="infoOpen()" aria-controls="conversationInfo" (click)="infoOpen.set(!infoOpen())" data-testid="conversation-info-toggle">
+                    <span>{{ c.petId ? 'Hasta ve müşteri bilgisi' : 'Müşteri bilgisi' }}</span
+                    ><i class="pi !text-xs" [class]="infoOpen() ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
+                </button>
+
+                <!-- Klavyeyle kaydırılabilsin diye odaklanabilir; yeni mesajlar ekran okuyucuya bildirilir. -->
+                <div #scroller class="thread" tabindex="0" role="log" aria-label="Yazışma">
+                    <app-conversation-thread
+                        [conversationId]="c.id"
+                        [clientName]="c.clientName"
+                        [entries]="entries()"
+                        [ownerLastReadSequence]="d.ownerLastReadSequence"
+                        [hasEarlier]="hasEarlier()"
+                        [loadingEarlier]="loadingEarlier()"
+                        [canSaveFiles]="canReply()"
+                        (loadEarlier)="loadEarlier()"
+                    />
+                </div>
+
+                <footer class="foot">
+                    @if (actionError(); as message) {
+                        <p class="m-0 mb-2 text-sm text-danger" role="alert" data-testid="conversation-action-error">{{ message }}</p>
+                    }
+                    @if (c.status === 'Closed') {
+                        <div class="closed" role="status" data-testid="conversation-closed">
+                            <span>Konuşma kapatıldı. Müşterinin görüşme defterinde durur.</span>
+                            @if (canReply() && summary()?.isEnabled) {
+                                <button pButton type="button" size="small" severity="secondary" [outlined]="true" [loading]="acting()" (click)="reopen()" data-testid="conversation-reopen">
+                                    <i class="p-button-icon pi pi-undo" aria-hidden="true"></i>Geri al
+                                </button>
+                            }
+                        </div>
+                    } @else if (canReply() && d.canWrite) {
+                        <div class="actions">
+                            @if (canCreateAppointment()) {
+                                <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="createAppointment()" data-testid="conversation-appointment">
+                                    <i class="p-button-icon pi pi-calendar-plus" aria-hidden="true"></i>Randevu<span class="wide-only">oluştur</span>
+                                </button>
+                            }
+                            @if (canFollowUp()) {
+                                <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="openPopover('followUp', $event)" data-testid="conversation-follow-up">
+                                    <i class="p-button-icon pi pi-phone" aria-hidden="true"></i>Tekrar ara
+                                </button>
+                            }
+                            <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="openPopover('veterinarian', $event)" data-testid="conversation-ask-vet">
+                                <i class="p-button-icon pi pi-user" aria-hidden="true"></i>Hekime sor
+                            </button>
+                            <button pButton type="button" size="small" severity="secondary" [outlined]="true" class="ml-auto" [disabled]="acting()" (click)="close()" data-testid="conversation-close">
+                                <i class="p-button-icon pi pi-check" aria-hidden="true"></i>Kapat
+                            </button>
+                        </div>
+                        <app-message-composer [draft]="draft()" (draftChange)="updateDraft($event)" [placeholder]="c.clientName + ' için yanıt yazın…'" [signature]="signature()" [busy]="sending()" [error]="sendError()" (send)="send($event)" />
+                    } @else if (d.writeBlockedReason === 'ClientNotOnPortal') {
+                        <p class="m-0 text-sm text-muted-color" role="status">Müşterinin portal erişimi kapalı; yazsanız göremez. Telefonla arayabilirsiniz.</p>
+                    }
+                </footer>
+            </section>
+            <aside id="conversationInfo" class="desk-info" [class.desk-info--open]="infoOpen()" aria-label="Hasta ve müşteri bilgisi">
+                <app-conversation-info
+                    [detail]="d"
+                    [canReply]="canReply() && d.canWrite"
+                    [canCreateAppointment]="canCreateAppointment() && d.canWrite"
+                    (createAppointment)="createAppointment()"
+                    (linkPet)="openPopover('pet', $event)"
+                    (assign)="openPopover('assignee', $event)"
+                />
+            </aside>
+            <app-conversation-action-popover [conversation]="c" (assign)="assign($event)" (followUp)="followUp($event)" (linkPet)="linkPet($event)" />
+        } @else if (detailError(); as message) {
+            <div class="desk-overview">
+                <div>
+                    <app-error-state [detail]="message" (retry)="reloadDetail(selectedId()!)" />
+                    <div class="text-center"><button pButton type="button" [text]="true" (click)="select(null)">Mesaj listesine dön</button></div>
+                </div>
+            </div>
+        } @else {
+            <div class="desk-overview"><p class="m-0 text-muted-color" role="status">Konuşma yükleniyor…</p></div>
+        }
+    </div>
+}
+
+@if (canReply()) {
+    <app-new-message-dialog [visible]="newMessageOpen()" (visibleChange)="onNewMessageVisible($event)" [initialClientId]="newClientId()" [initialPetId]="newPetId()" [signature]="signature()" (sent)="onNewMessageSent($event)" />
+}

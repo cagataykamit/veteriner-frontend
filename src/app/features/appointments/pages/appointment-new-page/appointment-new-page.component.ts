@@ -17,7 +17,9 @@ import { ClientsService } from '@/app/entities/client/services/clients.service';
 import { ClinicsService } from '@/app/entities/clinic/services/clinics.service';
 import { mapAppointmentUpsertFormToCreateRequest } from '@/app/entities/appointment/data/appointment.mapper';
 import type { ClinicWorkingHourVm } from '@/app/entities/clinic/models/clinic-working-hours-vm.model';
+import { MESSAGES_ROUTE } from '@/app/core/routing/panel-navigation';
 import { AppointmentsService } from '@/app/entities/appointment/services/appointments.service';
+import { MessagingService } from '@/app/entities/messaging/services/messaging.service';
 import { type AppointmentUpsertFieldErrors, type AppointmentUpsertFormFieldKey, parseAppointmentUpsertHttpError } from '@/app/features/appointments/utils/appointment-upsert-validation-parse.utils';
 import { PetsService } from '@/app/entities/pet/services/pets.service';
 import { AppPageHeaderComponent } from '@/app/shared/ui/page-header/app-page-header.component';
@@ -190,6 +192,7 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
 
     private readonly fb = inject(FormBuilder);
     private readonly appointmentsService = inject(AppointmentsService);
+    private readonly messaging = inject(MessagingService);
     private readonly clientsService = inject(ClientsService);
     private readonly petsService = inject(PetsService);
     private readonly clinicsApi = inject(ClinicsService);
@@ -369,6 +372,13 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
         return appointmentEarliestDateYmd();
     }
 
+    /** Mesajlar'dan açılan form: randevu konuşmaya eklenir ve oraya dönülür. Ekleme başarısız olsa da randevu kayıtlıdır; konuşma yine açılır. */
+    private returnToConversation(conversationId: string, appointmentId: string): void {
+        const open = () => void this.router.navigate([MESSAGES_ROUTE], { queryParams: { conversation: conversationId } });
+
+        this.messaging.recordAppointment(conversationId, appointmentId).subscribe({ next: open, error: open });
+    }
+
     /** `overrideReason`: aşılabilir kural hatasından sonra kullanıcının "Yine de kaydet" gerekçesi (bulgu 5/52). */
     onSubmit(overrideReason?: string): void {
         this.overridePrompt.set(null);
@@ -455,6 +465,15 @@ export class AppointmentNewPageComponent implements OnInit, HasUnsavedChanges {
             next: ({ id }) => {
                 this.submitting.set(false);
                 this.form.markAsPristine();
+
+                const conversationId = this.route.snapshot.queryParamMap.get('conversationId')?.trim();
+
+                if (conversationId) {
+                    this.returnToConversation(conversationId, id);
+
+                    return;
+                }
+
                 void this.router.navigate(['/panel/appointments', id], { queryParams: { saved: '1' } });
             },
             error: (e: unknown) => {

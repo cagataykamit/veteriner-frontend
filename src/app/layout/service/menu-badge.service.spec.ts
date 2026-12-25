@@ -4,10 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { APPOINTMENT_REQUESTS_MANAGE_CLAIM, EDOCUMENTS_ISSUE_CLAIM, LAB_RESULTS_READ_CLAIM, OWNER_PORTAL_MANAGE_CLAIM, VISITS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
+import { APPOINTMENT_REQUESTS_MANAGE_CLAIM, EDOCUMENTS_ISSUE_CLAIM, LAB_RESULTS_READ_CLAIM, MESSAGES_READ_CLAIM, OWNER_PORTAL_MANAGE_CLAIM, VISITS_READ_CLAIM } from '@/app/core/auth/operation-claims.constants';
 import { EDocumentsService } from '@/app/entities/e-document/services/e-documents.service';
 import { MenuBadgeFeed } from '@/app/core/routing/menu-badge-feed';
 import { LabResultsService } from '@/app/entities/lab-result/services/lab-results.service';
+import { MessagingService } from '@/app/entities/messaging/services/messaging.service';
+import { MessagingSummaryState } from '@/app/entities/messaging/services/messaging-summary.state';
 import { AppointmentRequestsService } from '@/app/entities/online-booking/services/online-booking.service';
 import { PortalInboxService } from '@/app/entities/owner-portal/services/owner-portal.service';
 import type { TodayVm } from '@/app/entities/visit/models/visit-vm.model';
@@ -39,6 +41,7 @@ describe('MenuBadgeService', () => {
     let getPendingRequests: Mock;
     let getInboxSummary: Mock;
     let getEDocumentReminders: Mock;
+    let getMessagingSummary: Mock;
     let service: MenuBadgeService;
     let routerEvents: Subject<unknown>;
     let navigating: boolean;
@@ -62,6 +65,7 @@ describe('MenuBadgeService', () => {
             .fn()
             .mockName('getLabResults')
             .mockReturnValue(of({ items: [], page: 1, pageSize: 1, totalItems: 7, totalPages: 7 }));
+        getMessagingSummary = vi.fn().mockName('getMessagingSummary').mockReturnValue(of({ isEnabled: true, awaitingClinicCount: 3 }));
         TestBed.configureTestingModule({
             providers: [
                 { provide: AuthService, useValue: { hasOperationClaim: (c: string) => claims.has(c), getClinicId: () => clinicId } },
@@ -69,6 +73,7 @@ describe('MenuBadgeService', () => {
                 { provide: LabResultsService, useValue: { getLabResults } },
                 { provide: AppointmentRequestsService, useValue: { list: getPendingRequests } },
                 { provide: PortalInboxService, useValue: { summary: getInboxSummary } },
+                { provide: MessagingService, useValue: { summary: getMessagingSummary } },
                 { provide: EDocumentsService, useValue: { reminders: getEDocumentReminders } },
                 { provide: Router, useValue: { events: routerEvents, currentNavigation: () => (navigating ? {} : null) } }
             ]
@@ -109,6 +114,21 @@ describe('MenuBadgeService', () => {
         claims.add(OWNER_PORTAL_MANAGE_CLAIM);
         service.refresh();
         expect(service.count('openPortalDataRequests')).toBe(4);
+    });
+
+    it('mesaj sayacı yalnız Messages.Read izniyle istenir; sayfa özeti yenileyince menü sayısı hemen değişir', () => {
+        service.refresh();
+        expect(getMessagingSummary).not.toHaveBeenCalled();
+        expect(service.count('awaitingMessages')).toBeNull();
+
+        claims.add(MESSAGES_READ_CLAIM);
+        service.refresh();
+        expect(service.count('awaitingMessages')).toBe(3);
+
+        getMessagingSummary.mockReturnValue(of({ isEnabled: true, awaitingClinicCount: 2 }));
+        TestBed.inject(MessagingSummaryState).refresh();
+        TestBed.tick();
+        expect(service.count('awaitingMessages')).toBe(2);
     });
 
     it('Bugün sayacı yalnız bekleyen hastaları sayar', () => {
