@@ -81,6 +81,8 @@ export interface CreateSupplierBillBody {
     amount: number;
     documentNumber: string | null;
     description: string | null;
+    /** Tekrar koruması: aynı kimlikle ikinci istek yeni borç yazmaz. */
+    requestId: string;
 }
 
 export type SupplierStatementLineKind = 'Purchase' | 'Payment';
